@@ -14,12 +14,14 @@ const db = vi.hoisted(() => ({
   eventCreateMany: vi.fn((args: unknown) => ({ op: "eventCreateMany", args })),
   transaction: vi.fn(async (ops: unknown[]) => ops),
   revalidate: vi.fn(),
+  snapshot: vi.fn(async (dateKey: string) => ({ dateKey, schoolYearLabel: "2026-2027" })),
 }));
 
 vi.mock("@/lib/summary/queries/compliance", async (orig) => ({
   ...(await orig<typeof import("@/lib/summary/queries/compliance")>()),
   queryComplianceRows: vi.fn(async () => db.rows),
 }));
+vi.mock("@/lib/dashboard/admin-bento", () => ({ recordDivisionSnapshot: db.snapshot }));
 vi.mock("@/lib/cache/revalidate", () => ({ revalidateDivisionSummary: db.revalidate }));
 vi.mock("@/lib/prisma", () => ({
   prisma: {
@@ -115,6 +117,7 @@ describe("recordComplianceChanges", () => {
     db.states = [{ schoolId: "a", status: "COMPLIANT", compliantSince: "2026-10-01", lastCheckedOn: TODAY, flags: [] }];
     expect(await recordComplianceChanges(TODAY)).toMatchObject({ skipped: true });
     expect(db.transaction).not.toHaveBeenCalled();
+    expect(db.snapshot).not.toHaveBeenCalled();
     expect(db.revalidate).not.toHaveBeenCalled();
   });
 });
@@ -137,7 +140,11 @@ describe("GET /api/cron/compliance-record", () => {
     db.schools = [{ id: "a" }];
     const res = await GET(req({ authorization: "Bearer s3cret" }));
     expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ skipped: false, checked: 1, created: 1 });
+    const body = await res.json();
+    expect(body).toMatchObject({ skipped: false, checked: 1, created: 1 });
+    // The day's division snapshot is written after the states, for the same day.
+    expect(db.snapshot).toHaveBeenCalledWith(body.todayKey);
+    expect(body.snapshot).toEqual({ dateKey: body.todayKey, schoolYearLabel: "2026-2027" });
   });
 });
 

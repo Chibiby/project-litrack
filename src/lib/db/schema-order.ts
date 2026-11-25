@@ -100,6 +100,9 @@ export const SNAPSHOT_MODELS: SnapshotModel[] = [
   // Division Admin's active duration per school-year label. No foreign keys;
   // structural, like SystemSetting: clearing operational data keeps it.
   { model: "DivisionSchoolYear", delegate: "divisionSchoolYear", operational: false },
+  // The Super Admin dashboard's daily division figures. No foreign keys and
+  // no school: a history of counts, so clearing operational data keeps it.
+  { model: "DivisionDailySnapshot", delegate: "divisionDailySnapshot", operational: false },
   { model: "SchoolYear", delegate: "schoolYear", operational: false },
   { model: "GradeLevel", delegate: "gradeLevel", operational: false },
   // After GradeLevel (composite FK) and before TermGrade (which points at it).

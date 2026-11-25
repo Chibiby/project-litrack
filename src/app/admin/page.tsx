@@ -5,11 +5,17 @@ import { isDeveloperAdmin } from "@/lib/auth/admin-tier";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminDashboard() {
+export default async function AdminDashboard({
+  searchParams,
+}: {
+  searchParams: Promise<{ sy?: string | string[] }>;
+}) {
   const user = await requireUser("SUPER_ADMIN");
+  const { sy } = await searchParams;
   const { hero, body } = await loadAdminDashboard({
     firstName: user.firstName || user.fullName || "Admin",
     isDeveloperAdmin: isDeveloperAdmin(user),
+    schoolYear: typeof sy === "string" ? sy : null,
   });
 
   return (

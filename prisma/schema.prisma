@@ -2473,6 +2473,27 @@ enum ComplianceBaseStatus {
   NOT_EVALUATED
 }
 
+/// One row per day: the division's headline figures for the Super Admin
+/// dashboard's growth chips ("vs last week") and its past-school-year view.
+/// Written only by the compliance-record cron, real schools only (no demo
+/// tenant). Nothing else keeps history of ARAL learners or tutors.
+model DivisionDailySnapshot {
+  /// Local YYYY-MM-DD of the daily check.
+  dateKey             String   @id
+  /// The school-year label active that day, e.g. "2026-2027"; null when no school has one.
+  schoolYearLabel     String?
+  enrolledLearners    Int
+  aralLearners        Int
+  aralTutors          Int
+  completeDataSchools Int
+  noDataSchools       Int
+  notUpdatedSchools   Int
+  discrepancySchools  Int
+  createdAt           DateTime @default(now())
+
+  @@index([schoolYearLabel, dateKey])
+}
+
 /// One row per school: its compliance at the last daily check. Written only by
 /// the compliance-record cron. Kept small on purpose: history lives in
 /// SchoolComplianceEvent, one row per change, never one per day.

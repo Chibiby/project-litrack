@@ -1,0 +1,86 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import type { AdminBento } from "@/lib/dashboard/admin-bento";
+
+vi.mock("@/components/dashboard/admin/bento-controls", () => ({
+  SchoolYearPicker: ({ value }: { value: string }) => <span>picker {value}</span>,
+  EnrolledExportButton: () => <button type="button">Export</button>,
+}));
+
+import { AdminBentoStats } from "@/components/dashboard/admin/bento-stats";
+
+const bento = (over: Partial<AdminBento> = {}): AdminBento => ({
+  schoolYear: "2026-2027",
+  schoolYearOptions: ["2026-2027", "2025-2026"],
+  isCurrent: true,
+  counts: {
+    enrolledLearners: 103350,
+    aralLearners: 42785,
+    aralTutors: 4015,
+    completeDataSchools: 1,
+    noDataSchools: 2,
+    notUpdatedSchools: 282,
+    discrepancySchools: 259,
+  },
+  chips: {},
+  ...over,
+});
+
+afterEach(cleanup);
+
+describe("AdminBentoStats", () => {
+  it("shows every figure, the per-tutor average and the picker", () => {
+    render(<AdminBentoStats bento={bento()} />);
+    expect(screen.getByText("103,350")).toBeTruthy();
+    expect(screen.getByText("42,785")).toBeTruthy();
+    expect(screen.getByText("10.7")).toBeTruthy();
+    expect(screen.getByText("picker 2026-2027")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "View" }).getAttribute("href")).toBe("/admin/management/learners");
+  });
+
+  it("links each compliance tile to its list", () => {
+    render(<AdminBentoStats bento={bento()} />);
+    expect(screen.getByRole("link", { name: /Not updated/ }).getAttribute("href")).toContain("flag=NOT_UPDATED");
+    expect(screen.getByRole("link", { name: /Discrepancies/ }).getAttribute("href")).toContain("flag=DISCREPANCIES");
+    expect(screen.getByRole("link", { name: /No data/ }).getAttribute("href")).toContain("flag=NO_ENCODED_DATA");
+  });
+
+  it("draws a chip with its direction for screen readers", () => {
+    render(
+      <AdminBentoStats
+        bento={bento({
+          chips: {
+            enrolledLearners: { direction: "up", amount: "5%", tone: "good" },
+            noDataSchools: { direction: "down", amount: "3", tone: "good" },
+          },
+        })}
+      />
+    );
+    const noData = screen.getByRole("link", { name: /No data/ });
+    expect(within(noData).getByText(/Down/)).toBeTruthy();
+    expect(within(noData).getByText("vs last week")).toBeTruthy();
+    expect(screen.getAllByText("No trend yet").length).toBeGreaterThan(0);
+  });
+
+  it("says Not recorded under a past year's missing figure", () => {
+    render(
+      <AdminBentoStats
+        bento={bento({
+          schoolYear: "2025-2026",
+          isCurrent: false,
+          counts: {
+            enrolledLearners: 900,
+            aralLearners: null,
+            aralTutors: null,
+            completeDataSchools: null,
+            noDataSchools: null,
+            notUpdatedSchools: null,
+            discrepancySchools: null,
+          },
+        })}
+      />
+    );
+    expect(screen.getByText("End of S.Y. 2025-2026")).toBeTruthy();
+    expect(screen.getAllByText("Not recorded").length).toBe(7);
+  });
+});
