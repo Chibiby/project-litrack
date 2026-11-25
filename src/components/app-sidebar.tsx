@@ -393,45 +393,50 @@ export function AppSidebar({
           )}
         </div>
 
-        <ScrollArea className={cn("flex-1 pb-5 pt-2", isCollapsed ? "px-1.5" : "px-3")}>
-          <nav aria-label="Primary" className="group/nav relative space-y-5">
-            {navGroups.map((group, groupIndex) => (
-              <div key={group.label ?? `group-${groupIndex}`} className="space-y-1">
-                {group.label && !isCollapsed ? (
-                  <p className="mb-2 px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    {group.label}
-                  </p>
-                ) : null}
-                {group.items.map((item) => (
-                  <NavLink
-                    key={item.id}
-                    item={item}
-                    isActive={item.id === activeItemId}
-                    onNavigate={onNavigate}
-                    onActivate={() => markPending(item.href)}
-                    onSettled={() => clearPending(item.href)}
-                    fullPrefetch={item.href === homeHref}
-                    collapsed={isCollapsed}
-                  />
-                ))}
+        {/* Padding sits inside the scroll viewport, not on it: the viewport
+            clips, so padding outside it cut the active pill's shadow off at
+            the pill's own edges. */}
+        <ScrollArea className="flex-1">
+          <div className={cn("pb-5 pt-2", isCollapsed ? "px-1.5" : "px-3")}>
+            <nav aria-label="Primary" className="group/nav relative space-y-5">
+              {navGroups.map((group, groupIndex) => (
+                <div key={group.label ?? `group-${groupIndex}`} className="space-y-1">
+                  {group.label && !isCollapsed ? (
+                    <p className="mb-2 px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      {group.label}
+                    </p>
+                  ) : null}
+                  {group.items.map((item) => (
+                    <NavLink
+                      key={item.id}
+                      item={item}
+                      isActive={item.id === activeItemId}
+                      onNavigate={onNavigate}
+                      onActivate={() => markPending(item.href)}
+                      onSettled={() => clearPending(item.href)}
+                      fullPrefetch={item.href === homeHref}
+                      collapsed={isCollapsed}
+                    />
+                  ))}
+                </div>
+              ))}
+              {/* Last child with no top margin: `space-y-5` would otherwise push
+                  the absolute pill 1.25rem below the row it measures. */}
+              <NavGlassIndicator className="!mt-0" activeKey={activeItemId ?? ""} />
+            </nav>
+            {!isCollapsed && (
+              <div className="mt-5">
+                <Image
+                  src="/brand/sidebar-motto.webp"
+                  alt="Every Learner, Brighter Tomorrows — small progress every day leads to big results."
+                  width={480}
+                  height={525}
+                  loading="lazy"
+                  className="w-full h-auto rounded-lg"
+                />
               </div>
-            ))}
-            {/* Last child with no top margin: `space-y-5` would otherwise push
-                the absolute pill 1.25rem below the row it measures. */}
-            <NavGlassIndicator className="!mt-0" activeKey={activeItemId ?? ""} />
-          </nav>
-          {!isCollapsed && (
-            <div className="mt-5">
-              <Image
-                src="/brand/sidebar-motto.webp"
-                alt="Every Learner, Brighter Tomorrows — small progress every day leads to big results."
-                width={480}
-                height={525}
-                loading="lazy"
-                className="w-full h-auto rounded-lg"
-              />
-            </div>
-          )}
+            )}
+          </div>
         </ScrollArea>
 
         <div className={cn("shrink-0 space-y-1 py-3", isCollapsed ? "px-1.5" : "px-3")}>
