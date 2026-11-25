@@ -114,13 +114,13 @@ function shortGradeLabel(label: string): string {
   return m ? `G${m[1]}` : label;
 }
 
-/** Rank 1 is solid blue; each lower rank is a lighter blue. */
+/** Rank 1 is solid blue; each lower rank is one even step lighter (darker in dark mode). */
 const RANK_TONES = [
-  { pill: "bg-primary text-white dark:bg-blue-600", meta: "text-white/80" },
+  { pill: "bg-blue-600 text-white dark:bg-blue-600", meta: "text-white/80" },
   { pill: "bg-blue-500 text-white dark:bg-blue-700", meta: "text-white/80" },
-  { pill: "bg-blue-200 text-blue-950 dark:bg-blue-800/80 dark:text-white", meta: "text-blue-900/80 dark:text-white/75" },
-  { pill: "bg-blue-100 text-blue-950 dark:bg-blue-900/70 dark:text-white", meta: "text-blue-900/75 dark:text-white/70" },
-  { pill: "bg-blue-50 text-blue-950 dark:bg-blue-950/70 dark:text-white", meta: "text-blue-900/70 dark:text-white/65" },
+  { pill: "bg-blue-400 text-blue-950 dark:bg-blue-800 dark:text-white", meta: "text-blue-950/75 dark:text-white/75" },
+  { pill: "bg-blue-300 text-blue-950 dark:bg-blue-900 dark:text-white", meta: "text-blue-950/75 dark:text-white/70" },
+  { pill: "bg-blue-200 text-blue-950 dark:bg-blue-950 dark:text-white", meta: "text-blue-950/70 dark:text-white/65" },
 ] as const;
 
 /**
