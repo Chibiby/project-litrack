@@ -36,7 +36,7 @@ describe("AdminBentoStats", () => {
     expect(screen.getByText("42,785")).toBeTruthy();
     expect(screen.getByText("10.7")).toBeTruthy();
     expect(screen.getByText("picker 2026-2027")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "View" }).getAttribute("href")).toBe("/admin/management/learners");
+    expect(screen.getByRole("link", { name: "Manage" }).getAttribute("href")).toBe("/admin/management/learners");
   });
 
   it("links each compliance tile to its list", () => {

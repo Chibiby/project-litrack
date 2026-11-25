@@ -7,6 +7,7 @@ import {
   Clock,
   Minus,
   Scale,
+  Settings2,
   Sparkles,
   UserRoundCheck,
   Users,
@@ -59,7 +60,10 @@ export function AdminBentoStats({ bento }: { bento: AdminBento }) {
             asChild
             className="min-w-28 max-w-44 flex-1 rounded-full bg-warning-400 text-warning-950 hover:bg-warning-500 shadow-sm"
           >
-            <Link href={ADMIN_ROUTES.learners}>View</Link>
+            <Link href={ADMIN_ROUTES.learners}>
+              <Settings2 aria-hidden />
+              Manage
+            </Link>
           </Button>
           {schoolYear ? <EnrolledExportButton schoolYear={schoolYear} /> : null}
         </div>
