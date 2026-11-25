@@ -15,21 +15,18 @@ const BASE_ACTIONS = [
     label: "Add a school",
     icon: Plus,
     href: ADMIN_ROUTES.newSchool,
-    tone: "bg-blue-50 text-blue-700 hover:bg-blue-100 dark:bg-blue-950/40 dark:text-blue-200",
   },
   {
     id: "accounts",
     label: "Manage teachers",
     icon: KeyRound,
     href: ADMIN_ROUTES.teachers,
-    tone: "bg-success-50 text-success-strong hover:bg-success-100 dark:bg-success-950/40",
   },
   {
     id: "support",
     label: "Open support inbox",
     icon: LifeBuoy,
     href: ADMIN_ROUTES.support,
-    tone: "bg-warning-50 text-warning-strong hover:bg-warning-100 dark:bg-warning-950/40",
   },
 ] as const;
 
@@ -39,7 +36,6 @@ const AUDIT_ACTION = {
   label: "Review the audit log",
   icon: ScrollText,
   href: ADMIN_ROUTES.audit,
-  tone: "bg-muted text-foreground hover:bg-muted/70",
 } as const;
 
 /** Division Admin: the audit log is hidden from them, so the fourth slot is the summary. */
@@ -48,7 +44,6 @@ const SUMMARY_ACTION = {
   label: "View division summary",
   icon: BarChart3,
   href: ADMIN_ROUTES.divisionSummary,
-  tone: "bg-muted text-foreground hover:bg-muted/70",
 } as const;
 
 export function AdminQuickActionsPanel({ isDeveloperAdmin }: { isDeveloperAdmin: boolean }) {
@@ -75,12 +70,12 @@ export function AdminQuickActionsPanel({ isDeveloperAdmin }: { isDeveloperAdmin:
               prefetch
               className={cn(
                 "flex h-full min-h-12 items-center gap-2.5 rounded-lg px-3 py-3.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:gap-3 sm:px-4",
-                a.tone
+                "border border-blue-100 bg-glass/80 text-blue-700 hover:bg-blue-50 dark:border-blue-900/60 dark:bg-card/45 dark:text-blue-200 dark:hover:bg-blue-950/40"
               )}
             >
               <a.icon aria-hidden className="size-5 shrink-0" />
               <span className="min-w-0 flex-1 leading-snug">{a.label}</span>
-              <ChevronRight aria-hidden className="size-4 shrink-0 xl:hidden" />
+              <ChevronRight aria-hidden className="size-4 shrink-0 opacity-60" />
             </PrefetchLink>
           </li>
         ))}

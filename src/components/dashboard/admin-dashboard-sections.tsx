@@ -5,16 +5,7 @@ import {
 } from "@/lib/dashboard/aggregates";
 import { getLearnersSummary } from "@/lib/admin/management";
 import { getAralLoadBySchool, type AralLoadRow } from "@/lib/dashboard/admin-bento";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  CellText,
-} from "@/components/ui/table";
-import { ResponsiveTable, StackedList, StackedRow } from "@/components/ui/responsive-table";
+import { cn } from "@/lib/utils";
 import { ADMIN_ROUTES } from "@/lib/routes/admin";
 import { SCHOOL_HEAD_ROUTES } from "@/lib/routes/school-head";
 import { Surface, SurfaceHeader, SurfaceBody } from "@/components/ui/surface";
@@ -98,6 +89,15 @@ function shortGradeLabel(label: string): string {
   return m ? `G${m[1]}` : label;
 }
 
+/** Rank 1 is solid blue; each lower rank is a lighter blue. */
+const RANK_TONES = [
+  { pill: "bg-primary text-white dark:bg-blue-600", meta: "text-white/80" },
+  { pill: "bg-blue-500 text-white dark:bg-blue-700", meta: "text-white/80" },
+  { pill: "bg-blue-200 text-blue-950 dark:bg-blue-800/80 dark:text-white", meta: "text-blue-900/80 dark:text-white/75" },
+  { pill: "bg-blue-100 text-blue-950 dark:bg-blue-900/70 dark:text-white", meta: "text-blue-900/75 dark:text-white/70" },
+  { pill: "bg-blue-50 text-blue-950 dark:bg-blue-950/70 dark:text-white", meta: "text-blue-900/70 dark:text-white/65" },
+] as const;
+
 /**
  * Learners by grade, and the schools carrying the most ARAL learners per
  * tutor. IP figures live on Management → IP Learners.
@@ -169,56 +169,34 @@ export async function AdminLearnerMixSection() {
               />
             </div>
           ) : (
-            <ResponsiveTable
-              table={
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>School</TableHead>
-                      <TableHead numeric>Tutors</TableHead>
-                      <TableHead numeric>ARAL learners</TableHead>
-                      <TableHead numeric>Per tutor</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {aralLoad.map((s) => (
-                      <TableRow key={s.schoolId}>
-                        <TableCell className="max-w-56 font-medium">
-                          <CellText>{s.name}</CellText>
-                        </TableCell>
-                        <TableCell numeric>{s.tutors.toLocaleString()}</TableCell>
-                        <TableCell numeric>{s.learners.toLocaleString()}</TableCell>
-                        <TableCell numeric>{s.perTutor.toFixed(1)}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              }
-              stacked={
-                <StackedList aria-label="Most ARAL learners per tutor">
-                  {aralLoad.map((s) => (
-                    <StackedRow
-                      key={s.schoolId}
-                      title={s.name}
-                      value={
-                        <>
-                          {s.perTutor.toFixed(1)}
-                          <span className="ml-1 text-xs font-normal text-muted-foreground">
-                            per tutor
-                          </span>
-                        </>
-                      }
-                      meta={
-                        <span className="tabular-nums">
-                          {s.learners.toLocaleString()} ARAL learners ·{" "}
-                          {s.tutors.toLocaleString()} tutors
-                        </span>
-                      }
-                    />
-                  ))}
-                </StackedList>
-              }
-            />
+            <ol aria-label="Most ARAL learners per tutor" className="flex flex-col gap-2 p-3 sm:p-2">
+              {aralLoad.map((s, i) => {
+                const tone = RANK_TONES[Math.min(i, RANK_TONES.length - 1)];
+                return (
+                  <li
+                    key={s.schoolId}
+                    className={cn(
+                      "flex min-w-0 items-center gap-3 rounded-xl px-4 py-2.5",
+                      tone.pill
+                    )}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold" title={s.name}>
+                        {s.name}
+                      </p>
+                      <p className={cn("text-xs tabular-nums", tone.meta)}>
+                        {s.learners.toLocaleString()} ARAL learners · {s.tutors.toLocaleString()}{" "}
+                        {s.tutors === 1 ? "tutor" : "tutors"}
+                      </p>
+                    </div>
+                    <p className="shrink-0 whitespace-nowrap text-base font-bold tabular-nums">
+                      {s.perTutor.toFixed(1)}
+                      <span className={cn("ml-1 text-xs font-normal", tone.meta)}>per tutor</span>
+                    </p>
+                  </li>
+                );
+              })}
+            </ol>
           )}
         </ChartCard>
       </div>

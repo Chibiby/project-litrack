@@ -206,7 +206,7 @@ function NavLink({
             // `isActive` is resolved from the optimistic nav path, so it moves
             // in the same frame as the click) paints no fill of its own: one
             // liquid-glass pill, NavGlassIndicator, slides behind it.
-            "font-semibold text-foreground"
+            "font-semibold text-white"
           : // The row a click cannot light this way: one whose navigation was
             // started by something other than its own record — a link the
             // provider never saw, or a sidebar mounted with no provider at all.
@@ -221,7 +221,7 @@ function NavLink({
         onSettled={onSettled}
         className={cn(
           "h-[1.125rem] w-[1.125rem] shrink-0",
-          isActive ? "text-foreground" : "text-foreground/70"
+          isActive ? "text-white" : "text-foreground/70"
         )}
       />
       {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
@@ -422,7 +422,7 @@ export function AppSidebar({
               ))}
               {/* Last child with no top margin: `space-y-5` would otherwise push
                   the absolute pill 1.25rem below the row it measures. */}
-              <NavGlassIndicator className="!mt-0" activeKey={activeItemId ?? ""} />
+              <NavGlassIndicator className="!mt-0 border-transparent bg-primary shadow-md dark:border-transparent dark:bg-blue-600" activeKey={activeItemId ?? ""} />
             </nav>
             {!isCollapsed && (
               <div className="mt-5">
