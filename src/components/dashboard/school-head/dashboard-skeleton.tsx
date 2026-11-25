@@ -51,7 +51,7 @@ export function SchoolHeadDashboardSkeleton() {
 
       <Skeleton className="mt-2 h-60 w-full rounded-lg lg:h-[19rem]" />
 
-      <div className="relative z-10 grid gap-4 lg:-mt-16 xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="relative z-10 grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col gap-4">
           <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 2xl:grid-cols-6">
             {Array.from({ length: 6 }).map((_, i) => (

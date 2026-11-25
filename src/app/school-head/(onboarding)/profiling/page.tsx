@@ -56,9 +56,9 @@ export default async function SHProfilingPage() {
         bannerSrc={teacherBannerSrc(gender)}
         artClassName="right-[calc(18%-272px)] sm:right-[calc(23%-272px)]"
         phoneMaskClassName="max-[439px]:[&>img]:[mask-image:linear-gradient(to_right,transparent_67%,black_72%)]"
-        contentClassName="lg:min-h-[15rem]"
+        contentClassName="lg:min-h-[9.5rem] lg:py-4"
       >
-        <h1 className="max-w-44 text-2xl font-extrabold tracking-tight text-slate-950 dark:text-white sm:max-w-none sm:text-3xl lg:text-5xl">
+        <h1 className="max-w-44 text-2xl font-extrabold tracking-tight text-slate-950 dark:text-white sm:max-w-none sm:text-3xl lg:text-4xl">
           School Head Profiling
         </h1>
         <p className="mt-2 max-w-44 text-sm leading-snug text-slate-600 dark:text-slate-300 sm:max-w-sm sm:text-base lg:max-w-md lg:text-lg lg:text-slate-800">

@@ -27,7 +27,7 @@ export function AralPageHero({
       artClassName="max-sm:!h-[140px] max-sm:right-[-112px] sm:right-[min(0px,calc(50%-375px))] lg:right-[min(0px,calc(100%-1291px))]"
       phoneMaskClassName="max-sm:[&>img]:[mask-image:linear-gradient(to_right,transparent_45%,black_56%)] sm:max-lg:[&>img]:[mask-image:linear-gradient(to_right,transparent_30%,black_45%)]"
       headClassName="max-lg:hidden"
-      contentClassName="justify-start gap-0 px-4 py-4 sm:px-5 sm:py-6 lg:min-h-[17rem] lg:justify-center lg:px-8"
+      contentClassName="justify-start gap-0 px-4 py-4 sm:px-5 sm:py-6 lg:min-h-[9.5rem] lg:justify-center lg:py-4 lg:px-8"
     >
       <div className="relative z-10">
         {eyebrowRepeatsTitle(eyebrow, title) ? null : (

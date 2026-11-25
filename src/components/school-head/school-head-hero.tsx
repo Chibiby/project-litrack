@@ -92,7 +92,7 @@ export function SchoolHeadHero({
       // a fixed 20rem from the top instead, fading out at the bottom, and the
       // head strip above the band (sized for the zoomed art) is left out.
       headClassName={stats ? "hidden" : "max-lg:hidden"}
-      contentClassName="justify-start gap-0 px-4 py-4 sm:px-5 sm:py-6 lg:min-h-[17rem] lg:justify-center lg:px-8"
+      contentClassName="justify-start gap-0 px-4 py-4 sm:px-5 sm:py-6 lg:min-h-[9.5rem] lg:justify-center lg:py-4 lg:px-8"
     >
       {/* Phones: with stat tiles below, the text block is at least as tall as
           the art pinned beside it, so no tile lands on the characters. */}

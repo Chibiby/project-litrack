@@ -26,7 +26,6 @@ export function SchoolHeadGreetingHero({
   meta,
   isSuperAdminView = false,
   wave = true,
-  compact = false,
 }: {
   /** The head's first name — or, in the Super Admin view, the school's name. */
   firstName: string;
@@ -42,8 +41,6 @@ export function SchoolHeadGreetingHero({
   isSuperAdminView?: boolean;
   /** The waving-hand emoji after the name. */
   wave?: boolean;
-  /** A bordered card at half the usual desktop height (the Super Admin dashboard). */
-  compact?: boolean;
 }) {
   const hour = Number(
     new Intl.DateTimeFormat("en-PH", {
@@ -79,8 +76,6 @@ export function SchoolHeadGreetingHero({
     <PageHero
       bannerSrc={bannerSrc}
       artClassName="right-[calc(18%-272px)] sm:right-[calc(23%-272px)]"
-      className={compact ? "rounded-xl border border-border/70 shadow-card" : undefined}
-      contentClassName={compact ? "lg:min-h-[9.5rem] lg:py-4" : undefined}
       phoneMaskClassName="max-[439px]:[&>img]:[mask-image:linear-gradient(to_right,transparent_63%,black_65%),linear-gradient(to_bottom,transparent_49%,black_53%)]"
     >
       {/*
@@ -108,7 +103,7 @@ export function SchoolHeadGreetingHero({
             A school name (Super Admin view) is longer than a first name, so it
             is set smaller and wraps instead of running into the character. */}
         <h1
-          className={`mt-0.5 font-extrabold tracking-tight text-slate-950 text-balance dark:text-white max-[439px]:max-w-[62%] ${compact ? "lg:text-4xl" : "lg:text-5xl"} ${
+          className={`mt-0.5 font-extrabold tracking-tight text-slate-950 text-balance dark:text-white max-[439px]:max-w-[62%] lg:text-4xl ${
             "text-3xl leading-tight sm:text-4xl"
           }`}
         >

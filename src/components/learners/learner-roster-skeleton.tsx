@@ -61,7 +61,7 @@ export function LearnerRosterSkeleton() {
         data-slot="roster-header-skeleton"
       />
 
-      <div className="relative z-10 mt-4 lg:-mt-14">
+      <div className="relative z-10 mt-4">
         <LearnerStatCardsSkeleton />
       </div>
 

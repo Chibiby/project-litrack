@@ -90,7 +90,15 @@ export function PageHero({
   // mt-2, not more: the head strip rises ~8.8% of the band above the
   // section, and the page padding above already gives it room.
   return (
-    <section className={cn("relative isolate mt-2 h-[15rem] lg:h-auto", className)}>
+    // Every banner is the Super Admin dashboard's: a bordered card at half the
+    // old desktop height (9.5rem instead of 19rem). Content that needs more
+    // room (stat cards, a quote) still grows the band.
+    <section
+      className={cn(
+        "relative isolate mt-2 h-[15rem] rounded-xl border border-border/70 shadow-card lg:h-auto",
+        className
+      )}
+    >
       {/* Layer 1: the band. */}
       <div
         aria-hidden
@@ -113,7 +121,7 @@ export function PageHero({
       </div>
       <div
         className={cn(
-          "flex h-full flex-col justify-center px-5 py-6 lg:min-h-[19rem] lg:px-8 lg:py-6",
+          "flex h-full flex-col justify-center px-5 py-6 lg:min-h-[9.5rem] lg:px-8 lg:py-4",
           contentClassName
         )}
       >

@@ -61,7 +61,7 @@ export function KinderChecklistHero({
         // desktop rather than growing under the title, so the head strip
         // above the band (sized for the zoomed art) is left out.
         headClassName="hidden"
-        contentClassName="justify-start gap-0 px-4 py-4 sm:px-5 sm:py-6 lg:min-h-[17rem] lg:justify-center lg:px-8"
+        contentClassName="justify-start gap-0 px-4 py-4 sm:px-5 sm:py-6 lg:min-h-[9.5rem] lg:justify-center lg:py-4 lg:px-8"
       >
         <h1 className="max-w-[60%] text-balance text-[1.1875rem] font-extrabold leading-tight tracking-tight text-slate-950 dark:text-white sm:max-w-[45%] sm:text-3xl lg:max-w-[46%] lg:text-4xl">
           {/* Non-breaking hyphens: "End-of-Term" never splits across lines. */}

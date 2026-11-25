@@ -187,9 +187,7 @@ export async function TeacherDashboardBody({
         quote={quote}
       />
 
-      {/* Desktop: the hero art ends in a soft cloud fade, so the cards rise
-          into its lower edge instead of leaving an empty band under it. */}
-      <div className="relative z-10 grid gap-4 lg:-mt-16 xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="relative z-10 grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col gap-4">
           {isAralVolunteer ? (
             <StatCardRow>

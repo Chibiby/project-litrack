@@ -3,7 +3,6 @@ import { DashboardGlass } from "@/components/dashboard/dashboard-glass";
 import { Surface } from "@/components/ui/surface";
 import { Callout } from "@/components/ui/callout";
 import { PrefetchLink } from "@/components/nav/prefetch-link";
-import { cn } from "@/lib/utils";
 import {
   getSchoolHeadOverview,
   buildSchoolHeadAttention,
@@ -263,19 +262,7 @@ export async function loadSchoolHeadDashboard({
         </Callout>
       ) : null}
 
-      {/*
-        Desktop: the hero art ends in a soft cloud fade, so the cards rise
-        into its lower edge instead of leaving an empty band under it. Not for
-        a Super Admin view, though: the frame renders its own badge row
-        between the hero and this block there, and pulling the stat row up
-        `-4rem` would run it under that badge's text instead of the hero.
-      */}
-      <div
-        className={cn(
-          "relative z-10 grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]",
-          !view.isSuperAdminView && "lg:-mt-16"
-        )}
-      >
+      <div className="relative z-10 grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col gap-4">
           <SchoolHeadStatRow>
             <StatCard

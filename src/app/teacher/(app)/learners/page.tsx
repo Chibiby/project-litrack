@@ -530,9 +530,9 @@ export default async function TeacherLearnersPage({
         artClassName="h-[75%] right-[calc(100%-509px)] sm:right-[min(0px,calc(50%-338px))] lg:right-[min(0px,calc(100%-1291px))]"
         phoneMaskClassName="max-sm:[&>img]:[mask-image:linear-gradient(to_right,transparent_52%,black_55%)] sm:max-lg:[&>img]:[mask-image:linear-gradient(to_right,transparent_30%,black_45%),linear-gradient(to_bottom,transparent,black_18%)] sm:max-lg:[&>img]:[mask-composite:intersect]"
         headClassName="max-lg:hidden"
-        contentClassName="lg:min-h-[17rem]"
+        contentClassName="lg:min-h-[9.5rem] lg:py-4"
       >
-        <h1 className="text-4xl font-extrabold tracking-tight text-slate-950 dark:text-white lg:text-5xl">
+        <h1 className="text-4xl font-extrabold tracking-tight text-slate-950 dark:text-white lg:text-4xl">
           Learners
         </h1>
         <p className="mt-2 max-w-[10.5rem] text-base leading-snug text-slate-600 dark:text-slate-300 sm:max-w-64 lg:max-w-md lg:text-lg lg:text-slate-800">
@@ -552,8 +552,7 @@ export default async function TeacherLearnersPage({
         />
       ) : (
         <>
-          {/* The cards rise into the hero's soft lower edge, as on the dashboard. */}
-          <div className="relative z-10 mt-4 lg:-mt-14">
+          <div className="relative z-10 mt-4">
           <Suspense fallback={<LearnerStatCardsSkeleton />}>
             <LearnerStatCards
               assignedGradeIds={assignedGradeIds}
