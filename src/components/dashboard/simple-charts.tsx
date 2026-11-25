@@ -100,7 +100,7 @@ export function StackedBarChart({
 /**
  * Charts redraw only after their box stops resizing. Without this, a sidebar
  * toggle redrew every chart mid-slide and froze the rail's width animation.
- * Longer than the rail's open spring (500ms, globals.css .sidebar-rail-motion).
+ * Longer than the rail's slide (200ms, globals.css .sidebar-rail-motion).
  */
 const CHART_RESIZE_DEBOUNCE_MS = 600;
 
