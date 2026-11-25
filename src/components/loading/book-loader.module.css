@@ -24,7 +24,9 @@
   --bl-red: #d31c2b;
   --bl-navy: #1b4c82;
   --bl-gold: #f6b527;
+  /* Core + cast, the natural-shadow rule (docs/shadows.md). */
   --bl-shadow: rgba(18, 50, 85, 0.14);
+  --bl-shadow-cast: rgba(18, 50, 85, 0.08);
 
   display: flex;
   align-items: flex-end;
@@ -49,7 +51,7 @@
   height: var(--bl-h);
   border-radius: 2px;
   background: var(--bl-gray);
-  box-shadow: 0 2px 4px var(--bl-shadow);
+  box-shadow: 0 1px 2px var(--bl-shadow), 0 2px 4px var(--bl-shadow-cast);
   animation: bl-fill 2.4s ease-in-out infinite;
 }
 

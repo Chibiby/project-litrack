@@ -111,7 +111,18 @@ const config: Config = {
         xl: "calc(var(--radius) + 4px)",
       },
       boxShadow: {
-        card: "0 1px 3px 0 rgb(15 23 42 / 0.06), 0 1px 2px -1px rgb(15 23 42 / 0.04)",
+        /* Natural shadows: every level is a tight dark core shadow plus a
+           lighter, larger cast shadow (globals.css --shadow-1..5,
+           docs/shadows.md). Tailwind's own sizes are remapped onto that
+           scale, so `shadow-sm` and friends are natural too. */
+        xs: "var(--shadow-1)",
+        sm: "var(--shadow-1)",
+        DEFAULT: "var(--shadow-2)",
+        md: "var(--shadow-3)",
+        lg: "var(--shadow-4)",
+        xl: "var(--shadow-5)",
+        "2xl": "var(--shadow-5)",
+        card: "var(--shadow-2)",
         /* Named shadows. Each reads a CSS variable that globals.css sets
            for light and dark, so no element needs a dark: shadow. */
         glass: "var(--shadow-glass)",
@@ -122,13 +133,14 @@ const config: Config = {
         indicator: "var(--shadow-indicator)",
         highlight: "inset 0 1px 0 rgb(255 255 255 / 0.8)",
         "highlight-soft": "inset 0 1px 0 rgb(255 255 255 / 0.6)",
-        pressed: "0 2px 6px -2px rgb(15 23 42 / 0.15)",
-        field: "0 1px 2px rgb(15 23 42 / 0.06), inset 0 1px 0 rgb(255 255 255 / 0.6)",
+        pressed: "var(--shadow-1)",
+        field: "var(--shadow-1), inset 0 1px 0 rgb(255 255 255 / 0.6)",
         "glass-lit": "var(--shadow-glass), inset 0 1px 0 rgb(255 255 255 / 0.5)",
-        /* The sign-in card and its fields: a deep violet cast, light only. */
-        auth: "0 24px 60px -20px rgb(46 16 101 / 0.35)",
-        "auth-raised": "0 24px 60px -20px rgb(46 16 101 / 0.35), 0 2px 6px rgb(46 16 101 / 0.08)",
-        "auth-field": "inset 0 1px 0 rgb(255 255 255 / 0.8), 0 1px 2px rgb(46 16 101 / 0.06)",
+        /* The sign-in card and its fields: the same core + cast, tinted deep
+           violet, light only. */
+        auth: "0 1px 3px rgb(46 16 101 / 0.1), 0 20px 40px rgb(46 16 101 / 0.16)",
+        "auth-raised": "0 2px 4px rgb(46 16 101 / 0.12), 0 24px 48px rgb(46 16 101 / 0.2)",
+        "auth-field": "inset 0 1px 0 rgb(255 255 255 / 0.8), 0 1px 2px rgb(46 16 101 / 0.1), 0 2px 4px rgb(46 16 101 / 0.06)",
         "rule-b": "inset 0 -1px 0 hsl(var(--border))",
         "rule-r": "inset -1px 0 0 hsl(var(--border))",
       },
