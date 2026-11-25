@@ -2,9 +2,9 @@ import { PrefetchLink } from "@/components/nav/prefetch-link";
 import {
   getAdminActivitySeries,
   getAdminRecentSchools,
-  getAdminIpAndAdvisoryMetrics,
 } from "@/lib/dashboard/aggregates";
 import { getLearnersSummary } from "@/lib/admin/management";
+import { getAralLoadBySchool, type AralLoadRow } from "@/lib/dashboard/admin-bento";
 import {
   Table,
   TableBody,
@@ -97,34 +97,15 @@ function shortGradeLabel(label: string): string {
   return m ? `G${m[1]}` : label;
 }
 
-/** Schools with the heaviest load: most enrolled learners per active teacher. */
-function busiestSchools(
-  rows: readonly {
-    schoolId: string;
-    name: string;
-    totalLearners: number;
-    activeTeachers: number;
-    learnersPerTeacher: string;
-  }[],
-  n: number
-) {
-  return rows
-    .filter((r) => r.activeTeachers > 0 && r.totalLearners > 0)
-    .map((r) => ({ ...r, ratio: r.totalLearners / r.activeTeachers }))
-    .sort((a, b) => b.ratio - a.ratio || a.name.localeCompare(b.name))
-    .slice(0, n);
-}
-
 /**
- * Enrollment and staffing at a glance: learners per teacher, schools with
- * learners but no active teacher, learners by grade, and the schools carrying
- * the most learners per teacher. IP figures live on Management → IP Learners.
+ * Learners by grade, and the schools carrying the most ARAL learners per
+ * tutor. IP figures live on Management → IP Learners.
  */
 export async function AdminLearnerMixSection() {
-  const [staffing, summary] = await Promise.all([
-    getAdminIpAndAdvisoryMetrics().catch((err) => {
-      console.error("[AdminLearnerMixSection] failed to load staffing:", err);
-      return null;
+  const [aralLoad, summary] = await Promise.all([
+    getAralLoadBySchool(5).catch((err) => {
+      console.error("[AdminLearnerMixSection] failed to load ARAL load:", err);
+      return [] as AralLoadRow[];
     }),
     getLearnersSummary().catch((err) => {
       console.error("[AdminLearnerMixSection] failed to load learners:", err);
@@ -132,7 +113,6 @@ export async function AdminLearnerMixSection() {
     }),
   ]);
 
-  const busiest = busiestSchools(staffing?.schools ?? [], 5);
   const grades = (summary?.byGrade ?? [])
     .filter((g) => g.grade !== "UNASSIGNED")
     .map((g) => ({ name: shortGradeLabel(g.label), value: g.count }));
@@ -163,20 +143,20 @@ export async function AdminLearnerMixSection() {
           )}
         </ChartCard>
         <ChartCard
-          title="Most learners per teacher"
+          title="Most ARAL learners per tutor"
           action={
             <Button asChild size="sm" variant="outline" className="lg:h-9">
-              <PrefetchLink href={ADMIN_ROUTES.schools}>Schools</PrefetchLink>
+              <PrefetchLink href={ADMIN_ROUTES.aralTeachers}>Tutors</PrefetchLink>
             </Button>
           }
           className="min-w-0 rounded-lg"
           contentClassName="p-0 sm:p-2"
         >
-          {busiest.length === 0 ? (
+          {aralLoad.length === 0 ? (
             <div className="p-5">
               <EmptyState
                 title="No data yet"
-                description="Appears once schools have enrolled learners and active teachers."
+                description="Appears once ARAL learners are assigned to approved tutors."
                 icon={School}
               />
             </div>
@@ -187,43 +167,43 @@ export async function AdminLearnerMixSection() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>School</TableHead>
-                      <TableHead numeric>Teachers</TableHead>
-                      <TableHead numeric>Enrolled</TableHead>
-                      <TableHead numeric>Per teacher</TableHead>
+                      <TableHead numeric>Tutors</TableHead>
+                      <TableHead numeric>ARAL learners</TableHead>
+                      <TableHead numeric>Per tutor</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {busiest.map((s) => (
+                    {aralLoad.map((s) => (
                       <TableRow key={s.schoolId}>
                         <TableCell className="max-w-56 font-medium">
                           <CellText>{s.name}</CellText>
                         </TableCell>
-                        <TableCell numeric>{s.activeTeachers.toLocaleString()}</TableCell>
-                        <TableCell numeric>{s.totalLearners.toLocaleString()}</TableCell>
-                        <TableCell numeric>{s.learnersPerTeacher}</TableCell>
+                        <TableCell numeric>{s.tutors.toLocaleString()}</TableCell>
+                        <TableCell numeric>{s.learners.toLocaleString()}</TableCell>
+                        <TableCell numeric>{s.perTutor.toFixed(1)}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
               }
               stacked={
-                <StackedList aria-label="Most learners per teacher">
-                  {busiest.map((s) => (
+                <StackedList aria-label="Most ARAL learners per tutor">
+                  {aralLoad.map((s) => (
                     <StackedRow
                       key={s.schoolId}
                       title={s.name}
                       value={
                         <>
-                          {s.learnersPerTeacher}
+                          {s.perTutor.toFixed(1)}
                           <span className="ml-1 text-xs font-normal text-muted-foreground">
-                            per teacher
+                            per tutor
                           </span>
                         </>
                       }
                       meta={
                         <span className="tabular-nums">
-                          {s.totalLearners.toLocaleString()} enrolled ·{" "}
-                          {s.activeTeachers.toLocaleString()} teachers
+                          {s.learners.toLocaleString()} ARAL learners ·{" "}
+                          {s.tutors.toLocaleString()} tutors
                         </span>
                       }
                     />

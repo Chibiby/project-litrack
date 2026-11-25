@@ -10,6 +10,7 @@ import { ADMIN_DASHBOARD_TTL } from "@/lib/dashboard/aggregates";
 import {
   growthBaselineKey,
   growthChips,
+  learnersPerTutor,
   perTutorChip,
   pickCurrentSchoolYear,
   schoolYearOptions,
@@ -118,6 +119,28 @@ async function countCurrent(
   };
 }
 
+/** A learner's ARAL tutor counts only when approved, active and not deleted (alias `u`). */
+const COUNTED_TUTOR_SQL = Prisma.sql`
+  u."role" = 'TEACHER' AND u."deletedAt" IS NULL AND u."isActive" = true
+  AND u."approvalStatus" = 'APPROVED'`;
+
+/**
+ * ARAL learners assigned to a counted tutor: the numerator of "learners per
+ * tutor", so learners with no tutor, or a pending one, do not inflate it.
+ */
+async function countAssignedAralLearners(demoVisible: boolean): Promise<number> {
+  const [row] = await prisma.$queryRaw<{ n: number }[]>(Prisma.sql`
+    SELECT COUNT(*)::int AS n
+      FROM "Learner" l
+      JOIN "School" s ON s."id" = l."schoolId"
+      JOIN "User" u ON u."id" = l."aralTeacherId"
+     WHERE ${ACTIVE_ENROLLED_LEARNER_SQL}
+       AND l."isAralLearner" = true
+       AND s."deletedAt" IS NULL ${demoSql(demoVisible)}
+       AND ${COUNTED_TUTOR_SQL}`);
+  return Number(row?.n ?? 0);
+}
+
 /** One snapshot's figures: the latest on or before `onOrBefore`, or the latest in `schoolYear`. */
 async function findSnapshot(
   where: { onOrBefore: string } | { schoolYear: string }
@@ -145,6 +168,11 @@ export type AdminBento = {
   /** Null for a figure with no data (a past year before snapshots began). */
   counts: { [K in BentoKey]: number | null };
   chips: Partial<Record<BentoKey | "learnersPerTutor", GrowthChip>>;
+  /**
+   * ARAL learners per tutor. Current year: learners assigned to an approved
+   * tutor over tutors with at least one learner. Past year: the snapshot's ratio.
+   */
+  learnersPerTutor: number | null;
 };
 
 /**
@@ -172,13 +200,14 @@ export async function getAdminBento(requested?: string | null): Promise<AdminBen
       const isCurrent = schoolYear !== null && schoolYear === current;
 
       if (!schoolYear) {
-        return { schoolYear, schoolYearOptions: options, isCurrent, counts: emptyCounts(), chips: {} };
+        return { schoolYear, schoolYearOptions: options, isCurrent, counts: emptyCounts(), chips: {}, learnersPerTutor: null };
       }
 
       if (isCurrent) {
-        const [enrolledLearners, rest, baseline] = await Promise.all([
+        const [enrolledLearners, rest, assigned, baseline] = await Promise.all([
           countEnrolled(schoolYear, demoVisible),
           countCurrent(demoVisible),
+          countAssignedAralLearners(demoVisible),
           demoVisible
             ? Promise.resolve(null)
             : findSnapshot({ onOrBefore: growthBaselineKey(todayKey) }),
@@ -186,7 +215,14 @@ export async function getAdminBento(requested?: string | null): Promise<AdminBen
         const counts = { enrolledLearners, ...rest };
         const perTutor = perTutorChip(counts, baseline);
         const chips = { ...growthChips(counts, baseline), ...(perTutor ? { learnersPerTutor: perTutor } : {}) };
-        return { schoolYear, schoolYearOptions: options, isCurrent, counts, chips };
+        return {
+          schoolYear,
+          schoolYearOptions: options,
+          isCurrent,
+          counts,
+          chips,
+          learnersPerTutor: learnersPerTutor(assigned, counts.aralTutors),
+        };
       }
 
       const [enrolledLearners, last] = await Promise.all([
@@ -196,7 +232,11 @@ export async function getAdminBento(requested?: string | null): Promise<AdminBen
       const counts = last
         ? { ...last, enrolledLearners }
         : { ...emptyCounts(), enrolledLearners };
-      return { schoolYear, schoolYearOptions: options, isCurrent, counts, chips: {} };
+      const perTutor =
+        counts.aralLearners !== null && counts.aralTutors !== null
+          ? learnersPerTutor(counts.aralLearners, counts.aralTutors)
+          : null;
+      return { schoolYear, schoolYearOptions: options, isCurrent, counts, chips: {}, learnersPerTutor: perTutor };
     },
     {
       keyParts: ["admin-bento", `sy:${requested ?? ""}`, `demo:${demoVisible}`],
@@ -262,4 +302,53 @@ export async function enrolledBySchool(
     school: r.school,
     enrolled: Number(r.enrolled),
   }));
+}
+
+export type AralLoadRow = {
+  schoolId: string;
+  name: string;
+  learners: number;
+  tutors: number;
+  perTutor: number;
+};
+
+/**
+ * Schools with the most ARAL learners per tutor, heaviest first. Counts only
+ * learners assigned to an approved, active tutor, and only tutors with at
+ * least one such learner: the same rule as the dashboard's average.
+ */
+export async function getAralLoadBySchool(limit = 5): Promise<AralLoadRow[]> {
+  const demoVisible = await isDemoVisible();
+  return cachedQuery(
+    async () => {
+      const rows = await prisma.$queryRaw<
+        { schoolId: string; name: string; learners: number; tutors: number }[]
+      >(Prisma.sql`
+        SELECT s."id" AS "schoolId", s."name",
+               COUNT(*)::int AS learners,
+               COUNT(DISTINCT u."id")::int AS tutors
+          FROM "Learner" l
+          JOIN "School" s ON s."id" = l."schoolId"
+          JOIN "User" u ON u."id" = l."aralTeacherId"
+         WHERE ${ACTIVE_ENROLLED_LEARNER_SQL}
+           AND l."isAralLearner" = true
+           AND s."deletedAt" IS NULL ${demoSql(demoVisible)}
+           AND ${COUNTED_TUTOR_SQL}
+         GROUP BY s."id", s."name"
+         ORDER BY COUNT(*)::float / COUNT(DISTINCT u."id") DESC, s."name"
+         LIMIT ${limit}`);
+      return rows.map((r) => ({
+        schoolId: r.schoolId,
+        name: r.name,
+        learners: Number(r.learners),
+        tutors: Number(r.tutors),
+        perTutor: learnersPerTutor(Number(r.learners), Number(r.tutors)) ?? 0,
+      }));
+    },
+    {
+      keyParts: ["admin-aral-load", `limit:${limit}`, `demo:${demoVisible}`],
+      tags: [adminDashboard],
+      revalidate: ADMIN_DASHBOARD_TTL,
+    }
+  );
 }

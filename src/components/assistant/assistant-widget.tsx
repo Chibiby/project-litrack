@@ -142,7 +142,7 @@ export function AssistantWidget({ role, userName, aiEnabled, userId }: Props) {
           onFocus={loadPanel}
           aria-expanded={open}
           aria-label={open ? "Minimize the LITRACK Assistant" : "Open the LITRACK Assistant"}
-          className="relative size-14 shrink-0 rounded-full bg-primary p-0 text-primary-foreground shadow-lg outline-none transition-transform hover:scale-105 hover:bg-primary focus-visible:ring-offset-background active:scale-95 [&_svg]:size-7"
+          className="relative size-14 shrink-0 rounded-full bg-primary p-0 text-white shadow-lg outline-none transition-transform hover:scale-105 hover:bg-primary dark:bg-blue-600 dark:hover:bg-blue-600 focus-visible:ring-offset-background active:scale-95 [&_svg]:size-7"
         >
           <Bot aria-hidden />
           <Sparkles className="absolute right-2 top-2 !size-3.5" aria-hidden />
@@ -154,7 +154,7 @@ export function AssistantWidget({ role, userName, aiEnabled, userId }: Props) {
           type="button"
           onClick={show}
           aria-label="Show the LITRACK Assistant"
-          className="fixed bottom-4 right-0 z-40 h-12 w-8 rounded-l-full bg-primary p-0 text-primary-foreground shadow-lg hover:bg-primary/90 md:hidden print:hidden"
+          className="fixed bottom-4 right-0 z-40 h-12 w-8 rounded-l-full bg-primary p-0 text-white shadow-lg hover:bg-primary/90 dark:bg-blue-600 dark:hover:bg-blue-600/90 md:hidden print:hidden"
         >
           <ChevronLeft className="size-5" aria-hidden />
         </Button>

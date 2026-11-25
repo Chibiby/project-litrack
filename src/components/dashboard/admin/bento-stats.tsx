@@ -15,7 +15,7 @@ import {
 import { Surface } from "@/components/ui/surface";
 import { Button } from "@/components/ui/button";
 import { ADMIN_ROUTES } from "@/lib/routes/admin";
-import { learnersPerTutor, type GrowthChip } from "@/lib/dashboard/admin-bento-shape";
+import type { GrowthChip } from "@/lib/dashboard/admin-bento-shape";
 import type { AdminBento } from "@/lib/dashboard/admin-bento";
 import { cn } from "@/lib/utils";
 import { EnrolledExportButton, SchoolYearPicker } from "./bento-controls";
@@ -29,10 +29,7 @@ import { EnrolledExportButton, SchoolYearPicker } from "./bento-controls";
  */
 export function AdminBentoStats({ bento }: { bento: AdminBento }) {
   const { counts, chips, schoolYear, isCurrent } = bento;
-  const perTutor =
-    counts.aralLearners !== null && counts.aralTutors !== null
-      ? learnersPerTutor(counts.aralLearners, counts.aralTutors)
-      : null;
+  const perTutor = bento.learnersPerTutor;
   // What a figure without a chip says instead.
   // The snapshot starts with this release, so the first week has no chips.
   const noChip = isCurrent ? "No trend yet" : schoolYear ? `End of S.Y. ${schoolYear}` : "";
@@ -262,7 +259,7 @@ function Tile({
         "transition-[transform,box-shadow] duration-base ease-out hover:-translate-y-0.5 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
         accent
-          ? "bg-primary text-primary-foreground shadow-md"
+          ? "bg-primary text-white shadow-md dark:bg-blue-600"
           : "glass-card border text-foreground"
       )}
     >

@@ -23,6 +23,7 @@ const bento = (over: Partial<AdminBento> = {}): AdminBento => ({
     discrepancySchools: 259,
   },
   chips: {},
+  learnersPerTutor: 10.7,
   ...over,
 });
 
@@ -68,6 +69,7 @@ describe("AdminBentoStats", () => {
         bento={bento({
           schoolYear: "2025-2026",
           isCurrent: false,
+          learnersPerTutor: null,
           counts: {
             enrolledLearners: 900,
             aralLearners: null,

@@ -169,7 +169,8 @@ export function DashboardBarChart({
     );
   }
 
-  const angled = keyed.length > 4;
+  // Short labels (grade codes like "G10") fit flat; only long names angle.
+  const angled = keyed.length > 4 && keyed.some((d) => String(d.label).length > 4);
   // At -25° the long reading-level names run off the card's left edge and
   // into each other whenever a bar gets little width: on phones, and in the
   // half-width desktop cards. Steeper, clipped and given more room instead.
@@ -185,14 +186,22 @@ export function DashboardBarChart({
           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
           <XAxis
             dataKey="label"
-            tick={{ fontSize: steepTicks ? 10 : 11 }}
+            tick={{ fontSize: steepTicks ? 10 : 11, fill: "hsl(var(--muted-foreground))" }}
+            tickLine={false}
+            axisLine={false}
             interval={0}
             angle={steepTicks ? -50 : angled ? -25 : 0}
             textAnchor={angled ? "end" : "middle"}
             height={steepTicks ? 80 : angled ? 56 : 30}
             tickFormatter={steepTicks ? clipTick : undefined}
           />
-          <YAxis allowDecimals={false} tick={{ fontSize: 11 }} width={32} />
+          <YAxis
+            allowDecimals={false}
+            tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
+            tickLine={false}
+            axisLine={false}
+            width={40}
+          />
           <Tooltip contentStyle={tooltipStyle} />
           <Bar dataKey="value" fill={color} radius={[6, 6, 0, 0]} maxBarSize={48} />
         </BarChart>
