@@ -19,7 +19,6 @@ import { ADMIN_ROUTES } from "@/lib/routes/admin";
 import { SCHOOL_HEAD_ROUTES } from "@/lib/routes/school-head";
 import { Surface, SurfaceHeader, SurfaceBody } from "@/components/ui/surface";
 import { Button } from "@/components/ui/button";
-import { StatCard } from "@/components/dashboard/teacher/stat-cards";
 import { ChartCard } from "@/components/dashboard/chart-card";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import {
@@ -28,11 +27,9 @@ import {
 } from "@/components/dashboard/lazy-charts";
 import {
   School,
-  Users,
   ChevronRight,
   CalendarCheck,
   GraduationCap,
-  UserX,
 } from "lucide-react";
 
 /**
@@ -136,33 +133,12 @@ export async function AdminLearnerMixSection() {
   ]);
 
   const busiest = busiestSchools(staffing?.schools ?? [], 5);
-  const noTeacher = (staffing?.schools ?? []).filter(
-    (r) => r.activeTeachers === 0 && r.totalLearners > 0
-  ).length;
   const grades = (summary?.byGrade ?? [])
     .filter((g) => g.grade !== "UNASSIGNED")
     .map((g) => ({ name: shortGradeLabel(g.label), value: g.count }));
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <div className="grid grid-cols-2 gap-3 sm:gap-4">
-        <StatCard
-          title="Learners per teacher"
-          value={staffing?.national.learnersPerTeacher ?? "—"}
-          icon={Users}
-          tone="primary"
-          denseOnPhone
-          href={ADMIN_ROUTES.teachers}
-        />
-        <StatCard
-          title="Schools with no teacher"
-          value={noTeacher.toLocaleString()}
-          icon={UserX}
-          tone={noTeacher > 0 ? "amber" : "emerald"}
-          denseOnPhone
-          href={ADMIN_ROUTES.schools}
-        />
-      </div>
 
       {/* One-up at xl, where the attention rail narrows this column; two-up
           again at 2xl once it is wide enough for a table beside a chart. */}
