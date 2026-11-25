@@ -230,6 +230,8 @@ function MiniCard({
     <div
       className={cn(
         "flex min-w-0 flex-col gap-1.5 rounded-lg border p-2.5 shadow-sm sm:p-3",
+        // Same hover as Tile: a small lift and a deeper shadow.
+        "transition-[transform,box-shadow] duration-base ease-out hover:-translate-y-0.5 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0",
         accent ? "border-transparent bg-primary text-white dark:bg-blue-600" : "glass-card"
       )}
     >
