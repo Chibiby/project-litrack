@@ -95,7 +95,7 @@ export function PageHero({
       <div
         aria-hidden
         className={cn(
-          "absolute inset-0 -z-10 overflow-hidden rounded-xl bg-gradient-to-br from-aral-50 via-info-50 to-aral-100/60 dark:from-card dark:via-card dark:to-card [&>img]:bottom-0 lg:[&>img]:bottom-auto lg:[&>img]:top-[-8.83%] lg:[&>img]:h-[136.04%] lg:[&>img]:[mask-image:linear-gradient(to_right,transparent,black_22%)] dark:[&>img]:opacity-80",
+          "absolute inset-0 -z-10 overflow-hidden rounded-xl bg-gradient-to-br from-aral-50 via-info-50 to-aral-100/60 dark:from-card dark:via-card dark:to-card [&>img]:bottom-0 lg:[&>img]:bottom-auto lg:[&>img]:top-[-8.83%] lg:[&>img]:h-[136.04%] lg:[&>img]:[mask-image:linear-gradient(to_right,transparent,black_22%)] dark:lg:[&>img]:[mask-image:linear-gradient(to_right,transparent,rgb(0_0_0/0.35)_30%,black_70%)] dark:[&>img]:opacity-80",
           phoneMaskClassName
         )}
       >
