@@ -32,7 +32,7 @@ export function SchoolYearPicker({ value, options }: { value: string; options: s
     >
       <SelectTrigger
         aria-label="School year"
-        className={cn("h-11 w-auto gap-2 rounded-full px-3 text-xs font-medium lg:h-8", pending && "opacity-60")}
+        className={cn("h-11 w-auto gap-2 rounded-full border-transparent bg-card px-3 text-xs font-medium shadow-sm lg:h-8", pending && "opacity-60")}
       >
         <SelectValue />
       </SelectTrigger>

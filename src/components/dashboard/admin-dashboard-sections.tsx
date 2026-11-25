@@ -8,9 +8,8 @@ import { Button } from "@/components/ui/button";
 import { ChartCard } from "@/components/dashboard/chart-card";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import {
-  DashboardBarChart,
   StackedBarChart,
-  DashboardLineChart,
+  SmoothLineChart,
 } from "@/components/dashboard/lazy-charts";
 import {
   School,
@@ -34,41 +33,29 @@ export async function AdminChartsSection() {
     console.error("[AdminChartsSection] failed to load:", err);
   }
 
-  const hasActivity = (activity?.activityByDay ?? []).some((d) => d.value > 0);
-  const hasSchools = (activity?.schoolsTotal ?? 0) > 0;
+  const days = activity?.attendanceByStatus ?? [];
+  const hasActivity = days.some((d) => d.present + d.absent + d.excused > 0);
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+    <div className="flex min-w-0 flex-col gap-4">
       <ChartCard
-        title="School status"
-        className="min-w-0 rounded-lg"
-      >
-        {!hasSchools ? (
-          <EmptyState
-            title="No data yet"
-            description="Create a school to see status breakdown."
-            actionHref={ADMIN_ROUTES.newSchool}
-            actionLabel="New school"
-            icon={School}
-          />
-        ) : (
-          <DashboardBarChart data={activity!.schoolStatus} />
-        )}
-      </ChartCard>
-      <ChartCard
-        title="Attendance recorded (7 days)"
+        title="Attendance recorded (last 30 days, Mon–Thu)"
         className="min-w-0 rounded-lg"
       >
         {!hasActivity ? (
           <EmptyState
-            title="No attendance this week"
+            title="No attendance this month"
             description="The trend appears once teachers record attendance."
             icon={CalendarCheck}
           />
         ) : (
-          <DashboardLineChart
-            data={activity!.activityByDay}
-            color="hsl(var(--secondary))"
+          <SmoothLineChart
+            data={days.map(({ date, ...counts }) => ({ label: date, ...counts }))}
+            series={[
+              { key: "present", label: "Present", color: "hsl(var(--primary))" },
+              { key: "absent", label: "Absent", color: "hsl(222 80% 42%)" },
+              { key: "excused", label: "Excused", color: "hsl(199 89% 60%)" },
+            ]}
           />
         )}
       </ChartCard>
@@ -121,7 +108,7 @@ export async function AdminLearnerMixSection() {
         <ChartCard
           title="Learners by grade"
           action={
-            <Button asChild size="sm" variant="outline" className="lg:h-9">
+            <Button asChild size="sm" variant="outline" className="rounded-full border-transparent bg-card shadow-sm hover:bg-muted lg:h-9">
               <PrefetchLink href={ADMIN_ROUTES.learners}>View all</PrefetchLink>
             </Button>
           }
@@ -147,7 +134,7 @@ export async function AdminLearnerMixSection() {
         <ChartCard
           title="Most ARAL learners per tutor"
           action={
-            <Button asChild size="sm" variant="outline" className="lg:h-9">
+            <Button asChild size="sm" variant="outline" className="rounded-full border-transparent bg-card shadow-sm hover:bg-muted lg:h-9">
               <PrefetchLink href={ADMIN_ROUTES.aralTeachers}>Tutors</PrefetchLink>
             </Button>
           }

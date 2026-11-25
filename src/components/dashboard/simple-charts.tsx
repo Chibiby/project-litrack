@@ -498,3 +498,75 @@ export function DashboardLineChart({
     </div>
   );
 }
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "11-19" (MM-DD) → "Nov 19"; anything else is shown as is. */
+function monthDayLabel(label: string): string {
+  const m = /^(\d{2})-(\d{2})$/.exec(label);
+  if (!m) return label;
+  const month = MONTHS[Number(m[1]) - 1];
+  return month ? `${month} ${Number(m[2])}` : label;
+}
+
+/**
+ * Quiet trend lines in the shadcn/ui chart style: smooth strokes, no dots
+ * until hovered, no axis lines, faint horizontal guides and no y-axis, with a
+ * legend under the plot. The tooltip carries the exact figures.
+ */
+export function SmoothLineChart({
+  data,
+  series,
+  height = 280,
+}: {
+  /** One row per x value; `label` is the x value ("11-19" shows as "Nov 19"). */
+  data: { label: string; [key: string]: string | number }[];
+  series: { key: string; label: string; color: string }[];
+  height?: number;
+}) {
+  const keyed = data.map((d) => ({ ...d, label: monthDayLabel(d.label) }));
+
+  return (
+    <div className="w-full" style={{ height }}>
+      <ResponsiveContainer width="100%" height="100%">
+        <LineChart data={keyed} margin={{ top: 12, right: 16, left: 16, bottom: 0 }}>
+          <CartesianGrid vertical={false} stroke="hsl(var(--border))" strokeOpacity={0.6} />
+          <XAxis
+            dataKey="label"
+            tickLine={false}
+            axisLine={false}
+            tickMargin={10}
+            interval="preserveStartEnd"
+            tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }}
+          />
+          <YAxis hide domain={[0, "auto"]} />
+          <Tooltip
+            contentStyle={tooltipStyle}
+            cursor={{ stroke: "hsl(var(--border))" }}
+            formatter={(v, name) => [Number(v ?? 0).toLocaleString("en-US"), name]}
+          />
+          <Legend
+            iconType="plainline"
+            iconSize={14}
+            wrapperStyle={{ fontSize: 12, paddingTop: 8 }}
+            formatter={(value: string) => (
+              <span style={{ color: "hsl(var(--muted-foreground))" }}>{value}</span>
+            )}
+          />
+          {series.map((sr) => (
+            <Line
+              key={sr.key}
+              type="monotone"
+              dataKey={sr.key}
+              name={sr.label}
+              stroke={sr.color}
+              strokeWidth={2}
+              dot={false}
+              activeDot={{ r: 4 }}
+            />
+          ))}
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}

@@ -163,54 +163,52 @@ export async function getAdminMetricCounts() {
  */
 export async function getAdminActivitySeries() {
   const demoVisible = await isDemoVisible();
-  const schoolScope = demoSchoolFilter(demoVisible);
   const viaLearnerSchool = demoVisible
     ? {}
     : ({ learner: { school: { isDemo: false } } } as const);
   return cachedQuery(
     async () => {
       const today = schoolToday();
-      const since7 = addDays(today, -6);
-      const [attendanceByDay, schoolsActive, schoolsInactive] = await Promise.all([
-        prisma.attendance.groupBy({
-          by: ["date"],
-          where: { date: { gte: since7 }, ...viaLearnerSchool },
-          _count: { _all: true },
-        }),
-        prisma.school.count({ where: { deletedAt: null, isActive: true, ...schoolScope } }),
-        prisma.school.count({ where: { deletedAt: null, isActive: false, ...schoolScope } }),
-      ]);
+      const since = addDays(today, -(ACTIVITY_WINDOW_DAYS - 1));
+      const rows = await prisma.attendance.groupBy({
+        by: ["date", "status"],
+        where: { date: { gte: since }, ...viaLearnerSchool },
+        _count: { _all: true },
+      });
 
       // `date` is `@db.Date`, which Prisma hands back as UTC midnight, so its
       // ISO prefix is the stored calendar day regardless of the process TZ.
-      const countByKey = new Map(
-        attendanceByDay.map(
-          (r) => [new Date(r.date).toISOString().slice(0, 10), r._count._all] as const
-        )
-      );
-
-      const activityByDay: DayCount[] = [];
-      for (let i = 6; i >= 0; i--) {
-        const key = formatLocalDateKey(addDays(today, -i));
-        activityByDay.push({ date: key.slice(5), value: countByKey.get(key) ?? 0 });
+      const statusByKey = new Map<string, Record<string, number>>();
+      for (const r of rows) {
+        const key = new Date(r.date).toISOString().slice(0, 10);
+        const byStatus = statusByKey.get(key) ?? {};
+        byStatus[r.status] = (byStatus[r.status] ?? 0) + r._count._all;
+        statusByKey.set(key, byStatus);
       }
 
-      const schoolStatus: NamedCount[] = [
-        { name: "Active", value: schoolsActive },
-        { name: "Inactive", value: schoolsInactive },
-      ];
+      // Present, absent and excused marks per day, Monday to Thursday only.
+      // LATE is not split out here.
+      const attendanceByStatus: { date: string; present: number; absent: number; excused: number }[] = [];
+      for (let i = ACTIVITY_WINDOW_DAYS - 1; i >= 0; i--) {
+        const key = formatLocalDateKey(addDays(today, -i));
+        const weekday = new Date(`${key}T00:00:00Z`).getUTCDay();
+        if (weekday < 1 || weekday > 4) continue;
+        const s = statusByKey.get(key) ?? {};
+        attendanceByStatus.push({
+          date: key.slice(5),
+          present: s.PRESENT ?? 0,
+          absent: s.ABSENT ?? 0,
+          excused: s.EXCUSED ?? 0,
+        });
+      }
 
-      return {
-        activityByDay,
-        schoolStatus,
-        schoolsTotal: schoolsActive + schoolsInactive,
-      };
+      return { attendanceByStatus };
     },
     {
       keyParts: [
-        "admin-activity-series-v3",
+        "admin-activity-series-v5",
         `demo:${demoVisible}`,
-        // The 7-day window above ends at `schoolToday()`; the key is derived
+        // The window above ends at `schoolToday()`; the key is derived
         // from the same call, so it can never name a different day than the
         // window it caches. Admin-scoped read — no tenant discriminator exists
         // to carry.
@@ -221,6 +219,9 @@ export async function getAdminActivitySeries() {
     }
   );
 }
+
+/** Days of attendance the admin dashboard trend covers. */
+const ACTIVITY_WINDOW_DAYS = 30;
 
 export async function getAdminRecentSchools() {
   const demoVisible = await isDemoVisible();

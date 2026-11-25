@@ -26,6 +26,14 @@ export const StackedBarChart = dynamic(
   { ssr: false, loading: () => <ChartPlaceholder height={264} /> }
 );
 
+export const SmoothLineChart = dynamic(
+  () =>
+    import("@/components/dashboard/simple-charts").then(
+      (m) => m.SmoothLineChart
+    ),
+  { ssr: false, loading: () => <ChartPlaceholder height={280} /> }
+);
+
 export const GradeLevelBarChart = dynamic(
   () =>
     import("@/components/dashboard/simple-charts").then(
