@@ -18,6 +18,14 @@ export const DashboardBarChart = dynamic(
   { ssr: false, loading: () => <ChartPlaceholder /> }
 );
 
+export const StackedBarChart = dynamic(
+  () =>
+    import("@/components/dashboard/simple-charts").then(
+      (m) => m.StackedBarChart
+    ),
+  { ssr: false, loading: () => <ChartPlaceholder height={264} /> }
+);
+
 export const GradeLevelBarChart = dynamic(
   () =>
     import("@/components/dashboard/simple-charts").then(

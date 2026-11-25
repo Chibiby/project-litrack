@@ -1034,7 +1034,8 @@ export type LearnersSummary = {
    * (then Floating, then "Unassigned" for a pointer that resolves to no grade).
    * Only buckets with learners appear.
    */
-  byGrade: { grade: GradeLevelType | "UNASSIGNED"; label: string; count: number }[];
+  /** `aral` is how many of `count` are ARAL learners. */
+  byGrade: { grade: GradeLevelType | "UNASSIGNED"; label: string; count: number; aral: number }[];
 };
 
 /** Optional scope for the learner summary; no filter means the whole division. */
@@ -1084,7 +1085,7 @@ export async function getLearnersSummary(
           await Promise.all([
             prisma.learner.groupBy({ by: ["gender"], where: base, _count: { _all: true } }),
             prisma.learner.groupBy({
-              by: ["gradeLevelId"],
+              by: ["gradeLevelId", "isAralLearner"],
               where: base,
               _count: { _all: true },
             }),
@@ -1107,9 +1108,11 @@ export async function getLearnersSummary(
           : [];
         const typeById = new Map(gradeRows.map((g) => [g.id, g.type]));
         const perGrade = new Map<GradeLevelType | "UNASSIGNED", number>();
+        const aralPerGrade = new Map<GradeLevelType | "UNASSIGNED", number>();
         for (const g of byGradeLevel) {
           const type = typeById.get(g.gradeLevelId) ?? "UNASSIGNED";
           perGrade.set(type, (perGrade.get(type) ?? 0) + g._count._all);
+          if (g.isAralLearner) aralPerGrade.set(type, (aralPerGrade.get(type) ?? 0) + g._count._all);
         }
 
         const bySex = { male: 0, female: 0 };
@@ -1142,6 +1145,7 @@ export async function getLearnersSummary(
                     grade,
                     label: grade === "UNASSIGNED" ? "Unassigned" : (GRADE_LEVEL_LABELS[grade] ?? grade),
                     count,
+                    aral: aralPerGrade.get(grade) ?? 0,
                   },
                 ]
               : [];
@@ -1149,7 +1153,7 @@ export async function getLearnersSummary(
         } satisfies LearnersSummary;
       },
       {
-        keyParts: ["admin-learners-summary-v2", `demo:${demoVisible}`, keyOf(f)],
+        keyParts: ["admin-learners-summary-v3", `demo:${demoVisible}`, keyOf(f)],
         tags: [adminDashboard, schoolsList],
         profile: "aggregate",
       }

@@ -341,11 +341,13 @@ describe("unfiltered Management cards equal the dashboard", () => {
     const s = await getLearnersSummary();
     expect(s.bySex).toEqual({ male: 4, female: 3 });
     expect(s.byGrade).toEqual([
-      { grade: "KINDER", label: expect.any(String), count: 2 },
-      { grade: "G3", label: expect.any(String), count: 3 },
-      { grade: "FLOATING", label: expect.any(String), count: 1 },
-      { grade: "UNASSIGNED", label: "Unassigned", count: 1 },
+      { grade: "KINDER", label: expect.any(String), count: 2, aral: 1 },
+      { grade: "G3", label: expect.any(String), count: 3, aral: 1 },
+      { grade: "FLOATING", label: expect.any(String), count: 1, aral: 0 },
+      { grade: "UNASSIGNED", label: "Unassigned", count: 1, aral: 0 },
     ]);
+    // L1 and L3 are the only ARAL learners; each grade splits into ARAL and the rest.
+    expect(s.byGrade.reduce((n, g) => n + g.aral, 0)).toBe(2);
     expect(s.bySex.male + s.bySex.female).toBe(s.totalLearners);
     expect(s.byGrade.reduce((n, g) => n + g.count, 0)).toBe(s.totalLearners);
   });
@@ -659,7 +661,7 @@ describe("cachedQuery keyParts and tags", () => {
       ["Alamada"], [tags.adminAccounts, tags.schoolsList]],
     ["schools", "admin-schools-summary-v2", () => getSchoolsSummary({ district: "Alamada", region: "Region XII" }), () => getSchoolsSummary(),
       ["Alamada", "Region XII"], [tags.schoolsList, tags.adminDashboard]],
-    ["learners", "admin-learners-summary-v2", () => getLearnersSummary({ district: "Alamada", schoolId: "A" }), () => getLearnersSummary(),
+    ["learners", "admin-learners-summary-v3", () => getLearnersSummary({ district: "Alamada", schoolId: "A" }), () => getLearnersSummary(),
       ["Alamada", "A"], [tags.adminDashboard, tags.schoolsList]],
   ];
 

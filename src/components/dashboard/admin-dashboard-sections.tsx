@@ -23,6 +23,7 @@ import { ChartCard } from "@/components/dashboard/chart-card";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import {
   DashboardBarChart,
+  StackedBarChart,
   DashboardLineChart,
 } from "@/components/dashboard/lazy-charts";
 import {
@@ -115,7 +116,7 @@ export async function AdminLearnerMixSection() {
 
   const grades = (summary?.byGrade ?? [])
     .filter((g) => g.grade !== "UNASSIGNED")
-    .map((g) => ({ name: shortGradeLabel(g.label), value: g.count }));
+    .map((g) => ({ name: shortGradeLabel(g.label), aral: g.aral, other: g.count - g.aral }));
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
@@ -139,7 +140,14 @@ export async function AdminLearnerMixSection() {
               icon={GraduationCap}
             />
           ) : (
-            <DashboardBarChart data={grades} height={240} />
+            <StackedBarChart
+              data={grades}
+              height={264}
+              series={[
+                { key: "other", label: "Non-ARAL", color: "hsl(222 80% 42%)" },
+                { key: "aral", label: "ARAL", color: "hsl(var(--primary))" },
+              ]}
+            />
           )}
         </ChartCard>
         <ChartCard

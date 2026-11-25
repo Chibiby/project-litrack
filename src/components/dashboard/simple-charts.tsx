@@ -20,6 +20,70 @@ import {
 
 type Point = { name?: string; date?: string; value: number };
 
+export type StackedPoint = { name: string; [series: string]: string | number };
+export type StackedSeries = { key: string; label: string; color: string };
+
+const AXIS_TICK = { fill: "hsl(var(--muted-foreground))" };
+
+/**
+ * Vertical bars split into stacked series, with a legend under the plot.
+ * Meant for short category labels (grade codes); they stay flat.
+ */
+export function StackedBarChart({
+  data,
+  series,
+  height = 240,
+}: {
+  data: StackedPoint[];
+  series: StackedSeries[];
+  height?: number;
+}) {
+  const last = series.length - 1;
+  return (
+    <div className="w-full" style={{ height }}>
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+          <XAxis
+            dataKey="name"
+            interval={0}
+            tickLine={false}
+            axisLine={false}
+            tick={{ ...AXIS_TICK, fontSize: 11 }}
+          />
+          <YAxis
+            allowDecimals={false}
+            tickLine={false}
+            axisLine={false}
+            width={40}
+            tick={{ ...AXIS_TICK, fontSize: 11 }}
+          />
+          <Tooltip contentStyle={tooltipStyle} cursor={{ fill: "hsl(var(--muted) / 0.4)" }} />
+          <Legend
+            iconType="square"
+            iconSize={10}
+            wrapperStyle={{ fontSize: 12, paddingTop: 8 }}
+            formatter={(value: string) => (
+              <span style={{ color: "hsl(var(--muted-foreground))" }}>{value}</span>
+            )}
+          />
+          {series.map((s, i) => (
+            <Bar
+              key={s.key}
+              dataKey={s.key}
+              name={s.label}
+              stackId="stack"
+              fill={s.color}
+              maxBarSize={48}
+              radius={i === last ? [6, 6, 0, 0] : [0, 0, 0, 0]}
+            />
+          ))}
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
 const tooltipStyle = {
   borderRadius: 8,
   border: "1px solid hsl(var(--border))",
