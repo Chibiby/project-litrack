@@ -57,7 +57,7 @@ export function AdminBentoStats({ bento }: { bento: AdminBento }) {
         <div className="flex gap-3">
           <Button
             asChild
-            className="min-w-28 max-w-44 flex-1 rounded-full bg-warning-400 text-warning-950 hover:bg-warning-500"
+            className="min-w-28 max-w-44 flex-1 rounded-full bg-warning-400 text-warning-950 hover:bg-warning-500 shadow-sm"
           >
             <Link href={ADMIN_ROUTES.learners}>View</Link>
           </Button>

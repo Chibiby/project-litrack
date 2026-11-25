@@ -75,7 +75,7 @@ export function EnrolledExportButton({ schoolYear }: { schoolYear: string }) {
     <Button
       type="button"
       variant="ghost"
-      className="min-w-28 max-w-44 flex-1 rounded-full bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary dark:bg-primary/20 dark:text-blue-300 dark:hover:bg-primary/25 dark:hover:text-blue-300"
+      className="min-w-28 max-w-44 flex-1 rounded-full bg-primary/10 shadow-sm text-primary hover:bg-primary/15 hover:text-primary dark:bg-primary/20 dark:text-blue-300 dark:hover:bg-primary/25 dark:hover:text-blue-300"
       onClick={run}
       disabled={busy}
     >
