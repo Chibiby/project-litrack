@@ -27,13 +27,20 @@ const BADGE: Record<AttentionItem["tone"], string> = {
   muted: "bg-muted text-muted-foreground",
 };
 
-export function SchoolAttentionPanel({ items }: { items: AttentionItem[] }) {
+export function SchoolAttentionPanel({
+  items,
+  iconClassName = "text-aral-strong",
+}: {
+  items: AttentionItem[];
+  /** The header icon's colour. */
+  iconClassName?: string;
+}) {
   return (
     <Surface as="section" className="flex flex-col rounded-lg">
       <div className="flex items-center gap-3 px-4 pt-4 sm:px-5">
         <span
           aria-hidden
-          className="flex size-10 shrink-0 items-center justify-center rounded-md icon-glass text-aral-strong"
+          className={cn("flex size-10 shrink-0 items-center justify-center rounded-md icon-glass", iconClassName)}
         >
           <ClipboardCheck className="size-5" />
         </span>

@@ -11,9 +11,8 @@ import { SchoolAttentionPanel } from "@/components/dashboard/school-head/attenti
 import {
   AdminChartsSection,
   AdminLearnerMixSection,
-  AdminRecentSchoolsSection,
 } from "@/components/dashboard/admin-dashboard-sections";
-import { ChartSectionSkeleton, ListCardSkeleton } from "@/components/loading";
+import { ChartSectionSkeleton } from "@/components/loading";
 import { AdminQuickActionsPanel } from "./quick-actions-panel";
 import { buildAdminAttention } from "./attention";
 import { AdminBentoStats } from "./bento-stats";
@@ -80,19 +79,15 @@ export async function loadAdminDashboard({
 
         <aside className="flex min-w-0 flex-col gap-4 xl:relative xl:z-10 xl:-mt-4">
           <div className="hidden xl:block">
-            <CalendarCard todayKey={todayKey} todayTone="primary" />
+            <CalendarCard todayKey={todayKey} todayTone="primary" showSky={false} />
           </div>
-          <SchoolAttentionPanel items={buildAdminAttention(metrics)} />
+          <SchoolAttentionPanel items={buildAdminAttention(metrics)} iconClassName="text-warning-500" />
           <AdminQuickActionsPanel isDeveloperAdmin={isDeveloperAdmin} />
         </aside>
       </div>
 
       <Suspense fallback={<ChartSectionSkeleton columns={2} />}>
         <AdminChartsSection />
-      </Suspense>
-
-      <Suspense fallback={<ListCardSkeleton items={5} />}>
-        <AdminRecentSchoolsSection />
       </Suspense>
     </DashboardGlass>
   );

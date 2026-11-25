@@ -55,7 +55,10 @@ export function AdminBentoStats({ bento }: { bento: AdminBento }) {
         </div>
 
         <div className="flex gap-3">
-          <Button asChild className="min-w-28 max-w-44 flex-1 rounded-full">
+          <Button
+            asChild
+            className="min-w-28 max-w-44 flex-1 rounded-full bg-warning-400 text-warning-950 hover:bg-warning-500"
+          >
             <Link href={ADMIN_ROUTES.learners}>View</Link>
           </Button>
           {schoolYear ? <EnrolledExportButton schoolYear={schoolYear} /> : null}
@@ -236,7 +239,7 @@ function MiniCard({
           accent ? "text-white/90" : "text-muted-foreground"
         )}
       >
-        <Icon aria-hidden className={cn("mt-px size-3.5 shrink-0", accent ? "text-white" : "text-aral-strong")} />
+        <Icon aria-hidden className={cn("mt-px size-3.5 shrink-0", accent ? "text-white" : "text-muted-foreground")} />
         <span className="min-w-0">{label}</span>
       </p>
       <Figure value={value} decimals={decimals} className="text-lg sm:text-xl" />

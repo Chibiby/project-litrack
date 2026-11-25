@@ -17,12 +17,15 @@ export function CalendarCard({
   todayKey,
   quote,
   todayTone,
+  showSky = true,
 }: {
   todayKey: string;
   /** Omit to show no quote (the Super Admin dashboard). */
   quote?: DashboardQuote;
   /** See `MonthCalendar`. */
   todayTone?: "aral" | "primary";
+  /** The hills-and-sun strip above the date. */
+  showSky?: boolean;
 }) {
   const dateLabel = new Intl.DateTimeFormat("en-PH", {
     weekday: "long",
@@ -37,28 +40,42 @@ export function CalendarCard({
       aria-label="Calendar"
       className="overflow-hidden rounded-2xl glass-panel"
     >
-      <svg
-        viewBox="0 0 280 64"
-        aria-hidden
-        className="block h-16 w-full opacity-70 dark:opacity-40"
-        preserveAspectRatio="none"
-      >
-        <defs>
-          <linearGradient id="cal-sky" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#dbeafe" />
-            <stop offset="1" stopColor="#ede9fe" />
-          </linearGradient>
-        </defs>
-        <rect width="280" height="64" fill="url(#cal-sky)" />
-        <circle cx="196" cy="24" r="11" fill="#fde68a" />
-        <path d="M0 64 L0 42 Q40 18 84 38 T168 32 T244 36 T280 26 L280 64 Z" fill="#a5b4fc" opacity=".7" />
-        <path d="M0 64 L0 52 Q64 36 124 50 T280 44 L280 64 Z" fill="#818cf8" opacity=".55" />
-      </svg>
-      <div className="px-4 pb-4 pt-3">
+      {showSky ? (
+        <svg
+          viewBox="0 0 280 64"
+          aria-hidden
+          className="block h-16 w-full opacity-70 dark:opacity-40"
+          preserveAspectRatio="none"
+        >
+          <defs>
+            <linearGradient id="cal-sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#dbeafe" />
+              <stop offset="1" stopColor="#ede9fe" />
+            </linearGradient>
+          </defs>
+          <rect width="280" height="64" fill="url(#cal-sky)" />
+          <circle cx="196" cy="24" r="11" fill="#fde68a" />
+          <path
+            d="M0 64 L0 42 Q40 18 84 38 T168 32 T244 36 T280 26 L280 64 Z"
+            fill="#a5b4fc"
+            opacity=".7"
+          />
+          <path
+            d="M0 64 L0 52 Q64 36 124 50 T280 44 L280 64 Z"
+            fill="#818cf8"
+            opacity=".55"
+          />
+        </svg>
+      ) : null}
+      <div className={showSky ? "px-4 pb-4 pt-3" : "p-4"}>
         <p className="border-l-2 border-aral-500 pl-2 text-sm font-semibold text-foreground">
           {dateLabel}
         </p>
-        <MonthCalendar todayKey={todayKey} todayTone={todayTone} className="mt-3" />
+        <MonthCalendar
+          todayKey={todayKey}
+          todayTone={todayTone}
+          className="mt-3"
+        />
         {quote ? (
           <p className="mt-3 text-sm italic leading-relaxed text-muted-foreground">
             — &ldquo;{quote.text}&rdquo;
