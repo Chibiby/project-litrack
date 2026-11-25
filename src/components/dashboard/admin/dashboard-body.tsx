@@ -4,20 +4,17 @@ import {
   GraduationCap,
   School,
   Sparkles,
-  UserCog,
   Users,
 } from "lucide-react";
 import { getAdminMetricCounts } from "@/lib/dashboard/aggregates";
-import { DASHBOARD_QUOTES, pickQuote } from "@/lib/dashboard/quotes";
 import { formatLocalDateKey, schoolToday } from "@/lib/date-keys";
 import { teacherBannerSrc } from "@/lib/dashboard/banner";
 import { ADMIN_ROUTES } from "@/lib/routes/admin";
 import { Callout } from "@/components/ui/callout";
 import { DashboardGlass } from "@/components/dashboard/dashboard-glass";
-import { StatCard } from "@/components/dashboard/teacher/stat-cards";
+import { STAT_GRID, StatCard } from "@/components/dashboard/teacher/stat-cards";
 import { CalendarCard } from "@/components/dashboard/teacher/calendar-card";
 import { SchoolHeadGreetingHero } from "@/components/dashboard/school-head/greeting-hero";
-import { SchoolHeadStatRow } from "@/components/dashboard/school-head/stat-row";
 import { SchoolAttentionPanel } from "@/components/dashboard/school-head/attention-panel";
 import {
   AdminChartsSection,
@@ -26,7 +23,7 @@ import {
 } from "@/components/dashboard/admin-dashboard-sections";
 import { ChartSectionSkeleton, ListCardSkeleton } from "@/components/loading";
 import { AdminQuickActionsPanel } from "./quick-actions-panel";
-import { buildAdminAttention, buildAdminMetaLabel } from "./attention";
+import { buildAdminAttention } from "./attention";
 
 /**
  * Loads the Super Admin dashboard's headline figures once and returns the hero
@@ -50,23 +47,18 @@ export async function loadAdminDashboard({
   }
 
   const todayKey = formatLocalDateKey(schoolToday());
-  const quote = pickQuote();
-  const calendarQuote =
-    DASHBOARD_QUOTES[(DASHBOARD_QUOTES.indexOf(quote) + 1) % DASHBOARD_QUOTES.length];
 
   const hero = (
     <SchoolHeadGreetingHero
       firstName={firstName}
       todayKey={todayKey}
       bannerSrc={teacherBannerSrc(null)}
-      quote={quote}
+      wave={false}
       subtitle="Here's how every school is doing today."
-      meta={buildAdminMetaLabel(metrics)}
     />
   );
 
   const pending = metrics?.pendingTeacherApprovals ?? 0;
-  const inactive = metrics?.schoolsInactive ?? 0;
 
   const body = (
     <DashboardGlass className="flex min-w-0 flex-col gap-4">
@@ -81,27 +73,18 @@ export async function loadAdminDashboard({
           School Head and teacher dashboards. */}
       <div className="relative z-10 grid grid-cols-1 min-w-0 gap-4 lg:-mt-16 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col gap-4">
-          <SchoolHeadStatRow>
+          {/* Five cards: the last one fills its row, so no gap sits beside it. */}
+          <div className={`${STAT_GRID} [&>*:last-child:nth-child(odd)]:col-span-full`}>
             <StatCard
               title="Schools"
               value={metrics?.schoolsTotal ?? 0}
-              hint={`${metrics?.schoolsActive ?? 0} active · ${inactive} inactive`}
               icon={School}
               tone="primary"
               action={{ label: "View schools", href: ADMIN_ROUTES.schools }}
             />
             <StatCard
-              title="School Heads"
-              value={metrics?.schoolHeadCount ?? 0}
-              hint="Sign-in accounts"
-              icon={UserCog}
-              tone="emerald"
-              action={{ label: "View heads", href: ADMIN_ROUTES.schoolHeads }}
-            />
-            <StatCard
               title="Teachers"
               value={metrics?.teacherCount ?? 0}
-              hint="Active teaching accounts"
               icon={Users}
               tone="primary"
               action={{ label: "View teachers", href: ADMIN_ROUTES.teachers }}
@@ -109,7 +92,6 @@ export async function loadAdminDashboard({
             <StatCard
               title="Learners"
               value={metrics?.learnerCount ?? 0}
-              hint="Across every school"
               icon={GraduationCap}
               tone="amber"
               action={{ label: "View learners", href: ADMIN_ROUTES.learners }}
@@ -117,7 +99,6 @@ export async function loadAdminDashboard({
             <StatCard
               title="ARAL learners"
               value={metrics?.aralCount ?? 0}
-              hint="In the ARAL program"
               icon={Sparkles}
               tone="violet"
               href={ADMIN_ROUTES.divisionSummary}
@@ -125,12 +106,11 @@ export async function loadAdminDashboard({
             <StatCard
               title="Pending teachers"
               value={pending}
-              hint="Awaiting School Head approval"
               icon={AlertTriangle}
               tone={pending > 0 ? "amber" : "neutral"}
               action={{ label: "Review", href: ADMIN_ROUTES.teachers }}
             />
-          </SchoolHeadStatRow>
+          </div>
 
           <Suspense fallback={<ChartSectionSkeleton columns={2} />}>
             <AdminLearnerMixSection />
@@ -139,7 +119,7 @@ export async function loadAdminDashboard({
 
         <aside className="flex min-w-0 flex-col gap-4 xl:relative xl:z-10 xl:-mt-4">
           <div className="hidden xl:block">
-            <CalendarCard todayKey={todayKey} quote={calendarQuote} />
+            <CalendarCard todayKey={todayKey} />
           </div>
           <SchoolAttentionPanel items={buildAdminAttention(metrics)} />
         </aside>

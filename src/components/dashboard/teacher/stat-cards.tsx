@@ -93,7 +93,8 @@ const BAR: Record<StatTone, string> = {
 export interface StatCardProps {
   title: string;
   value: number | string;
-  hint: string;
+  /** Omit to show no line under the title (the Super Admin dashboard). */
+  hint?: string;
   /** Drawn in a glass tile in the card's left column. */
   icon?: LucideIcon;
   tone: StatTone;
@@ -242,12 +243,14 @@ export function StatCard({
           >
             {title}
           </h2>
-          <p
-            title={typeof hint === "string" ? hint : undefined}
-            className="col-span-full line-clamp-2 text-xs text-muted-foreground sm:text-sm"
-          >
-            {hint}
-          </p>
+          {hint ? (
+            <p
+              title={hint}
+              className="col-span-full line-clamp-2 text-xs text-muted-foreground sm:text-sm"
+            >
+              {hint}
+            </p>
+          ) : null}
         </div>
       </div>
 

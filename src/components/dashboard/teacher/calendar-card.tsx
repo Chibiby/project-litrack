@@ -18,7 +18,8 @@ export function CalendarCard({
   quote,
 }: {
   todayKey: string;
-  quote: DashboardQuote;
+  /** Omit to show no quote (the Super Admin dashboard). */
+  quote?: DashboardQuote;
 }) {
   const dateLabel = new Intl.DateTimeFormat("en-PH", {
     weekday: "long",
@@ -55,9 +56,11 @@ export function CalendarCard({
           {dateLabel}
         </p>
         <MonthCalendar todayKey={todayKey} className="mt-3" />
-        <p className="mt-3 text-sm italic leading-relaxed text-muted-foreground">
-          — &ldquo;{quote.text}&rdquo;
-        </p>
+        {quote ? (
+          <p className="mt-3 text-sm italic leading-relaxed text-muted-foreground">
+            — &ldquo;{quote.text}&rdquo;
+          </p>
+        ) : null}
       </div>
     </Surface>
   );

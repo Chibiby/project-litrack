@@ -25,18 +25,22 @@ export function SchoolHeadGreetingHero({
   subtitle,
   meta,
   isSuperAdminView = false,
+  wave = true,
 }: {
   /** The head's first name — or, in the Super Admin view, the school's name. */
   firstName: string;
   /** `YYYY-MM-DD`; the snapshot crosses a JSON cache, so it is never a Date. */
   todayKey: string;
   bannerSrc: string;
-  quote: DashboardQuote;
+  /** Omit to show no quote (the Super Admin dashboard). */
+  quote?: DashboardQuote;
   subtitle?: string;
   /** Third line: active school year, grade-level count and section count. */
   meta?: string;
   /** A Super Admin drilling in is inspecting, not being welcomed (section 3.8). */
   isSuperAdminView?: boolean;
+  /** The waving-hand emoji after the name. */
+  wave?: boolean;
 }) {
   const hour = Number(
     new Intl.DateTimeFormat("en-PH", {
@@ -107,7 +111,7 @@ export function SchoolHeadGreetingHero({
             firstName
           ) : (
             <>
-              {firstName}!&nbsp;<span aria-hidden>👋</span>
+              {firstName}!{wave ? <>&nbsp;<span aria-hidden>👋</span></> : null}
             </>
           )}
         </h1>
@@ -120,10 +124,12 @@ export function SchoolHeadGreetingHero({
             {meta}
           </p>
         ) : null}
-        <blockquote className="mt-4 hidden max-w-lg text-sm italic leading-relaxed text-slate-600 dark:text-slate-300 lg:block">
-          &ldquo;{quote.text}&rdquo;
-          <footer className="not-italic">— {quote.author}</footer>
-        </blockquote>
+        {quote ? (
+          <blockquote className="mt-4 hidden max-w-lg text-sm italic leading-relaxed text-slate-600 dark:text-slate-300 lg:block">
+            &ldquo;{quote.text}&rdquo;
+            <footer className="not-italic">— {quote.author}</footer>
+          </blockquote>
+        ) : null}
         <p className="mt-4 inline-flex w-fit items-center gap-2 rounded-md border border-border/80 bg-card/90 px-3 py-2 text-sm font-semibold text-foreground lg:hidden">
           <CalendarDays aria-hidden className="size-4 text-muted-foreground" />
           {dateLabel}

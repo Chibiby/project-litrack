@@ -58,7 +58,6 @@ export async function AdminChartsSection() {
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <ChartCard
         title="School status"
-        description="Active vs inactive schools"
         className="min-w-0 rounded-lg"
       >
         {!hasSchools ? (
@@ -75,7 +74,6 @@ export async function AdminChartsSection() {
       </ChartCard>
       <ChartCard
         title="Attendance recorded (7 days)"
-        description="Learners marked per day, all schools"
         className="min-w-0 rounded-lg"
       >
         {!hasActivity ? (
@@ -151,7 +149,6 @@ export async function AdminLearnerMixSection() {
         <StatCard
           title="Learners per teacher"
           value={staffing?.national.learnersPerTeacher ?? "—"}
-          hint={`${(staffing?.national.totalLearners ?? 0).toLocaleString()} enrolled · ${(staffing?.national.activeTeachers ?? 0).toLocaleString()} active teachers`}
           icon={Users}
           tone="primary"
           denseOnPhone
@@ -160,7 +157,6 @@ export async function AdminLearnerMixSection() {
         <StatCard
           title="Schools with no teacher"
           value={noTeacher.toLocaleString()}
-          hint={noTeacher > 0 ? "Learners, no active teacher" : "All schools are staffed"}
           icon={UserX}
           tone={noTeacher > 0 ? "amber" : "emerald"}
           denseOnPhone
@@ -173,7 +169,6 @@ export async function AdminLearnerMixSection() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
         <ChartCard
           title="Learners by grade"
-          description="Every learner, by current grade"
           action={
             <Button asChild size="sm" variant="outline" className="lg:h-9">
               <PrefetchLink href={ADMIN_ROUTES.learners}>View all</PrefetchLink>
@@ -193,7 +188,6 @@ export async function AdminLearnerMixSection() {
         </ChartCard>
         <ChartCard
           title="Most learners per teacher"
-          description="Top 5 schools by enrolled learners per active teacher"
           action={
             <Button asChild size="sm" variant="outline" className="lg:h-9">
               <PrefetchLink href={ADMIN_ROUTES.schools}>Schools</PrefetchLink>
