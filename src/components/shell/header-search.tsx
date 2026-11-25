@@ -88,10 +88,6 @@ function matchPages(pages: HeaderSearchPage[], trimmed: string): Row[] {
     }));
 }
 
-const SHORTCUT_HINT_DELAY_MS = 600;
-const SHORTCUT_HINT_MS = 3500;
-const KEYCAP =
-  "inline-flex h-5 min-w-5 items-center justify-center rounded border border-b-2 border-border bg-card/90 px-1 font-sans text-[11px] font-medium leading-none text-muted-foreground dark:bg-glass/10";
 const noSubscribe = () => () => undefined;
 const clientShortcut = () => (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? "⌘" : "Ctrl");
 
@@ -116,25 +112,9 @@ export function HeaderSearch({
   const [active, setActive] = useState(0);
   const [searchFailed, setSearchFailed] = useState(false);
   const [, startTransition] = useTransition();
-  // The resting box shows its shortcut, not a description: Ctrl on Windows
-  // and Linux, ⌘ on a Mac, drawn as keycaps. The server cannot know, so it
-  // renders "Ctrl".
+  // The resting box shows its shortcut on the right: Ctrl on Windows and
+  // Linux, ⌘ on a Mac. The server cannot know, so it renders "Ctrl".
   const modifier = useSyncExternalStore(noSubscribe, clientShortcut, () => "Ctrl");
-  // The keycap hint shows once per page load (this header mounts on a load
-  // or sign-in, not on in-app navigation): in after a beat, out a few
-  // seconds later.
-  const [showShortcut, setShowShortcut] = useState(false);
-  useEffect(() => {
-    const show = window.setTimeout(() => setShowShortcut(true), SHORTCUT_HINT_DELAY_MS);
-    const hide = window.setTimeout(
-      () => setShowShortcut(false),
-      SHORTCUT_HINT_DELAY_MS + SHORTCUT_HINT_MS
-    );
-    return () => {
-      window.clearTimeout(show);
-      window.clearTimeout(hide);
-    };
-  }, []);
 
   const trimmed = query.trim();
   const [prevTrimmed, setPrevTrimmed] = useState(trimmed);
@@ -221,25 +201,17 @@ export function HeaderSearch({
       }}
       className={cn("group/search relative", className)}
     >
-      {/* At rest the box reads "Search". Just after a page load or sign-in
-          the Ctrl K keycaps (which a placeholder cannot draw) slide in for a
-          few seconds as a hint, then fold away. Focus or text hides all of
-          it; focus brings back the real placeholder. */}
+      {/* At rest the box reads "Search" with its shortcut chip on the right
+          (desktop only: a phone has no keyboard shortcut). Focus or text
+          hides both; focus brings back the real placeholder. */}
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-y-0 left-9 z-10 flex h-11 items-center pl-px text-sm text-slate-500 transition-opacity duration-base ease-standard group-focus-within/search:opacity-0 group-data-[filled]/search:opacity-0 motion-reduce:transition-none dark:text-slate-400 lg:h-9"
+        className="pointer-events-none absolute inset-y-0 left-9 right-2 z-10 flex h-11 items-center justify-between pl-px text-sm text-slate-500 transition-opacity duration-base ease-standard group-focus-within/search:opacity-0 group-data-[filled]/search:opacity-0 motion-reduce:transition-none dark:text-slate-400 lg:h-9"
       >
-        <span
-          className={cn(
-            "flex items-center gap-1 overflow-hidden whitespace-nowrap pr-1.5 transition-[max-width,padding,opacity] duration-slow ease-standard motion-reduce:transition-none",
-            showShortcut ? "max-w-32 opacity-100" : "max-w-0 pr-0 opacity-0"
-          )}
-        >
-          <kbd className={KEYCAP}>{modifier}</kbd>
-          <kbd className={KEYCAP}>K</kbd>
-          <span className="ml-0.5 text-slate-400 dark:text-slate-500">|</span>
-        </span>
         <span>Search</span>
+        <kbd className="inline-flex h-6 items-center gap-0.5 rounded-md border border-border/80 bg-muted/60 px-1.5 font-sans text-xs font-medium leading-none text-muted-foreground max-lg:hidden dark:border-white/15 dark:bg-white/5">
+          {modifier === "⌘" ? "⌘K" : "Ctrl K"}
+        </kbd>
       </span>
       <SearchInput
             escapeClears={false}
