@@ -41,7 +41,7 @@ export function StackedBarChart({
   const last = series.length - 1;
   return (
     <div className="w-full" style={{ height }}>
-      <ResponsiveContainer width="100%" height="100%">
+      <ResponsiveContainer width="100%" height="100%" debounce={CHART_RESIZE_DEBOUNCE_MS}>
         <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
           <XAxis
@@ -83,6 +83,13 @@ export function StackedBarChart({
     </div>
   );
 }
+
+/**
+ * Charts redraw only after their box stops resizing. Without this, a sidebar
+ * toggle redrew every chart mid-slide and froze the rail's width animation.
+ * Longer than the rail's open spring (500ms, globals.css .sidebar-rail-motion).
+ */
+const CHART_RESIZE_DEBOUNCE_MS = 600;
 
 const tooltipStyle = {
   borderRadius: 8,
@@ -208,7 +215,7 @@ export function DashboardBarChart({
     const chartHeight = keyed.length * HORIZONTAL_ROW_HEIGHT + HORIZONTAL_CHART_PADDING;
     return (
       <div ref={widthRef} className="w-full" style={{ height: chartHeight }}>
-        <ResponsiveContainer width="100%" height="100%">
+        <ResponsiveContainer width="100%" height="100%" debounce={CHART_RESIZE_DEBOUNCE_MS}>
           <BarChart
             data={keyed}
             layout="vertical"
@@ -242,7 +249,7 @@ export function DashboardBarChart({
 
   return (
     <div ref={widthRef} className="w-full" style={{ height: steepTicks ? height + 24 : height }}>
-      <ResponsiveContainer width="100%" height="100%">
+      <ResponsiveContainer width="100%" height="100%" debounce={CHART_RESIZE_DEBOUNCE_MS}>
         <BarChart
           data={keyed}
           margin={{ top: 8, right: 8, left: steepTicks ? 12 : 0, bottom: 0 }}
@@ -324,7 +331,7 @@ export function GradeLevelBarChart({
 
   return (
     <div ref={containerRef} className="w-full" style={{ height }}>
-      <ResponsiveContainer width="100%" height="100%">
+      <ResponsiveContainer width="100%" height="100%" debounce={CHART_RESIZE_DEBOUNCE_MS}>
         <BarChart data={data} margin={{ top: 24, right: 8, left: 0, bottom: 0 }}>
           <CartesianGrid
             strokeDasharray="3 3"
@@ -425,7 +432,7 @@ export function DashboardPieChart({
 }) {
   return (
     <div className="w-full" style={{ height }}>
-      <ResponsiveContainer width="100%" height="100%">
+      <ResponsiveContainer width="100%" height="100%" debounce={CHART_RESIZE_DEBOUNCE_MS}>
         <PieChart>
           <Tooltip
             contentStyle={{
@@ -479,7 +486,7 @@ export function DashboardLineChart({
 
   return (
     <div className="w-full" style={{ height }}>
-      <ResponsiveContainer width="100%" height="100%">
+      <ResponsiveContainer width="100%" height="100%" debounce={CHART_RESIZE_DEBOUNCE_MS}>
         <LineChart data={keyed} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
           <XAxis dataKey="label" tick={{ fontSize: tickFontSize }} />
@@ -528,7 +535,7 @@ export function SmoothLineChart({
 
   return (
     <div className="w-full" style={{ height }}>
-      <ResponsiveContainer width="100%" height="100%">
+      <ResponsiveContainer width="100%" height="100%" debounce={CHART_RESIZE_DEBOUNCE_MS}>
         <LineChart data={keyed} margin={{ top: 12, right: 16, left: 16, bottom: 0 }}>
           <CartesianGrid vertical={false} stroke="hsl(var(--border))" strokeOpacity={0.6} />
           <XAxis

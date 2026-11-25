@@ -525,9 +525,10 @@ export function AppSidebar({
           8px top and bottom (the floating header's top margin) and 12px from
           the left, the same recipe as the scrolled header. */}
       <aside
+        data-expanded={collapsed ? "false" : "true"}
         className={cn(
           "fixed inset-y-0 left-0 z-40 hidden flex-col py-2 pl-3 lg:flex",
-          transitionsEnabled && "transition-[width] duration-base ease-out will-change-[width]",
+          transitionsEnabled && "sidebar-rail-motion will-change-[width]",
           collapsed ? SIDEBAR_WIDTH_CLASS.collapsed : SIDEBAR_WIDTH_CLASS.expanded
         )}
       >

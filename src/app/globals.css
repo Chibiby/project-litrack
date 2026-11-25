@@ -44,6 +44,22 @@
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
   }
+  /* Desktop rail width. Opening springs a little past full width and
+     settles (CSS linear() spring: damping 0.66, ~6% overshoot, settled by
+     500ms); closing eases out with no bounce, since a bouncy exit reads as
+     a glitch. Reduced motion gets no animation. */
+  .sidebar-rail-motion {
+    transition: width var(--motion-base) cubic-bezier(0.2, 0, 0, 1);
+  }
+  .sidebar-rail-motion[data-expanded="true"] {
+    transition-duration: 500ms;
+    transition-timing-function: linear(0, 0.037, 0.128, 0.251, 0.386, 0.521, 0.646, 0.756, 0.848, 0.921, 0.976, 1.016, 1.042, 1.056, 1.063, 1.063, 1.058, 1.051, 1.043, 1.034, 1.026, 1.019, 1.012, 1.007, 1.003, 1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sidebar-rail-motion {
+      transition: none;
+    }
+  }
   .dark .icon-glass {
     border-color: rgb(255 255 255 / 0.1);
     background-color: rgb(255 255 255 / 0.1);

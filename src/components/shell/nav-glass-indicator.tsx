@@ -38,15 +38,15 @@ export function NavGlassIndicator({
         pill.style.opacity = "0";
         return;
       }
-      const listBox = list.getBoundingClientRect();
+      const listTop = list.getBoundingClientRect().top;
       const rowBox = row.getBoundingClientRect();
       pill.style.transition = animate
         ? `transform ${MOTION_MS.slow}ms ${EASE.standard}, height ${MOTION_MS.slow}ms ${EASE.standard}, opacity ${MOTION_MS.base}ms ${EASE.standard}`
         : "none";
+      // Width comes from CSS (left-0 right-0): rows span the list, so the pill
+      // follows the rail's width animation with no per-frame work.
       pill.style.height = `${rowBox.height}px`;
-      pill.style.left = `${rowBox.left - listBox.left}px`;
-      pill.style.width = `${rowBox.width}px`;
-      pill.style.transform = `translateY(${rowBox.top - listBox.top}px)`;
+      pill.style.transform = `translateY(${rowBox.top - listTop}px)`;
       pill.style.opacity = "1";
     };
 
@@ -58,32 +58,23 @@ export function NavGlassIndicator({
     place(placed.current && !reduceMotion);
     placed.current = true;
 
-    // Re-place only when the list really changes size (rail collapsing, a
-    // group reflowing). ResizeObserver also fires once right after observe();
-    // that call must not snap the pill mid-slide, so it is skipped.
-    //
-    // While the rail's width animates, the observer fires on every frame.
-    // Measuring and moving the pill each time forced a layout per frame and
-    // made the collapse stutter, so the pill hides for the resize and is
-    // placed once, after the size has stopped changing.
+    // Re-place only when the list's height changes (group labels hiding as
+    // the rail collapses, a group reflowing). Width changes need nothing: the
+    // pill stretches with CSS. The pill stays visible and snaps in place, so
+    // it never blinks while the rail slides. ResizeObserver also fires once
+    // right after observe(); that call must not snap the pill mid-slide, so it
+    // is skipped.
     if (typeof ResizeObserver === "undefined") return;
-    let last = `${list.offsetWidth}x${list.offsetHeight}`;
-    let settle: ReturnType<typeof setTimeout> | undefined;
+    let lastHeight = list.offsetHeight;
     const observer = new ResizeObserver(() => {
       // Layout is already clean when the observer runs, so this read is free.
-      const size = `${list.offsetWidth}x${list.offsetHeight}`;
-      if (size === last) return;
-      last = size;
-      pill.style.transition = "opacity 120ms ease-out";
-      pill.style.opacity = "0";
-      clearTimeout(settle);
-      settle = setTimeout(() => place(false), 140);
+      const height = list.offsetHeight;
+      if (height === lastHeight) return;
+      lastHeight = height;
+      place(false);
     });
     observer.observe(list);
-    return () => {
-      clearTimeout(settle);
-      observer.disconnect();
-    };
+    return () => observer.disconnect();
   }, [activeKey]);
 
   return (
@@ -91,7 +82,7 @@ export function NavGlassIndicator({
       ref={ref}
       aria-hidden
       className={cn(
-        "pointer-events-none absolute left-0 top-0 z-0 rounded-xl opacity-0",
+        "pointer-events-none absolute left-0 right-0 top-0 z-0 rounded-xl opacity-0",
         // A brighter pane of the same glass the rail is made of: a denser
         // white fill, a bright border and a top-edge highlight, so the pill
         // stands out on the frosted rail instead of vanishing into it. Still
