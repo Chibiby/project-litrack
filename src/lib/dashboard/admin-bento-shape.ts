@@ -140,3 +140,92 @@ export function perTutorChip(now: BentoCounts | null, before: BentoCounts | null
     tone: "neutral",
   };
 }
+
+// ─── Monthly reading-level trend ────────────────────────────────────────────
+
+/**
+ * The four lines of the reading-level trend, lowest first. Each line joins the
+ * names different grades use for the same rung: Kinder–Grade 3 say "Low
+ * Emergent" where Grade 4 and up say "Non-decoder" (one stored value).
+ */
+export const READING_TIERS = [
+  { key: "tier1", label: "Low Emergent / Non-decoder" },
+  { key: "tier2", label: "High Emergent / Frustration" },
+  { key: "tier3", label: "Developing / Instructional" },
+  { key: "tier4", label: "Grade-level Ready / Independent" },
+] as const;
+
+export type ReadingTierKey = (typeof READING_TIERS)[number]["key"];
+
+/**
+ * Stored `ReadingProfile` value to its line. Kinder's letter rubric has no
+ * official equivalent; the owner chose (2026-11-25) Level 0–3 onto lines 1–4.
+ * Grade 1–3 "Developing" and "Transitioning", and the legacy combined value,
+ * all sit on the Instructional rung.
+ */
+const READING_TIER_OF: Record<string, ReadingTierKey> = {
+  NON_DECODER_LOW_EMERGENT: "tier1",
+  CANNOT_NAME_SOUND_LETTERS: "tier1",
+  FRUSTRATION_HIGH_EMERGENT: "tier2",
+  LETTER_LEVEL: "tier2",
+  INSTRUCTIONAL_DEVELOPING: "tier3",
+  DEVELOPING: "tier3",
+  TRANSITIONING: "tier3",
+  CV_BLENDING: "tier3",
+  INDEPENDENT_GRADE_READY: "tier4",
+  CVC_BLENDING: "tier4",
+};
+
+export type ReadingTrendRow = {
+  /** `YYYY-MM`. */
+  month: string;
+  language: "FILIPINO" | "ENGLISH";
+  level: string;
+  learners: number;
+};
+
+export type ReadingTrendPoint = { month: string } & Record<ReadingTierKey, number>;
+
+/** Every `YYYY-MM` from `start` to `end`, inclusive; empty when start is after end. */
+export function monthKeysBetween(start: string, end: string): string[] {
+  const out: string[] = [];
+  let [y, m] = start.split("-").map(Number);
+  const [ey, em] = end.split("-").map(Number);
+  while (y < ey || (y === ey && m <= em)) {
+    out.push(`${y}-${String(m).padStart(2, "0")}`);
+    m += 1;
+    if (m > 12) {
+      m = 1;
+      y += 1;
+    }
+  }
+  return out;
+}
+
+/**
+ * One point per month. Each line counts learners on that rung in Filipino and
+ * in English separately and shows the higher of the two counts (owner choice,
+ * 2026-11-25). Months with no records show zero.
+ */
+export function shapeReadingTrend(
+  rows: readonly ReadingTrendRow[],
+  months: readonly string[]
+): ReadingTrendPoint[] {
+  const sums = new Map<string, number>();
+  for (const r of rows) {
+    const tier = READING_TIER_OF[r.level];
+    if (!tier) continue;
+    const key = `${r.month}|${tier}|${r.language}`;
+    sums.set(key, (sums.get(key) ?? 0) + r.learners);
+  }
+  return months.map((month) => {
+    const point = { month } as ReadingTrendPoint;
+    for (const { key } of READING_TIERS) {
+      point[key] = Math.max(
+        sums.get(`${month}|${key}|FILIPINO`) ?? 0,
+        sums.get(`${month}|${key}|ENGLISH`) ?? 0
+      );
+    }
+    return point;
+  });
+}

@@ -41,9 +41,17 @@ export function StackedBarChart({
   const last = series.length - 1;
   return (
     <div className="w-full" style={{ height }}>
-      <ResponsiveContainer width="100%" height="100%" debounce={CHART_RESIZE_DEBOUNCE_MS}>
+      <ResponsiveContainer
+        width="100%"
+        height="100%"
+        debounce={CHART_RESIZE_DEBOUNCE_MS}
+      >
         <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+          <CartesianGrid
+            strokeDasharray="3 3"
+            vertical={false}
+            stroke="hsl(var(--border))"
+          />
           <XAxis
             dataKey="name"
             interval={0}
@@ -58,13 +66,18 @@ export function StackedBarChart({
             width={40}
             tick={{ ...AXIS_TICK, fontSize: 11 }}
           />
-          <Tooltip contentStyle={tooltipStyle} cursor={{ fill: "hsl(var(--muted) / 0.4)" }} />
+          <Tooltip
+            contentStyle={tooltipStyle}
+            cursor={{ fill: "hsl(var(--muted) / 0.4)" }}
+          />
           <Legend
             iconType="square"
             iconSize={10}
             wrapperStyle={{ fontSize: 12, paddingTop: 8 }}
             formatter={(value: string) => (
-              <span style={{ color: "hsl(var(--muted-foreground))" }}>{value}</span>
+              <span style={{ color: "hsl(var(--muted-foreground))" }}>
+                {value}
+              </span>
             )}
           />
           {series.map((s, i) => (
@@ -95,6 +108,9 @@ const tooltipStyle = {
   borderRadius: 8,
   border: "1px solid hsl(var(--border))",
   fontSize: 12,
+  // Themed, so the box is not a white card in dark mode.
+  backgroundColor: "hsl(var(--popover))",
+  color: "hsl(var(--popover-foreground))",
 };
 
 const PHONE_QUERY = "(max-width: 639px)";
@@ -110,7 +126,7 @@ function useIsPhone(): boolean {
   return useSyncExternalStore(
     subscribePhone,
     () => window.matchMedia(PHONE_QUERY).matches,
-    () => false
+    () => false,
   );
 }
 
@@ -173,7 +189,13 @@ function CategoryAxisTick(props: {
   const lineHeight = 14;
   const firstDy = -((lines.length - 1) * lineHeight) / 2 + 4;
   return (
-    <text x={x} y={y} textAnchor="end" fontSize={12} fill="hsl(var(--muted-foreground))">
+    <text
+      x={x}
+      y={y}
+      textAnchor="end"
+      fontSize={12}
+      fill="hsl(var(--muted-foreground))"
+    >
       {lines.map((line, i) => (
         <tspan key={i} x={x} dy={i === 0 ? firstDy : lineHeight}>
           {line}
@@ -210,19 +232,35 @@ export function DashboardBarChart({
   if (horizontal) {
     const labelColWidth = Math.min(
       LABEL_COL_MAX,
-      Math.max(LABEL_COL_MIN, width > 0 ? Math.round(width * 0.4) : LABEL_COL_MIN)
+      Math.max(
+        LABEL_COL_MIN,
+        width > 0 ? Math.round(width * 0.4) : LABEL_COL_MIN,
+      ),
     );
-    const chartHeight = keyed.length * HORIZONTAL_ROW_HEIGHT + HORIZONTAL_CHART_PADDING;
+    const chartHeight =
+      keyed.length * HORIZONTAL_ROW_HEIGHT + HORIZONTAL_CHART_PADDING;
     return (
       <div ref={widthRef} className="w-full" style={{ height: chartHeight }}>
-        <ResponsiveContainer width="100%" height="100%" debounce={CHART_RESIZE_DEBOUNCE_MS}>
+        <ResponsiveContainer
+          width="100%"
+          height="100%"
+          debounce={CHART_RESIZE_DEBOUNCE_MS}
+        >
           <BarChart
             data={keyed}
             layout="vertical"
             margin={{ top: 8, right: 24, left: 8, bottom: 8 }}
           >
-            <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="hsl(var(--border))" />
-            <XAxis type="number" allowDecimals={false} tick={{ fontSize: 12 }} />
+            <CartesianGrid
+              strokeDasharray="3 3"
+              horizontal={false}
+              stroke="hsl(var(--border))"
+            />
+            <XAxis
+              type="number"
+              allowDecimals={false}
+              tick={{ fontSize: 12 }}
+            />
             <YAxis
               type="category"
               dataKey="label"
@@ -233,7 +271,12 @@ export function DashboardBarChart({
               tick={<CategoryAxisTick labelColWidth={labelColWidth} />}
             />
             <Tooltip contentStyle={tooltipStyle} />
-            <Bar dataKey="value" fill={color} radius={[0, 6, 6, 0]} maxBarSize={28} />
+            <Bar
+              dataKey="value"
+              fill={color}
+              radius={[0, 6, 6, 0]}
+              maxBarSize={28}
+            />
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -241,23 +284,40 @@ export function DashboardBarChart({
   }
 
   // Short labels (grade codes like "G10") fit flat; only long names angle.
-  const angled = keyed.length > 4 && keyed.some((d) => String(d.label).length > 4);
+  const angled =
+    keyed.length > 4 && keyed.some((d) => String(d.label).length > 4);
   // At -25° the long reading-level names run off the card's left edge and
   // into each other whenever a bar gets little width: on phones, and in the
   // half-width desktop cards. Steeper, clipped and given more room instead.
-  const steepTicks = angled && (isPhone || (width > 0 && width / keyed.length < 90));
+  const steepTicks =
+    angled && (isPhone || (width > 0 && width / keyed.length < 90));
 
   return (
-    <div ref={widthRef} className="w-full" style={{ height: steepTicks ? height + 24 : height }}>
-      <ResponsiveContainer width="100%" height="100%" debounce={CHART_RESIZE_DEBOUNCE_MS}>
+    <div
+      ref={widthRef}
+      className="w-full"
+      style={{ height: steepTicks ? height + 24 : height }}
+    >
+      <ResponsiveContainer
+        width="100%"
+        height="100%"
+        debounce={CHART_RESIZE_DEBOUNCE_MS}
+      >
         <BarChart
           data={keyed}
           margin={{ top: 8, right: 8, left: steepTicks ? 12 : 0, bottom: 0 }}
         >
-          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+          <CartesianGrid
+            strokeDasharray="3 3"
+            vertical={false}
+            stroke="hsl(var(--border))"
+          />
           <XAxis
             dataKey="label"
-            tick={{ fontSize: steepTicks ? 10 : 11, fill: "hsl(var(--muted-foreground))" }}
+            tick={{
+              fontSize: steepTicks ? 10 : 11,
+              fill: "hsl(var(--muted-foreground))",
+            }}
             tickLine={false}
             axisLine={false}
             interval={0}
@@ -274,7 +334,12 @@ export function DashboardBarChart({
             width={40}
           />
           <Tooltip contentStyle={tooltipStyle} />
-          <Bar dataKey="value" fill={color} radius={[6, 6, 0, 0]} maxBarSize={48} />
+          <Bar
+            dataKey="value"
+            fill={color}
+            radius={[6, 6, 0, 0]}
+            maxBarSize={48}
+          />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -317,7 +382,8 @@ export function GradeLevelBarChart({
   // means the labels never overlap, whichever layout put the card there.
   const [containerRef, containerWidth] = useElementWidth();
   const useShortLabels =
-    shortLabels || (containerWidth > 0 && containerWidth < data.length * FULL_LABEL_PX);
+    shortLabels ||
+    (containerWidth > 0 && containerWidth < data.length * FULL_LABEL_PX);
 
   const max = Math.max(...data.map((d) => d.value), 0);
   // Round the axis up to a clean ceiling so the tallest bar never touches the
@@ -326,13 +392,20 @@ export function GradeLevelBarChart({
   const ceiling = Math.max(Math.ceil((max + step / 2) / step) * step, step * 2);
   const ticks = Array.from(
     { length: Math.floor(ceiling / step) + 1 },
-    (_, i) => i * step
+    (_, i) => i * step,
   );
 
   return (
     <div ref={containerRef} className="w-full" style={{ height }}>
-      <ResponsiveContainer width="100%" height="100%" debounce={CHART_RESIZE_DEBOUNCE_MS}>
-        <BarChart data={data} margin={{ top: 24, right: 8, left: 0, bottom: 0 }}>
+      <ResponsiveContainer
+        width="100%"
+        height="100%"
+        debounce={CHART_RESIZE_DEBOUNCE_MS}
+      >
+        <BarChart
+          data={data}
+          margin={{ top: 24, right: 8, left: 0, bottom: 0 }}
+        >
           <CartesianGrid
             strokeDasharray="3 3"
             vertical={false}
@@ -432,7 +505,11 @@ export function DashboardPieChart({
 }) {
   return (
     <div className="w-full" style={{ height }}>
-      <ResponsiveContainer width="100%" height="100%" debounce={CHART_RESIZE_DEBOUNCE_MS}>
+      <ResponsiveContainer
+        width="100%"
+        height="100%"
+        debounce={CHART_RESIZE_DEBOUNCE_MS}
+      >
         <PieChart>
           <Tooltip
             contentStyle={{
@@ -440,7 +517,10 @@ export function DashboardPieChart({
               background: "hsl(var(--popover))",
               color: "hsl(var(--popover-foreground))",
             }}
-            formatter={(value, name) => [Number(value ?? 0).toLocaleString(), name]}
+            formatter={(value, name) => [
+              Number(value ?? 0).toLocaleString(),
+              name,
+            ]}
           />
           <Legend verticalAlign="bottom" content={<PieLegend />} />
           <Pie
@@ -486,11 +566,26 @@ export function DashboardLineChart({
 
   return (
     <div className="w-full" style={{ height }}>
-      <ResponsiveContainer width="100%" height="100%" debounce={CHART_RESIZE_DEBOUNCE_MS}>
-        <LineChart data={keyed} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+      <ResponsiveContainer
+        width="100%"
+        height="100%"
+        debounce={CHART_RESIZE_DEBOUNCE_MS}
+      >
+        <LineChart
+          data={keyed}
+          margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+        >
+          <CartesianGrid
+            strokeDasharray="3 3"
+            vertical={false}
+            stroke="hsl(var(--border))"
+          />
           <XAxis dataKey="label" tick={{ fontSize: tickFontSize }} />
-          <YAxis allowDecimals={false} tick={{ fontSize: tickFontSize }} width={32} />
+          <YAxis
+            allowDecimals={false}
+            tick={{ fontSize: tickFontSize }}
+            width={32}
+          />
           <Tooltip contentStyle={tooltipStyle} />
           <Line
             type="monotone"
@@ -506,7 +601,20 @@ export function DashboardLineChart({
   );
 }
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
 
 /** "11-19" (MM-DD) → "Nov 19"; anything else is shown as is. */
 function monthDayLabel(label: string): string {
@@ -534,46 +642,93 @@ export function SmoothLineChart({
   const keyed = data.map((d) => ({ ...d, label: monthDayLabel(d.label) }));
 
   return (
-    <div className="w-full" style={{ height }}>
-      <ResponsiveContainer width="100%" height="100%" debounce={CHART_RESIZE_DEBOUNCE_MS}>
-        <LineChart data={keyed} margin={{ top: 12, right: 16, left: 16, bottom: 0 }}>
-          <CartesianGrid vertical={false} stroke="hsl(var(--border))" strokeOpacity={0.6} />
-          <XAxis
-            dataKey="label"
-            tickLine={false}
-            axisLine={false}
-            tickMargin={10}
-            interval="preserveStartEnd"
-            tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }}
-          />
-          <YAxis hide domain={[0, "auto"]} />
-          <Tooltip
-            contentStyle={tooltipStyle}
-            cursor={{ stroke: "hsl(var(--border))" }}
-            formatter={(v, name) => [Number(v ?? 0).toLocaleString("en-US"), name]}
-          />
-          <Legend
-            iconType="plainline"
-            iconSize={14}
-            wrapperStyle={{ fontSize: 12, paddingTop: 8 }}
-            formatter={(value: string) => (
-              <span style={{ color: "hsl(var(--muted-foreground))" }}>{value}</span>
-            )}
-          />
-          {series.map((sr) => (
-            <Line
-              key={sr.key}
-              type="monotone"
-              dataKey={sr.key}
-              name={sr.label}
-              stroke={sr.color}
-              strokeWidth={2}
-              dot={false}
-              activeDot={{ r: 4 }}
+    <div className="w-full">
+      <div className="w-full" style={{ height }}>
+        <ResponsiveContainer
+          width="100%"
+          height="100%"
+          debounce={CHART_RESIZE_DEBOUNCE_MS}
+        >
+          <LineChart
+            data={keyed}
+            margin={{ top: 12, right: 16, left: 16, bottom: 0 }}
+          >
+            <CartesianGrid
+              vertical={false}
+              stroke="hsl(var(--border))"
+              strokeOpacity={0.6}
             />
-          ))}
-        </LineChart>
-      </ResponsiveContainer>
+            <XAxis
+              dataKey="label"
+              tickLine={false}
+              axisLine={false}
+              tickMargin={10}
+              interval="preserveStartEnd"
+              tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }}
+            />
+            <YAxis hide domain={[0, "auto"]} />
+            <Tooltip
+              cursor={{ stroke: "hsl(var(--border))" }}
+              content={({ active, label, payload }) => {
+                if (!active || !payload?.length) return null;
+                const byKey = new Map(
+                  payload.map((p) => [String(p.dataKey), p.value]),
+                );
+                return (
+                  <div style={tooltipStyle} className="px-3 py-2 shadow-md">
+                    <p className="mb-1 font-medium">{label}</p>
+                    {/* Caller's series order (lowest reading level first), text in
+                      the theme colour for contrast, a dot for the line colour. */}
+                    <ul className="space-y-0.5">
+                      {series.map((sr) => (
+                        <li key={sr.key} className="flex items-center gap-2">
+                          <span
+                            aria-hidden
+                            className="size-2 shrink-0 rounded-full"
+                            style={{ backgroundColor: sr.color }}
+                          />
+                          <span className="flex-1">{sr.label}</span>
+                          <span className="font-medium tabular-nums">
+                            {Number(byKey.get(sr.key) ?? 0).toLocaleString(
+                              "en-US",
+                            )}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              }}
+            />
+            {series.map((sr) => (
+              <Line
+                key={sr.key}
+                type="monotone"
+                dataKey={sr.key}
+                name={sr.label}
+                stroke={sr.color}
+                strokeWidth={2}
+                dot={false}
+                activeDot={{ r: 4 }}
+              />
+            ))}
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+      {/* Legend as plain HTML under the plot: long labels wrap onto more lines
+          on a phone without overlapping the axis, in the caller's order. */}
+      <ul className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+        {series.map((sr) => (
+          <li key={sr.key} className="flex items-center gap-1.5">
+            <span
+              aria-hidden
+              className="h-0.5 w-3.5 shrink-0 rounded-full"
+              style={{ backgroundColor: sr.color }}
+            />
+            {sr.label}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

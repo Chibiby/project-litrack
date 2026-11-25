@@ -87,6 +87,11 @@
     --surface-header: 0 0% 100%;
     /* Primary: saturated blue (#2563eb family) */
     --primary: 217 91% 53%;
+    /* Reading-level trend lines, lowest rung darkest (admin dashboard). */
+    --chart-reading-1: 224 76% 33%;
+    --chart-reading-2: 221 83% 53%;
+    --chart-reading-3: 213 94% 62%;
+    --chart-reading-4: 199 89% 60%;
     --primary-foreground: 0 0% 100%;
     /* Secondary: warm amber (#f5a623) — dark text for WCAG AA */
     --secondary: 38 91% 55%;
@@ -175,6 +180,11 @@
     --surface: 222 44% 10%;
     --surface-header: 222 42% 12%;
     --primary: 217 91% 60%;
+    /* Same order, lifted so the lowest rung still reads on the navy ground. */
+    --chart-reading-1: 226 70% 55%;
+    --chart-reading-2: 217 91% 64%;
+    --chart-reading-3: 210 94% 74%;
+    --chart-reading-4: 195 90% 78%;
     --primary-foreground: 222 47% 7%;
     --secondary: 38 80% 45%;
     /* Dark text for WCAG AA on the dark secondary too: 5.74:1 (was white, 2.85:1) */

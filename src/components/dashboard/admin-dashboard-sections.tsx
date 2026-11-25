@@ -1,7 +1,12 @@
 import { PrefetchLink } from "@/components/nav/prefetch-link";
 import { getAdminActivitySeries } from "@/lib/dashboard/aggregates";
 import { getLearnersSummary } from "@/lib/admin/management";
-import { getAralLoadBySchool, type AralLoadRow } from "@/lib/dashboard/admin-bento";
+import {
+  getAralLoadBySchool,
+  getReadingLevelTrend,
+  type AralLoadRow,
+} from "@/lib/dashboard/admin-bento";
+import { READING_TIERS } from "@/lib/dashboard/admin-bento-shape";
 import { cn } from "@/lib/utils";
 import { ADMIN_ROUTES } from "@/lib/routes/admin";
 import { Button } from "@/components/ui/button";
@@ -14,6 +19,7 @@ import {
 import {
   School,
   CalendarCheck,
+  BookOpenCheck,
   GraduationCap,
 } from "lucide-react";
 
@@ -25,13 +31,18 @@ import {
  */
 
 export async function AdminChartsSection() {
-  let activity: Awaited<ReturnType<typeof getAdminActivitySeries>> | null =
-    null;
-  try {
-    activity = await getAdminActivitySeries();
-  } catch (err) {
-    console.error("[AdminChartsSection] failed to load:", err);
-  }
+  const [activity, reading] = await Promise.all([
+    getAdminActivitySeries().catch((err) => {
+      console.error("[AdminChartsSection] failed to load attendance:", err);
+      return null;
+    }),
+    getReadingLevelTrend().catch((err) => {
+      console.error("[AdminChartsSection] failed to load reading levels:", err);
+      return null;
+    }),
+  ]);
+  const readingPoints = reading?.points ?? [];
+  const hasReading = readingPoints.some((p) => p.tier1 + p.tier2 + p.tier3 + p.tier4 > 0);
 
   const days = activity?.attendanceByStatus ?? [];
   const hasActivity = days.some((d) => d.present + d.absent + d.excused > 0);
@@ -59,8 +70,41 @@ export async function AdminChartsSection() {
           />
         )}
       </ChartCard>
+      <ChartCard
+        title={`Reading levels by month${reading?.schoolYearLabel ? ` (S.Y. ${reading.schoolYearLabel})` : ""}`}
+        className="min-w-0 rounded-lg"
+      >
+        {!hasReading ? (
+          <EmptyState
+            title="No reading levels this school year"
+            description="The trend appears once teachers record monthly reading levels."
+            icon={BookOpenCheck}
+          />
+        ) : (
+          <SmoothLineChart
+            data={readingPoints.map(({ month, ...tiers }) => ({ label: monthLabel(month), ...tiers }))}
+            series={READING_TIERS.map((t, i) => ({ key: t.key, label: t.label, color: READING_TIER_COLORS[i] }))}
+          />
+        )}
+      </ChartCard>
     </div>
   );
+}
+
+/** Lowest rung darkest, highest rung lightest: four shades of blue (globals.css, light and dark). */
+const READING_TIER_COLORS = [
+  "hsl(var(--chart-reading-1))",
+  "hsl(var(--chart-reading-2))",
+  "hsl(var(--chart-reading-3))",
+  "hsl(var(--chart-reading-4))",
+] as const;
+
+const MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "2026-06" → "Jun 2026". */
+function monthLabel(key: string): string {
+  const [y, m] = key.split("-");
+  return `${MONTH_SHORT[Number(m) - 1] ?? m} ${y}`;
 }
 
 /** Axis label: "Grade 3" → "G3", "Kinder" → "K". Local: the charts module is client-only. */

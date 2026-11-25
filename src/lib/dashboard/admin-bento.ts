@@ -11,7 +11,11 @@ import {
   growthBaselineKey,
   growthChips,
   learnersPerTutor,
+  monthKeysBetween,
   perTutorChip,
+  shapeReadingTrend,
+  type ReadingTrendPoint,
+  type ReadingTrendRow,
   pickCurrentSchoolYear,
   schoolYearOptions,
   type BentoCounts,
@@ -347,6 +351,63 @@ export async function getAralLoadBySchool(limit = 5): Promise<AralLoadRow[]> {
     },
     {
       keyParts: ["admin-aral-load", `limit:${limit}`, `demo:${demoVisible}`],
+      tags: [adminDashboard],
+      revalidate: ADMIN_DASHBOARD_TTL,
+    }
+  );
+}
+
+/**
+ * Learners per reading-level rung for each month of the division's current
+ * school year (see `shapeReadingTrend` for the rungs and the language rule).
+ * Monthly records are keyed by the 1st of the month; older weekly rows count
+ * toward their month, once per learner.
+ */
+export async function getReadingLevelTrend(): Promise<{
+  schoolYearLabel: string | null;
+  points: ReadingTrendPoint[];
+}> {
+  const demoVisible = await isDemoVisible();
+  const todayKey = formatLocalDateKey(schoolToday());
+  return cachedQuery(
+    async () => {
+      const label = pickCurrentSchoolYear(await activeSchoolYearLabels(demoVisible));
+      if (!label) return { schoolYearLabel: null, points: [] };
+      const [start] = await prisma.$queryRaw<{ month: string | null }[]>(Prisma.sql`
+        SELECT to_char(MIN(sy."startDate"), 'YYYY-MM') AS month
+          FROM "SchoolYear" sy
+          JOIN "School" s ON s."id" = sy."schoolId"
+         WHERE sy."isActive" = true AND sy."label" = ${label}
+           AND s."deletedAt" IS NULL ${demoSql(demoVisible)}`);
+      if (!start?.month) return { schoolYearLabel: label, points: [] };
+      const since = new Date(`${start.month}-01T00:00:00Z`);
+      const rows = await prisma.$queryRaw<ReadingTrendRow[]>(Prisma.sql`
+        WITH recs AS (
+          SELECT to_char(r."weekStart", 'YYYY-MM') AS month, r."learnerId",
+                 r."filipinoProfile"::text AS fil, r."englishProfile"::text AS eng
+            FROM "ReadingLevelRecord" r
+            JOIN "Learner" l ON l."id" = r."learnerId"
+            JOIN "School" s ON s."id" = l."schoolId"
+           WHERE r."weekStart" >= ${since}
+             AND l."deletedAt" IS NULL
+             AND s."deletedAt" IS NULL ${demoSql(demoVisible)}
+        )
+        SELECT month, 'FILIPINO' AS language, fil AS level, COUNT(DISTINCT "learnerId")::int AS learners
+          FROM recs WHERE fil IS NOT NULL GROUP BY month, fil
+        UNION ALL
+        SELECT month, 'ENGLISH' AS language, eng AS level, COUNT(DISTINCT "learnerId")::int AS learners
+          FROM recs WHERE eng IS NOT NULL GROUP BY month, eng`);
+      const months = monthKeysBetween(start.month, todayKey.slice(0, 7));
+      return {
+        schoolYearLabel: label,
+        points: shapeReadingTrend(
+          rows.map((r) => ({ ...r, learners: Number(r.learners) })),
+          months
+        ),
+      };
+    },
+    {
+      keyParts: ["admin-reading-trend-v1", `demo:${demoVisible}`, todayKey.slice(0, 7)],
       tags: [adminDashboard],
       revalidate: ADMIN_DASHBOARD_TTL,
     }
