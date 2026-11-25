@@ -72,10 +72,10 @@ export function StackedBarChart({
           />
           <Legend
             iconType="square"
-            iconSize={10}
-            wrapperStyle={{ fontSize: 12, paddingTop: 8 }}
+            iconSize={14}
+            wrapperStyle={{ fontSize: 14, fontWeight: 500, paddingTop: 10 }}
             formatter={(value: string) => (
-              <span style={{ color: "hsl(var(--muted-foreground))" }}>
+              <span style={{ color: "hsl(var(--foreground))" }}>
                 {value}
               </span>
             )}
@@ -481,11 +481,11 @@ type PieLegendEntry = { value?: string; color?: string };
 function PieLegend({ payload }: { payload?: readonly PieLegendEntry[] }) {
   if (!payload?.length) return null;
   return (
-    <ul className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 pt-3 text-xs text-foreground">
+    <ul className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 pt-3 text-sm font-medium text-foreground">
       {payload.map((entry) => (
-        <li key={entry.value} className="flex items-center gap-1.5">
+        <li key={entry.value} className="flex items-center gap-2">
           <span
-            className="size-2.5 shrink-0 rounded-[2px]"
+            className="size-3.5 shrink-0 rounded-[3px]"
             style={{ backgroundColor: entry.color }}
             aria-hidden
           />
@@ -717,12 +717,12 @@ export function SmoothLineChart({
       </div>
       {/* Legend as plain HTML under the plot: long labels wrap onto more lines
           on a phone without overlapping the axis, in the caller's order. */}
-      <ul className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+      <ul className="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-1.5 text-sm font-medium text-foreground">
         {series.map((sr) => (
-          <li key={sr.key} className="flex items-center gap-1.5">
+          <li key={sr.key} className="flex items-center gap-2">
             <span
               aria-hidden
-              className="h-0.5 w-3.5 shrink-0 rounded-full"
+              className="h-1.5 w-5 shrink-0 rounded-full"
               style={{ backgroundColor: sr.color }}
             />
             {sr.label}
