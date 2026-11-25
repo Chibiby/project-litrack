@@ -55,6 +55,7 @@ export async function loadAdminDashboard({
       todayKey={todayKey}
       bannerSrc={teacherBannerSrc(null)}
       wave={false}
+      compact
       subtitle="Here's how every school is doing today."
     />
   );
@@ -68,9 +69,7 @@ export async function loadAdminDashboard({
         </Callout>
       ) : null}
 
-      {/* Desktop: the stat row rises into the hero's cloud fade, as on the
-          School Head and teacher dashboards. */}
-      <div className="relative z-10 grid grid-cols-1 min-w-0 gap-4 lg:-mt-16 xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="relative z-10 grid grid-cols-1 min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col gap-4">
           {bento ? <AdminBentoStats bento={bento} /> : null}
 

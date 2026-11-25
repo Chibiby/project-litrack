@@ -75,7 +75,7 @@ export function EnrolledExportButton({ schoolYear }: { schoolYear: string }) {
     <Button
       type="button"
       variant="outline"
-      className="flex-1 rounded-full"
+      className="min-w-28 max-w-44 flex-1 rounded-full"
       onClick={run}
       disabled={busy}
     >

@@ -57,13 +57,13 @@ export function AdminBentoStats({ bento }: { bento: AdminBento }) {
         </div>
 
         <div className="flex gap-3">
-          <Button asChild className="flex-1 rounded-full">
+          <Button asChild className="min-w-28 max-w-44 flex-1 rounded-full">
             <Link href={ADMIN_ROUTES.learners}>View</Link>
           </Button>
           {schoolYear ? <EnrolledExportButton schoolYear={schoolYear} /> : null}
         </div>
 
-        <div className="rounded-xl bg-muted/50 p-2.5 dark:bg-muted/30">
+        <div className="glass-card rounded-xl border p-2.5">
           <p className="px-1 pb-2 text-xs font-medium text-muted-foreground">ARAL</p>
           <div className="grid grid-cols-3 gap-2">
             <MiniCard
@@ -224,7 +224,7 @@ function MiniCard({
   fallback: string;
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1.5 rounded-lg bg-card p-2.5 shadow-sm sm:p-3">
+    <div className="flex min-w-0 flex-col gap-1.5 glass-card rounded-lg border p-2.5 shadow-sm sm:p-3">
       <p className="flex min-w-0 items-start gap-1.5 text-2xs font-medium leading-tight text-muted-foreground sm:text-xs">
         <Icon aria-hidden className="mt-px size-3.5 shrink-0 text-aral-strong" />
         <span className="min-w-0">{label}</span>
@@ -262,8 +262,8 @@ function Tile({
         "transition-[transform,box-shadow] duration-base ease-out hover:-translate-y-0.5 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
         accent
-          ? "bg-gradient-to-br from-success-500 to-success-700 text-white shadow-md"
-          : "bg-muted/50 text-foreground hover:bg-muted/70 dark:bg-muted/30"
+          ? "bg-primary text-primary-foreground shadow-md"
+          : "glass-card border text-foreground"
       )}
     >
       <div className="flex items-start justify-between gap-2">
