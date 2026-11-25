@@ -64,7 +64,7 @@ export function AdminBentoStats({ bento }: { bento: AdminBento }) {
           {schoolYear ? <EnrolledExportButton schoolYear={schoolYear} /> : null}
         </div>
 
-        <div className="glass-card rounded-xl border p-2.5">
+        <div className="glass-card rounded-xl border p-2.5 shadow-card">
           <p className="px-1 pb-2 text-xs font-medium text-muted-foreground">ARAL</p>
           <div className="grid grid-cols-3 gap-2">
             <MiniCard
