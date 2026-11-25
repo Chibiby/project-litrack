@@ -81,7 +81,7 @@ export async function loadAdminDashboard({
           <div className="hidden xl:block">
             <CalendarCard todayKey={todayKey} todayTone="primary" showSky={false} />
           </div>
-          <SchoolAttentionPanel items={buildAdminAttention(metrics)} iconClassName="text-warning-500" />
+          <SchoolAttentionPanel items={buildAdminAttention(metrics)} iconClassName="bg-warning-400 text-warning-950 shadow-sm" />
           <AdminQuickActionsPanel isDeveloperAdmin={isDeveloperAdmin} />
         </aside>
       </div>
