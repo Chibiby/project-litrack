@@ -209,7 +209,7 @@ export function HeaderSearch({
         className="pointer-events-none absolute inset-y-0 left-9 right-2 z-10 flex h-11 items-center justify-between pl-px text-sm text-slate-500 transition-opacity duration-base ease-standard group-focus-within/search:opacity-0 group-data-[filled]/search:opacity-0 motion-reduce:transition-none dark:text-slate-400 lg:h-9"
       >
         <span>Search</span>
-        <kbd className="inline-flex h-6 items-center gap-0.5 rounded-md border border-border/80 bg-muted/60 px-1.5 font-sans text-xs font-medium leading-none text-muted-foreground max-lg:hidden dark:border-white/15 dark:bg-white/5">
+        <kbd className="inline-flex h-5 items-center gap-0.5 rounded border border-border/50 px-1 font-sans text-[11px] font-normal leading-none text-slate-400 max-lg:hidden dark:border-white/10 dark:text-slate-500">
           {modifier === "⌘" ? "⌘K" : "Ctrl K"}
         </kbd>
       </span>
