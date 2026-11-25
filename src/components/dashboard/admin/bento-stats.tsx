@@ -233,15 +233,26 @@ function MiniCard({
         accent ? "border-transparent bg-primary text-white dark:bg-blue-600" : "glass-card"
       )}
     >
-      <p
-        className={cn(
-          "flex min-w-0 items-start gap-1.5 text-2xs font-medium leading-tight sm:text-xs",
-          accent ? "text-white/90" : "text-muted-foreground"
-        )}
-      >
-        <Icon aria-hidden className={cn("mt-px size-3.5 shrink-0", accent ? "text-white" : "text-muted-foreground")} />
-        <span className="min-w-0">{label}</span>
-      </p>
+      {/* Same header as Tile: label left, round icon top right. */}
+      <div className="flex min-w-0 items-start justify-between gap-1.5">
+        <p
+          className={cn(
+            "min-w-0 pt-1 text-2xs font-medium leading-tight sm:text-xs",
+            accent ? "text-white/90" : "text-muted-foreground"
+          )}
+        >
+          {label}
+        </p>
+        <span
+          aria-hidden
+          className={cn(
+            "-mr-1 -mt-1 flex size-6 shrink-0 items-center justify-center rounded-full sm:mr-0 sm:mt-0 sm:size-7",
+            accent ? "bg-glass/20 text-white" : "bg-card text-muted-foreground shadow-sm"
+          )}
+        >
+          <Icon className="size-3 sm:size-3.5" />
+        </span>
+      </div>
       <Figure value={value} decimals={decimals} className="text-lg sm:text-xl" />
       <div className="mt-auto">
         <ChipLine chip={chip} fallback={value === null ? "Not recorded" : fallback} onAccent={accent} compact />
