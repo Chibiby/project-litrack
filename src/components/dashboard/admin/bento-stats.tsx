@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { Surface } from "@/components/ui/surface";
 import { Button } from "@/components/ui/button";
+import { CountUp } from "@/components/ui/count-up";
 import { ADMIN_ROUTES } from "@/lib/routes/admin";
 import type { GrowthChip } from "@/lib/dashboard/admin-bento-shape";
 import type { AdminBento } from "@/lib/dashboard/admin-bento";
@@ -64,6 +65,7 @@ export function AdminBentoStats({ bento }: { bento: AdminBento }) {
           <p className="px-1 pb-2 text-xs font-medium text-muted-foreground">ARAL</p>
           <div className="grid grid-cols-3 gap-2">
             <MiniCard
+              accent
               label="ARAL learners"
               icon={Sparkles}
               value={counts.aralLearners}
@@ -144,10 +146,8 @@ function Figure({
           <span aria-hidden>—</span>
           <span className="sr-only">No data</span>
         </>
-      ) : decimals ? (
-        value.toFixed(1)
       ) : (
-        value.toLocaleString("en-US")
+        <CountUp value={decimals ? value.toFixed(1) : value} />
       )}
     </p>
   );
@@ -212,6 +212,7 @@ function MiniCard({
   decimals,
   chip,
   fallback,
+  accent = false,
 }: {
   label: string;
   icon: LucideIcon;
@@ -219,16 +220,28 @@ function MiniCard({
   decimals?: boolean;
   chip?: GrowthChip;
   fallback: string;
+  /** Filled blue, like the Complete data tile. */
+  accent?: boolean;
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1.5 glass-card rounded-lg border p-2.5 shadow-sm sm:p-3">
-      <p className="flex min-w-0 items-start gap-1.5 text-2xs font-medium leading-tight text-muted-foreground sm:text-xs">
-        <Icon aria-hidden className="mt-px size-3.5 shrink-0 text-aral-strong" />
+    <div
+      className={cn(
+        "flex min-w-0 flex-col gap-1.5 rounded-lg border p-2.5 shadow-sm sm:p-3",
+        accent ? "border-transparent bg-primary text-white dark:bg-blue-600" : "glass-card"
+      )}
+    >
+      <p
+        className={cn(
+          "flex min-w-0 items-start gap-1.5 text-2xs font-medium leading-tight sm:text-xs",
+          accent ? "text-white/90" : "text-muted-foreground"
+        )}
+      >
+        <Icon aria-hidden className={cn("mt-px size-3.5 shrink-0", accent ? "text-white" : "text-aral-strong")} />
         <span className="min-w-0">{label}</span>
       </p>
       <Figure value={value} decimals={decimals} className="text-lg sm:text-xl" />
       <div className="mt-auto">
-        <ChipLine chip={chip} fallback={value === null ? "Not recorded" : fallback} compact />
+        <ChipLine chip={chip} fallback={value === null ? "Not recorded" : fallback} onAccent={accent} compact />
       </div>
     </div>
   );

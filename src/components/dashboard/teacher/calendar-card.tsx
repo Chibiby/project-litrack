@@ -16,10 +16,13 @@ import type { DashboardQuote } from "@/lib/dashboard/quotes";
 export function CalendarCard({
   todayKey,
   quote,
+  todayTone,
 }: {
   todayKey: string;
   /** Omit to show no quote (the Super Admin dashboard). */
   quote?: DashboardQuote;
+  /** See `MonthCalendar`. */
+  todayTone?: "aral" | "primary";
 }) {
   const dateLabel = new Intl.DateTimeFormat("en-PH", {
     weekday: "long",
@@ -55,7 +58,7 @@ export function CalendarCard({
         <p className="border-l-2 border-aral-500 pl-2 text-sm font-semibold text-foreground">
           {dateLabel}
         </p>
-        <MonthCalendar todayKey={todayKey} className="mt-3" />
+        <MonthCalendar todayKey={todayKey} todayTone={todayTone} className="mt-3" />
         {quote ? (
           <p className="mt-3 text-sm italic leading-relaxed text-muted-foreground">
             — &ldquo;{quote.text}&rdquo;

@@ -27,10 +27,13 @@ function monthStartKey(todayKey: string, offset: number): string {
 export function MonthCalendar({
   todayKey,
   className,
+  todayTone = "aral",
 }: {
   /** Local `YYYY-MM-DD` for today in the school's timezone. */
   todayKey: string;
   className?: string;
+  /** Today's circle: ARAL violet, or the primary blue (Super Admin dashboard). */
+  todayTone?: "aral" | "primary";
 }) {
   const [offset, setOffset] = useState(0);
   const { monthLabel, weeks } = buildMonthGrid(todayKey, monthStartKey(todayKey, offset));
@@ -91,7 +94,8 @@ export function MonthCalendar({
               aria-current={c.isToday ? "date" : undefined}
               className={cn(
                 "mx-auto flex size-7 items-center justify-center rounded-full tabular-nums text-foreground",
-                c.isToday && "bg-aral-600 font-semibold text-white"
+                c.isToday && "font-semibold text-white",
+                c.isToday && (todayTone === "primary" ? "bg-primary dark:bg-blue-600" : "bg-aral-600")
               )}
             >
               {c.day}

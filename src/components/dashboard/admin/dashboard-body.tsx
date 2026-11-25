@@ -80,13 +80,12 @@ export async function loadAdminDashboard({
 
         <aside className="flex min-w-0 flex-col gap-4 xl:relative xl:z-10 xl:-mt-4">
           <div className="hidden xl:block">
-            <CalendarCard todayKey={todayKey} />
+            <CalendarCard todayKey={todayKey} todayTone="primary" />
           </div>
           <SchoolAttentionPanel items={buildAdminAttention(metrics)} />
+          <AdminQuickActionsPanel isDeveloperAdmin={isDeveloperAdmin} />
         </aside>
       </div>
-
-      <AdminQuickActionsPanel isDeveloperAdmin={isDeveloperAdmin} />
 
       <Suspense fallback={<ChartSectionSkeleton columns={2} />}>
         <AdminChartsSection />
