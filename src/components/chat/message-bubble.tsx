@@ -20,8 +20,29 @@ import { ReactionChips } from "@/components/chat/reaction-chips";
 const LONG_PRESS_MS = 450;
 /** A finger that drifts this far is scrolling, not holding. */
 const LONG_PRESS_SLOP_PX = 10;
-/** Grace before the hover actions hide, so the pointer can travel to them. */
-const HOVER_HIDE_MS = 250;
+/** How far around the message and its action bar the pointer may stray. */
+const SAFE_AREA_PX = 16;
+
+type Box = { left: number; top: number; right: number; bottom: number };
+
+/**
+ * The hover "safe area" (the safe-triangle / grace-area idea used by
+ * Floating UI, Radix and Linear menus): the box that covers the bubble and
+ * its action bar together, grown by `pad`. While the pointer stays inside it,
+ * the bar stays open, so the trip from the message to the emoji row cannot
+ * drop it by crossing a gap or clipping a corner.
+ */
+export function insideSafeArea(x: number, y: number, boxes: readonly Box[], pad = SAFE_AREA_PX): boolean {
+  if (boxes.length === 0) return false;
+  const left = Math.min(...boxes.map((b) => b.left)) - pad;
+  const right = Math.max(...boxes.map((b) => b.right)) + pad;
+  const top = Math.min(...boxes.map((b) => b.top)) - pad;
+  const bottom = Math.max(...boxes.map((b) => b.bottom)) + pad;
+  return x >= left && x <= right && y >= top && y <= bottom;
+}
+
+/** Only one message shows its hover actions at a time. */
+let closeOpenMessage: (() => void) | null = null;
 
 export function clockLabel(date: Date): string {
   return new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(date);
@@ -73,15 +94,53 @@ export function MessageBubble({
   const [sheetOpen, setSheetOpen] = useState(false);
   const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pressStart = useRef<{ x: number; y: number } | null>(null);
-  const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const bubbleAreaRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<((e: PointerEvent) => void) | null>(null);
   const canAct = !message.deleted && !sending;
   const showActions = (active || menuOpen) && canAct && !sheetOpen;
+
+  function stopTracking() {
+    if (trackRef.current) document.removeEventListener("pointermove", trackRef.current);
+    trackRef.current = null;
+  }
+
+  // A stable function another message (or the safe-area check) calls to
+  // close this one. It touches only refs and a state setter, so it never
+  // goes stale.
+  const closeHandle = useRef(() => {
+    if (trackRef.current) document.removeEventListener("pointermove", trackRef.current);
+    trackRef.current = null;
+    setActive(false);
+  });
+
+  function activate() {
+    stopTracking();
+    if (closeOpenMessage && closeOpenMessage !== closeHandle.current) closeOpenMessage();
+    closeOpenMessage = closeHandle.current;
+    setActive(true);
+  }
+
+  /** The pointer left the row: keep the bar while it heads for it. */
+  function trackSafeArea() {
+    stopTracking();
+    const track = (e: PointerEvent) => {
+      const boxes = [bubbleAreaRef.current, barRef.current]
+        .filter((el): el is HTMLDivElement => el !== null)
+        .map((el) => el.getBoundingClientRect());
+      if (!insideSafeArea(e.clientX, e.clientY, boxes)) closeHandle.current();
+    };
+    trackRef.current = track;
+    document.addEventListener("pointermove", track);
+  }
 
   useEffect(
     () => () => {
       if (pressTimer.current) clearTimeout(pressTimer.current);
-      if (hideTimer.current) clearTimeout(hideTimer.current);
+      stopTracking();
+      if (closeOpenMessage === closeHandle.current) closeOpenMessage = null;
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- unmount only
     []
   );
   const myReactions = new Set(message.reactions.filter((r) => r.userIds.includes(viewerId)).map((r) => r.emoji));
@@ -108,11 +167,6 @@ export function MessageBubble({
     pressStart.current = null;
   }
 
-  function cancelHide() {
-    if (hideTimer.current) clearTimeout(hideTimer.current);
-    hideTimer.current = null;
-  }
-
   function copyText() {
     void navigator.clipboard?.writeText(message.body).catch(() => {});
   }
@@ -129,14 +183,13 @@ export function MessageBubble({
       )}
       onPointerEnter={(e) => {
         if (e.pointerType !== "mouse") return;
-        cancelHide();
-        setActive(true);
+        activate();
       }}
       onPointerLeave={(e) => {
         clearPress();
         if (e.pointerType !== "mouse") return;
-        cancelHide();
-        hideTimer.current = setTimeout(() => setActive(false), HOVER_HIDE_MS);
+        if (showActions) trackSafeArea();
+        else setActive(false);
       }}
       onPointerDown={(e) => {
         if (e.pointerType !== "touch" || !canAct) return;
@@ -179,7 +232,10 @@ export function MessageBubble({
         </button>
       )}
 
-      <div className={cn("relative flex max-w-[78%] items-center gap-1", mine && "flex-row-reverse")}>
+      <div
+        ref={bubbleAreaRef}
+        className={cn("relative flex max-w-[78%] items-center gap-1", mine && "flex-row-reverse")}
+      >
         <div
           data-bubble
           title={fullTimeLabel(createdAt)}
@@ -218,6 +274,7 @@ export function MessageBubble({
 
         {showActions && (
           <div
+            ref={barRef}
             aria-live="off"
             className={cn(
               // Padding, not margin: the gap stays inside the hover area,

@@ -72,10 +72,16 @@ function renderThread(view: ChatChannelView) {
 }
 
 /** jsdom has no PointerEvent, so set the touch fields by hand. */
-function touch(kind: "pointerDown" | "pointerMove", el: HTMLElement, x: number, y: number) {
+function touch(
+  kind: "pointerDown" | "pointerMove" | "pointerOver" | "pointerOut",
+  el: HTMLElement | Document,
+  x: number,
+  y: number,
+  pointerType = "touch"
+) {
   const ev = createEvent[kind](el);
   Object.defineProperties(ev, {
-    pointerType: { value: "touch" },
+    pointerType: { value: pointerType },
     clientX: { value: x },
     clientY: { value: y },
   });
@@ -156,6 +162,29 @@ describe("messenger chat thread", () => {
     });
     expect(screen.queryByRole("dialog", { name: "Message actions" })).toBeNull();
     vi.useRealTimers();
+  });
+
+  it("hover actions stay while the pointer heads for them, and close once it strays", () => {
+    renderThread(channel([msg("1", "a", "hover me", 1)]));
+    const row = screen.getByText("hover me").closest("[data-message-row]") as HTMLElement;
+    touch("pointerOver", row, 0, 0, "mouse");
+    expect(screen.getByRole("button", { name: "React with heart" })).toBeTruthy();
+    touch("pointerOut", row, 0, 0, "mouse");
+    // jsdom lays everything out at 0,0: a point within 16px is inside the safe area.
+    act(() => touch("pointerMove", document, 8, -8, "mouse"));
+    expect(screen.queryByRole("button", { name: "React with heart" })).toBeTruthy();
+    act(() => touch("pointerMove", document, 200, 200, "mouse"));
+    expect(screen.queryByRole("button", { name: "React with heart" })).toBeNull();
+  });
+
+  it("only one message shows hover actions at a time", () => {
+    renderThread(channel([msg("1", "a", "one", 2), msg("2", "b", "two", 1)]));
+    const one = screen.getByText("one").closest("[data-message-row]") as HTMLElement;
+    const two = screen.getByText("two").closest("[data-message-row]") as HTMLElement;
+    touch("pointerOver", one, 0, 0, "mouse");
+    touch("pointerOut", one, 0, 0, "mouse");
+    act(() => touch("pointerOver", two, 0, 0, "mouse"));
+    expect(screen.getAllByRole("button", { name: "React with heart" })).toHaveLength(1);
   });
 
   it("keeps the message action bar out of the live region so it is not announced", () => {
