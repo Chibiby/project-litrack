@@ -116,6 +116,8 @@ export interface StackedRowProps {
    */
   children?: React.ReactNode;
   className?: string;
+  /** Inline style for the row, e.g. a staggered entrance delay. */
+  style?: React.CSSProperties;
 }
 
 export function StackedRow({
@@ -131,6 +133,7 @@ export function StackedRow({
   detailActions,
   children,
   className,
+  style,
 }: StackedRowProps) {
   const [open, setOpen] = React.useState(false);
   const detailsId = React.useId();
@@ -161,7 +164,7 @@ export function StackedRow({
     ) : null;
 
   return (
-    <li className={cn("px-3 py-3", className)}>
+    <li className={cn("px-3 py-3", className)} style={style}>
       <div className="flex items-start gap-3">
         {leading ? <div className="shrink-0 pt-0.5">{leading}</div> : null}
         <div className="min-w-0 flex-1">

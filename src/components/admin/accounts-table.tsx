@@ -199,6 +199,20 @@ function TeacherListTabs({ basePath }: { basePath: string }) {
   );
 }
 
+/**
+ * Rows of the current page appear one after another, top to bottom. Only the
+ * page's own rows are fetched; the stagger is presentation. A new page, tab or
+ * filter remounts the list (its Suspense key), so the reveal starts over; with
+ * reduced motion every row shows at once.
+ */
+const ROW_REVEAL =
+  "animate-in fade-in-0 slide-in-from-bottom-1 duration-base fill-mode-backwards motion-reduce:animate-none";
+const ROW_REVEAL_STEP_MS = 50;
+
+function revealDelay(index: number): React.CSSProperties {
+  return { animationDelay: `${index * ROW_REVEAL_STEP_MS}ms` };
+}
+
 function placeText(row: AccountRow, place: "school" | "districts"): string {
   if (place === "districts") {
     const districts = row.districtAdminDistricts ?? [];
@@ -330,8 +344,8 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {rows.map((row) => (
-                      <TableRow key={row.id}>
+                    {rows.map((row, i) => (
+                      <TableRow key={row.id} className={ROW_REVEAL} style={revealDelay(i)}>
                         <TableCell className="max-w-72 pl-4">
                           <div className="flex min-w-0 items-center gap-2">
                             <UserAvatar
@@ -386,9 +400,11 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
               }
               stacked={
                 <StackedList aria-label={plural}>
-                  {rows.map((row) => (
+                  {rows.map((row, i) => (
                     <StackedRow
                       key={row.id}
+                      className={ROW_REVEAL}
+                      style={revealDelay(i)}
                       leading={
                         <UserAvatar
                           name={row.fullName}
