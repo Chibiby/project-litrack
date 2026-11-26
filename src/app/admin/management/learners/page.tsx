@@ -22,7 +22,7 @@ import { StatCard } from "@/components/dashboard/teacher/stat-cards";
 import { Surface, SurfaceHeader, SurfaceBody } from "@/components/ui/surface";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { MetricsGridSkeleton, TableSectionSkeleton, ListCardSkeleton } from "@/components/loading";
-import { LearnersDirectory } from "@/components/admin/management/learners-directory";
+import { AdminLearnersList } from "@/components/admin/management/admin-learners-list";
 import type { ListFilterField } from "@/components/admin/management/list-filter-bar";
 import {
   districtField,
@@ -30,16 +30,15 @@ import {
   schoolField,
   scopeLabel,
   sectionField,
-  yesNoField,
 } from "@/components/admin/management/filter-fields";
-import { SummaryGrid, SummaryUnavailable } from "@/components/admin/management/summary-cards";
+import { PlaceholderStatGroup, SummaryGrid, SummaryUnavailable } from "@/components/admin/management/summary-cards";
 import { listKey } from "@/lib/nav/list-params";
 import { ADMIN_ROUTES } from "@/lib/routes/admin";
 
 export const dynamic = "force-dynamic";
 
 /** Params that change the directory rows; `q` left out so typing keeps focus (see `listKey`). */
-const LEARNERS_LIST_KEYS = ["page", "district", "schoolId", "grade", "section", "aral"] as const;
+const LEARNERS_LIST_KEYS = ["page", "tab", "district", "schoolId", "grade", "section", "aral"] as const;
 /** The figures follow the district / school scope only. */
 const LEARNERS_SUMMARY_KEYS = ["district", "schoolId"] as const;
 
@@ -165,7 +164,7 @@ async function directoryFilters(params: LearnersHubParams): Promise<ListFilterFi
     schoolField(schools, params.schoolId, ["section"]),
     gradeField(listGradeOptions(), params.grade, ["section"]),
     sectionField(sections, params.section, { schoolId: params.schoolId, grade: params.grade }),
-    yesNoField("aral", "ARAL", params.aral, { all: "ARAL and non-ARAL", yes: "ARAL learners only", no: "Not in ARAL" }),
+    // ARAL is a tab now (owner decision 2026-11-26), not a filter.
   ];
 }
 
@@ -175,7 +174,11 @@ async function LearnersDirectoryBody({ params }: { params: LearnersHubParams }) 
   let filters: ListFilterField[] = [];
   let dbAvailable = true;
   try {
-    const [page, loadedFilters] = await Promise.all([getLearnersHubPage(params), directoryFilters(params)]);
+    const [page, loadedFilters] = await Promise.all([
+      // No tab in the URL means the All learners tab: removed learners have their own.
+      getLearnersHubPage({ ...params, tab: params.tab ?? "all" }),
+      directoryFilters(params),
+    ]);
     rows = page.rows;
     totalCount = page.totalCount;
     filters = loadedFilters;
@@ -191,11 +194,11 @@ async function LearnersDirectoryBody({ params }: { params: LearnersHubParams }) 
           Could not load learners right now. The database may be unavailable.
         </p>
       ) : null}
-      <LearnersDirectory
+      <AdminLearnersList
         rows={rows}
         filters={filters}
         basePath={ADMIN_ROUTES.learners}
-        rowHrefBase={ADMIN_ROUTES.learners}
+        profileHrefBase={ADMIN_ROUTES.learners}
         list={{
           page: params.page,
           pageSize: params.pageSize,
@@ -243,12 +246,17 @@ export default async function AdminLearnersPage({
           <LearnersCards params={params} />
         </Suspense>
 
-        <Suspense
-          key={listKey(raw, LEARNERS_LIST_KEYS)}
-          fallback={<TableSectionSkeleton rows={10} columns={6} />}
-        >
-          <LearnersDirectoryBody params={params} />
-        </Suspense>
+        {/* One container, the Teachers page's shape: a stat group and a chart
+            (placeholders until the owner picks what they show), then the list. */}
+        <Surface as="section" aria-label="Learners" className="min-w-0 space-y-4 rounded-lg p-3 sm:p-4">
+          <PlaceholderStatGroup />
+          <Suspense
+            key={listKey(raw, LEARNERS_LIST_KEYS)}
+            fallback={<TableSectionSkeleton rows={20} columns={5} className="border border-border/60 shadow-none" />}
+          >
+            <LearnersDirectoryBody params={params} />
+          </Suspense>
+        </Surface>
 
         <Suspense key={`breakdowns-${summaryKey}`} fallback={<ListCardSkeleton />}>
           <LearnersBreakdowns params={params} />

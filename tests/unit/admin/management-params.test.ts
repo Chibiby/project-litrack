@@ -214,6 +214,15 @@ describe("parseLearnersHubParams", () => {
     expect(parseLearnersHubParams({ ip: " YES ", aral: "No" })).toMatchObject({ ip: true, aral: false });
   });
 
+  it("reads the learner list tab and drops anything else", () => {
+    expect(parseLearnersHubParams({ tab: "aral" }).tab).toBe("aral");
+    expect(parseLearnersHubParams({ tab: "removed" }).tab).toBe("removed");
+    expect(parseLearnersHubParams({ tab: "all" }).tab).toBe("all");
+    expect(parseLearnersHubParams({ tab: "archived" }).tab).toBeUndefined();
+    // No tab leaves lists without tabs (IP learners, district) unchanged.
+    expect(parseLearnersHubParams({}).tab).toBeUndefined();
+  });
+
   it("drops any other ip/aral value, meaning no filter", () => {
     for (const bad of ["true", "1", "maybe", "", "y", "on", "null"]) {
       const p = parseLearnersHubParams({ ip: bad, aral: bad });

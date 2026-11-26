@@ -13,6 +13,7 @@ import { ARAL_VOLUNTEER_DESIGNATION } from "@/lib/validators/profile.schema";
 import { formatListingNameFromRecord } from "@/lib/names";
 import { schoolWhereForScope } from "@/lib/auth/admin-scope";
 import { teacherFacetWhere, type TeacherFacets } from "@/lib/teachers/teacher-filters";
+import { parseLearnerListTab, type LearnerListTab } from "@/lib/learners/learner-list-tabs";
 import {
   ACCOUNTS_PAGE_SIZE,
   ACCOUNT_GRADE_VALUES,
@@ -854,6 +855,8 @@ export type LearnersHubSearchParams = {
   ip?: string;
   /** `"yes"` | `"no"`. Anything else means no filter. */
   aral?: string;
+  /** Admin learner list tab: `all` | `aral` | `removed`. */
+  tab?: string;
 };
 
 export type LearnersHubParams = {
@@ -870,6 +873,8 @@ export type LearnersHubParams = {
   ip?: boolean;
   /** true = ARAL learners only, false = non-ARAL only, undefined = all. */
   aral?: boolean;
+  /** Undefined on lists without tabs: removed learners stay in, marked. */
+  tab?: LearnerListTab;
 };
 
 function yesNo(value: string | undefined): boolean | undefined {
@@ -903,6 +908,7 @@ export function parseLearnersHubParams(
     section: schoolId ? cleanFilterId(searchParams.section) : undefined,
     ip: yesNo(searchParams.ip),
     aral: yesNo(searchParams.aral),
+    tab: parseLearnerListTab(searchParams.tab),
   };
 }
 
@@ -941,7 +947,7 @@ const NOT_IP_LEARNER: Prisma.LearnerWhereInput = {
  * summary cards and the dashboard Learners card leave them out.
  */
 function learnersHubWhere(
-  f: Pick<LearnersHubParams, "q" | "district" | "schoolId" | "grade" | "section" | "ip" | "aral"> & {
+  f: Pick<LearnersHubParams, "q" | "district" | "schoolId" | "grade" | "section" | "ip" | "aral" | "tab"> & {
     districts?: readonly string[];
   },
   demoVisible: boolean
@@ -959,6 +965,9 @@ function learnersHubWhere(
   if (f.ip === true) and.push(IP_LEARNER);
   if (f.ip === false) and.push(NOT_IP_LEARNER);
   if (f.aral !== undefined) and.push({ isAralLearner: f.aral });
+  if (f.tab === "all") and.push({ archivedAt: null });
+  if (f.tab === "aral") and.push({ archivedAt: null, isAralLearner: true });
+  if (f.tab === "removed") and.push({ archivedAt: { not: null } });
   if (f.q) and.push({ fullName: { contains: f.q, mode: "insensitive" } });
   return { AND: and };
 }

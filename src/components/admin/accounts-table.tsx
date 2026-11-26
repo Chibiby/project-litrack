@@ -4,12 +4,11 @@ import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { KeyRound } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useListNavigate } from "@/components/nav/list-navigation";
+import { ListTabs } from "@/components/admin/management/list-tabs";
 import {
   TEACHER_LIST_TABS,
   TEACHER_LIST_TAB_LABELS,
   parseTeacherListTab,
-  type TeacherListTab,
 } from "@/lib/teachers/teacher-filters";
 import {
   AccountRowActions,
@@ -181,39 +180,14 @@ function StatusCell({ row }: { row: AccountRow }) {
  */
 function TeacherListTabs({ basePath }: { basePath: string }) {
   const searchParams = useSearchParams();
-  const navigate = useListNavigate();
-  const current = parseTeacherListTab(searchParams.get("tab") ?? undefined);
-  const go = (tab: TeacherListTab) => {
-    const next = new URLSearchParams(searchParams.toString());
-    if (tab === "all") next.delete("tab");
-    else next.set("tab", tab);
-    next.delete("page");
-    const qs = next.toString();
-    navigate(qs ? `${basePath}?${qs}` : basePath, { scroll: false });
-  };
   return (
-    <div role="tablist" aria-label="Teacher lists" className="flex overflow-x-auto overflow-y-hidden border-b border-border/70 px-1 [scrollbar-width:none] sm:px-2">
-      {TEACHER_LIST_TABS.map((tab) => (
-        <button
-          key={tab}
-          type="button"
-          role="tab"
-          aria-selected={current === tab}
-          onClick={() => {
-            if (current !== tab) go(tab);
-          }}
-          className={cn(
-            "-mb-px flex h-11 shrink-0 items-center rounded-none border-b-2 px-2 text-sm font-medium transition-colors sm:px-3",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-            current === tab
-              ? "border-primary text-foreground"
-              : "border-transparent text-muted-foreground hover:border-border hover:text-foreground"
-          )}
-        >
-          {TEACHER_LIST_TAB_LABELS[tab]}
-        </button>
-      ))}
-    </div>
+    <ListTabs
+      basePath={basePath}
+      tabs={TEACHER_LIST_TABS}
+      labels={TEACHER_LIST_TAB_LABELS}
+      current={parseTeacherListTab(searchParams.get("tab") ?? undefined)}
+      label="Teacher lists"
+    />
   );
 }
 
@@ -224,11 +198,11 @@ function TeacherListTabs({ basePath }: { basePath: string }) {
  * filter remounts the list (its Suspense key), so the reveal starts over; with
  * reduced motion every row shows at once.
  */
-const ROW_REVEAL =
+export const ROW_REVEAL =
   "animate-in fade-in-0 slide-in-from-bottom-1 duration-slow fill-mode-backwards motion-reduce:animate-none";
 const ROW_REVEAL_STEP_MS = 100;
 
-function revealDelay(index: number): React.CSSProperties {
+export function revealDelay(index: number): React.CSSProperties {
   return { animationDelay: `${index * ROW_REVEAL_STEP_MS}ms` };
 }
 

@@ -123,7 +123,7 @@ function SelectOne({ row, selection, where }: { row: LearnerHubRow; selection: L
   );
 }
 
-function ProgramBadges({ row }: { row: LearnerHubRow }) {
+export function ProgramBadges({ row }: { row: LearnerHubRow }) {
   if (!row.isAral && !row.isIp) return <span className="text-muted-foreground">—</span>;
   return (
     <div className="flex flex-wrap gap-1">
