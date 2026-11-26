@@ -6,6 +6,12 @@
 export const GLASS_FIELD =
   "border-white/70 bg-glass/45 backdrop-blur-md dark:border-white/15 dark:bg-glass/[0.06]";
 
+/**
+ * A faint outer hairline. The glass border is white, so on a white card a
+ * field's top edge would vanish without it.
+ */
+export const GLASS_EDGE = "ring-1 ring-foreground/10 dark:ring-white/10";
+
 /** The resting shadow, for a field standing alone (a group carries one shadow for all its parts). */
 export const GLASS_FIELD_SHADOW = "shadow-field dark:shadow-none";
 
@@ -16,3 +22,6 @@ export const GLASS_FIELD_FOCUS =
 /** Hover and open state for a button in the glass look. */
 export const GLASS_BUTTON =
   "hover:bg-glass/75 data-[state=open]:bg-glass/75 dark:hover:bg-glass/10 dark:data-[state=open]:bg-glass/10";
+
+/** A standalone text field or list control in the glass look, corners matched to tables. */
+export const GLASS_CONTROL = `rounded-lg ${GLASS_FIELD} ${GLASS_FIELD_SHADOW} ${GLASS_EDGE}`;

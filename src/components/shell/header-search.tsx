@@ -253,7 +253,7 @@ export function HeaderSearch({
         // with its own blur and a bright hairline border, so it reads as a
         // lighter pane of the same glass rather than a solid white slab.
         // Focus firms the fill up so typed text stays crisp.
-        inputClassName="h-11 rounded-full border-white/70 bg-glass/45 text-sm shadow-field backdrop-blur-md placeholder:text-transparent placeholder:transition-colors placeholder:duration-base focus:placeholder:text-slate-500 focus-visible:border-white focus-visible:bg-glass/75 focus-visible:ring-4 focus-visible:ring-primary/15 focus-visible:ring-offset-0 dark:border-white/15 dark:bg-glass/[0.06] dark:shadow-none dark:focus:placeholder:text-slate-400 dark:focus-visible:border-white/30 dark:focus-visible:bg-glass/10 dark:focus-visible:ring-primary/25 lg:h-9"
+        inputClassName="h-11 rounded-full ring-0 border-white/70 bg-glass/45 text-sm shadow-field backdrop-blur-md placeholder:text-transparent placeholder:transition-colors placeholder:duration-base focus:placeholder:text-slate-500 focus-visible:border-white focus-visible:bg-glass/75 focus-visible:ring-4 focus-visible:ring-primary/15 focus-visible:ring-offset-0 dark:border-white/15 dark:bg-glass/[0.06] dark:shadow-none dark:focus:placeholder:text-slate-400 dark:focus-visible:border-white/30 dark:focus-visible:bg-glass/10 dark:focus-visible:ring-primary/25 lg:h-9"
       />
 
       {showList && (

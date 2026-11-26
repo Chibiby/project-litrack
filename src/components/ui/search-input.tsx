@@ -4,6 +4,7 @@ import * as React from "react";
 import { Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { GLASS_CONTROL, GLASS_FIELD_FOCUS } from "@/components/ui/glass-field";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
@@ -289,7 +290,9 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
           <Input
             {...inputProps}
             ref={setRefs}
-            className={cn("h-11 pl-9 pr-10 lg:h-9", inputClassName)}
+            // The glass field look by default (owner decision 2026-11-27); a
+            // caller's classes override it, as the header search does.
+            className={cn("h-11 pl-9 pr-10 lg:h-9", GLASS_CONTROL, GLASS_FIELD_FOCUS, inputClassName)}
           />
           {current && <SearchClearButton label="search" onClick={handleClear} />}
         </div>

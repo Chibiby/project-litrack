@@ -5,6 +5,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { GLASS_BUTTON, GLASS_CONTROL } from "@/components/ui/glass-field";
 
 /**
  * Facet control: a small caption stacked over the current value, matching the
@@ -36,7 +37,9 @@ export function FacetSelect({
         id={id}
         aria-label={label}
         className={cn(
-          "h-auto w-full gap-2 rounded-md py-1.5 [&>span]:line-clamp-none",
+          "h-auto w-full gap-2 py-1.5 [&>span]:line-clamp-none",
+          GLASS_CONTROL,
+          GLASS_BUTTON,
           className
         )}
       >

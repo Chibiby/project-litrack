@@ -247,7 +247,7 @@ export function ListFilterBar<K extends string>({
               {searchBox(
                 // Short at rest; widens while focused or holding text, never past 20rem.
                 "relative w-52 min-w-0 shrink transition-[width] duration-base ease-standard focus-within:z-10 focus-within:w-80 has-[input:not(:placeholder-shown)]:w-80 motion-reduce:transition-none",
-                cn("rounded-l-lg rounded-r-none", GLASS_FIELD, GLASS_FIELD_FOCUS)
+                cn("rounded-l-lg rounded-r-none shadow-none ring-0", GLASS_FIELD, GLASS_FIELD_FOCUS)
               )}
               {fields.length > 0 ? (
                 <FilterMenu

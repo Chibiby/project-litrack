@@ -9,6 +9,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { GLASS_BUTTON, GLASS_CONTROL } from "@/components/ui/glass-field";
 import { Tip } from "@/components/ui/tip";
 
 /**
@@ -79,7 +80,9 @@ export function FilterMenu({
           aria-label={active ? `${title}, ${activeCount} on` : title}
           className={cn(
             // Icon only on a phone; the aria-label still names it.
-            "h-11 shrink-0 gap-2 rounded-md max-sm:w-11 max-sm:px-0 lg:h-9",
+            "h-11 shrink-0 gap-2 max-sm:w-11 max-sm:px-0 lg:h-9",
+            GLASS_CONTROL,
+            GLASS_BUTTON,
             active && "border-primary/50 text-primary",
             className
           )}
