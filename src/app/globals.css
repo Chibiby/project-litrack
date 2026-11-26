@@ -403,6 +403,44 @@
   border-left: 4px solid hsl(var(--aral));
 }
 
+/* Table row spacing change (Table `density`): each row eases to its new
+   height with a slight overshoot, the first row first and each next row 18ms
+   later. Rows past the 20th share the last delay — they are off screen. */
+.table-density-motion > tbody > tr {
+  --row: 20;
+}
+.table-density-motion > tbody > tr:nth-child(1) { --row: 0; }
+.table-density-motion > tbody > tr:nth-child(2) { --row: 1; }
+.table-density-motion > tbody > tr:nth-child(3) { --row: 2; }
+.table-density-motion > tbody > tr:nth-child(4) { --row: 3; }
+.table-density-motion > tbody > tr:nth-child(5) { --row: 4; }
+.table-density-motion > tbody > tr:nth-child(6) { --row: 5; }
+.table-density-motion > tbody > tr:nth-child(7) { --row: 6; }
+.table-density-motion > tbody > tr:nth-child(8) { --row: 7; }
+.table-density-motion > tbody > tr:nth-child(9) { --row: 8; }
+.table-density-motion > tbody > tr:nth-child(10) { --row: 9; }
+.table-density-motion > tbody > tr:nth-child(11) { --row: 10; }
+.table-density-motion > tbody > tr:nth-child(12) { --row: 11; }
+.table-density-motion > tbody > tr:nth-child(13) { --row: 12; }
+.table-density-motion > tbody > tr:nth-child(14) { --row: 13; }
+.table-density-motion > tbody > tr:nth-child(15) { --row: 14; }
+.table-density-motion > tbody > tr:nth-child(16) { --row: 15; }
+.table-density-motion > tbody > tr:nth-child(17) { --row: 16; }
+.table-density-motion > tbody > tr:nth-child(18) { --row: 17; }
+.table-density-motion > tbody > tr:nth-child(19) { --row: 18; }
+.table-density-motion > tbody > tr:nth-child(20) { --row: 19; }
+.table-density-motion > tbody > tr > td {
+  transition-property: height, padding;
+  transition-duration: var(--motion-slow);
+  transition-timing-function: var(--ease-bounce);
+  transition-delay: calc(var(--row) * 18ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .table-density-motion > tbody > tr > td {
+    transition: none;
+  }
+}
+
 /* Dashboard glassmorphism (every role's dashboard). Scoped to .dashboard-glass
    so the shared cards (Surface, StatCard, ChartCard) stay solid on other pages. */
 .dashboard-glass {

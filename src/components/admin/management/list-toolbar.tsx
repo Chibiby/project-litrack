@@ -245,7 +245,7 @@ export function ListToolbarControls<K extends string>({
             onValueChange={(value) => setListDensity(list, value as ListDensity)}
           >
             {DENSITY_OPTIONS.map((option) => (
-              <DropdownMenuRadioItem key={option.value} value={option.value}>
+              <DropdownMenuRadioItem key={option.value} value={option.value} className="gap-2">
                 <option.icon className="size-4" aria-hidden />
                 {option.label}
               </DropdownMenuRadioItem>

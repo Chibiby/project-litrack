@@ -23,12 +23,19 @@ import { cn } from "@/lib/utils";
 
 export type TableDensity = "compact" | "default" | "comfortable";
 
-// Height is the floor; the cell padding moves two-line rows too.
+// The cell height is the floor; the cell padding moves two-line rows too.
+// Both sit on the cells, not the row, because a cell's height and padding
+// animate reliably and a row's height does not.
 const DENSITY: Record<TableDensity, string> = {
-  compact: "[&_tbody_tr]:h-10 [&_tbody_td]:py-1",
-  default: "[&_tbody_tr]:h-12",
-  comfortable: "[&_tbody_tr]:h-14 [&_tbody_td]:py-3.5",
+  compact: "[&_tbody_td]:h-10 [&_tbody_td]:py-1",
+  default: "[&_tbody_td]:h-12",
+  comfortable: "[&_tbody_td]:h-14 [&_tbody_td]:py-3.5",
 };
+
+// A density change eases rows to their new spacing with a small overshoot,
+// one row after another from the top, so the eye can follow the row it was
+// on. See `.table-density-motion` in globals.css; off under reduced motion.
+const DENSITY_MOTION = "table-density-motion";
 
 export interface TableProps extends React.HTMLAttributes<HTMLTableElement> {
   /** Row height. Default 48px. */
@@ -64,6 +71,7 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
         className={cn(
           "w-full caption-bottom text-sm",
           DENSITY[density],
+          DENSITY_MOTION,
           stickyHeader &&
             "[&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:z-20 [&_thead_th]:bg-card [&_thead_th]:shadow-rule-b",
           stickyFirstColumn &&
