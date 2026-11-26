@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { StatCard, STAT_GRID } from "@/components/dashboard/teacher/stat-cards";
 import { Surface } from "@/components/ui/surface";
+import { DonutRing } from "@/components/dashboard/lazy-charts";
 import { cn } from "@/lib/utils";
 import type { AralTeachersSummary } from "@/lib/admin/aral-teachers";
 import type {
@@ -118,7 +119,8 @@ function NoTrend({ onAccent = false, compact = false }: { onAccent?: boolean; co
  */
 function TeacherStatGroup({ summary, scope }: { summary: TeachersSummary; scope: string }) {
   return (
-    <div className="min-w-0">
+    <div className="grid min-w-0 gap-4 lg:grid-cols-10">
+      <div className="min-w-0 lg:col-span-6">
       <Surface
         as="section"
         aria-label={`Active teachers and tutors: ${scope}`}
@@ -139,7 +141,71 @@ function TeacherStatGroup({ summary, scope }: { summary: TeachersSummary; scope:
           </div>
         </div>
       </Surface>
+      </div>
+      <LearnerLoadCard summary={summary} scope={scope} />
     </div>
+  );
+}
+
+/** Learners ÷ people, one decimal; null when there is nobody to divide by. */
+function perHead(learners: number, people: number): number | null {
+  return people > 0 ? Math.round((learners / people) * 10) / 10 : null;
+}
+
+const LOAD_COLORS = ["hsl(217 91% 56%)", "hsl(224 76% 40%)", "hsl(213 94% 78%)"] as const;
+
+/**
+ * Average learners per teacher or tutor: all enrolled learners over every
+ * active teacher and tutor in the centre; around it, enrolled learners per
+ * DepEd teacher, and ARAL learners per DepEd ARAL tutor and per Non-DepEd ARAL
+ * volunteer. The ring's slices compare those three averages.
+ */
+function LearnerLoadCard({ summary, scope }: { summary: TeachersSummary; scope: string }) {
+  const overall = perHead(summary.learners, summary.activeTeachers);
+  const entries = [
+    { name: "Per DepEd teacher", hint: "Enrolled learners", value: perHead(summary.learners, summary.depedTeachers) },
+    { name: "Per DepEd ARAL tutor", hint: "ARAL learners", value: perHead(summary.aralLearnersOfDepedTutors, summary.depedAralTutors) },
+    { name: "Per Non-DepEd ARAL volunteer", hint: "ARAL learners", value: perHead(summary.aralLearnersOfVolunteers, summary.aralVolunteers) },
+  ].map((e, i) => ({ ...e, color: LOAD_COLORS[i] }));
+  const ring = entries.filter((e) => e.value !== null && e.value > 0).map((e) => ({ name: e.name, value: e.value as number, color: e.color }));
+  const fmt = (v: number | null) => (v === null ? "—" : v.toFixed(1));
+
+  return (
+    <Surface
+      as="section"
+      aria-label={`Average learners per teacher or tutor: ${scope}`}
+      className="flex min-w-0 flex-col gap-4 p-4 sm:p-5 lg:col-span-4"
+    >
+      <h2 className="pt-1 text-sm font-medium text-muted-foreground">Average learners per teacher or tutor</h2>
+      <div className="flex flex-1 flex-col items-center gap-5 sm:flex-row sm:justify-center lg:flex-col xl:flex-row">
+        <div className="relative shrink-0">
+          {ring.length > 0 ? (
+            <DonutRing data={ring} size={176} />
+          ) : (
+            <div aria-hidden className="size-44 rounded-full border-[1.75rem] border-muted" />
+          )}
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+            <p className="text-3xl font-bold tabular-nums tracking-tight">{fmt(overall)}</p>
+            <p className="text-2xs text-muted-foreground">learners each</p>
+          </div>
+        </div>
+        <ul className="w-full min-w-0 space-y-2.5 sm:max-w-64">
+          {entries.map((e) => (
+            <li key={e.name} className="flex min-w-0 items-center gap-2.5">
+              <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: e.color }} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-medium">{e.name}</p>
+                <p className="text-2xs text-muted-foreground">{e.hint}</p>
+              </div>
+              <p className="text-sm font-semibold tabular-nums">{fmt(e.value)}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <p className="text-2xs text-muted-foreground">
+        Centre: {n(summary.learners)} enrolled learners over {n(summary.activeTeachers)} active teachers and tutors.
+      </p>
+    </Surface>
   );
 }
 

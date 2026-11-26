@@ -732,3 +732,46 @@ export function SmoothLineChart({
     </div>
   );
 }
+
+/**
+ * A bare donut ring: no legend, no labels. The caller draws its own centre
+ * figure and legend around it, so the ring can sit inside any card layout.
+ */
+export function DonutRing({
+  data,
+  size = 200,
+}: {
+  data: { name: string; value: number; color: string }[];
+  size?: number;
+}) {
+  return (
+    <div style={{ width: size, height: size }}>
+      <ResponsiveContainer width="100%" height="100%" debounce={CHART_RESIZE_DEBOUNCE_MS}>
+        <PieChart>
+          <Tooltip
+            contentStyle={{
+              ...tooltipStyle,
+              background: "hsl(var(--popover))",
+              color: "hsl(var(--popover-foreground))",
+            }}
+            formatter={(value, name) => [Number(value ?? 0).toFixed(1), name]}
+          />
+          <Pie
+            data={data}
+            dataKey="value"
+            nameKey="name"
+            innerRadius="64%"
+            outerRadius="100%"
+            paddingAngle={2}
+            stroke="none"
+            isAnimationActive={false}
+          >
+            {data.map((d) => (
+              <Cell key={d.name} fill={d.color} />
+            ))}
+          </Pie>
+        </PieChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}

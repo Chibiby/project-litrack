@@ -57,3 +57,8 @@ export const DashboardLineChart = dynamic(
     ),
   { ssr: false, loading: () => <ChartPlaceholder /> }
 );
+
+export const DonutRing = dynamic(
+  () => import("@/components/dashboard/simple-charts").then((m) => m.DonutRing),
+  { ssr: false, loading: () => <ChartPlaceholder height={200} /> }
+);

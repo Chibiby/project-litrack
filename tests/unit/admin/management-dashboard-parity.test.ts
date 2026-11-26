@@ -653,7 +653,7 @@ describe("cachedQuery keyParts and tags", () => {
   const FILTER = { district: "Alamada", schoolId: "A", grade: "G3" as const, section: "sec1" };
 
   const loaders: [string, string, () => Promise<unknown>, () => Promise<unknown>, string[], string[]][] = [
-    ["teachers", "admin-teachers-summary-v5", () => getTeachersSummary(FILTER), () => getTeachersSummary(),
+    ["teachers", "admin-teachers-summary-v6", () => getTeachersSummary(FILTER), () => getTeachersSummary(),
       ["Alamada", "A", "G3", "sec1"], [tags.adminAccounts, tags.adminDashboard]],
     ["school heads", "admin-school-heads-summary-v2", () => getSchoolHeadsSummary({ district: "Alamada", schoolId: "A" }), () => getSchoolHeadsSummary(),
       ["Alamada", "A"], [tags.adminAccounts, tags.schoolsList, tags.adminDashboard]],
@@ -699,10 +699,10 @@ describe("cachedQuery keyParts and tags", () => {
 
   it("two different filter values give two different keys", async () => {
     await getTeachersSummary({ district: "Alamada" });
-    const a = summaryCall("admin-teachers-summary-v5").keyParts;
+    const a = summaryCall("admin-teachers-summary-v6").keyParts;
     cacheCalls.length = 0;
     await getTeachersSummary({ district: "Banga" });
-    expect(summaryCall("admin-teachers-summary-v5").keyParts).not.toEqual(a);
+    expect(summaryCall("admin-teachers-summary-v6").keyParts).not.toEqual(a);
   });
 
   it("the dashboard counts carry the demo flag in their key and the adminDashboard tag", async () => {

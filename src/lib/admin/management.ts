@@ -363,6 +363,12 @@ export type TeachersSummary = {
   depedTeachers: number;
   /** `depedAralTutors + aralVolunteers`: DepEd teachers who tutor, plus every volunteer, tutoring or not. */
   allAralTutors: number;
+  /** Actively enrolled learners at the schools in scope (school filters only; grade, section and facets do not narrow it). */
+  learners: number;
+  /** Live ARAL learners whose tutor counts in `depedAralTutors`. */
+  aralLearnersOfDepedTutors: number;
+  /** Live ARAL learners whose tutor counts in `aralVolunteers`. */
+  aralLearnersOfVolunteers: number;
   /** Active, approved DepEd teachers who tutor at least one live ARAL learner. */
   depedAralTutors: number;
   /** Active Non-DepEd ARAL Volunteers (employment type NON_DEPED, or the volunteer designation with no employment type). */
@@ -407,7 +413,30 @@ export async function getTeachersSummary(
     cachedQuery(
       async () => {
         const where = peopleBase("TEACHER", f, demoVisible);
-        const [groups, multiAdvisory, floating, aralVolunteers, volunteerTutors, tutorsWithLearners] = await Promise.all([
+        const tutoring = { isActive: true, approvalStatus: "APPROVED" } as const;
+        const fence = districtFence(f.districts);
+        const { schoolScope } = adminPopulationScope(demoVisible);
+        const learnerSchool: Prisma.SchoolWhereInput = {
+          AND: [
+            { deletedAt: null, ...schoolScope },
+            ...(fence ? [fence] : []),
+            ...(f.district ? [{ district: f.district }] : []),
+            ...(f.schoolId ? [{ id: f.schoolId }] : []),
+          ],
+        };
+        const liveAral = { deletedAt: null, archivedAt: null, isAralLearner: true } as const;
+        const [
+          groups,
+          multiAdvisory,
+          floating,
+          aralVolunteers,
+          volunteerTutors,
+          tutorsWithLearners,
+          learners,
+          learnersOfTutors,
+          learnersOfVolunteerTutors,
+          learnersOfVolunteers,
+        ] = await Promise.all([
           prisma.user.groupBy({
             by: ["isActive", "approvalStatus"],
             where,
@@ -428,6 +457,14 @@ export async function getTeachersSummary(
           prisma.user.count({
             where: { AND: [where, { isActive: true, approvalStatus: "APPROVED" }, TUTORS_ARAL] },
           }),
+          prisma.learner.count({ where: { AND: [ACTIVE_ENROLLED_LEARNER, { school: learnerSchool }] } }),
+          // DepEd tutors' learners = all tutors' learners − volunteer tutors' learners
+          // (a NOT on the volunteer rule drops rows with an empty employment type).
+          prisma.learner.count({ where: { ...liveAral, aralTeacher: { AND: [where, tutoring] } } }),
+          prisma.learner.count({ where: { ...liveAral, aralTeacher: { AND: [where, tutoring, VOLUNTEER] } } }),
+          prisma.learner.count({
+            where: { ...liveAral, aralTeacher: { AND: [where, { isActive: true }, VOLUNTEER] } },
+          }),
         ]);
         const s: TeachersSummary = {
           total: 0,
@@ -446,6 +483,9 @@ export async function getTeachersSummary(
           // Owner rule (2026-11-26): DepEd ARAL tutors + every ARAL volunteer,
           // so the two cards always add up to this one.
           allAralTutors: Math.max(tutorsWithLearners - volunteerTutors, 0) + aralVolunteers,
+          learners,
+          aralLearnersOfDepedTutors: Math.max(learnersOfTutors - learnersOfVolunteerTutors, 0),
+          aralLearnersOfVolunteers: learnersOfVolunteers,
         };
         for (const g of groups) {
           const n = g._count._all;
@@ -460,7 +500,7 @@ export async function getTeachersSummary(
         return s;
       },
       {
-        keyParts: ["admin-teachers-summary-v5", `demo:${demoVisible}`, keyOf(f)],
+        keyParts: ["admin-teachers-summary-v6", `demo:${demoVisible}`, keyOf(f)],
         tags: [adminAccounts, adminDashboard],
         profile: "aggregate",
       }
