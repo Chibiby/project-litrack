@@ -285,6 +285,38 @@
   }
 }
 
+/* Chart intro (src/components/dashboard/simple-charts.tsx): on a refresh or a
+   new sign-in each bar grows from its baseline, one after another. */
+@keyframes chart-bar-rise {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@keyframes chart-bar-reach {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.chart-bar-intro,
+.chart-bar-intro-x {
+  transform-box: fill-box;
+  animation-duration: 650ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-fill-mode: both;
+}
+.chart-bar-intro {
+  transform-origin: 50% 100%;
+  animation-name: chart-bar-rise;
+}
+.chart-bar-intro-x {
+  transform-origin: 0 50%;
+  animation-name: chart-bar-reach;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chart-bar-intro,
+  .chart-bar-intro-x {
+    animation: none;
+  }
+}
+
 /* Native skeleton shimmer (replaces react-loading-skeleton) */
 @keyframes skeleton-shimmer {
   100% {

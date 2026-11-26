@@ -10,6 +10,21 @@ import {
 } from "@/lib/ui/count-up";
 
 const gate = createCountUpGate(() => performance.now());
+/**
+ * Charts load lazily, seconds apart on a slow line, so they get their own gate
+ * with a wider window than the stat cards.
+ */
+const chartGate = createCountUpGate(() => performance.now(), 6000);
+
+/**
+ * Whether the charts on this page should play their intro: the first time the
+ * page is opened after a refresh or a sign-in, never under reduced motion.
+ */
+export function shouldPlayChartIntro(): boolean {
+  if (typeof window === "undefined") return false;
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return false;
+  return chartGate.shouldCount(window.location.pathname);
+}
 const stagger = createStagger();
 
 /** Cards that come on screen within this window are ordered as one batch. */
@@ -47,6 +62,7 @@ function startInOrder(el: Element, run: () => void): () => void {
 /** Call on a fresh sign-in, so every page counts once again. */
 export function resetCountUpForSignIn(): void {
   gate.reset();
+  chartGate.reset();
 }
 
 /**
