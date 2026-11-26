@@ -4,6 +4,7 @@ import type { User } from "@prisma/client";
 import { requireDeveloperAdminPage, requireUser } from "@/lib/auth/session";
 import { AdminPage } from "@/components/admin/admin-page";
 import { Surface } from "@/components/ui/surface";
+import { DashboardGlass } from "@/components/dashboard/dashboard-glass";
 import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
 import { MetricsGridSkeleton, TableSectionSkeleton } from "@/components/loading";
 import { AccountsTable, type ManagedAccountRole } from "@/components/admin/accounts-table";
@@ -369,15 +370,17 @@ export async function RoleAccountsPage({
       }
     >
       {/* One container: the cards, the search and filters, and the table. */}
-      <Surface as="section" aria-label={copy.title} className="min-w-0 space-y-4 rounded-lg p-3 sm:p-4">
-        {summary}
-        <Suspense
-          key={listKey(params, ACCOUNTS_LIST_KEYS)}
-          fallback={<TableSectionSkeleton rows={20} columns={6} className="border border-border/60 shadow-none" />}
-        >
-          <AccountsListBody role={role} searchParams={params} />
-        </Suspense>
-      </Surface>
+      <DashboardGlass>
+        <Surface as="section" aria-label={copy.title} className="min-w-0 space-y-4 rounded-lg p-3 sm:p-4">
+          {summary}
+          <Suspense
+            key={listKey(params, ACCOUNTS_LIST_KEYS)}
+            fallback={<TableSectionSkeleton rows={20} columns={6} className="border border-border/60 shadow-none" />}
+          >
+            <AccountsListBody role={role} searchParams={params} />
+          </Suspense>
+        </Surface>
+      </DashboardGlass>
     </AdminPage>
   );
 }
