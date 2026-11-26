@@ -186,35 +186,36 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
   const placeLabel = place === "districts" ? "Districts" : "School";
 
   return (
-    <div className="space-y-4">
-      {/* The page wraps the cards, this search and the table in one
-          container (RoleAccountsPage), so these two sit flat inside it. */}
-      <section aria-label={`Find ${plural}`}>
-        <ListFilterBar
-          basePath={basePath}
-          q={list.q}
-          resultCount={list.totalCount}
-          searchLabel={`Search ${plural}`}
-          searchPlaceholder={
-            place === "school" ? "Name, email, or school…" : "Name, username, or email…"
-          }
-          fields={filters}
-          sort={
-            list.sort && list.sortOptions
-              ? { value: list.sort, options: list.sortOptions }
-              : undefined
-          }
-        />
-      </section>
+    <div>
+      {/* The page wraps the cards and this table in one container
+          (RoleAccountsPage). Search and filters sit in the table's title row. */}
       <section className="min-w-0 space-y-3 overflow-hidden rounded-lg border border-border/60 bg-card">
-        <div className="flex items-center justify-between gap-3 px-3 pt-4 sm:px-4">
-          <h2 className="text-base font-semibold">
+        <div className="flex flex-wrap items-start gap-x-4 gap-y-3 px-3 pt-4 sm:px-4">
+          <h2 className="shrink-0 pt-2.5 text-base font-semibold lg:pt-1.5">
             {copy.plural}{" "}
             <span className="text-muted-foreground">
               ({list.totalCount.toLocaleString()})
             </span>
           </h2>
-          <span className="text-xs text-muted-foreground">
+          <div role="search" aria-label={`Find ${plural}`} className="min-w-0 flex-1">
+            <ListFilterBar
+              basePath={basePath}
+              q={list.q}
+              resultCount={list.totalCount}
+              searchLabel={`Search ${plural}`}
+              labelVisible={false}
+              searchPlaceholder={
+                place === "school" ? "Name, email, or school…" : "Name, username, or email…"
+              }
+              fields={filters}
+              sort={
+                list.sort && list.sortOptions
+                  ? { value: list.sort, options: list.sortOptions }
+                  : undefined
+              }
+            />
+          </div>
+          <span className="ml-auto pt-3 text-xs text-muted-foreground lg:pt-2">
             Page {list.page} of {list.totalPages}
           </span>
         </div>

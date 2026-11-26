@@ -75,7 +75,10 @@ export function ListFilterBar<K extends string>({
   fields,
   sort,
   keepParams = [],
+  labelVisible = true,
 }: {
+  /** Show the search label above the box; off when a heading beside it already names the list. */
+  labelVisible?: boolean;
   /** Params that survive "Clear filters" — a Super Admin's `schoolId` view context. */
   keepParams?: readonly string[];
   basePath: string;
@@ -216,7 +219,7 @@ export function ListFilterBar<K extends string>({
           onDebouncedChange={searchNow}
           resultCount={resultCount}
           label={searchLabel}
-          labelVisible
+          labelVisible={labelVisible}
           placeholder={searchPlaceholder}
           className={SEARCH_BAR_WIDTH}
         />
