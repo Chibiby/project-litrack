@@ -43,6 +43,7 @@ function row(overrides: Partial<AccountRow>): AccountRow {
     signInHead: false,
     districtAdminDistricts: null,
     canRecoverByEmail: false,
+    designation: null,
     ...overrides,
   };
 }

@@ -184,6 +184,9 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
   const active = describeActiveFilters(filters, list.q);
   const place = copy.place;
   const placeLabel = place === "districts" ? "Districts" : "School";
+  // Teachers show their designation where other roles show the password state
+  // (owner decision 2026-11-26). Reset and reveal stay in the row actions.
+  const teachers = role === "TEACHER";
 
   return (
     <div>
@@ -263,7 +266,7 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
                       {place ? <TableHead>{placeLabel}</TableHead> : null}
                       <TableHead>Email / sign-in</TableHead>
                       <TableHead>Status</TableHead>
-                      <TableHead>Password</TableHead>
+                      <TableHead>{teachers ? "Designation" : "Password"}</TableHead>
                       <TableHead className="pr-4">
                         <span className="sr-only">Actions</span>
                       </TableHead>
@@ -305,9 +308,15 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
                         <TableCell>
                           <StatusCell row={row} />
                         </TableCell>
-                        <TableCell>
-                          <PasswordCell row={row} />
-                        </TableCell>
+                        {teachers ? (
+                          <TableCell className="max-w-56 text-muted-foreground">
+                            {row.designation ? <CellText>{row.designation}</CellText> : <NoValue />}
+                          </TableCell>
+                        ) : (
+                          <TableCell>
+                            <PasswordCell row={row} />
+                          </TableCell>
+                        )}
                         <TableCell className="pr-4">
                           <RowActions>
                             <AccountRowActions row={row} />
@@ -338,7 +347,9 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
                       }
                       details={[
                         { label: "Sign-in", value: <SignInCell row={row} /> },
-                        { label: "Password", value: <PasswordCell row={row} /> },
+                        teachers
+                          ? { label: "Designation", value: row.designation ?? <NoValue /> }
+                          : { label: "Password", value: <PasswordCell row={row} /> },
                       ]}
                       // Three labelled buttons crushed the name to one letter on
                       // a phone, so they live in the expanded panel instead.

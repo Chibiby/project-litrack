@@ -122,6 +122,8 @@ export type AccountRow = {
   /** Teacher self-registration status; null for SCHOOL_HEAD / SUPER_ADMIN rows. */
   approvalStatus: TeacherApprovalStatus | null;
   password: AccountPasswordState;
+  /** The teacher profile's designation ("Teacher", "Master Teacher", …); null when blank or not a teacher. */
+  designation: string | null;
   /** True only for the oldest active School Head row used by school sign-in. */
   signInHead: boolean;
   /**
@@ -453,6 +455,7 @@ export async function getAccountsPage(
         // reach the client component.
         passwordVaultCipher: true,
         school: { select: { id: true, name: true, schoolIdCode: true } },
+        teacherProfile: { select: { designation: true } },
       },
     }),
     prisma.user.count({ where }),
@@ -501,6 +504,7 @@ export async function getAccountsPage(
       mustChangePassword: user.mustChangePassword,
       approvalStatus: user.approvalStatus,
       password: accountPasswordState(user),
+      designation: user.teacherProfile?.designation?.trim() || null,
       signInHead: signInHeadIds.has(user.id),
       districtAdminDistricts:
         user.role === "DISTRICT_ADMIN" ? districtsByUserId.get(user.id) ?? [] : null,

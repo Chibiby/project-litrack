@@ -9,6 +9,7 @@ import { ACTIVE_ENROLLED_LEARNER } from "@/lib/learners/population";
 import { IP_ETHNICITIES, isIpLearner } from "@/lib/ip/ethnicity";
 import { formatPercent, summarizeIpRows } from "@/lib/dashboard/ip-metrics";
 import { GRADE_LEVEL_LABELS } from "@/lib/constants/enum-labels";
+import { ARAL_VOLUNTEER_DESIGNATION } from "@/lib/validators/profile.schema";
 import { formatListingNameFromRecord } from "@/lib/names";
 import { schoolWhereForScope } from "@/lib/auth/admin-scope";
 import { teacherFacetWhere, type TeacherFacets } from "@/lib/teachers/teacher-filters";
@@ -352,6 +353,33 @@ export type TeachersSummary = {
   multiAdvisory: number;
   /** Advisory mode FLOATING — no advisory section. */
   floating: number;
+  /**
+   * Active (`isActive`) teachers who are not Non-DepEd ARAL Volunteers:
+   * `activeTeachers - aralVolunteers`. Same DepEd / volunteer rule as
+   * `classifyAralTeacher`; a blank designation counts as DepEd here.
+   */
+  depedTeachers: number;
+  /** `depedAralTutors + aralVolunteers`: DepEd teachers who tutor, plus every volunteer, tutoring or not. */
+  allAralTutors: number;
+  /** Active, approved DepEd teachers who tutor at least one live ARAL learner. */
+  depedAralTutors: number;
+  /** Active Non-DepEd ARAL Volunteers (employment type NON_DEPED, or the volunteer designation with no employment type). */
+  aralVolunteers: number;
+};
+
+/** Non-DepEd ARAL Volunteer, by `classifyAralTeacher`'s rule: employment type wins, else the designation. */
+const VOLUNTEER: Prisma.UserWhereInput = {
+  teacherProfile: {
+    OR: [
+      { employmentType: "NON_DEPED" },
+      { employmentType: null, designation: ARAL_VOLUNTEER_DESIGNATION },
+    ],
+  },
+};
+
+/** Tutors at least one live, un-archived ARAL learner. */
+const TUTORS_ARAL: Prisma.UserWhereInput = {
+  aralLearners: { some: { deletedAt: null, archivedAt: null, isAralLearner: true } },
 };
 
 /**
@@ -377,7 +405,7 @@ export async function getTeachersSummary(
     cachedQuery(
       async () => {
         const where = peopleBase("TEACHER", f, demoVisible);
-        const [groups, multiAdvisory, floating] = await Promise.all([
+        const [groups, multiAdvisory, floating, aralVolunteers, volunteerTutors, tutorsWithLearners] = await Promise.all([
           prisma.user.groupBy({
             by: ["isActive", "approvalStatus"],
             where,
@@ -389,6 +417,15 @@ export async function getTeachersSummary(
           prisma.user.count({
             where: { AND: [where, { teacherProfile: { advisoryMode: "FLOATING" } }] },
           }),
+          prisma.user.count({ where: { AND: [where, { isActive: true }, VOLUNTEER] } }),
+          prisma.user.count({
+            where: {
+              AND: [where, { isActive: true, approvalStatus: "APPROVED" }, TUTORS_ARAL, VOLUNTEER],
+            },
+          }),
+          prisma.user.count({
+            where: { AND: [where, { isActive: true, approvalStatus: "APPROVED" }, TUTORS_ARAL] },
+          }),
         ]);
         const s: TeachersSummary = {
           total: 0,
@@ -399,6 +436,14 @@ export async function getTeachersSummary(
           rejected: 0,
           multiAdvisory,
           floating,
+          depedTeachers: 0,
+          // Tutors minus volunteer tutors. A NOT on the volunteer rule would drop
+          // every teacher whose employment type is empty (SQL NULL), nearly all of them.
+          depedAralTutors: Math.max(tutorsWithLearners - volunteerTutors, 0),
+          aralVolunteers,
+          // Owner rule (2026-11-26): DepEd ARAL tutors + every ARAL volunteer,
+          // so the two cards always add up to this one.
+          allAralTutors: Math.max(tutorsWithLearners - volunteerTutors, 0) + aralVolunteers,
         };
         for (const g of groups) {
           const n = g._count._all;
@@ -409,10 +454,11 @@ export async function getTeachersSummary(
           else if (g.isActive) s.active += n;
           else s.inactive += n;
         }
+        s.depedTeachers = Math.max(s.activeTeachers - aralVolunteers, 0);
         return s;
       },
       {
-        keyParts: ["admin-teachers-summary-v2", `demo:${demoVisible}`, keyOf(f)],
+        keyParts: ["admin-teachers-summary-v5", `demo:${demoVisible}`, keyOf(f)],
         tags: [adminAccounts, adminDashboard],
         profile: "aggregate",
       }
@@ -423,6 +469,7 @@ export async function getTeachersSummary(
   return {
     ...summary,
     activeTeachers: dash.teacherCount,
+    depedTeachers: Math.max(dash.teacherCount - summary.aralVolunteers, 0),
     pendingApproval: dash.pendingTeacherApprovals,
   };
 }

@@ -1,21 +1,21 @@
 import type { ReactNode } from "react";
 import {
+  BadgeCheck,
+  type LucideIcon,
   CircleCheck,
   CircleX,
-  Clock,
   HandHelping,
   KeyRound,
-  Layers,
   LogIn,
   MapPinned,
   School,
-  Shuffle,
   Sparkles,
   UserX,
   Users,
 } from "lucide-react";
 import { StatCard, STAT_GRID } from "@/components/dashboard/teacher/stat-cards";
 import { Surface } from "@/components/ui/surface";
+import { cn } from "@/lib/utils";
 import type { AralTeachersSummary } from "@/lib/admin/aral-teachers";
 import type {
   DistrictAdminsSummary,
@@ -59,32 +59,83 @@ export function SummaryUnavailable({ what }: { what: string }) {
 
 const card = { denseOnPhone: true } as const;
 
-/**
- * An empty stat group in the dashboard's "Enrolled learners" shape: a header,
- * a headline-figure slot, an action row, and an inner group of three cards.
- * A placeholder (owner request 2026-11-26) for the teacher stat cards to be
- * arranged into; every slot is empty on purpose.
- */
-function TeacherStatGroupPlaceholder() {
-  const slot = "rounded-lg border border-dashed border-border/80";
+/** One small card in the stat group, styled like the dashboard's ARAL cards. */
+function GroupMiniCard({
+  label,
+  value,
+  icon: Icon,
+  accent = false,
+}: {
+  label: string;
+  value: number;
+  icon: LucideIcon;
+  accent?: boolean;
+}) {
   return (
-    <div className="grid min-w-0 gap-4 lg:grid-cols-2">
-      <Surface as="section" aria-label="Teacher stat group" data-placeholder className="flex min-w-0 flex-col gap-4 p-4 sm:p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div className={`h-6 w-32 ${slot}`} />
-          <div className={`h-8 w-36 rounded-full ${slot}`} />
-        </div>
-        <div className={`h-14 w-52 ${slot}`} />
-        <div className="flex gap-3">
-          <div className={`h-9 min-w-28 max-w-44 flex-1 rounded-full ${slot}`} />
-          <div className={`h-9 min-w-28 max-w-44 flex-1 rounded-full ${slot}`} />
+    <div
+      className={cn(
+        "flex min-w-0 flex-col gap-1.5 rounded-lg border p-2.5 shadow-sm sm:p-3",
+        "transition-[transform,box-shadow] duration-base ease-out hover:-translate-y-0.5 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0",
+        accent ? "border-transparent bg-primary text-white dark:bg-blue-600" : "glass-card"
+      )}
+    >
+      <div className="flex min-w-0 items-start justify-between gap-1.5">
+        <p className={cn("min-w-0 pt-1 text-2xs font-medium leading-tight sm:text-xs", accent ? "text-white/90" : "text-muted-foreground")}>
+          {label}
+        </p>
+        <span
+          aria-hidden
+          className={cn(
+            "-mr-1 -mt-1 flex size-6 shrink-0 items-center justify-center rounded-full sm:mr-0 sm:mt-0 sm:size-7",
+            accent ? "bg-glass/20 text-white" : "bg-card text-muted-foreground shadow-sm"
+          )}
+        >
+          <Icon className="size-3 sm:size-3.5" />
+        </span>
+      </div>
+      <p className="text-lg font-bold tabular-nums tracking-tight sm:text-xl">{n(value)}</p>
+      <NoTrend onAccent={accent} compact />
+    </div>
+  );
+}
+
+/**
+ * Where the dashboard shows a "vs last week" chip. No daily history of these
+ * teacher figures is stored yet, so there is nothing to compare against.
+ */
+function NoTrend({ onAccent = false, compact = false }: { onAccent?: boolean; compact?: boolean }) {
+  return (
+    <p className={cn("text-xs", onAccent ? "text-white/80" : "text-muted-foreground", compact && "text-2xs leading-tight")}>
+      No trend yet
+    </p>
+  );
+}
+
+/**
+ * The teacher stat group, in the dashboard's "Enrolled learners" shape: active
+ * teachers and tutors as the headline, then who they are — DepEd teachers,
+ * the DepEd teachers who tutor ARAL, and Non-DepEd ARAL Volunteers.
+ */
+function TeacherStatGroup({ summary, scope }: { summary: TeachersSummary; scope: string }) {
+  return (
+    <div className="min-w-0">
+      <Surface
+        as="section"
+        aria-label={`Active teachers and tutors: ${scope}`}
+        className="flex min-w-0 flex-col gap-4 p-4 sm:p-5"
+      >
+        <h2 className="pt-1 text-sm font-medium text-muted-foreground">Active teachers and tutors</h2>
+        <div className="flex flex-col gap-2">
+          <p className="text-4xl font-bold tabular-nums tracking-tight sm:text-[2.75rem]">{n(summary.activeTeachers)}</p>
+          <NoTrend />
         </div>
         <div className="glass-card rounded-xl border p-2.5 shadow-card">
-          <div className={`mx-1 mb-2 h-4 w-16 ${slot}`} />
-          <div className="grid grid-cols-3 gap-2">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className={`min-h-24 ${slot}`} />
-            ))}
+          <p className="px-1 pb-2 text-xs font-medium text-muted-foreground">Breakdown</p>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <GroupMiniCard accent label="DepEd teachers" value={summary.depedTeachers} icon={BadgeCheck} />
+            <GroupMiniCard label="All ARAL tutors" value={summary.allAralTutors} icon={Users} />
+            <GroupMiniCard label="DepEd ARAL tutors" value={summary.depedAralTutors} icon={Sparkles} />
+            <GroupMiniCard label="Non-DepEd ARAL volunteers" value={summary.aralVolunteers} icon={HandHelping} />
           </div>
         </div>
       </Surface>
@@ -92,28 +143,9 @@ function TeacherStatGroupPlaceholder() {
   );
 }
 
+/** The old six-card grid was removed (owner decision 2026-11-26); the stat group replaces it. */
 export function TeachersSummaryCards({ summary, scope }: { summary: TeachersSummary; scope: string }) {
-  return (
-    <div className="space-y-4">
-      <TeacherStatGroupPlaceholder />
-      <SummaryGrid scope={scope} label="Teacher overview">
-      {/* Same figure and words as the dashboard's Teachers card. */}
-      <StatCard title="Active teachers" value={n(summary.activeTeachers)} hint="Active teaching accounts" icon={CircleCheck} tone="emerald" {...card} />
-      <StatCard
-        title="Pending approval"
-        value={n(summary.pendingApproval)}
-        hint="Waiting on their School Head"
-        icon={Clock}
-        tone={summary.pendingApproval > 0 ? "amber" : "neutral"}
-        {...card}
-      />
-      <StatCard title="Inactive" value={n(summary.inactive)} hint="Approved, switched off" icon={CircleX} tone="neutral" {...card} />
-      <StatCard title="Multi-advisory" value={n(summary.multiAdvisory)} hint="Advise more than one section" icon={Layers} tone="primary" {...card} />
-      <StatCard title="Floating" value={n(summary.floating)} hint="No advisory section" icon={Shuffle} tone="neutral" {...card} />
-      <StatCard title="All accounts" value={n(summary.total)} hint="Includes pending and switched off" icon={Users} tone="primary" {...card} />
-      </SummaryGrid>
-    </div>
-  );
+  return <TeacherStatGroup summary={summary} scope={scope} />;
 }
 
 export function SchoolHeadsSummaryCards({

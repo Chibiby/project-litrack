@@ -81,6 +81,7 @@ const ROW: AccountRowType = {
   signInHead: false,
   districtAdminDistricts: null,
   canRecoverByEmail: true,
+  designation: null,
 };
 
 const LIST = {

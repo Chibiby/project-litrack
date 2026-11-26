@@ -59,7 +59,10 @@ async function tableListOf(page: PageFn, searchParams: Record<string, string | u
   const roleElement = await page({ searchParams: Promise.resolve(searchParams) });
   const adminPage = await (roleElement.type as Call)(roleElement.props);
   const children = (adminPage.props as { children: ReactElement | ReactElement[] }).children;
-  const suspense = Array.isArray(children) ? children[children.length - 1] : children;
+  // The page wraps the cards and the list in one container; the list is its last child.
+  const container = Array.isArray(children) ? children[children.length - 1] : children;
+  const inner = (container.props as { children: ReactElement | ReactElement[] }).children;
+  const suspense = Array.isArray(inner) ? inner[inner.length - 1] : inner;
   const body = (suspense.props as { children: ReactElement }).children;
   const bodyOut = await (body.type as Call)(body.props);
   // The body renders a fragment: [maybeError, <AccountsTable />].
