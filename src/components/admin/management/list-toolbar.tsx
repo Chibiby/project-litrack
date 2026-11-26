@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowUpDown, Columns3, Download, Ellipsis, ListOrdered, Loader2, Rows2, Rows3, Rows4 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Table } from "@/components/ui/table";
+import { useDensityFlip } from "@/components/ui/use-density-flip";
 import { Tip } from "@/components/ui/tip";
 import { GLASS_BUTTON, GLASS_FIELD } from "@/components/ui/glass-field";
 import { cn } from "@/lib/utils";
@@ -80,6 +82,43 @@ function RowSpacingIcon({ className }: { className?: string }) {
       <path d="m9 10 3-3 3 3" />
       <path d="m9 14 3 3 3-3" />
     </svg>
+  );
+}
+
+const NO_HIDDEN: readonly string[] = [];
+
+/**
+ * This list's hidden columns only. A row spacing change leaves the array as
+ * it was, so a list that reads its columns here does not re-render when the
+ * spacing changes — only `ListTable` does.
+ */
+export function useListHiddenColumns(list: string): readonly string[] {
+  return useSyncExternalStore(
+    subscribeListViewPrefs,
+    () => getListViewPrefs(list).hidden,
+    () => NO_HIDDEN
+  );
+}
+
+/**
+ * The list's `<Table>` at the row spacing picked in its toolbar. It reads
+ * the spacing itself, so a change re-renders this element and not the rows
+ * inside it (they arrive as the same children), and `useDensityFlip` slides
+ * the rows to their new places. Without `list`, the table keeps the default
+ * spacing.
+ */
+export function ListTable({ list, children }: { list?: string; children: ReactNode }) {
+  const density = useSyncExternalStore(
+    subscribeListViewPrefs,
+    () => (list ? getListViewPrefs(list).density : undefined) ?? "default",
+    () => "default" as const
+  );
+  const ref = useRef<HTMLTableElement>(null);
+  useDensityFlip(ref, density);
+  return (
+    <Table ref={ref} density={density}>
+      {children}
+    </Table>
   );
 }
 

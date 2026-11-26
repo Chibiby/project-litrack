@@ -21,7 +21,6 @@ import { Badge } from "@/components/ui/badge";
 import { ListNavigationProvider } from "@/components/nav/list-navigation";
 import { ListBusyRegion, TableSectionSkeleton } from "@/components/loading";
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
@@ -38,7 +37,7 @@ import {
   type ListFilterField,
 } from "@/components/admin/management/list-filter-bar";
 import { ListPager, PageOutOfRangeState } from "@/components/admin/management/list-pager";
-import { ListToolbarControls, useListViewPrefs, type ListColumn } from "@/components/admin/management/list-toolbar";
+import { ListTable, ListToolbarControls, useListHiddenColumns, type ListColumn } from "@/components/admin/management/list-toolbar";
 import { exportAdminTeachersList } from "@/lib/actions/admin-list-export";
 import type { SortOption } from "@/lib/sort/registry";
 import type { AccountListSort, AccountRow } from "@/lib/admin/accounts";
@@ -264,7 +263,7 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = teachers ? (rows.find((r) => r.id === selectedId) ?? null) : null;
   const select = teachers ? (row: AccountRow) => setSelectedId(row.id) : undefined;
-  const { hidden, density } = useListViewPrefs(TEACHER_LIST);
+  const hidden = useListHiddenColumns(TEACHER_LIST);
   // Only Teachers has the column picker; the other roles show every column.
   const show = (column: string) => !teachers || !hidden.includes(column);
 
@@ -367,7 +366,7 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
               // Teachers have three columns and no actions, so 700px holds them.
               breakpoint={teachers ? 700 : 1300}
               table={
-                <Table density={teachers ? density : undefined}>
+                <ListTable list={teachers ? TEACHER_LIST : undefined}>
                   <TableHeader className="[&_tr]:border-t [&_th]:h-8">
                     <TableRow>
                       <TableHead className="pl-4">Name</TableHead>
@@ -469,7 +468,7 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
                       </TableRow>
                     ))}
                   </TableBody>
-                </Table>
+                </ListTable>
               }
               stacked={
                 <StackedList aria-label={plural}>

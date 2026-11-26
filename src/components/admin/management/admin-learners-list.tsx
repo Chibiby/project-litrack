@@ -9,7 +9,6 @@ import { EmptyState } from "@/components/dashboard/empty-state";
 import { ListNavigationProvider } from "@/components/nav/list-navigation";
 import { ListBusyRegion, TableSectionSkeleton } from "@/components/loading";
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
@@ -29,7 +28,7 @@ import { ListTabs } from "@/components/admin/management/list-tabs";
 import { ListSidePanel } from "@/components/admin/management/list-side-panel";
 import { ProgramBadges } from "@/components/admin/management/learners-directory";
 import { AdminLearnerPanel } from "@/components/admin/management/admin-learner-panel";
-import { ListToolbarControls, useListViewPrefs, type ListColumn } from "@/components/admin/management/list-toolbar";
+import { ListTable, ListToolbarControls, useListHiddenColumns, type ListColumn } from "@/components/admin/management/list-toolbar";
 import { exportAdminLearnersList } from "@/lib/actions/admin-list-export";
 import { ROW_REVEAL, revealDelay } from "@/components/admin/accounts-table";
 import { GENDER_LABELS } from "@/lib/constants/enum-labels";
@@ -86,7 +85,7 @@ function AdminLearnersListInner({ rows, list, basePath, filters }: AdminLearners
   // The list remounts on page, tab and filter changes, which clears the pick.
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = rows.find((r) => r.id === selectedId) ?? null;
-  const { hidden, density } = useListViewPrefs(LIST);
+  const hidden = useListHiddenColumns(LIST);
   const show = (column: string) => !hidden.includes(column);
 
   return (
@@ -173,7 +172,7 @@ function AdminLearnersListInner({ rows, list, basePath, filters }: AdminLearners
           ) : (
             <ResponsiveTable
               table={
-                <Table density={density}>
+                <ListTable list={LIST}>
                   <TableHeader className="[&_tr]:border-t [&_th]:h-8">
                     <TableRow>
                       <TableHead className="pl-4">Name</TableHead>
@@ -231,7 +230,7 @@ function AdminLearnersListInner({ rows, list, basePath, filters }: AdminLearners
                       </TableRow>
                     ))}
                   </TableBody>
-                </Table>
+                </ListTable>
               }
               stacked={
                 <StackedList aria-label="Learners">
