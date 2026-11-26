@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowUpDown, Columns3, Download, Ellipsis, Loader2, Rows3 } from "lucide-react";
+import { ArrowUpDown, Columns3, Download, Ellipsis, ListOrdered, Loader2, Rows2, Rows3, Rows4 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Tip } from "@/components/ui/tip";
@@ -30,9 +30,11 @@ import {
   pageSizeOptions,
   getListViewPrefs,
   serverListViewPrefs,
+  setListDensity,
   setListPageSize,
   subscribeListViewPrefs,
   toggleListColumn,
+  type ListDensity,
   type ListViewPrefs,
 } from "@/lib/ui/list-view-prefs";
 import type { SortOption } from "@/lib/sort/registry";
@@ -49,6 +51,35 @@ export function useListViewPrefs(list: string): ListViewPrefs {
     subscribeListViewPrefs,
     () => getListViewPrefs(list),
     serverListViewPrefs
+  );
+}
+
+// The icon shows the spacing in use: more lines, tighter rows.
+const DENSITY_OPTIONS: { value: ListDensity; label: string; icon: typeof Rows3 }[] = [
+  { value: "compact", label: "Compact", icon: Rows4 },
+  { value: "default", label: "Default", icon: Rows3 },
+  { value: "comfortable", label: "Comfortable", icon: Rows2 },
+];
+
+/** Row spacing: two rules with a two-headed arrow between them. */
+function RowSpacingIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden
+    >
+      <path d="M4 3h16" />
+      <path d="M4 21h16" />
+      <path d="M12 7v10" />
+      <path d="m9 10 3-3 3 3" />
+      <path d="m9 14 3 3 3-3" />
+    </svg>
   );
 }
 
@@ -156,6 +187,9 @@ export function ListToolbarControls<K extends string>({
   };
 
   const sortLabel = sort?.options.find((o) => o.value === sort.value)?.label;
+  const density = prefs.density ?? "default";
+  const densityOption = DENSITY_OPTIONS.find((o) => o.value === density) ?? DENSITY_OPTIONS[1];
+  const densityLabel = densityOption.label;
   const hiddenCount = prefs.hidden.filter((h) => columns.some((c) => c.key === h)).length;
 
   return (
@@ -190,6 +224,35 @@ export function ListToolbarControls<K extends string>({
           </DropdownMenuContent>
         </DropdownMenu>
       ) : null}
+
+      <DropdownMenu>
+        <Tip label={`Row spacing: ${densityLabel}`}>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant="outline"
+              className={TRIGGER}
+              aria-label={`Row spacing: ${densityLabel}`}
+            >
+              <RowSpacingIcon className="size-4" />
+            </Button>
+          </DropdownMenuTrigger>
+        </Tip>
+        <DropdownMenuContent align="end" className="w-44">
+          <DropdownMenuLabel>Row spacing</DropdownMenuLabel>
+          <DropdownMenuRadioGroup
+            value={density}
+            onValueChange={(value) => setListDensity(list, value as ListDensity)}
+          >
+            {DENSITY_OPTIONS.map((option) => (
+              <DropdownMenuRadioItem key={option.value} value={option.value}>
+                <option.icon className="size-4" aria-hidden />
+                {option.label}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
 
       <DropdownMenu>
         <Tip label={hiddenCount ? `Show or hide columns (${hiddenCount} hidden)` : "Show or hide columns"}>
@@ -240,7 +303,7 @@ export function ListToolbarControls<K extends string>({
           <DropdownMenuSeparator />
           <DropdownMenuSub>
             <DropdownMenuSubTrigger disabled={pending}>
-              <Rows3 className="size-4" aria-hidden />
+              <ListOrdered className="size-4" aria-hidden />
               Rows per page
               <span className="ml-auto pl-3 text-xs tabular-nums text-muted-foreground">{pageSize}</span>
             </DropdownMenuSubTrigger>

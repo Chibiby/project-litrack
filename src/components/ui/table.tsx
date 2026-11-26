@@ -23,10 +23,11 @@ import { cn } from "@/lib/utils";
 
 export type TableDensity = "compact" | "default" | "comfortable";
 
+// Height is the floor; the cell padding moves two-line rows too.
 const DENSITY: Record<TableDensity, string> = {
-  compact: "[&_tbody_tr]:h-10",
+  compact: "[&_tbody_tr]:h-10 [&_tbody_td]:py-1",
   default: "[&_tbody_tr]:h-12",
-  comfortable: "[&_tbody_tr]:h-14",
+  comfortable: "[&_tbody_tr]:h-14 [&_tbody_td]:py-3.5",
 };
 
 export interface TableProps extends React.HTMLAttributes<HTMLTableElement> {

@@ -86,7 +86,7 @@ function AdminLearnersListInner({ rows, list, basePath, filters }: AdminLearners
   // The list remounts on page, tab and filter changes, which clears the pick.
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = rows.find((r) => r.id === selectedId) ?? null;
-  const { hidden } = useListViewPrefs(LIST);
+  const { hidden, density } = useListViewPrefs(LIST);
   const show = (column: string) => !hidden.includes(column);
 
   return (
@@ -173,8 +173,8 @@ function AdminLearnersListInner({ rows, list, basePath, filters }: AdminLearners
           ) : (
             <ResponsiveTable
               table={
-                <Table>
-                  <TableHeader>
+                <Table density={density}>
+                  <TableHeader className="[&_tr]:border-t [&_th]:h-8">
                     <TableRow>
                       <TableHead className="pl-4">Name</TableHead>
                       {show("grade") ? <TableHead>Grade</TableHead> : null}

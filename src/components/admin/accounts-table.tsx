@@ -264,7 +264,7 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = teachers ? (rows.find((r) => r.id === selectedId) ?? null) : null;
   const select = teachers ? (row: AccountRow) => setSelectedId(row.id) : undefined;
-  const { hidden } = useListViewPrefs(TEACHER_LIST);
+  const { hidden, density } = useListViewPrefs(TEACHER_LIST);
   // Only Teachers has the column picker; the other roles show every column.
   const show = (column: string) => !teachers || !hidden.includes(column);
 
@@ -367,8 +367,8 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
               // Teachers have three columns and no actions, so 700px holds them.
               breakpoint={teachers ? 700 : 1300}
               table={
-                <Table>
-                  <TableHeader>
+                <Table density={teachers ? density : undefined}>
+                  <TableHeader className="[&_tr]:border-t [&_th]:h-8">
                     <TableRow>
                       <TableHead className="pl-4">Name</TableHead>
                       {place && show("school") ? <TableHead>{placeLabel}</TableHead> : null}

@@ -1,6 +1,6 @@
 /**
- * Per-list view choices a person makes in a list's toolbar: rows per page and
- * hidden columns (owner decision 2026-11-27). They live in this module's
+ * Per-list view choices a person makes in a list's toolbar: rows per page,
+ * hidden columns and row density (owner decision 2026-11-27). They live in this module's
  * memory only, so a hard refresh (a new page load) or a new sign-in
  * (`resetListViewPrefs`) starts every list over at its defaults, while moving
  * between pages inside the app keeps them.
@@ -29,7 +29,10 @@ export function parsePageSize(raw: string | string[] | undefined, fallback: numb
   return (PAGE_SIZE_OPTIONS as readonly number[]).includes(value) ? value : fallback;
 }
 
-export type ListViewPrefs = { pageSize?: number; hidden: readonly string[] };
+/** How much space a list's table puts between rows. */
+export type ListDensity = "compact" | "default" | "comfortable";
+
+export type ListViewPrefs = { pageSize?: number; hidden: readonly string[]; density?: ListDensity };
 
 const EMPTY: ListViewPrefs = { hidden: [] };
 let prefs = new Map<string, ListViewPrefs>();
@@ -54,6 +57,11 @@ export function serverListViewPrefs(): ListViewPrefs {
 
 export function setListPageSize(list: string, pageSize: number): void {
   prefs = new Map(prefs).set(list, { ...getListViewPrefs(list), pageSize });
+  emit();
+}
+
+export function setListDensity(list: string, density: ListDensity): void {
+  prefs = new Map(prefs).set(list, { ...getListViewPrefs(list), density });
   emit();
 }
 
