@@ -97,6 +97,22 @@ export type AccountsTableList = {
   sortOptions?: readonly SortOption<AccountListSort>[];
 };
 
+/** The sign-in as a small second line under the name (desktop table). */
+function SignInLine({ row }: { row: AccountRow }) {
+  return (
+    <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+      <span className="truncate" title={row.signIn.value}>
+        {row.signIn.value}
+      </span>
+      {row.signIn.kind === "email" && row.signIn.synthetic ? (
+        <Badge variant="outline" className="shrink-0 px-1.5 py-0 text-2xs">
+          No mailbox
+        </Badge>
+      ) : null}
+    </span>
+  );
+}
+
 function SignInCell({ row }: { row: AccountRow }) {
   if (row.signIn.kind === "username")
     return <span className="text-sm">{row.signIn.value}</span>;
@@ -336,7 +352,6 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
                     <TableRow>
                       <TableHead className="pl-4">Name</TableHead>
                       {place ? <TableHead>{placeLabel}</TableHead> : null}
-                      <TableHead>Email / sign-in</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead>{teachers ? "Designation" : "Password"}</TableHead>
                       <TableHead className="pr-4">
@@ -355,7 +370,12 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
                               size={32}
                               variant="thumb"
                             />
-                            <CellText className="font-medium">{row.listingName}</CellText>
+                            {/* Sign-in sits under the name, the way the school
+                                code sits under the school (owner decision 2026-11-26). */}
+                            <div className="flex min-w-0 flex-col">
+                              <CellText className="font-medium">{row.listingName}</CellText>
+                              <SignInLine row={row} />
+                            </div>
                           </div>
                         </TableCell>
                         {place === "school" ? (
@@ -374,9 +394,6 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
                             <CellText>{placeText(row, place)}</CellText>
                           </TableCell>
                         ) : null}
-                        <TableCell>
-                          <SignInCell row={row} />
-                        </TableCell>
                         <TableCell>
                           <StatusCell row={row} />
                         </TableCell>

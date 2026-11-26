@@ -115,7 +115,7 @@ describe("AccountsTable — columns per role", () => {
     expect(h).not.toContain("Role");
     expect(h).toContain("School");
     expect(h).not.toContain("Districts");
-    expect(h).toEqual(["Name", "School", "Email / sign-in", "Status", "Designation", "Actions"]);
+    expect(h).toEqual(["Name", "School", "Status", "Designation", "Actions"]);
   });
 
   it("has no Role column and a School column for School Heads", () => {
@@ -172,7 +172,7 @@ describe("AccountsTable — columns per role", () => {
         filters={[]}
       />
     );
-    expect(headers()).toEqual(["Name", "Email / sign-in", "Status", "Password", "Actions"]);
+    expect(headers()).toEqual(["Name", "Status", "Password", "Actions"]);
   });
 
   it("names the teachers list with tabs instead of a counted title", () => {
