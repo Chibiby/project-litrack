@@ -127,17 +127,22 @@ function useListNavigationContext(): ListNavigationContextValue {
  * keep their own href-building logic (pager, sort, filters); this only
  * wraps the push so every control reports into the same place.
  */
-export function useListNavigate(): (href: string, options?: { scroll?: boolean }) => void {
+export function useListNavigate(): (href: string, options?: { scroll?: boolean; replace?: boolean }) => void {
   const router = useRouter();
   const { startNavigation } = useListNavigationContext();
 
   return useCallback(
-    (href: string, options?: { scroll?: boolean }) => {
+    (href: string, options?: { scroll?: boolean; replace?: boolean }) => {
       // Held for the teacher's answer while a grid on this page has unsaved input.
       // `scroll: false` keeps the page where it is — for controls inside a list
       // (tabs, search, filters), where jumping to the top loses the reader's place.
       runGuarded(() =>
-        startNavigation(() => (options ? router.push(href, options) : router.push(href)))
+        startNavigation(() => {
+          // `replace` swaps the history entry instead of adding one (a URL fixed up, not a step taken).
+          if (!options) return router.push(href);
+          const { replace, ...rest } = options;
+          return replace ? router.replace(href, rest) : router.push(href, rest);
+        })
       );
     },
     [router, startNavigation]

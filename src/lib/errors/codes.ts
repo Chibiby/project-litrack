@@ -328,6 +328,13 @@ export const ERRORS = {
     message:
       "LITRACK was just updated. Reload the page to continue — anything you haven't saved on this page will need to be entered again.",
   },
+  /** A list export over the row cap (admin Learners / Teachers toolbar). */
+  EXPORT_TOO_MANY_ROWS: {
+    status: 413,
+    severity: "user",
+    message:
+      "That list is too long to export in one file. Narrow it with the filters (a district, a school or a grade), then export again.",
+  },
   /** The request body was over the server's size limit, so it was refused unread. */
   REQUEST_TOO_LARGE: {
     status: 413,

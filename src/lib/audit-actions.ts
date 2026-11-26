@@ -417,6 +417,11 @@ export const AUDIT_ACTIONS = {
    * and task status). Metadata is the filter and row counts — never a name.
    */
   TEACHER_TASKS_EXPORT: "TEACHER_TASKS_EXPORT",
+  /**
+   * The admin Teachers list downloaded from its toolbar (names, schools,
+   * designations). Metadata is the row count and the tab — never a name.
+   */
+  TEACHER_LIST_EXPORT: "TEACHER_LIST_EXPORT",
 } as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];
@@ -488,6 +493,7 @@ export const SECURITY_AUDIT_ACTIONS = [
   AUDIT_ACTIONS.SUMMARY_EXPORT,
   AUDIT_ACTIONS.ARAL_MOSY_EXPORT,
   AUDIT_ACTIONS.TEACHER_TASKS_EXPORT,
+  AUDIT_ACTIONS.TEACHER_LIST_EXPORT,
   // Deletes and cross-tenant moves
   AUDIT_ACTIONS.LEARNER_DELETE,
   AUDIT_ACTIONS.LEARNER_TRANSFER_CROSS_SCHOOL,

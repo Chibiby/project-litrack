@@ -1,3 +1,5 @@
+import { defineSort } from "@/lib/sort/registry";
+
 /**
  * The admin learner list's tabs (owner decision 2026-11-26). Client-safe: the
  * tab strip and the server query read the same values.
@@ -22,3 +24,16 @@ export const LEARNER_LIST_TAB_LABELS: Record<LearnerListTab, string> = {
 export function parseLearnerListTab(value: string | undefined): LearnerListTab | undefined {
   return LEARNER_LIST_TABS.find((t) => t === value);
 }
+
+/** The admin learner list's sorts (owner decision 2026-11-27). */
+export const LEARNER_HUB_SORTS = defineSort(
+  [
+    { value: "alphabetical", label: "Name (A–Z)" },
+    { value: "grade", label: "Grade" },
+    { value: "school", label: "School" },
+    { value: "date-added", label: "Date added" },
+  ] as const,
+  "alphabetical"
+);
+
+export type LearnerHubSort = (typeof LEARNER_HUB_SORTS.options)[number]["value"];

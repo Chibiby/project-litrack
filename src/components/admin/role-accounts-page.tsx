@@ -25,9 +25,11 @@ import {
   TeachersSummaryCards,
 } from "@/components/admin/management/summary-cards";
 import { listKey } from "@/lib/nav/list-params";
+import { parsePageSize } from "@/lib/ui/list-view-prefs";
 import { ADMIN_ROUTES } from "@/lib/routes/admin";
 import {
   ACCOUNT_LIST_SORTS,
+  ACCOUNTS_PAGE_SIZE,
   accountsTotalPages,
   getAccountsPage,
   parseAccountsParams,
@@ -68,6 +70,7 @@ export const ACCOUNTS_LIST_KEYS = [
   "district",
   "section",
   "tab",
+  "size",
   ...TEACHER_FACET_KEYS,
 ] as const;
 
@@ -139,7 +142,8 @@ function parseFor(role: ManagedAccountRole, sp: AccountsSearchParams): AccountsP
 function parseRoleParams(role: ManagedAccountRole, sp: AccountsSearchParams): AccountsParams {
   switch (role) {
     case "TEACHER":
-      return parseTeachersParams(sp);
+      // Rows per page from the toolbar (Teachers only).
+      return parseTeachersParams(sp, parsePageSize(sp.size, ACCOUNTS_PAGE_SIZE));
     case "SCHOOL_HEAD":
       return parseSchoolHeadsParams(sp);
     case "DISTRICT_ADMIN":
@@ -229,6 +233,7 @@ async function AccountsListBody({
         list={{
           page: params.page,
           pageSize: params.pageSize,
+          defaultPageSize: ACCOUNTS_PAGE_SIZE,
           totalPages: accountsTotalPages(totalCount, params.pageSize),
           totalCount,
           q: params.q,

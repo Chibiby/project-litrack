@@ -70,6 +70,7 @@ describe("Management accounts pages — Suspense boundary key", () => {
       "district",
       "section",
       "tab",
+      "size",
       "advisory",
       "type",
       "status",

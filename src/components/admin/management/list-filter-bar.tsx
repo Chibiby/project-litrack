@@ -1,13 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import { X } from "lucide-react";
+import { Filter, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
 import { SEARCH_BAR_WIDTH, SearchInput } from "@/components/ui/search-input";
 import { FilterMenu } from "@/components/ui/filter-menu";
+import { ButtonGroup } from "@/components/ui/button-group";
+import { GLASS_BUTTON, GLASS_FIELD, GLASS_FIELD_FOCUS, GLASS_FIELD_SHADOW } from "@/components/ui/glass-field";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import {
   Select,
@@ -77,7 +79,14 @@ export function ListFilterBar<K extends string>({
   sort,
   keepParams = [],
   labelVisible = true,
+  toolbar,
 }: {
+  /**
+   * Sort, columns and more (`ListToolbarControls`). With it, the filters sit
+   * behind a Filter button joined to these in one button group, and the sort
+   * lives in the toolbar instead of the filter menu (owner decision 2026-11-27).
+   */
+  toolbar?: ReactNode;
   /** Show the search label above the box; off when a heading beside it already names the list. */
   labelVisible?: boolean;
   /** Params that survive "Clear filters" — a Super Admin's `schoolId` view context. */
@@ -127,7 +136,7 @@ export function ListFilterBar<K extends string>({
     setQuery("");
     setPushedQ("");
     const kept = new URLSearchParams();
-    for (const key of ["sort", ...keepParams]) {
+    for (const key of ["sort", "size", ...keepParams]) {
       const value = searchParams.get(key);
       if (value) kept.set(key, value);
     }
@@ -138,7 +147,7 @@ export function ListFilterBar<K extends string>({
   const active = describeActiveFilters(fields, q);
   const sortParams: Record<string, string | undefined> = { q: q || undefined };
   for (const field of fields) sortParams[field.key] = field.value || undefined;
-  const inMenu = fields.length > 1;
+  const inMenu = fields.length > 1 || Boolean(toolbar);
   const activeFieldCount = fields.filter((f) => f.value).length;
 
   const sortControl = sort ? (
@@ -224,8 +233,25 @@ export function ListFilterBar<K extends string>({
           labelVisible={labelVisible}
           placeholder={searchPlaceholder}
           className={inMenu ? "min-w-0 flex-1 sm:max-w-sm" : SEARCH_BAR_WIDTH}
+          inputClassName={
+            toolbar ? cn("rounded-full", GLASS_FIELD, GLASS_FIELD_SHADOW, GLASS_FIELD_FOCUS) : undefined
+          }
         />
-        {inMenu ? (
+        {toolbar ? (
+          <ButtonGroup>
+            {fields.length > 0 ? (
+              <FilterMenu
+                activeCount={activeFieldCount}
+                title="Filter"
+                icon={Filter}
+                className={cn(GLASS_FIELD, GLASS_BUTTON, "px-3")}
+              >
+                {fieldControls}
+              </FilterMenu>
+            ) : null}
+            {toolbar}
+          </ButtonGroup>
+        ) : inMenu ? (
           <FilterMenu activeCount={activeFieldCount}>
             {fieldControls}
             {sortControl}

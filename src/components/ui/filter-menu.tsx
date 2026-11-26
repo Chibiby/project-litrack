@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { SlidersHorizontal, X } from "lucide-react";
+import { SlidersHorizontal, X, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -46,6 +46,7 @@ export function FilterMenu({
   onClear,
   clearDisabled,
   title = "Filters",
+  icon: Icon = SlidersHorizontal,
   align = "end",
   className,
   contentClassName,
@@ -57,6 +58,8 @@ export function FilterMenu({
   onClear?: () => void;
   clearDisabled?: boolean;
   title?: string;
+  /** Trigger icon; a list toolbar uses the funnel. */
+  icon?: LucideIcon;
   align?: "start" | "center" | "end";
   /** Trigger classes. */
   className?: string;
@@ -78,7 +81,7 @@ export function FilterMenu({
             className
           )}
         >
-          <SlidersHorizontal className="size-4" aria-hidden />
+          <Icon className="size-4" aria-hidden />
           <span className="max-sm:sr-only">{title}</span>
           {active ? (
             <span

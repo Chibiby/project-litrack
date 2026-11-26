@@ -48,6 +48,7 @@ import {
 } from "@/lib/auth/login-field-checks";
 import { POST_LOGIN_FLAG } from "@/lib/post-login-flag";
 import { resetCountUpForSignIn } from "@/components/ui/count-up";
+import { resetListViewPrefs } from "@/lib/ui/list-view-prefs";
 import {
   ALL_DISTRICTS,
   deriveDistricts,
@@ -78,6 +79,7 @@ function markPostLoginSplash() {
   }
   // A new sign-in: every page's stat figures count up once again.
   resetCountUpForSignIn();
+  resetListViewPrefs();
 }
 
 /**

@@ -3,6 +3,7 @@ import { GraduationCap } from "lucide-react";
 import { requireUser } from "@/lib/auth/session";
 import {
   getLearnersHubPage,
+  LEARNERS_HUB_PAGE_SIZE,
   getLearnersSummary,
   learnersHubTotalPages,
   listDistrictOptions,
@@ -31,12 +32,13 @@ import {
 } from "@/components/admin/management/filter-fields";
 import { LearnersStatGroup, StatGroupSkeleton, SummaryUnavailable } from "@/components/admin/management/summary-cards";
 import { listKey } from "@/lib/nav/list-params";
+import { parsePageSize } from "@/lib/ui/list-view-prefs";
 import { ADMIN_ROUTES } from "@/lib/routes/admin";
 
 export const dynamic = "force-dynamic";
 
 /** Params that change the directory rows; `q` left out so typing keeps focus (see `listKey`). */
-const LEARNERS_LIST_KEYS = ["page", "tab", "district", "schoolId", "grade", "section", "aral"] as const;
+const LEARNERS_LIST_KEYS = ["page", "tab", "sort", "size", "district", "schoolId", "grade", "section", "aral"] as const;
 /**
  * The stat group and its chart are division-wide (owner decision 2026-11-27):
  * the filters and tabs narrow the list only, so changing them leaves the
@@ -101,6 +103,8 @@ async function LearnersDirectoryBody({ params }: { params: LearnersHubParams }) 
         list={{
           page: params.page,
           pageSize: params.pageSize,
+          defaultPageSize: LEARNERS_HUB_PAGE_SIZE,
+          sort: params.sort ?? "alphabetical",
           totalPages: learnersHubTotalPages(totalCount, params.pageSize),
           totalCount,
           q: params.q,
@@ -123,7 +127,7 @@ export default async function AdminLearnersPage({
 }) {
   const user = await requireUser("SUPER_ADMIN");
   const raw = await searchParams;
-  const params = parseLearnersHubParams(raw);
+  const params = parseLearnersHubParams(raw, parsePageSize(raw.size, LEARNERS_HUB_PAGE_SIZE));
 
   return (
     <PageSlide side="parent">

@@ -22,6 +22,7 @@ import { resetSidebarExpandedPreference } from "@/hooks/use-sidebar-expanded";
 import { toFormData } from "@/lib/forms/to-form-data";
 import { POST_LOGIN_FLAG } from "@/lib/post-login-flag";
 import { resetCountUpForSignIn } from "@/components/ui/count-up";
+import { resetListViewPrefs } from "@/lib/ui/list-view-prefs";
 import {
   AUTH_LINK,
   AUTH_PRIMARY_BUTTON,
@@ -45,6 +46,8 @@ function markPostLoginSplash() {
   }
   // A new sign-in: every page's stat figures count up once again.
   resetCountUpForSignIn();
+
+  resetListViewPrefs();
 }
 
 export function AdminLoginForm({

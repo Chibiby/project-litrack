@@ -38,6 +38,8 @@ import {
   type ListFilterField,
 } from "@/components/admin/management/list-filter-bar";
 import { ListPager, PageOutOfRangeState } from "@/components/admin/management/list-pager";
+import { ListToolbarControls, useListViewPrefs, type ListColumn } from "@/components/admin/management/list-toolbar";
+import { exportAdminTeachersList } from "@/lib/actions/admin-list-export";
 import type { SortOption } from "@/lib/sort/registry";
 import type { AccountListSort, AccountRow } from "@/lib/admin/accounts";
 import { ADMIN_ROUTES } from "@/lib/routes/admin";
@@ -85,6 +87,8 @@ const ROLE_COPY: Record<
 export type AccountsTableList = {
   page: number;
   pageSize: number;
+  /** The page size with no `?size=` (threaded in: `@/lib/admin/accounts` is server-only). */
+  defaultPageSize?: number;
   totalPages: number;
   totalCount: number;
   q: string;
@@ -225,6 +229,13 @@ export type AccountsTableProps = {
   filters: ListFilterField[];
 };
 
+/** The Teachers toolbar's memory key and the columns it can hide. */
+const TEACHER_LIST = "admin-teachers";
+const TEACHER_COLUMNS: readonly ListColumn[] = [
+  { key: "school", label: "School" },
+  { key: "designation", label: "Designation" },
+];
+
 /**
  * Thin wrapper so `useListNavigate`/`useListPending` inside the filter bar,
  * the busy region and the pager resolve to THIS table's own
@@ -253,6 +264,9 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = teachers ? (rows.find((r) => r.id === selectedId) ?? null) : null;
   const select = teachers ? (row: AccountRow) => setSelectedId(row.id) : undefined;
+  const { hidden } = useListViewPrefs(TEACHER_LIST);
+  // Only Teachers has the column picker; the other roles show every column.
+  const show = (column: string) => !teachers || !hidden.includes(column);
 
   return (
     <div className={cn(teachers && "grid gap-4 lg:grid-cols-10 lg:items-start")}>
@@ -282,9 +296,22 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
               }
               fields={filters}
               sort={
-                list.sort && list.sortOptions
+                !teachers && list.sort && list.sortOptions
                   ? { value: list.sort, options: list.sortOptions }
                   : undefined
+              }
+              toolbar={
+                teachers ? (
+                  <ListToolbarControls
+                    list={TEACHER_LIST}
+                    basePath={basePath}
+                    sort={list.sort && list.sortOptions ? { value: list.sort, options: list.sortOptions } : undefined}
+                    columns={TEACHER_COLUMNS}
+                    defaultPageSize={list.defaultPageSize ?? list.pageSize}
+                    noun="teachers"
+                    onExport={exportAdminTeachersList}
+                  />
+                ) : undefined
               }
             />
           </div>
@@ -334,11 +361,13 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
                   <TableHeader>
                     <TableRow>
                       <TableHead className="pl-4">Name</TableHead>
-                      {place ? <TableHead>{placeLabel}</TableHead> : null}
+                      {place && show("school") ? <TableHead>{placeLabel}</TableHead> : null}
                       {teachers ? null : <TableHead>Status</TableHead>}
-                      <TableHead className={cn(teachers && "pr-4")}>
-                        {teachers ? "Designation" : "Password"}
-                      </TableHead>
+                      {show("designation") ? (
+                        <TableHead className={cn(teachers && "pr-4")}>
+                          {teachers ? "Designation" : "Password"}
+                        </TableHead>
+                      ) : null}
                       {teachers ? null : (
                         <TableHead className="pr-4">
                           <span className="sr-only">Actions</span>
@@ -383,7 +412,7 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
                             </div>
                           </div>
                         </TableCell>
-                        {place === "school" ? (
+                        {!show("school") ? null : place === "school" ? (
                           <TableCell className="max-w-64 text-muted-foreground">
                             {row.school ? (
                               <div className="flex min-w-0 flex-col">
@@ -404,7 +433,7 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
                             <StatusCell row={row} />
                           </TableCell>
                         )}
-                        {teachers ? (
+                        {!show("designation") ? null : teachers ? (
                           // Teachers: status sits under the designation (owner decision 2026-11-26).
                           <TableCell className="max-w-56 pr-4">
                             <div className="flex min-w-0 flex-col items-start gap-1">

@@ -13,7 +13,13 @@ import { ARAL_VOLUNTEER_DESIGNATION } from "@/lib/validators/profile.schema";
 import { formatListingNameFromRecord } from "@/lib/names";
 import { schoolWhereForScope } from "@/lib/auth/admin-scope";
 import { teacherFacetWhere, type TeacherFacets } from "@/lib/teachers/teacher-filters";
-import { parseLearnerListTab, type LearnerListTab } from "@/lib/learners/learner-list-tabs";
+import {
+  LEARNER_HUB_SORTS,
+  parseLearnerListTab,
+  type LearnerHubSort,
+  type LearnerListTab,
+} from "@/lib/learners/learner-list-tabs";
+import { assertOrderByCoversOptions } from "@/lib/sort/registry";
 import {
   ACCOUNTS_PAGE_SIZE,
   ACCOUNT_GRADE_VALUES,
@@ -89,6 +95,8 @@ export type PeopleSearchParams = {
   status?: string;
   /** Teachers only: the table's tab (see `TEACHER_LIST_TABS`). */
   tab?: string;
+  /** Rows per page (`PAGE_SIZE_OPTIONS`); read by the page, not the parser. */
+  size?: string;
 };
 
 /**
@@ -857,6 +865,10 @@ export type LearnersHubSearchParams = {
   aral?: string;
   /** Admin learner list tab: `all` | `aral` | `ip` | `removed`. */
   tab?: string;
+  /** `LEARNER_HUB_SORTS`; anything else is alphabetical. */
+  sort?: string;
+  /** Rows per page (`PAGE_SIZE_OPTIONS`); read by the page, not here. */
+  size?: string;
 };
 
 export type LearnersHubParams = {
@@ -875,7 +887,19 @@ export type LearnersHubParams = {
   aral?: boolean;
   /** Undefined on lists without tabs: removed learners stay in, marked. */
   tab?: LearnerListTab;
+  /** Undefined means alphabetical. */
+  sort?: LearnerHubSort;
 };
+
+/** The learner list's order per sort, before the `id` tiebreaker. */
+const LEARNER_HUB_ORDER_BY = {
+  alphabetical: [{ lastName: "asc" }, { firstName: "asc" }],
+  grade: [{ gradeLevel: { type: "asc" } }, { lastName: "asc" }, { firstName: "asc" }],
+  school: [{ school: { name: "asc" } }, { lastName: "asc" }, { firstName: "asc" }],
+  "date-added": [{ createdAt: "desc" }],
+} satisfies Record<LearnerHubSort, Prisma.LearnerOrderByWithRelationInput[]>;
+
+assertOrderByCoversOptions(LEARNER_HUB_SORTS, LEARNER_HUB_ORDER_BY);
 
 function yesNo(value: string | undefined): boolean | undefined {
   const v = value?.trim().toLowerCase();
@@ -909,6 +933,7 @@ export function parseLearnersHubParams(
     ip: yesNo(searchParams.ip),
     aral: yesNo(searchParams.aral),
     tab: parseLearnerListTab(searchParams.tab),
+    ...(searchParams.sort ? { sort: LEARNER_HUB_SORTS.parse(searchParams.sort) } : {}),
   };
 }
 
@@ -1065,7 +1090,7 @@ async function queryLearnersHub(
     prisma.learner.findMany({
       relationLoadStrategy: "join",
       where,
-      orderBy: [{ lastName: "asc" }, { firstName: "asc" }, { id: "asc" }],
+      orderBy: [...LEARNER_HUB_ORDER_BY[params.sort ?? "alphabetical"], { id: "asc" }],
       skip: params.skip,
       take: params.take,
       select: {

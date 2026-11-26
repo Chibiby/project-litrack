@@ -90,6 +90,8 @@ const LIST = {
 };
 
 const TEACHERS = { role: "TEACHER" as const, basePath: "/admin/management/teachers", filters: [] };
+// Teachers carry their sort in the list toolbar; heads keep the "Sort by" select.
+const HEADS = { role: "SCHOOL_HEAD" as const, basePath: "/admin/management/teachers", filters: [] };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -223,10 +225,22 @@ describe("AccountsTable — Sort by", () => {
       <AccountsTable
         rows={[ROW]}
         list={{ ...baseList, sort: "alphabetical", sortOptions: ACCOUNT_LIST_SORTS.options }}
-        {...TEACHERS}
+        {...HEADS}
       />
     );
     expect(screen.getByLabelText("Sort by")).not.toBeNull();
+  });
+
+  it("puts the teachers' sort in the toolbar, not the Sort by select", () => {
+    render(
+      <AccountsTable
+        rows={[ROW]}
+        list={{ ...baseList, sort: "alphabetical", sortOptions: ACCOUNT_LIST_SORTS.options }}
+        {...TEACHERS}
+      />
+    );
+    expect(screen.queryByLabelText("Sort by")).toBeNull();
+    expect(screen.getByRole("button", { name: /^Sort: / })).not.toBeNull();
   });
 
   it("omits the Sort by control when list has no sort info", () => {
@@ -245,7 +259,7 @@ describe("AccountsTable — Sort by", () => {
           sort: "alphabetical",
           sortOptions: ACCOUNT_LIST_SORTS.options,
         }}
-        role="TEACHER"
+        role="SCHOOL_HEAD"
         basePath="/admin/management/teachers"
         filters={[districtField([{ district: "Alamada", schools: 4 }], "Alamada")]}
       />

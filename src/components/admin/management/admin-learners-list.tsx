@@ -29,18 +29,38 @@ import { ListTabs } from "@/components/admin/management/list-tabs";
 import { ListSidePanel } from "@/components/admin/management/list-side-panel";
 import { ProgramBadges } from "@/components/admin/management/learners-directory";
 import { AdminLearnerPanel } from "@/components/admin/management/admin-learner-panel";
+import { ListToolbarControls, useListViewPrefs, type ListColumn } from "@/components/admin/management/list-toolbar";
+import { exportAdminLearnersList } from "@/lib/actions/admin-list-export";
 import { ROW_REVEAL, revealDelay } from "@/components/admin/accounts-table";
 import { GENDER_LABELS } from "@/lib/constants/enum-labels";
 import {
+  LEARNER_HUB_SORTS,
   LEARNER_LIST_TABS,
   LEARNER_LIST_TAB_LABELS,
+  type LearnerHubSort,
   parseLearnerListTab,
 } from "@/lib/learners/learner-list-tabs";
 import type { LearnerHubRow } from "@/lib/admin/management";
 
+/** The toolbar's memory key for this list. */
+const LIST = "admin-learners";
+const COLUMNS: readonly ListColumn[] = [
+  { key: "grade", label: "Grade" },
+  { key: "school", label: "School" },
+  { key: "programs", label: "Programs" },
+];
+
 export type AdminLearnersListProps = {
   rows: LearnerHubRow[];
-  list: { page: number; pageSize: number; totalPages: number; totalCount: number; q: string };
+  list: {
+    page: number;
+    pageSize: number;
+    defaultPageSize: number;
+    totalPages: number;
+    totalCount: number;
+    q: string;
+    sort: LearnerHubSort;
+  };
   basePath: string;
   filters: ListFilterField[];
 };
@@ -66,6 +86,8 @@ function AdminLearnersListInner({ rows, list, basePath, filters }: AdminLearners
   // The list remounts on page, tab and filter changes, which clears the pick.
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = rows.find((r) => r.id === selectedId) ?? null;
+  const { hidden } = useListViewPrefs(LIST);
+  const show = (column: string) => !hidden.includes(column);
 
   return (
     <div className="grid gap-4 lg:grid-cols-10 lg:items-start">
@@ -87,6 +109,17 @@ function AdminLearnersListInner({ rows, list, basePath, filters }: AdminLearners
               labelVisible={false}
               searchPlaceholder="Learner name…"
               fields={filters}
+              toolbar={
+                <ListToolbarControls
+                  list={LIST}
+                  basePath={basePath}
+                  sort={{ value: list.sort, options: LEARNER_HUB_SORTS.options }}
+                  columns={COLUMNS}
+                  defaultPageSize={list.defaultPageSize}
+                  noun="learners"
+                  onExport={exportAdminLearnersList}
+                />
+              }
             />
           </div>
           <span className="ml-auto text-xs text-muted-foreground sm:pt-3 lg:pt-2">
@@ -134,9 +167,9 @@ function AdminLearnersListInner({ rows, list, basePath, filters }: AdminLearners
                   <TableHeader>
                     <TableRow>
                       <TableHead className="pl-4">Name</TableHead>
-                      <TableHead>Grade</TableHead>
-                      <TableHead>School</TableHead>
-                      <TableHead className="pr-4">Programs</TableHead>
+                      {show("grade") ? <TableHead>Grade</TableHead> : null}
+                      {show("school") ? <TableHead>School</TableHead> : null}
+                      {show("programs") ? <TableHead className="pr-4">Programs</TableHead> : null}
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -162,6 +195,7 @@ function AdminLearnersListInner({ rows, list, basePath, filters }: AdminLearners
                             <span className="text-xs text-muted-foreground">{GENDER_LABELS[row.gender]}</span>
                           </div>
                         </TableCell>
+                        {show("grade") ? (
                         <TableCell className="max-w-48">
                           <div className="flex min-w-0 flex-col">
                             <span className="whitespace-nowrap">{row.gradeLabel}</span>
@@ -170,15 +204,20 @@ function AdminLearnersListInner({ rows, list, basePath, filters }: AdminLearners
                             </span>
                           </div>
                         </TableCell>
-                        <TableCell className="max-w-64 text-muted-foreground">
-                          <CellText>{row.school.name}</CellText>
-                        </TableCell>
-                        <TableCell className="pr-4">
-                          <div className="flex flex-wrap items-center gap-1">
-                            <ProgramBadges row={row} />
-                            {row.archived ? <Badge variant="outline">Removed</Badge> : null}
-                          </div>
-                        </TableCell>
+                        ) : null}
+                        {show("school") ? (
+                          <TableCell className="max-w-64 text-muted-foreground">
+                            <CellText>{row.school.name}</CellText>
+                          </TableCell>
+                        ) : null}
+                        {show("programs") ? (
+                          <TableCell className="pr-4">
+                            <div className="flex flex-wrap items-center gap-1">
+                              <ProgramBadges row={row} />
+                              {row.archived ? <Badge variant="outline">Removed</Badge> : null}
+                            </div>
+                          </TableCell>
+                        ) : null}
                       </TableRow>
                     ))}
                   </TableBody>
