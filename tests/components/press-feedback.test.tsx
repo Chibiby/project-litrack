@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -35,6 +35,46 @@ describe("Button press marks", () => {
     expect(screen.getByText("Help").hasAttribute("data-press")).toBe(false);
     expect(screen.getByText("Save").hasAttribute("data-save")).toBe(true);
     expect(screen.getByText("Delete").hasAttribute("data-save")).toBe(false);
+  });
+});
+
+describe("Press sink", () => {
+  // A popover or menu follows its trigger every frame, so a trigger that
+  // shrinks on press drags the opening panel with it.
+  it("sinks a plain button but not the trigger of a popover or menu", () => {
+    window.matchMedia ??= ((q: string) => ({ matches: false, media: q })) as unknown as typeof window.matchMedia;
+    const animate = vi.fn(() => ({ onfinish: null, cancel() {} }) as unknown as Animation);
+    const original = HTMLElement.prototype.animate;
+    HTMLElement.prototype.animate = animate;
+    try {
+      render(
+        <>
+          <PressFeedback />
+          <Button variant="outline">Plain</Button>
+          <Button variant="outline" aria-haspopup="dialog">
+            Calendar
+          </Button>
+        </>,
+      );
+      // jsdom has no PointerEvent: a MouseEvent named pointerdown carries the fields.
+      const press = (el: HTMLElement) => {
+        const ev = new MouseEvent("pointerdown", { bubbles: true, button: 0 });
+        Object.defineProperty(ev, "pointerType", { value: "mouse" });
+        el.dispatchEvent(ev);
+      };
+      const scaled = (el: HTMLElement) =>
+        animate.mock.contexts.some((ctx, i) => ctx === el && JSON.stringify(animate.mock.calls[i]).includes("scale"));
+
+      const plain = screen.getByText("Plain");
+      press(plain);
+      expect(scaled(plain)).toBe(true);
+
+      const trigger = screen.getByText("Calendar");
+      press(trigger);
+      expect(scaled(trigger)).toBe(false);
+    } finally {
+      HTMLElement.prototype.animate = original;
+    }
   });
 });
 

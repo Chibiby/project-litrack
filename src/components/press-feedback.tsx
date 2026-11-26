@@ -54,7 +54,13 @@ function pressable(target: EventTarget | null): HTMLElement | null {
 
 /** Plain clickables ripple in their own text colour, like an outline button. */
 const toneOf = (el: HTMLElement): PressTone => (el.dataset.press === "light" ? "light" : "dark");
-const sinks = (el: HTMLElement) => el.hasAttribute("data-press");
+/**
+ * Buttons sink when pressed, except the triggers of popovers, menus and
+ * selects: those are anchors, and the panel they open follows them every
+ * frame, so a shrinking trigger made the panel shake as it opened. They keep
+ * the ripple, which does not move the box.
+ */
+const sinks = (el: HTMLElement) => el.hasAttribute("data-press") && !el.hasAttribute("aria-haspopup");
 
 /** Ids of every toast sonner has shown so far. */
 function toastIds(): Set<string | number> {
