@@ -2,13 +2,9 @@
 
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ChevronRight, GraduationCap } from "lucide-react";
+import { GraduationCap } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
-import { PageNavLink } from "@/components/ui/page-slide";
-import { UserAvatar } from "@/components/user-avatar";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { ListNavigationProvider } from "@/components/nav/list-navigation";
 import { ListBusyRegion, TableSectionSkeleton } from "@/components/loading";
@@ -32,6 +28,7 @@ import { ListPager, PageOutOfRangeState } from "@/components/admin/management/li
 import { ListTabs } from "@/components/admin/management/list-tabs";
 import { ListSidePanel } from "@/components/admin/management/list-side-panel";
 import { ProgramBadges } from "@/components/admin/management/learners-directory";
+import { AdminLearnerPanel } from "@/components/admin/management/admin-learner-panel";
 import { ROW_REVEAL, revealDelay } from "@/components/admin/accounts-table";
 import { GENDER_LABELS } from "@/lib/constants/enum-labels";
 import {
@@ -46,56 +43,13 @@ export type AdminLearnersListProps = {
   list: { page: number; pageSize: number; totalPages: number; totalCount: number; q: string };
   basePath: string;
   filters: ListFilterField[];
-  /** The full profile lives at `${profileHrefBase}/${id}`. */
-  profileHrefBase: string;
 };
-
-/** What the side panel shows for the picked learner, from the row alone (no extra fetch). */
-function LearnerPanel({ row, href }: { row: LearnerHubRow; href: string }) {
-  return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-3">
-        <UserAvatar name={row.fullName} avatarPath={null} size={56} variant="full" />
-        <div className="min-w-0 space-y-0.5">
-          <h2 className="truncate text-base font-semibold">{row.fullName}</h2>
-          <p className="truncate text-sm text-muted-foreground">
-            {row.gradeLabel}
-            {row.sectionName ? ` · ${row.sectionName}` : ""}
-          </p>
-        </div>
-      </div>
-      {/* Edit and the full record live on the profile page. */}
-      <Button asChild size="sm" variant="outline">
-        <PageNavLink dir="forward" href={href}>
-          Open full profile <ChevronRight aria-hidden className="size-4" />
-        </PageNavLink>
-      </Button>
-      <Separator />
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm text-muted-foreground">
-        <dt>Status</dt>
-        <dd>{row.archived ? <Badge variant="outline">Removed</Badge> : "On the roll"}</dd>
-        <dt>Grade</dt>
-        <dd>{row.gradeLabel}</dd>
-        <dt>Section</dt>
-        <dd>{row.sectionName ?? "—"}</dd>
-        <dt>School</dt>
-        <dd className="min-w-0 break-words">{row.school.name}</dd>
-        <dt>Sex</dt>
-        <dd>{GENDER_LABELS[row.gender]}</dd>
-        <dt>Programs</dt>
-        <dd>
-          <ProgramBadges row={row} />
-        </dd>
-      </dl>
-    </div>
-  );
-}
 
 /**
  * The admin learner list in the Teachers page's shape (owner decision
  * 2026-11-26): tabs over the table, search and filters in the table's title
- * row, and a click on a learner shows them in a panel beside the table
- * (7/10 table · 3/10 panel), a sheet on a phone.
+ * row, and a click on a learner shows their whole profile, with Edit, in a
+ * panel beside the table (7/10 table · 3/10 panel), a sheet on a phone.
  */
 export function AdminLearnersList(props: AdminLearnersListProps) {
   return (
@@ -105,14 +59,13 @@ export function AdminLearnersList(props: AdminLearnersListProps) {
   );
 }
 
-function AdminLearnersListInner({ rows, list, basePath, filters, profileHrefBase }: AdminLearnersListProps) {
+function AdminLearnersListInner({ rows, list, basePath, filters }: AdminLearnersListProps) {
   const searchParams = useSearchParams();
   const tab = parseLearnerListTab(searchParams.get("tab") ?? undefined) ?? "all";
   const active = describeActiveFilters(filters, list.q);
   // The list remounts on page, tab and filter changes, which clears the pick.
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = rows.find((r) => r.id === selectedId) ?? null;
-  const hrefFor = (row: LearnerHubRow) => `${profileHrefBase}/${encodeURIComponent(row.id)}`;
 
   return (
     <div className="grid gap-4 lg:grid-cols-10 lg:items-start">
@@ -273,7 +226,7 @@ function AdminLearnersListInner({ rows, list, basePath, filters, profileHrefBase
       </section>
       <div className="min-w-0 lg:col-span-3 lg:self-stretch">
         <ListSidePanel noun="learner" title={selected?.fullName ?? null} onClose={() => setSelectedId(null)}>
-          {selected ? <LearnerPanel key={selected.id} row={selected} href={hrefFor(selected)} /> : null}
+          {selected ? <AdminLearnerPanel key={selected.id} row={selected} /> : null}
         </ListSidePanel>
       </div>
     </div>

@@ -34,12 +34,15 @@ export function AdminLearnerEditButton({
   gradeType,
   placement,
   defaultValues,
+  onSaved,
 }: {
   learnerName: string;
   gradeLevelId: string;
   gradeType: string;
   placement: LearnerFormPlacement;
   defaultValues: LearnerFormDefaults;
+  /** After a completed save, e.g. so a side panel reloads the learner. */
+  onSaved?: () => void;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -70,7 +73,10 @@ export function AdminLearnerEditButton({
             submitLabel="Save changes"
             defaultValues={defaultValues}
             adminSave
-            onSaved={() => setOpen(false)}
+            onSaved={() => {
+              setOpen(false);
+              onSaved?.();
+            }}
             onCancel={() => setOpen(false)}
           />
         ) : null}
