@@ -26,7 +26,11 @@ import type {
 
 const n = (value: number) => value.toLocaleString();
 
-/** The card grid plus a one-line caption naming what the figures cover. */
+/**
+ * The card grid. What the figures cover (`scope`, e.g. "Whole division") is no
+ * longer printed above the cards (owner decision 2026-11-26); it stays in the
+ * section's accessible name for screen readers.
+ */
 export function SummaryGrid({
   scope,
   label,
@@ -37,10 +41,7 @@ export function SummaryGrid({
   children: ReactNode;
 }) {
   return (
-    <section aria-label={label} className="space-y-2">
-      <p className="text-xs text-muted-foreground">
-        Figures for: <span className="font-medium text-foreground">{scope}</span>
-      </p>
+    <section aria-label={`${label}: ${scope}`}>
       <div className={STAT_GRID}>
         {children}
       </div>
