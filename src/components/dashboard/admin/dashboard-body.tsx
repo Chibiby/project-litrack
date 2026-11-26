@@ -12,7 +12,7 @@ import {
   AdminChartsSection,
   AdminLearnerMixSection,
 } from "@/components/dashboard/admin-dashboard-sections";
-import { ChartSectionSkeleton } from "@/components/loading";
+import { AdminChartsSkeleton, AdminLearnerMixSkeleton } from "./dashboard-skeleton";
 import { AdminQuickActionsPanel } from "./quick-actions-panel";
 import { buildAdminAttention } from "./attention";
 import { AdminBentoStats } from "./bento-stats";
@@ -71,7 +71,7 @@ export async function loadAdminDashboard({
         <div className="flex min-w-0 flex-col gap-4">
           {bento ? <AdminBentoStats bento={bento} /> : null}
 
-          <Suspense fallback={<ChartSectionSkeleton columns={2} />}>
+          <Suspense fallback={<AdminLearnerMixSkeleton />}>
             <AdminLearnerMixSection />
           </Suspense>
         </div>
@@ -85,7 +85,7 @@ export async function loadAdminDashboard({
         </aside>
       </div>
 
-      <Suspense fallback={<ChartSectionSkeleton columns={2} />}>
+      <Suspense fallback={<AdminChartsSkeleton />}>
         <AdminChartsSection />
       </Suspense>
     </DashboardGlass>
