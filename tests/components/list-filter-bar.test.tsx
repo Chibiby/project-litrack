@@ -191,7 +191,7 @@ describe("ListFilterBar — Clear filters", () => {
     fireEvent.click(screen.getByRole("button", { name: /Clear filters/ }));
 
     expect(push).toHaveBeenCalledTimes(1);
-    expect(push).toHaveBeenCalledWith(`${BASE}?sort=school`);
+    expect(push).toHaveBeenCalledWith(`${BASE}?sort=school`, { scroll: false });
   });
 
   it("goes to the bare path when there is no sort to keep", () => {
@@ -199,7 +199,7 @@ describe("ListFilterBar — Clear filters", () => {
     renderBar({ district: "Alamada" });
     fireEvent.click(screen.getByRole("button", { name: /Clear filters/ }));
 
-    expect(push).toHaveBeenCalledWith(BASE);
+    expect(push).toHaveBeenCalledWith(BASE, { scroll: false });
   });
 
   it("lists what is filtering, using option labels", () => {

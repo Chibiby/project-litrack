@@ -113,7 +113,7 @@ export function ListFilterBar<K extends string>({
     }
     next.delete("page");
     const qs = next.toString();
-    navigate(qs ? `${basePath}?${qs}` : basePath);
+    navigate(qs ? `${basePath}?${qs}` : basePath, { scroll: false });
   };
 
   const searchNow = (value: string) => {
@@ -132,7 +132,7 @@ export function ListFilterBar<K extends string>({
       if (value) kept.set(key, value);
     }
     const qs = kept.toString();
-    navigate(qs ? `${basePath}?${qs}` : basePath);
+    navigate(qs ? `${basePath}?${qs}` : basePath, { scroll: false });
   };
 
   const active = describeActiveFilters(fields, q);

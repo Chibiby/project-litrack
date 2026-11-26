@@ -359,7 +359,7 @@ export async function RoleAccountsPage({
         {summary}
         <Suspense
           key={listKey(params, ACCOUNTS_LIST_KEYS)}
-          fallback={<TableSectionSkeleton rows={10} columns={6} className="border border-border/60 shadow-none" />}
+          fallback={<TableSectionSkeleton rows={20} columns={6} className="border border-border/60 shadow-none" />}
         >
           <AccountsListBody role={role} searchParams={params} />
         </Suspense>

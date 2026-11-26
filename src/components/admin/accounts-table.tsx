@@ -171,7 +171,7 @@ function TeacherListTabs({ basePath }: { basePath: string }) {
     else next.set("tab", tab);
     next.delete("page");
     const qs = next.toString();
-    navigate(qs ? `${basePath}?${qs}` : basePath);
+    navigate(qs ? `${basePath}?${qs}` : basePath, { scroll: false });
   };
   return (
     <div role="tablist" aria-label="Teacher lists" className="flex overflow-x-auto overflow-y-hidden border-b border-border/70 px-1 [scrollbar-width:none] sm:px-2">
@@ -200,14 +200,15 @@ function TeacherListTabs({ basePath }: { basePath: string }) {
 }
 
 /**
- * Rows of the current page appear one after another, top to bottom. Only the
+ * Rows of the current page appear one after another, top to bottom, 100ms
+ * apart (slowed from 50ms at the owner's request, 2026-11-26). Only the
  * page's own rows are fetched; the stagger is presentation. A new page, tab or
  * filter remounts the list (its Suspense key), so the reveal starts over; with
  * reduced motion every row shows at once.
  */
 const ROW_REVEAL =
-  "animate-in fade-in-0 slide-in-from-bottom-1 duration-base fill-mode-backwards motion-reduce:animate-none";
-const ROW_REVEAL_STEP_MS = 50;
+  "animate-in fade-in-0 slide-in-from-bottom-1 duration-slow fill-mode-backwards motion-reduce:animate-none";
+const ROW_REVEAL_STEP_MS = 100;
 
 function revealDelay(index: number): React.CSSProperties {
   return { animationDelay: `${index * ROW_REVEAL_STEP_MS}ms` };
@@ -295,7 +296,7 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
         </div>
         <ListBusyRegion
           label={plural}
-          skeleton={<TableSectionSkeleton rows={10} columns={6} showToolbar={false} />}
+          skeleton={<TableSectionSkeleton rows={20} columns={6} showToolbar={false} />}
         >
           {rows.length === 0 ? (
             <div className="px-4 pb-4">
