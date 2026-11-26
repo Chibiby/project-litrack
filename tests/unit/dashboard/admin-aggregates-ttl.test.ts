@@ -22,6 +22,7 @@ vi.mock("@/lib/prisma", () => {
   const many = async () => [];
   return {
     prisma: {
+      $queryRaw: many,
       school: { count, findMany: many },
       user: { count, groupBy: many },
       learner: { count, groupBy: many },

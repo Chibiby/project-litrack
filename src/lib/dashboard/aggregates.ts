@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import {
   GRADE_LEVEL_LABELS,
@@ -10,7 +10,9 @@ import {
 import { IP_ETHNICITIES } from "@/lib/ip/ethnicity";
 import { shapeAdminIpMetrics, shapeSchoolIpMetrics } from "@/lib/dashboard/ip-metrics";
 import { cachedQuery } from "@/lib/cache/unstable";
-import { addDays, formatLocalDateKey, schoolToday } from "@/lib/date-keys";
+import { addDays, formatLocalDateKey, parseLocalDateKey, schoolToday } from "@/lib/date-keys";
+import { pickCurrentSchoolYear } from "@/lib/dashboard/admin-bento-shape";
+import { MONTH_WINDOW_DAYS, shapeAttendanceTrend } from "@/lib/dashboard/attendance-trend";
 import { addMonths } from "@/lib/month-range";
 import { teacherGradeScope, teacherLearnerScope } from "@/lib/teachers/scope";
 import { teacherRosterScope, TEACHER_ROSTER_STATE } from "@/lib/teachers/roster";
@@ -148,8 +150,8 @@ export async function getAdminMetricCounts() {
 }
 
 /**
- * School status split plus a seven-day attendance series for the Super Admin
- * dashboard.
+ * The attendance trend for the Super Admin dashboard, in week, month and
+ * school-year ranges (`shapeAttendanceTrend`).
  *
  * The series used to count every `AuditLog` row per day. Since 2026-09-27 the
  * log keeps security records only (`SECURITY_AUDIT_ACTIONS`), so that count
@@ -169,7 +171,24 @@ export async function getAdminActivitySeries() {
   return cachedQuery(
     async () => {
       const today = schoolToday();
-      const since = addDays(today, -(ACTIVITY_WINDOW_DAYS - 1));
+      // The division's current school year (the label most schools have
+      // active) and its earliest start, for the "This school year" range.
+      const years = await prisma.$queryRaw<{ label: string; schools: number; start: string | null }[]>(Prisma.sql`
+        SELECT sy."label", COUNT(*)::int AS schools,
+               to_char(MIN(sy."startDate"), 'YYYY-MM-DD') AS start
+          FROM "SchoolYear" sy
+          JOIN "School" s ON s."id" = sy."schoolId"
+         WHERE sy."isActive" = true AND s."deletedAt" IS NULL
+               ${demoVisible ? Prisma.empty : Prisma.sql`AND s."isDemo" = false`}
+         GROUP BY sy."label"`);
+      const current = pickCurrentSchoolYear(
+        years.map((y) => ({ label: y.label, schools: Number(y.schools) }))
+      );
+      const schoolYearStart = years.find((y) => y.label === current)?.start ?? null;
+
+      const monthSince = addDays(today, -(MONTH_WINDOW_DAYS - 1));
+      const yearSince = schoolYearStart ? parseLocalDateKey(schoolYearStart) : monthSince;
+      const since = yearSince < monthSince ? yearSince : monthSince;
       const rows = await prisma.attendance.groupBy({
         by: ["date", "status"],
         where: { date: { gte: since }, ...viaLearnerSchool },
@@ -186,27 +205,13 @@ export async function getAdminActivitySeries() {
         statusByKey.set(key, byStatus);
       }
 
-      // Present, absent and excused marks per day, Monday to Thursday only.
-      // LATE is not split out here.
-      const attendanceByStatus: { date: string; present: number; absent: number; excused: number }[] = [];
-      for (let i = ACTIVITY_WINDOW_DAYS - 1; i >= 0; i--) {
-        const key = formatLocalDateKey(addDays(today, -i));
-        const weekday = new Date(`${key}T00:00:00Z`).getUTCDay();
-        if (weekday < 1 || weekday > 4) continue;
-        const s = statusByKey.get(key) ?? {};
-        attendanceByStatus.push({
-          date: key.slice(5),
-          present: s.PRESENT ?? 0,
-          absent: s.ABSENT ?? 0,
-          excused: s.EXCUSED ?? 0,
-        });
-      }
-
-      return { attendanceByStatus };
+      // Present, absent and excused marks, Monday to Thursday only, for the
+      // week, month and school-year views. LATE is not split out here.
+      return { attendance: shapeAttendanceTrend(statusByKey, today, schoolYearStart) };
     },
     {
       keyParts: [
-        "admin-activity-series-v5",
+        "admin-activity-series-v6",
         `demo:${demoVisible}`,
         // The window above ends at `schoolToday()`; the key is derived
         // from the same call, so it can never name a different day than the
@@ -219,9 +224,6 @@ export async function getAdminActivitySeries() {
     }
   );
 }
-
-/** Days of attendance the admin dashboard trend covers. */
-const ACTIVITY_WINDOW_DAYS = 30;
 
 export async function getAdminRecentSchools() {
   const demoVisible = await isDemoVisible();

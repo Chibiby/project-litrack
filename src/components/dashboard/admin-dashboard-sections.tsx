@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { ADMIN_ROUTES } from "@/lib/routes/admin";
 import { Button } from "@/components/ui/button";
 import { ChartCard } from "@/components/dashboard/chart-card";
+import { AttendanceTrendCard } from "@/components/dashboard/admin/attendance-trend-card";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import {
   StackedBarChart,
@@ -18,7 +19,6 @@ import {
 } from "@/components/dashboard/lazy-charts";
 import {
   School,
-  CalendarCheck,
   BookOpenCheck,
   GraduationCap,
 } from "lucide-react";
@@ -44,32 +44,11 @@ export async function AdminChartsSection() {
   const readingPoints = reading?.points ?? [];
   const hasReading = readingPoints.some((p) => p.tier1 + p.tier2 + p.tier3 + p.tier4 > 0);
 
-  const days = activity?.attendanceByStatus ?? [];
-  const hasActivity = days.some((d) => d.present + d.absent + d.excused > 0);
+  const trend = activity?.attendance ?? { week: [], month: [], schoolYear: [] };
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <ChartCard
-        title="Attendance recorded (last 30 days, Mon–Thu)"
-        className="min-w-0 rounded-lg"
-      >
-        {!hasActivity ? (
-          <EmptyState
-            title="No attendance this month"
-            description="The trend appears once teachers record attendance."
-            icon={CalendarCheck}
-          />
-        ) : (
-          <SmoothLineChart
-            data={days.map(({ date, ...counts }) => ({ label: date, ...counts }))}
-            series={[
-              { key: "present", label: "Present", color: "hsl(var(--primary))" },
-              { key: "absent", label: "Absent", color: "hsl(222 80% 42%)" },
-              { key: "excused", label: "Excused", color: "hsl(199 89% 60%)" },
-            ]}
-          />
-        )}
-      </ChartCard>
+      <AttendanceTrendCard trend={trend} />
       <ChartCard
         title={`Reading levels by month${reading?.schoolYearLabel ? ` (S.Y. ${reading.schoolYearLabel})` : ""}`}
         className="min-w-0 rounded-lg"
