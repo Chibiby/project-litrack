@@ -8,8 +8,9 @@ import { cn } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
 import { SEARCH_BAR_WIDTH, SearchInput } from "@/components/ui/search-input";
 import { FilterMenu } from "@/components/ui/filter-menu";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { ButtonGroup } from "@/components/ui/button-group";
-import { GLASS_BUTTON, GLASS_FIELD, GLASS_FIELD_FOCUS, GLASS_FIELD_SHADOW } from "@/components/ui/glass-field";
+import { GLASS_BUTTON, GLASS_FIELD, GLASS_FIELD_FOCUS } from "@/components/ui/glass-field";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import {
   Select,
@@ -219,45 +220,60 @@ export function ListFilterBar<K extends string>({
     </>
   );
 
+  const searchBox = (className: string, inputClassName?: string) => (
+    <SearchInput
+      id={`${basePath.replaceAll("/", "-")}-q`}
+      value={query}
+      onValueChange={setQuery}
+      onDebouncedChange={searchNow}
+      resultCount={resultCount}
+      label={searchLabel}
+      labelVisible={labelVisible}
+      placeholder={searchPlaceholder}
+      className={className}
+      inputClassName={inputClassName}
+    />
+  );
+
   return (
     <div className="space-y-3">
       {/* With a Filters menu, the box and the button share one row even on a phone. */}
       <div className={cn("flex items-end gap-3", inMenu ? "flex-nowrap" : "flex-wrap")}>
-        <SearchInput
-          id={`${basePath.replaceAll("/", "-")}-q`}
-          value={query}
-          onValueChange={setQuery}
-          onDebouncedChange={searchNow}
-          resultCount={resultCount}
-          label={searchLabel}
-          labelVisible={labelVisible}
-          placeholder={searchPlaceholder}
-          className={inMenu ? "min-w-0 flex-1 sm:max-w-sm" : SEARCH_BAR_WIDTH}
-          inputClassName={
-            toolbar ? cn("rounded-lg", GLASS_FIELD, GLASS_FIELD_SHADOW, GLASS_FIELD_FOCUS) : undefined
-          }
-        />
         {toolbar ? (
-          <ButtonGroup>
-            {fields.length > 0 ? (
-              <FilterMenu
-                activeCount={activeFieldCount}
-                title="Filter"
-                icon={Filter}
-                className={cn(GLASS_FIELD, GLASS_BUTTON, "px-3")}
-              >
-                {fieldControls}
-              </FilterMenu>
-            ) : null}
-            {toolbar}
-          </ButtonGroup>
+          // One control: the search box is the group's first segment, then
+          // Filter and the list's toolbar (owner decision 2026-11-27).
+          <TooltipProvider delayDuration={300}>
+            <ButtonGroup className="min-w-0 shrink">
+              {searchBox(
+                // Short at rest; widens while focused or holding text, never past 20rem.
+                "relative w-52 min-w-0 shrink transition-[width] duration-base ease-standard focus-within:z-10 focus-within:w-80 has-[input:not(:placeholder-shown)]:w-80 motion-reduce:transition-none",
+                cn("rounded-l-lg rounded-r-none", GLASS_FIELD, GLASS_FIELD_FOCUS)
+              )}
+              {fields.length > 0 ? (
+                <FilterMenu
+                  activeCount={activeFieldCount}
+                  title="Filter"
+                  icon={Filter}
+                  tooltip="Filter the list"
+                  className={cn(GLASS_FIELD, GLASS_BUTTON, "px-3")}
+                >
+                  {fieldControls}
+                </FilterMenu>
+              ) : null}
+              {toolbar}
+            </ButtonGroup>
+          </TooltipProvider>
         ) : inMenu ? (
-          <FilterMenu activeCount={activeFieldCount}>
-            {fieldControls}
-            {sortControl}
-          </FilterMenu>
+          <>
+            {searchBox("min-w-0 flex-1 sm:max-w-sm")}
+            <FilterMenu activeCount={activeFieldCount}>
+              {fieldControls}
+              {sortControl}
+            </FilterMenu>
+          </>
         ) : (
           <>
+            {searchBox(SEARCH_BAR_WIDTH)}
             {fields.length === 1 ? (
               <div className="w-full sm:w-56">{fieldControls}</div>
             ) : null}

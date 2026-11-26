@@ -274,7 +274,7 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
           (RoleAccountsPage). Search and filters sit in the table's title row. */}
       <section className={cn("min-w-0 space-y-3 overflow-hidden rounded-lg border border-border/60 bg-card", teachers && "lg:col-span-7")}>
         {teachers ? <TeacherListTabs basePath={basePath} /> : null}
-        <div className={cn("flex flex-wrap items-start gap-x-4 gap-y-2 px-3 sm:px-4", !teachers && "pt-4")}>
+        <div className={cn("flex flex-wrap items-start gap-x-4 gap-y-2 px-3 sm:px-4", teachers ? "pt-2" : "pt-4")}>
           {/* Teachers: the tabs above name the list (owner decision 2026-11-26). */}
           {teachers ? null : (
             <h2 className="shrink-0 pt-2.5 text-base font-semibold lg:pt-1.5">

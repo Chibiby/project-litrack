@@ -16,9 +16,12 @@ export function ButtonGroup({ className, ...props }: React.ComponentProps<"div">
       className={cn(
         "flex w-fit shrink-0 items-stretch rounded-lg",
         GLASS_FIELD_SHADOW,
+        // A faint outer edge: the glass border is white, so on a white card the
+        // top edge would vanish without it.
+        "ring-1 ring-foreground/10 dark:ring-white/10",
         "[&>*]:!rounded-none [&>*]:!shadow-none [&>*:focus-visible]:relative [&>*:focus-visible]:z-10",
         // A visible hairline between the parts; the glass edge alone is white on white in light mode.
-        "[&>*:not(:first-child)]:-ml-px [&>*:not(:first-child)]:!border-l-foreground/20 dark:[&>*:not(:first-child)]:!border-l-white/15",
+        "[&>*:not(:first-child)]:-ml-px [&>*:not(:first-child)]:!border-l-foreground/[0.08] dark:[&>*:not(:first-child)]:!border-l-white/10",
         "[&>*:first-child]:!rounded-l-lg [&>*:last-child]:!rounded-r-lg",
         className
       )}

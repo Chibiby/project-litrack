@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore, type ReactElement, type ReactNode } from "react";
 import {
   ResponsiveContainer,
   BarChart,
@@ -68,8 +68,19 @@ function useChartIntro(): ChartIntro {
   return { attach: setNode, intro, ready: !intro || seen };
 }
 
+/**
+ * Shape components by delay and direction. Each must keep one identity: a new
+ * function per render is a new component type, so React would remount every
+ * bar (and replay its CSS intro) whenever the chart re-renders, for example
+ * when its width changes because a side panel opened.
+ */
+const introBars = new Map<string, (props: BarShapeProps) => ReactElement>();
+
 /** A bar shape that grows from its baseline, `delay` ms plus one step per bar. */
 function introBar(delay: number, horizontal = false) {
+  const key = `${delay}:${horizontal ? "x" : "y"}`;
+  const cached = introBars.get(key);
+  if (cached) return cached;
   function IntroBar(props: BarShapeProps) {
     return (
       <g
@@ -80,6 +91,7 @@ function introBar(delay: number, horizontal = false) {
       </g>
     );
   }
+  introBars.set(key, IntroBar);
   return IntroBar;
 }
 

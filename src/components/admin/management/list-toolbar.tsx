@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { ArrowUpDown, Columns3, Download, Ellipsis, Loader2, Rows3 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Tip } from "@/components/ui/tip";
 import { GLASS_BUTTON, GLASS_FIELD } from "@/components/ui/glass-field";
 import { cn } from "@/lib/utils";
 import {
@@ -161,18 +162,19 @@ export function ListToolbarControls<K extends string>({
     <>
       {sort ? (
         <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              type="button"
-              variant="outline"
-              className={TRIGGER}
-              aria-label={sortLabel ? `Sort: ${sortLabel}` : "Sort"}
-              title={sortLabel ? `Sort: ${sortLabel}` : "Sort"}
-              disabled={pending}
-            >
-              <ArrowUpDown className="size-4" aria-hidden />
-            </Button>
-          </DropdownMenuTrigger>
+          <Tip label={sortLabel ? `Sort: ${sortLabel}` : "Sort"}>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                variant="outline"
+                className={TRIGGER}
+                aria-label={sortLabel ? `Sort: ${sortLabel}` : "Sort"}
+                disabled={pending}
+              >
+                <ArrowUpDown className="size-4" aria-hidden />
+              </Button>
+            </DropdownMenuTrigger>
+          </Tip>
           <DropdownMenuContent align="end" className="w-52">
             <DropdownMenuLabel>Sort by</DropdownMenuLabel>
             <DropdownMenuRadioGroup
@@ -190,17 +192,18 @@ export function ListToolbarControls<K extends string>({
       ) : null}
 
       <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            type="button"
-            variant="outline"
-            className={TRIGGER}
-            aria-label={hiddenCount ? `Columns, ${hiddenCount} hidden` : "Columns"}
-            title="Columns"
-          >
-            <Columns3 className="size-4" aria-hidden />
-          </Button>
-        </DropdownMenuTrigger>
+        <Tip label={hiddenCount ? `Show or hide columns (${hiddenCount} hidden)` : "Show or hide columns"}>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant="outline"
+              className={TRIGGER}
+              aria-label={hiddenCount ? `Columns, ${hiddenCount} hidden` : "Columns"}
+            >
+              <Columns3 className="size-4" aria-hidden />
+            </Button>
+          </DropdownMenuTrigger>
+        </Tip>
         <DropdownMenuContent align="end" className="w-52">
           <DropdownMenuLabel>Show columns</DropdownMenuLabel>
           {columns.map((column) => (
@@ -218,8 +221,9 @@ export function ListToolbarControls<K extends string>({
       </DropdownMenu>
 
       <DropdownMenu>
+        <Tip label="Export and rows per page">
         <DropdownMenuTrigger asChild>
-          <Button type="button" variant="outline" className={TRIGGER} aria-label="More options" title="More options">
+          <Button type="button" variant="outline" className={TRIGGER} aria-label="More options">
             {exporting ? (
               <Loader2 className="size-4 animate-spin" aria-hidden />
             ) : (
@@ -227,6 +231,7 @@ export function ListToolbarControls<K extends string>({
             )}
           </Button>
         </DropdownMenuTrigger>
+        </Tip>
         <DropdownMenuContent align="end" className="w-56">
           <DropdownMenuItem disabled={exporting} onSelect={() => void runExport()}>
             <Download className="size-4" aria-hidden />

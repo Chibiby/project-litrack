@@ -99,7 +99,7 @@ function AdminLearnersListInner({ rows, list, basePath, filters }: AdminLearners
           current={tab}
           label="Learner lists"
         />
-        <div className="flex flex-wrap items-start gap-x-4 gap-y-2 px-3 sm:px-4">
+        <div className="flex flex-wrap items-start gap-x-4 gap-y-2 px-3 pt-2 sm:px-4">
           <div role="search" aria-label="Find learners" className="min-w-0 flex-1 basis-full sm:basis-0">
             <ListFilterBar
               basePath={basePath}

@@ -9,6 +9,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { Tip } from "@/components/ui/tip";
 
 /**
  * One labelled control inside a FilterMenu: the caption above, the control
@@ -46,6 +47,7 @@ export function FilterMenu({
   onClear,
   clearDisabled,
   title = "Filters",
+  tooltip,
   icon: Icon = SlidersHorizontal,
   align = "end",
   className,
@@ -58,6 +60,8 @@ export function FilterMenu({
   onClear?: () => void;
   clearDisabled?: boolean;
   title?: string;
+  /** A tooltip on the trigger (needs a TooltipProvider above). */
+  tooltip?: string;
   /** Trigger icon; a list toolbar uses the funnel. */
   icon?: LucideIcon;
   align?: "start" | "center" | "end";
@@ -67,8 +71,7 @@ export function FilterMenu({
   children: React.ReactNode;
 }) {
   const active = activeCount > 0;
-  return (
-    <Popover>
+  const trigger = (
       <PopoverTrigger asChild>
         <Button
           type="button"
@@ -93,6 +96,10 @@ export function FilterMenu({
           ) : null}
         </Button>
       </PopoverTrigger>
+  );
+  return (
+    <Popover>
+      {tooltip ? <Tip label={tooltip}>{trigger}</Tip> : trigger}
       <PopoverContent
         align={align}
         collisionPadding={16}
