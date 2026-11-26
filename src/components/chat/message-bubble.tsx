@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { CornerUpLeft, MoreHorizontal } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { Copy, CornerUpLeft, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,6 +18,10 @@ import { ReactionChips } from "@/components/chat/reaction-chips";
 
 /** Hold this long on a touch screen to open a message's actions. */
 const LONG_PRESS_MS = 450;
+/** A finger that drifts this far is scrolling, not holding. */
+const LONG_PRESS_SLOP_PX = 10;
+/** Grace before the hover actions hide, so the pointer can travel to them. */
+const HOVER_HIDE_MS = 250;
 
 export function clockLabel(date: Date): string {
   return new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(date);
@@ -65,8 +70,20 @@ export function MessageBubble({
   const mine = message.authorId === viewerId;
   const [active, setActive] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const showActions = (active || menuOpen) && !message.deleted && !sending;
+  const pressStart = useRef<{ x: number; y: number } | null>(null);
+  const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const canAct = !message.deleted && !sending;
+  const showActions = (active || menuOpen) && canAct && !sheetOpen;
+
+  useEffect(
+    () => () => {
+      if (pressTimer.current) clearTimeout(pressTimer.current);
+      if (hideTimer.current) clearTimeout(hideTimer.current);
+    },
+    []
+  );
   const myReactions = new Set(message.reactions.filter((r) => r.userIds.includes(viewerId)).map((r) => r.emoji));
   const segments = message.deleted ? [] : segmentMessage(message.body, message.mentions);
   const createdAt = new Date(message.createdAt);
@@ -88,6 +105,16 @@ export function MessageBubble({
   function clearPress() {
     if (pressTimer.current) clearTimeout(pressTimer.current);
     pressTimer.current = null;
+    pressStart.current = null;
+  }
+
+  function cancelHide() {
+    if (hideTimer.current) clearTimeout(hideTimer.current);
+    hideTimer.current = null;
+  }
+
+  function copyText() {
+    void navigator.clipboard?.writeText(message.body).catch(() => {});
   }
 
   return (
@@ -101,22 +128,36 @@ export function MessageBubble({
         mine ? "items-end" : "items-start"
       )}
       onPointerEnter={(e) => {
-        if (e.pointerType === "mouse") setActive(true);
+        if (e.pointerType !== "mouse") return;
+        cancelHide();
+        setActive(true);
       }}
       onPointerLeave={(e) => {
         clearPress();
-        if (e.pointerType === "mouse") setActive(false);
+        if (e.pointerType !== "mouse") return;
+        cancelHide();
+        hideTimer.current = setTimeout(() => setActive(false), HOVER_HIDE_MS);
       }}
       onPointerDown={(e) => {
-        if (e.pointerType !== "touch") return;
+        if (e.pointerType !== "touch" || !canAct) return;
         clearPress();
-        pressTimer.current = setTimeout(() => setActive(true), LONG_PRESS_MS);
+        pressStart.current = { x: e.clientX, y: e.clientY };
+        pressTimer.current = setTimeout(() => {
+          pressTimer.current = null;
+          navigator.vibrate?.(10);
+          setSheetOpen(true);
+        }, LONG_PRESS_MS);
+      }}
+      onPointerMove={(e) => {
+        const start = pressStart.current;
+        if (!start) return;
+        if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > LONG_PRESS_SLOP_PX) clearPress();
       }}
       onPointerUp={clearPress}
       onPointerCancel={clearPress}
       onContextMenu={(e) => {
         // A long-press on a phone opens our actions, not the browser's menu.
-        if (active) e.preventDefault();
+        if (pressStart.current || sheetOpen) e.preventDefault();
       }}
       onFocus={() => setActive(true)}
       onBlur={(e) => {
@@ -144,6 +185,7 @@ export function MessageBubble({
           title={fullTimeLabel(createdAt)}
           className={cn(
             "min-w-0 whitespace-pre-wrap break-words px-3 py-2 text-caption leading-relaxed",
+            "[-webkit-touch-callout:none] [@media(hover:none)]:select-none",
             corner,
             message.deleted
               ? "border border-dashed border-border bg-transparent italic text-muted-foreground"
@@ -178,7 +220,9 @@ export function MessageBubble({
           <div
             aria-live="off"
             className={cn(
-              "absolute bottom-full z-10 mb-1 flex items-center gap-1",
+              // Padding, not margin: the gap stays inside the hover area,
+              // so the pointer can travel from the bubble up to the bar.
+              "absolute bottom-full z-20 flex items-center gap-1 pb-1.5",
               mine ? "right-0" : "left-0"
             )}
           >
@@ -204,9 +248,7 @@ export function MessageBubble({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align={mine ? "end" : "start"}>
                   <DropdownMenuItem
-                    onSelect={() => {
-                      void navigator.clipboard?.writeText(message.body).catch(() => {});
-                    }}
+                    onSelect={copyText}
                   >
                     Copy
                   </DropdownMenuItem>
@@ -222,6 +264,24 @@ export function MessageBubble({
           </div>
         )}
       </div>
+
+      {sheetOpen &&
+        createPortal(
+          <MessageActionSheet
+            mine={mine}
+            body={message.body}
+            myReactions={myReactions}
+            canEdit={canEdit}
+            canDelete={canDelete}
+            onClose={() => setSheetOpen(false)}
+            onReact={onReact}
+            onReply={onReply}
+            onCopy={copyText}
+            onEdit={onEdit}
+            onDelete={onDelete}
+          />,
+          document.body
+        )}
 
       {!message.deleted && (
         <ReactionChips reactions={message.reactions} viewerId={viewerId} mine={mine} onToggle={onReact} />
@@ -244,6 +304,111 @@ export function MessageBubble({
           )}
         </p>
       )}
+    </div>
+  );
+}
+
+/**
+ * The phone's long-press view, Messenger style: the screen dims, the reaction
+ * bar sits above a copy of the message, and its actions are listed below. Tap
+ * outside or press Escape to close.
+ */
+function MessageActionSheet({
+  mine,
+  body,
+  myReactions,
+  canEdit,
+  canDelete,
+  onClose,
+  onReact,
+  onReply,
+  onCopy,
+  onEdit,
+  onDelete,
+}: {
+  mine: boolean;
+  body: string;
+  myReactions: ReadonlySet<string>;
+  canEdit: boolean;
+  canDelete: boolean;
+  onClose: () => void;
+  onReact: (emoji: ReactionEmoji) => void;
+  onReply: () => void;
+  onCopy: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  const openedAt = useRef(0);
+  useEffect(() => {
+    openedAt.current = Date.now();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const actions = [
+    { label: "Reply", icon: CornerUpLeft, run: onReply, danger: false },
+    { label: "Copy", icon: Copy, run: onCopy, danger: false },
+    ...(canEdit ? [{ label: "Edit", icon: Pencil, run: onEdit, danger: false }] : []),
+    ...(canDelete ? [{ label: "Delete", icon: Trash2, run: onDelete, danger: true }] : []),
+  ];
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Message actions"
+      ref={(el) => el?.focus()}
+      tabIndex={-1}
+      onClick={(e) => {
+        // The lifting finger can land a click on the backdrop; ignore it.
+        if (e.target === e.currentTarget && Date.now() - openedAt.current > 350) onClose();
+      }}
+      className={cn(
+        "fixed inset-0 z-50 flex flex-col justify-center gap-2 bg-black/45 p-4 outline-none backdrop-blur-md",
+        "animate-in fade-in-0 duration-fast motion-reduce:animate-none",
+        mine ? "items-end" : "items-start"
+      )}
+    >
+      <ReactionBar
+        mine={myReactions}
+        onPick={(emoji) => {
+          onClose();
+          onReact(emoji);
+        }}
+        className="animate-in zoom-in-95 duration-fast motion-reduce:animate-none"
+      />
+      <div
+        aria-hidden
+        className={cn(
+          "max-h-[40vh] max-w-[85%] overflow-y-auto whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-caption leading-relaxed shadow-lg",
+          mine ? "bg-primary text-primary-foreground" : "bg-card text-foreground"
+        )}
+      >
+        {body}
+      </div>
+      <ul className="min-w-52 overflow-hidden rounded-2xl bg-popover py-1 shadow-lg animate-in zoom-in-95 duration-fast motion-reduce:animate-none">
+        {actions.map((a) => (
+          <li key={a.label}>
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                a.run();
+              }}
+              className={cn(
+                "flex h-11 w-full items-center justify-between gap-6 px-4 text-sm font-medium hover:bg-muted focus-visible:bg-muted focus-visible:outline-none",
+                a.danger ? "text-destructive" : "text-foreground"
+              )}
+            >
+              {a.label}
+              <a.icon className="size-4" aria-hidden />
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

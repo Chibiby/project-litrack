@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, createEvent, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ChatChannelView, ChatMessageView } from "@/lib/actions/chat";
 
@@ -71,6 +71,17 @@ function renderThread(view: ChatChannelView) {
   return render(<ChatThread kind="SCHOOL" channelId="c1" initialChannel={view} emptyHint="Say hello." />);
 }
 
+/** jsdom has no PointerEvent, so set the touch fields by hand. */
+function touch(kind: "pointerDown" | "pointerMove", el: HTMLElement, x: number, y: number) {
+  const ev = createEvent[kind](el);
+  Object.defineProperties(ev, {
+    pointerType: { value: "touch" },
+    clientX: { value: x },
+    clientY: { value: y },
+  });
+  fireEvent(el, ev);
+}
+
 function activate(text: string) {
   const row = screen.getByText(text).closest("[data-message-row]") as HTMLElement;
   fireEvent.focus(row);
@@ -112,6 +123,39 @@ describe("messenger chat thread", () => {
     expect(toggleChatReaction).toHaveBeenCalledWith({ messageId: "1", emoji: "❤️" });
     const chip = await screen.findByRole("button", { name: /heart, 1/i });
     expect(chip.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("long-press on a phone opens the reaction and action sheet", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    toggleChatReaction.mockResolvedValue({ ok: true, data: { on: true } });
+    renderThread(channel([msg("1", "a", "hold me", 1)]));
+    const row = screen.getByText("hold me").closest("[data-message-row]") as HTMLElement;
+    touch("pointerDown", row, 10, 10);
+    await act(async () => {
+      vi.advanceTimersByTime(500);
+    });
+    const sheet = screen.getByRole("dialog", { name: "Message actions" });
+    expect(within(sheet).getByRole("button", { name: "Reply" })).toBeTruthy();
+    expect(within(sheet).getByRole("button", { name: "Copy" })).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(within(sheet).getByRole("button", { name: "React with heart" }));
+    });
+    expect(toggleChatReaction).toHaveBeenCalledWith({ messageId: "1", emoji: "❤️" });
+    expect(screen.queryByRole("dialog", { name: "Message actions" })).toBeNull();
+    vi.useRealTimers();
+  });
+
+  it("a touch that moves (a scroll) does not open the sheet", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    renderThread(channel([msg("1", "a", "scroll past", 1)]));
+    const row = screen.getByText("scroll past").closest("[data-message-row]") as HTMLElement;
+    touch("pointerDown", row, 10, 10);
+    touch("pointerMove", row, 10, 60);
+    await act(async () => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(screen.queryByRole("dialog", { name: "Message actions" })).toBeNull();
+    vi.useRealTimers();
   });
 
   it("keeps the message action bar out of the live region so it is not announced", () => {
