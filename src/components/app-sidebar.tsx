@@ -398,11 +398,11 @@ export function AppSidebar({
             the pill's own edges. */}
         <ScrollArea className="flex-1">
           <div className={cn("pb-5 pt-2", isCollapsed ? "px-1.5" : "px-3")}>
-            <nav aria-label="Primary" className="group/nav relative space-y-5">
+            <nav aria-label="Primary" className="group/nav relative space-y-7">
               {navGroups.map((group, groupIndex) => (
                 <div key={group.label ?? `group-${groupIndex}`} className="space-y-1">
                   {group.label && !isCollapsed ? (
-                    <p className="mb-2 px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    <p className="mb-1.5 px-3 text-xs font-normal text-muted-foreground/70">
                       {group.label}
                     </p>
                   ) : null}

@@ -20,7 +20,7 @@ const twoAral = [
 describe("getNavGroups — teacher", () => {
   it("splits nav into MENU, ARAL PROGRAM and a trailing ungrouped item", () => {
     const groups = getNavGroups("TEACHER", oneAral);
-    expect(groups.map((g) => g.label)).toEqual([undefined, "Advisory", "ARAL Program", "Analytics"]);
+    expect(groups.map((g) => g.label)).toEqual([undefined, "Advisory", "ARAL program", "Analytics"]);
     expect(groups[0].items.map((i) => i.label)).toEqual(["Dashboard"]);
     // Learners, the term report and MOSY are all advisory-scoped, so they share
     // one group; MOSY sits below End of Terms Reports.
@@ -166,7 +166,7 @@ describe("getNavGroups — ARAL volunteer", () => {
     // advisory rows (roster, End of Terms, BOSY, MOSY) and advisory Reports are
     // not in their menu at all.
     const groups = volunteer();
-    expect(groups.map((g) => g.label)).toEqual([undefined, "ARAL Program"]);
+    expect(groups.map((g) => g.label)).toEqual([undefined, "ARAL program"]);
     expect(groups[1].items.map((i) => i.label)).toEqual([
       "Weekly Attendance",
       "Monthly Reading Level",
@@ -360,9 +360,9 @@ describe("getNavGroups — admin", () => {
     expect(groups.map((g) => g.label)).toEqual([
       "Overview",
       "Management",
-      "School Setup",
+      "School setup",
       "Monitoring",
-      "Developer Controls",
+      "Developer controls",
     ]);
     expect(groups[0].items.map((i) => i.label)).toEqual(["Dashboard"]);
     expect(groups[0].items[0].href).toBe("/admin");
@@ -417,7 +417,7 @@ describe("getNavGroups — admin", () => {
     const division = getNavGroups("SUPER_ADMIN");
     const developer = getNavGroups("SUPER_ADMIN", [], { isDeveloperAdmin: true });
     expect(division).toEqual(developer.slice(0, 4));
-    expect(division.map((g) => g.label)).not.toContain("Developer Controls");
+    expect(division.map((g) => g.label)).not.toContain("Developer controls");
     const hrefs = flattenNavGroups(division).map((i) => i.href);
     for (const hidden of ["/admin/audit", "/admin/errors", "/admin/test-lab", "/admin/archive", "/admin/database"]) {
       expect(hrefs).not.toContain(hidden);
@@ -425,12 +425,12 @@ describe("getNavGroups — admin", () => {
   });
 
   it("adds Developer Controls only when isDeveloperAdmin is true", () => {
-    expect(getNavGroups("SUPER_ADMIN", [], {}).map((g) => g.label)).not.toContain("Developer Controls");
+    expect(getNavGroups("SUPER_ADMIN", [], {}).map((g) => g.label)).not.toContain("Developer controls");
     expect(getNavGroups("SUPER_ADMIN", [], { isDeveloperAdmin: false }).map((g) => g.label)).not.toContain(
-      "Developer Controls"
+      "Developer controls"
     );
     expect(getNavGroups("SUPER_ADMIN", [], { isDeveloperAdmin: true }).map((g) => g.label)).toContain(
-      "Developer Controls"
+      "Developer controls"
     );
   });
 
@@ -475,7 +475,7 @@ describe("getNavGroups — school head", () => {
       "Management",
       "Monitoring",
       "School",
-      "Communication & Records",
+      "Communication & records",
     ]);
     // Dashboard sits above the labelled groups on its own so it reads as the
     // landing page, not as the first of the things you manage.
@@ -503,7 +503,7 @@ describe("getNavGroups — school head", () => {
       "School Year",
       "Grade and Section",
       "End-of-Term Subjects",
-      "ARAL Program",
+      "ARAL program",
       "Kindergarten Checklist",
     ]);
     expect(groups[3].items.slice(0, 3).map((i) => i.href)).toEqual([

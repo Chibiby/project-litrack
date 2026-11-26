@@ -79,7 +79,7 @@ describe("AppSidebar — teacher", () => {
     renderTeacherSidebar();
     expect(screen.getAllByText("Learners").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Analytics").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("ARAL Program").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("ARAL program").length).toBeGreaterThan(0);
   });
 
   it("renders the ARAL program links", () => {
@@ -186,7 +186,7 @@ describe("AppSidebar — teacher", () => {
     renderTeacherSidebar({ roleLabel: "ARAL Volunteer" });
     expect(screen.getAllByText("ARAL Volunteer").length).toBeGreaterThan(0);
     expect(screen.queryByText("teacher")).toBeNull();
-    expect(screen.getAllByText("ARAL Program").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("ARAL program").length).toBeGreaterThan(0);
   });
 
   it("shows an ARAL volunteer only Dashboard and the ARAL Program", () => {
@@ -384,11 +384,11 @@ describe("AppSidebar — school head", () => {
     render(<AppSidebar role="SCHOOL_HEAD" userName="Head" expanded />);
     expect(screen.getAllByText("Overview").length).toBeGreaterThan(0);
     expect(screen.getAllByText("School").length).toBeGreaterThan(0);
-    expect(screen.queryByText("School Setup")).toBeNull();
+    expect(screen.queryByText("School setup")).toBeNull();
     expect(screen.getAllByText("Management").length).toBeGreaterThan(0);
     expect(screen.queryByText("People")).toBeNull();
     expect(screen.queryByText("Programs")).toBeNull();
-    expect(screen.getAllByText("Communication & Records").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Communication & records").length).toBeGreaterThan(0);
     expect(
       screen.getAllByRole("link", { name: "Teachers" })[0].getAttribute("href")
     ).toBe("/school-head/teachers");

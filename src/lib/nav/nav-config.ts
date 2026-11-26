@@ -249,7 +249,7 @@ export function getNavGroups(
           ],
         },
         {
-          label: "School Setup",
+          label: "School setup",
           items: [
             { id: "admin-school-years", label: "School Years", href: ADMIN_ROUTES.schoolYears, icon: CalendarRange },
             { id: "admin-term-subjects", label: "End-of-Term Subjects", href: ADMIN_ROUTES.termSubjects, icon: ListOrdered },
@@ -269,7 +269,7 @@ export function getNavGroups(
         ...(options.isDeveloperAdmin
           ? [
               {
-                label: "Developer Controls",
+                label: "Developer controls",
                 items: [
                   { id: "admin-admin-accounts", label: "Admin Accounts", href: ADMIN_ROUTES.adminAccounts, icon: UserCog, heavy: true as const },
                   { id: "admin-audit", label: "Audit Log", href: ADMIN_ROUTES.audit, icon: ScrollText },
@@ -342,13 +342,13 @@ export function getNavGroups(
             { id: "school-head-school-years", label: "School Year", href: SCHOOL_HEAD_ROUTES.schoolYears, icon: CalendarRange },
             { id: "school-head-school", label: "Grade and Section", href: SCHOOL_HEAD_ROUTES.school, icon: Layers },
             { id: "school-head-term-subjects", label: "End-of-Term Subjects", href: SCHOOL_HEAD_ROUTES.termSubjects, icon: ListOrdered },
-            { id: "school-head-aral", label: "ARAL Program", href: SCHOOL_HEAD_ROUTES.aral, icon: Sparkles },
+            { id: "school-head-aral", label: "ARAL program", href: SCHOOL_HEAD_ROUTES.aral, icon: Sparkles },
             { id: "school-head-kinder-checklist", label: "Kindergarten Checklist", href: SCHOOL_HEAD_ROUTES.kinderChecklist, icon: ClipboardList },
           ],
         },
         {
           // Things a School Head publishes or reads back.
-          label: "Communication & Records",
+          label: "Communication & records",
           items: [
             { id: "school-head-announcements", label: "Announcements", href: SCHOOL_HEAD_ROUTES.announcements, icon: Megaphone },
             { id: "school-head-reports", label: "Reports", href: SCHOOL_HEAD_ROUTES.reports, icon: FileBarChart },
@@ -418,7 +418,7 @@ export function getNavGroups(
           ],
         },
         {
-          label: "ARAL Program",
+          label: "ARAL program",
           items: [
             {
               id: "teacher-aral-attendance",
