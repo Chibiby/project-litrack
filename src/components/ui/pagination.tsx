@@ -154,6 +154,9 @@ export function PageNav(props: PageNavProps) {
       <PrefetchLink
         href={href}
         intent={adjacent.includes(target)}
+        // The quiet pager sits above the table: changing page keeps the
+        // reader where they are instead of jumping to the top of the page.
+        scroll={compact ? false : undefined}
         className={options.className}
         aria-label={options.ariaLabel}
         aria-current={ariaCurrent}
