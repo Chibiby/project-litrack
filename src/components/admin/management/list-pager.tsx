@@ -55,6 +55,7 @@ export function ListPager({
   totalPages,
   totalCount,
   noun,
+  title,
 }: {
   basePath: string;
   page: number;
@@ -63,20 +64,45 @@ export function ListPager({
   totalCount: number;
   /** Plural, lower case: "accounts", "learners". */
   noun: string;
+  /**
+   * The list's name (the open tab). Given, the pager becomes the table's
+   * header row: the name and the count on the left, the pages on the right
+   * (owner decision 2026-11-27).
+   */
+  title?: string;
 }) {
   const hrefFor = useListPageHref(basePath);
   const outOfRange = page > totalPages;
   const firstItem = totalCount === 0 ? 0 : (page - 1) * pageSize + 1;
   const lastItem = Math.min(page * pageSize, totalCount);
 
+  const summary =
+    totalCount === 0
+      ? `No ${noun}`
+      : outOfRange
+        ? `${totalCount.toLocaleString()} ${noun} on ${totalPages.toLocaleString()} ${totalPages === 1 ? "page" : "pages"}`
+        : `Showing ${firstItem.toLocaleString()}–${lastItem.toLocaleString()} of ${totalCount.toLocaleString()} ${noun}`;
+  const nav =
+    totalCount > 0 ? (
+      <PageNav page={page} totalPages={totalPages} label={`${noun} pages`} hrefFor={hrefFor} />
+    ) : null;
+
+  if (title) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 pt-4 sm:px-4">
+        <div className="min-w-0">
+          <h2 className="text-base font-semibold leading-tight">{title}</h2>
+          <p className="mt-0.5 text-xs text-muted-foreground">{summary}</p>
+        </div>
+        {nav}
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-t px-3 py-3 sm:px-4">
-      <span className="text-xs text-muted-foreground">
-        {outOfRange
-          ? `${totalCount.toLocaleString()} ${noun} on ${totalPages.toLocaleString()} ${totalPages === 1 ? "page" : "pages"}`
-          : `Showing ${firstItem.toLocaleString()}–${lastItem.toLocaleString()} of ${totalCount.toLocaleString()} ${noun}`}
-      </span>
-      <PageNav page={page} totalPages={totalPages} label={`${noun} pages`} hrefFor={hrefFor} />
+      <span className="text-xs text-muted-foreground">{summary}</span>
+      {nav}
     </div>
   );
 }

@@ -91,7 +91,10 @@ function AdminLearnersListInner({ rows, list, basePath, filters }: AdminLearners
 
   return (
     <div className="grid gap-4 lg:grid-cols-10 lg:items-start">
-      <section className="min-w-0 space-y-3 overflow-hidden rounded-lg border border-border/60 bg-card lg:col-span-7">
+      <div className="min-w-0 space-y-4 lg:col-span-7">
+      {/* The tabs sit in their own container; the table below is named by
+          the open tab (owner decision 2026-11-27). */}
+      <div className="overflow-hidden rounded-lg border border-border/60 bg-card">
         <ListTabs
           basePath={basePath}
           tabs={LEARNER_LIST_TABS}
@@ -99,7 +102,18 @@ function AdminLearnersListInner({ rows, list, basePath, filters }: AdminLearners
           current={tab}
           label="Learner lists"
         />
-        <div className="flex flex-wrap items-start gap-x-4 gap-y-2 px-3 pt-2 sm:px-4">
+      </div>
+      <section className="min-w-0 space-y-3 overflow-hidden rounded-lg border border-border/60 bg-card">
+        <ListPager
+          basePath={basePath}
+          page={list.page}
+          pageSize={list.pageSize}
+          totalPages={list.totalPages}
+          totalCount={list.totalCount}
+          noun="learners"
+          title={LEARNER_LIST_TAB_LABELS[tab]}
+        />
+        <div className="flex flex-wrap items-start gap-x-4 gap-y-2 px-3 sm:px-4">
           <div role="search" aria-label="Find learners" className="min-w-0 flex-1 basis-full sm:basis-0">
             <ListFilterBar
               basePath={basePath}
@@ -122,9 +136,6 @@ function AdminLearnersListInner({ rows, list, basePath, filters }: AdminLearners
               }
             />
           </div>
-          <span className="ml-auto text-xs text-muted-foreground sm:pt-3 lg:pt-2">
-            Page {list.page} of {list.totalPages}
-          </span>
         </div>
         <ListBusyRegion
           label="learners"
@@ -252,17 +263,8 @@ function AdminLearnersListInner({ rows, list, basePath, filters }: AdminLearners
             />
           )}
         </ListBusyRegion>
-        {list.totalCount > 0 ? (
-          <ListPager
-            basePath={basePath}
-            page={list.page}
-            pageSize={list.pageSize}
-            totalPages={list.totalPages}
-            totalCount={list.totalCount}
-            noun="learners"
-          />
-        ) : null}
       </section>
+      </div>
       <div className="min-w-0 lg:col-span-3 lg:self-stretch">
         <ListSidePanel noun="learner" title={selected?.fullName ?? null} onClose={() => setSelectedId(null)}>
           {selected ? <AdminLearnerPanel key={selected.id} row={selected} /> : null}

@@ -195,6 +195,12 @@ function TeacherListTabs({ basePath }: { basePath: string }) {
   );
 }
 
+/** The open teacher tab's name, for the table's header row. */
+function useTeacherListTitle(): string {
+  const searchParams = useSearchParams();
+  return TEACHER_LIST_TAB_LABELS[parseTeacherListTab(searchParams.get("tab") ?? undefined)];
+}
+
 /**
  * Rows of the current page appear one after another, top to bottom, 100ms
  * apart (slowed from 50ms at the owner's request, 2026-11-26). Only the
@@ -263,6 +269,7 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
   // The list remounts on page, tab and filter changes, which clears the pick.
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = teachers ? (rows.find((r) => r.id === selectedId) ?? null) : null;
+  const teacherTitle = useTeacherListTitle();
   const select = teachers ? (row: AccountRow) => setSelectedId(row.id) : undefined;
   const { hidden } = useListViewPrefs(TEACHER_LIST);
   // Only Teachers has the column picker; the other roles show every column.
@@ -272,9 +279,28 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
     <div className={cn(teachers && "grid gap-4 lg:grid-cols-10 lg:items-start")}>
       {/* The page wraps the cards and this table in one container
           (RoleAccountsPage). Search and filters sit in the table's title row. */}
-      <section className={cn("min-w-0 space-y-3 overflow-hidden rounded-lg border border-border/60 bg-card", teachers && "lg:col-span-7")}>
-        {teachers ? <TeacherListTabs basePath={basePath} /> : null}
-        <div className={cn("flex flex-wrap items-start gap-x-4 gap-y-2 px-3 sm:px-4", teachers ? "pt-2" : "pt-4")}>
+      <div className={cn("min-w-0 space-y-4", teachers && "lg:col-span-7")}>
+      {/* Teachers: the tabs sit in their own container, and the table below
+          is named by the open tab with its pages on top (owner decision
+          2026-11-27). */}
+      {teachers ? (
+        <div className="overflow-hidden rounded-lg border border-border/60 bg-card">
+          <TeacherListTabs basePath={basePath} />
+        </div>
+      ) : null}
+      <section className="min-w-0 space-y-3 overflow-hidden rounded-lg border border-border/60 bg-card">
+        {teachers ? (
+          <ListPager
+            basePath={basePath}
+            page={list.page}
+            pageSize={list.pageSize}
+            totalPages={list.totalPages}
+            totalCount={list.totalCount}
+            noun={plural}
+            title={teacherTitle}
+          />
+        ) : null}
+        <div className={cn("flex flex-wrap items-start gap-x-4 gap-y-2 px-3 sm:px-4", !teachers && "pt-4")}>
           {/* Teachers: the tabs above name the list (owner decision 2026-11-26). */}
           {teachers ? null : (
             <h2 className="shrink-0 pt-2.5 text-base font-semibold lg:pt-1.5">
@@ -315,9 +341,11 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
               }
             />
           </div>
-          <span className="ml-auto text-xs text-muted-foreground sm:pt-3 lg:pt-2">
-            Page {list.page} of {list.totalPages}
-          </span>
+          {teachers ? null : (
+            <span className="ml-auto text-xs text-muted-foreground sm:pt-3 lg:pt-2">
+              Page {list.page} of {list.totalPages}
+            </span>
+          )}
         </div>
         <ListBusyRegion
           label={plural}
@@ -504,7 +532,7 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
             />
           )}
         </ListBusyRegion>
-        {list.totalCount > 0 ? (
+        {!teachers && list.totalCount > 0 ? (
           <ListPager
             basePath={basePath}
             page={list.page}
@@ -515,6 +543,7 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
           />
         ) : null}
       </section>
+      </div>
       {teachers ? (
         <div className="min-w-0 lg:col-span-3 lg:self-stretch">
           <AccountProfileSidePanel row={selected} noun="teacher" onClose={() => setSelectedId(null)} />
