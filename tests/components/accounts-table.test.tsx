@@ -115,7 +115,7 @@ describe("AccountsTable — columns per role", () => {
     expect(h).not.toContain("Role");
     expect(h).toContain("School");
     expect(h).not.toContain("Districts");
-    expect(h).toEqual(["Name", "School", "Status", "Designation", "Actions"]);
+    expect(h).toEqual(["Name", "School", "Designation", "Actions"]);
   });
 
   it("has no Role column and a School column for School Heads", () => {

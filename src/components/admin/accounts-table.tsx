@@ -352,7 +352,7 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
                     <TableRow>
                       <TableHead className="pl-4">Name</TableHead>
                       {place ? <TableHead>{placeLabel}</TableHead> : null}
-                      <TableHead>Status</TableHead>
+                      {teachers ? null : <TableHead>Status</TableHead>}
                       <TableHead>{teachers ? "Designation" : "Password"}</TableHead>
                       <TableHead className="pr-4">
                         <span className="sr-only">Actions</span>
@@ -394,12 +394,20 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
                             <CellText>{placeText(row, place)}</CellText>
                           </TableCell>
                         ) : null}
-                        <TableCell>
-                          <StatusCell row={row} />
-                        </TableCell>
+                        {teachers ? null : (
+                          <TableCell>
+                            <StatusCell row={row} />
+                          </TableCell>
+                        )}
                         {teachers ? (
-                          <TableCell className="max-w-56 text-muted-foreground">
-                            {row.designation ? <CellText>{row.designation}</CellText> : <NoValue />}
+                          // Teachers: status sits under the designation (owner decision 2026-11-26).
+                          <TableCell className="max-w-56">
+                            <div className="flex min-w-0 flex-col items-start gap-1">
+                              <span className="block w-full text-muted-foreground">
+                                {row.designation ? <CellText>{row.designation}</CellText> : <NoValue />}
+                              </span>
+                              <StatusCell row={row} />
+                            </div>
                           </TableCell>
                         ) : (
                           <TableCell>
