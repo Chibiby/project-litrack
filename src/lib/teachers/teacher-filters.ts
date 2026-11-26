@@ -191,3 +191,38 @@ export function facetScopeLabels(f: TeacherFacets | undefined): string[] {
     f.status ? TEACHER_STATUS_FILTER_LABELS[f.status] : undefined,
   ].filter((v): v is string => Boolean(v));
 }
+
+/**
+ * The Teachers table's tabs (`?tab=`). Separate from the facets so switching a
+ * tab never changes the stat group above the table. "All ARAL tutors" follows
+ * the stat group's rule: teachers with a live ARAL learner, plus every
+ * Non-DepEd ARAL volunteer whether or not they have one yet.
+ */
+export const TEACHER_LIST_TABS = ["all", "aral", "volunteers", "pending"] as const;
+export type TeacherListTab = (typeof TEACHER_LIST_TABS)[number];
+
+export const TEACHER_LIST_TAB_LABELS: Record<TeacherListTab, string> = {
+  all: "All teachers",
+  aral: "All ARAL tutors",
+  volunteers: "ARAL volunteers",
+  pending: "Pending teachers",
+};
+
+/** `?tab=`; an unknown or missing value is the "all" tab. */
+export function parseTeacherListTab(raw: string | undefined): TeacherListTab {
+  return pick(TEACHER_LIST_TABS, raw) ?? "all";
+}
+
+/** The rows a tab keeps, or null for "all". */
+export function teacherListTabWhere(tab: TeacherListTab): Prisma.UserWhereInput | null {
+  switch (tab) {
+    case "all":
+      return null;
+    case "aral":
+      return { OR: [IS_ARAL_TUTOR, IS_VOLUNTEER] };
+    case "volunteers":
+      return IS_VOLUNTEER;
+    case "pending":
+      return { approvalStatus: "PENDING" };
+  }
+}

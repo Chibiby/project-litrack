@@ -86,6 +86,8 @@ export type PeopleSearchParams = {
   advisory?: string;
   type?: string;
   status?: string;
+  /** Teachers only: the table's tab (see `TEACHER_LIST_TABS`). */
+  tab?: string;
 };
 
 /**

@@ -1,4 +1,11 @@
-import { parseTeacherFacets, teacherFacetWhere, type TeacherFacets } from "@/lib/teachers/teacher-filters";
+import {
+  parseTeacherFacets,
+  parseTeacherListTab,
+  teacherFacetWhere,
+  teacherListTabWhere,
+  type TeacherFacets,
+  type TeacherListTab,
+} from "@/lib/teachers/teacher-filters";
 import "server-only";
 import type {
   GradeLevelType,
@@ -165,6 +172,8 @@ export type AccountsParams = {
   district?: string;
   /** Advisory / teacher type / status filters; only ever set with role TEACHER. */
   facets?: TeacherFacets;
+  /** The Teachers table's tab; only ever set (and never "all") with role TEACHER. */
+  tab?: TeacherListTab;
   sort: AccountListSort;
 };
 
@@ -235,6 +244,7 @@ export function parseAccountsParams(
     advisory?: string;
     type?: string;
     status?: string;
+    tab?: string;
   },
   pageSize: number = ACCOUNTS_PAGE_SIZE
 ): AccountsParams {
@@ -251,6 +261,7 @@ export function parseAccountsParams(
   const district = cleanFilterText(searchParams.district);
   const sort = ACCOUNT_LIST_SORTS.parse(searchParams.sort);
   const facets = role === "TEACHER" ? parseTeacherFacets(searchParams) : undefined;
+  const tab = role === "TEACHER" ? parseTeacherListTab(searchParams.tab) : "all";
   return {
     page,
     pageSize: size,
@@ -263,6 +274,7 @@ export function parseAccountsParams(
     section,
     district,
     ...(facets && (facets.advisory || facets.teacherType || facets.status) ? { facets } : {}),
+    ...(tab !== "all" ? { tab } : {}),
     sort,
   };
 }
@@ -324,6 +336,7 @@ export function accountsWhere(params: {
   section?: string;
   district?: string;
   facets?: TeacherFacets;
+  tab?: TeacherListTab;
 }): Prisma.UserWhereInput {
   const and: Prisma.UserWhereInput[] = [
     { OR: [{ schoolId: null }, { school: { deletedAt: null } }] },
@@ -351,6 +364,8 @@ export function accountsWhere(params: {
     else and.push({ OR: [viaSchool, viaAssignment] });
   }
   if (params.facets) and.push(...teacherFacetWhere(params.facets));
+  const tabWhere = params.tab ? teacherListTabWhere(params.tab) : null;
+  if (tabWhere) and.push(tabWhere);
   const q = params.q?.trim();
   if (q) {
     where.OR = [

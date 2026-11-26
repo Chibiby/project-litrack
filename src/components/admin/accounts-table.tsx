@@ -1,6 +1,15 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { KeyRound } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { useListNavigate } from "@/components/nav/list-navigation";
+import {
+  TEACHER_LIST_TABS,
+  TEACHER_LIST_TAB_LABELS,
+  parseTeacherListTab,
+  type TeacherListTab,
+} from "@/lib/teachers/teacher-filters";
 import {
   AccountRowActions,
   PasswordCell,
@@ -146,6 +155,50 @@ function StatusCell({ row }: { row: AccountRow }) {
   );
 }
 
+/**
+ * All teachers · All ARAL tutors · ARAL volunteers · Pending teachers. Each tab
+ * writes `?tab=` and keeps the search and filters; the stat group above the
+ * table ignores it. Navigation goes through the list's own provider, so the
+ * table shows its busy state while the new rows load.
+ */
+function TeacherListTabs({ basePath }: { basePath: string }) {
+  const searchParams = useSearchParams();
+  const navigate = useListNavigate();
+  const current = parseTeacherListTab(searchParams.get("tab") ?? undefined);
+  const go = (tab: TeacherListTab) => {
+    const next = new URLSearchParams(searchParams.toString());
+    if (tab === "all") next.delete("tab");
+    else next.set("tab", tab);
+    next.delete("page");
+    const qs = next.toString();
+    navigate(qs ? `${basePath}?${qs}` : basePath);
+  };
+  return (
+    <div role="tablist" aria-label="Teacher lists" className="flex overflow-x-auto overflow-y-hidden border-b border-border/70 px-1 sm:px-2">
+      {TEACHER_LIST_TABS.map((tab) => (
+        <button
+          key={tab}
+          type="button"
+          role="tab"
+          aria-selected={current === tab}
+          onClick={() => {
+            if (current !== tab) go(tab);
+          }}
+          className={cn(
+            "-mb-px flex h-11 shrink-0 items-center rounded-none border-b-2 px-2 text-sm font-medium transition-colors sm:px-3",
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            current === tab
+              ? "border-primary text-foreground"
+              : "border-transparent text-muted-foreground hover:border-border hover:text-foreground"
+          )}
+        >
+          {TEACHER_LIST_TAB_LABELS[tab]}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function placeText(row: AccountRow, place: "school" | "districts"): string {
   if (place === "districts") {
     const districts = row.districtAdminDistricts ?? [];
@@ -193,7 +246,8 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
       {/* The page wraps the cards and this table in one container
           (RoleAccountsPage). Search and filters sit in the table's title row. */}
       <section className="min-w-0 space-y-3 overflow-hidden rounded-lg border border-border/60 bg-card">
-        <div className="flex flex-wrap items-start gap-x-4 gap-y-3 px-3 pt-4 sm:px-4">
+        {teachers ? <TeacherListTabs basePath={basePath} /> : null}
+        <div className={cn("flex flex-wrap items-start gap-x-4 gap-y-3 px-3 sm:px-4", !teachers && "pt-4")}>
           <h2 className="shrink-0 pt-2.5 text-base font-semibold lg:pt-1.5">
             {copy.plural}{" "}
             <span className="text-muted-foreground">

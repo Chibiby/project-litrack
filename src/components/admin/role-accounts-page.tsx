@@ -66,6 +66,7 @@ export const ACCOUNTS_LIST_KEYS = [
   "grade",
   "district",
   "section",
+  "tab",
   ...TEACHER_FACET_KEYS,
 ] as const;
 
