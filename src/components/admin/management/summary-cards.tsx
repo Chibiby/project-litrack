@@ -77,8 +77,8 @@ function GroupMiniCard({
   return (
     <div
       className={cn(
-        "flex min-w-0 flex-col gap-1.5 rounded-lg border p-2.5 shadow-sm sm:p-3",
-        "transition-[transform,box-shadow] duration-base ease-out hover:-translate-y-0.5 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0",
+        "flex min-w-0 flex-col gap-1.5 rounded-lg border p-2.5 sm:p-3",
+        "transition-transform duration-base ease-out hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0",
         accent ? "border-transparent bg-primary text-white dark:bg-blue-600" : "glass-card"
       )}
     >
@@ -133,7 +133,7 @@ function TeacherStatGroup({ summary, scope }: { summary: TeachersSummary; scope:
           <p className="text-4xl font-bold tabular-nums tracking-tight sm:text-[2.75rem]"><CountUp value={summary.activeTeachers} /></p>
           <NoTrend />
         </div>
-        <div className="glass-card rounded-xl border p-2.5 shadow-card">
+        <div className="glass-card rounded-xl border p-2.5">
           <p className="px-1 pb-2 text-xs font-medium text-muted-foreground">Breakdown</p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <GroupMiniCard accent label="DepEd teachers" value={summary.depedTeachers} icon={BadgeCheck} />
@@ -298,7 +298,7 @@ export function LearnersStatGroup({
             <p className="text-4xl font-bold tabular-nums tracking-tight sm:text-[2.75rem]"><CountUp value={summary.totalLearners} /></p>
             <NoTrend />
           </div>
-          <div className="glass-card rounded-xl border p-2.5 shadow-card">
+          <div className="glass-card rounded-xl border p-2.5">
             <p className="px-1 pb-2 text-xs font-medium text-muted-foreground">Breakdown</p>
             <div className="grid grid-cols-2 gap-2">
               <GroupMiniCard accent label="ARAL learners" value={summary.aralLearners} icon={Sparkles} />

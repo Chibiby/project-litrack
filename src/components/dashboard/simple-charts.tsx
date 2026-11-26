@@ -69,6 +69,13 @@ function useChartIntro(): ChartIntro {
 }
 
 /**
+ * Outside the first-load intro a chart draws at once. Recharts would
+ * otherwise replay its own animation whenever the data prop is a new array,
+ * which every server re-render (a page click in the list below) sends.
+ */
+const NO_ANIMATION = { isAnimationActive: false } as const;
+
+/**
  * Shape components by delay and direction. Each must keep one identity: a new
  * function per render is a new component type, so React would remount every
  * bar (and replay its CSS intro) whenever the chart re-renders, for example
@@ -171,7 +178,7 @@ export function StackedBarChart({
               maxBarSize={48}
               radius={i === last ? [6, 6, 0, 0] : [0, 0, 0, 0]}
               // Column by column: each column's lower part, then the part stacked on it.
-              {...(intro.intro ? { isAnimationActive: false, shape: introBar(i * 260) } : {})}
+              {...(intro.intro ? { isAnimationActive: false, shape: introBar(i * 260) } : NO_ANIMATION)}
             />
           ))}
         </BarChart>
@@ -362,7 +369,7 @@ export function DashboardBarChart({
               fill={color}
               radius={[0, 6, 6, 0]}
               maxBarSize={28}
-              {...(intro.intro ? { isAnimationActive: false, shape: introBar(0, true) } : {})}
+              {...(intro.intro ? { isAnimationActive: false, shape: introBar(0, true) } : NO_ANIMATION)}
             />
           </BarChart>
         </ResponsiveContainer>
@@ -428,7 +435,7 @@ export function DashboardBarChart({
             fill={color}
             radius={[6, 6, 0, 0]}
             maxBarSize={48}
-            {...(intro.intro ? { isAnimationActive: false, shape: introBar(0) } : {})}
+            {...(intro.intro ? { isAnimationActive: false, shape: introBar(0) } : NO_ANIMATION)}
           />
         </BarChart>
       </ResponsiveContainer>
@@ -535,7 +542,7 @@ export function GradeLevelBarChart({
             fill="hsl(var(--aral))"
             radius={[6, 6, 0, 0]}
             maxBarSize={56}
-            {...(intro.intro ? { isAnimationActive: false, shape: introBar(0) } : {})}
+            {...(intro.intro ? { isAnimationActive: false, shape: introBar(0) } : NO_ANIMATION)}
           >
             <LabelList
               dataKey="value"
@@ -695,7 +702,7 @@ export function DashboardLineChart({
             strokeWidth={2}
             dot={{ r: 3 }}
             activeDot={{ r: 5 }}
-            {...(intro.intro ? { animationDuration: LINE_DRAW_MS, animationEasing: "ease-out" as const } : {})}
+            {...(intro.intro ? { animationDuration: LINE_DRAW_MS, animationEasing: "ease-out" as const } : NO_ANIMATION)}
           />
         </LineChart>
       </ResponsiveContainer>
@@ -817,7 +824,7 @@ export function SmoothLineChart({
                 activeDot={{ r: 4 }}
                 {...(intro.intro
                   ? { animationBegin: i * LINE_STEP_MS, animationDuration: LINE_DRAW_MS, animationEasing: "ease-out" as const }
-                  : {})}
+                  : NO_ANIMATION)}
               />
             ))}
           </LineChart>
