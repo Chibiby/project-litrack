@@ -37,28 +37,20 @@ export const dynamic = "force-dynamic";
 
 /** Params that change the directory rows; `q` left out so typing keeps focus (see `listKey`). */
 const LEARNERS_LIST_KEYS = ["page", "tab", "district", "schoolId", "grade", "section", "aral"] as const;
-/** The figures follow the district / school scope only. */
-const LEARNERS_SUMMARY_KEYS = ["district", "schoolId"] as const;
-
-
-async function summaryScope(params: LearnersHubParams): Promise<string> {
-  const schools = params.schoolId ? await listSchoolOptions({ district: params.district }) : [];
-  return scopeLabel({ district: params.district, schoolId: params.schoolId, schools });
-}
-
-async function LearnersGroup({ params }: { params: LearnersHubParams }) {
+/**
+ * The stat group and its chart are division-wide (owner decision 2026-11-27):
+ * the filters and tabs narrow the list only, so changing them leaves the
+ * figures on screen instead of reloading them.
+ */
+async function LearnersGroup() {
   let summary: LearnersSummary;
-  let scope: string;
   try {
-    [summary, scope] = await Promise.all([
-      getLearnersSummary({ district: params.district, schoolId: params.schoolId }),
-      summaryScope(params),
-    ]);
+    summary = await getLearnersSummary({});
   } catch (err) {
     console.error("[AdminLearnersPage] failed to load the stat group:", err);
     return <SummaryUnavailable what="learner" />;
   }
-  return <LearnersStatGroup summary={summary} scope={scope} />;
+  return <LearnersStatGroup summary={summary} scope={scopeLabel({ schools: [] })} />;
 }
 
 async function directoryFilters(params: LearnersHubParams): Promise<ListFilterField[]> {
@@ -132,7 +124,6 @@ export default async function AdminLearnersPage({
   const user = await requireUser("SUPER_ADMIN");
   const raw = await searchParams;
   const params = parseLearnersHubParams(raw);
-  const summaryKey = listKey(raw, LEARNERS_SUMMARY_KEYS);
 
   return (
     <PageSlide side="parent">
@@ -152,8 +143,8 @@ export default async function AdminLearnersPage({
         {/* One container, the Teachers page's shape: the stat group and a chart
             (a placeholder until the owner picks what it shows), then the list. */}
         <Surface as="section" aria-label="Learners" className="min-w-0 space-y-4 rounded-lg p-3 sm:p-4">
-          <Suspense key={`group-${summaryKey}`} fallback={<StatGroupSkeleton variant="learners" />}>
-            <LearnersGroup params={params} />
+          <Suspense fallback={<StatGroupSkeleton variant="learners" />}>
+            <LearnersGroup />
           </Suspense>
           <Suspense
             key={listKey(raw, LEARNERS_LIST_KEYS)}

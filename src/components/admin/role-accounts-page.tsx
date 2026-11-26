@@ -333,9 +333,17 @@ export async function RoleAccountsPage({
   const copy = PAGE_COPY[role];
 
   let summary: ReactNode = null;
-  if (role !== "SUPER_ADMIN") {
+  if (role === "TEACHER") {
+    // The teacher stat group is division-wide (owner decision 2026-11-27): the
+    // filters and tabs narrow the list only, so the figures stay put.
     summary = (
-      <Suspense key={listKey(params, SUMMARY_KEYS)} fallback={role === "TEACHER" ? <StatGroupSkeleton variant="teachers" /> : <MetricsGridSkeleton className="mb-0" />}>
+      <Suspense fallback={<StatGroupSkeleton variant="teachers" />}>
+        <SummaryBody role={role} searchParams={{}} />
+      </Suspense>
+    );
+  } else if (role !== "SUPER_ADMIN") {
+    summary = (
+      <Suspense key={listKey(params, SUMMARY_KEYS)} fallback={<MetricsGridSkeleton className="mb-0" />}>
         <SummaryBody role={role} searchParams={params} />
       </Suspense>
     );
