@@ -153,8 +153,11 @@ export function PasswordCell({ row }: { row: AccountRow }) {
 export function AccountRowActions({
   row,
   align = "end",
+  showViewProfile = true,
 }: {
   row: AccountRow;
+  /** Off inside the profile panel, which already shows the profile. */
+  showViewProfile?: boolean;
   /**
    * `end` for the table's actions column. `start` inside a phone row's
    * expanded panel, where the buttons wrap from the left edge.
@@ -215,9 +218,11 @@ export function AccountRowActions({
     <>
       <div className={cn("flex flex-col gap-1", align === "end" ? "items-end" : "items-start")}>
         <div className={cn("flex gap-2", align === "end" ? "justify-end" : "flex-wrap justify-start")}>
-          <Button type="button" variant="outline" size="sm" onClick={() => setProfileOpen(true)}>
-            View profile
-          </Button>
+          {showViewProfile ? (
+            <Button type="button" variant="outline" size="sm" onClick={() => setProfileOpen(true)}>
+              View profile
+            </Button>
+          ) : null}
 
           {canImpersonate ? (
             <ConfirmAction
@@ -320,7 +325,9 @@ export function AccountRowActions({
         </DialogContent>
       </Dialog>
 
-      <AccountProfileDialog row={row} open={profileOpen} onOpenChange={setProfileOpen} />
+      {showViewProfile ? (
+        <AccountProfileDialog row={row} open={profileOpen} onOpenChange={setProfileOpen} />
+      ) : null}
     </>
   );
 }

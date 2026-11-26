@@ -118,6 +118,10 @@ export interface StackedRowProps {
   className?: string;
   /** Inline style for the row, e.g. a staggered entrance delay. */
   style?: React.CSSProperties;
+  /** Makes the whole row pick a record shown elsewhere (a profile panel). */
+  onSelect?: () => void;
+  /** The row whose record is shown; highlighted. */
+  selected?: boolean;
 }
 
 export function StackedRow({
@@ -134,13 +138,25 @@ export function StackedRow({
   children,
   className,
   style,
+  onSelect,
+  selected = false,
 }: StackedRowProps) {
   const [open, setOpen] = React.useState(false);
   const detailsId = React.useId();
   const hasDetails = Boolean((details && details.length > 0) || detailActions);
   const tooltip = titleText ?? (typeof title === "string" ? title : undefined);
 
-  const identity = href ? (
+  const identity = onSelect ? (
+    // The keyboard way to pick the row; a mouse can click anywhere on it.
+    <button
+      type="button"
+      title={tooltip}
+      aria-pressed={selected}
+      className="-my-2 block w-full min-w-0 truncate py-2 text-left font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      {title}
+    </button>
+  ) : href ? (
     <PrefetchLink
       href={href}
       title={tooltip}
@@ -164,7 +180,16 @@ export function StackedRow({
     ) : null;
 
   return (
-    <li className={cn("px-3 py-3", className)} style={style}>
+    <li
+      className={cn(
+        "px-3 py-3",
+        onSelect && "cursor-pointer transition-colors hover:bg-muted/50",
+        selected && "bg-primary/5 hover:bg-primary/10",
+        className
+      )}
+      style={style}
+      onClick={onSelect}
+    >
       <div className="flex items-start gap-3">
         {leading ? <div className="shrink-0 pt-0.5">{leading}</div> : null}
         <div className="min-w-0 flex-1">

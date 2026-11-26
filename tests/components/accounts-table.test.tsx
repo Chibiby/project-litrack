@@ -42,7 +42,10 @@ vi.mock("@/lib/actions/accounts", () => ({
   resetTeacherPassword: vi.fn(),
   resetDistrictAdminPassword: vi.fn(),
   impersonateUser: vi.fn(),
+  getAccountProfile: vi.fn(() => new Promise(() => {})),
 }));
+
+vi.mock("@/lib/actions/avatar", () => ({ removeUserAvatar: vi.fn() }));
 
 const { AccountsTable } = await import("@/components/admin/accounts-table");
 type AccountRowType = Parameters<typeof AccountsTable>[0]["rows"][number];
@@ -115,7 +118,26 @@ describe("AccountsTable — columns per role", () => {
     expect(h).not.toContain("Role");
     expect(h).toContain("School");
     expect(h).not.toContain("Districts");
-    expect(h).toEqual(["Name", "School", "Designation", "Actions"]);
+    // Teachers have no actions column: the controls live in the profile panel.
+    expect(h).toEqual(["Name", "School", "Designation"]);
+  });
+
+  it("shows a picked teacher's profile and controls in the side panel", () => {
+    render(<AccountsTable rows={[ROW]} list={LIST} {...TEACHERS} />);
+    const panel = screen.getByRole("complementary", { name: "Selected teacher" });
+    expect(within(panel).getByText("No teacher selected")).not.toBeNull();
+    expect(within(document.querySelector("table") as HTMLElement).queryByRole("button", { name: /Sign in as/ })).toBeNull();
+
+    const name = within(document.querySelector("table") as HTMLElement).getByRole("button", {
+      name: "Cruz, Marivic Santos",
+    });
+    fireEvent.click(name);
+
+    expect(name.getAttribute("aria-pressed")).toBe("true");
+    expect(within(panel).getByRole("heading", { name: "Marivic Santos Cruz" })).not.toBeNull();
+    expect(within(panel).getByRole("button", { name: /Sign in as/ })).not.toBeNull();
+    expect(within(panel).getByRole("button", { name: /Reset/ })).not.toBeNull();
+    expect(within(panel).queryByRole("button", { name: "View profile" })).toBeNull();
   });
 
   it("has no Role column and a School column for School Heads", () => {

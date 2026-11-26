@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { KeyRound } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -14,6 +15,7 @@ import {
   AccountRowActions,
   PasswordCell,
 } from "@/components/admin/account-row-actions";
+import { AccountProfileSidePanel } from "@/components/admin/account-profile-panel";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { UserAvatar } from "@/components/user-avatar";
 import { Badge } from "@/components/ui/badge";
@@ -271,12 +273,18 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
   // Teachers show their designation where other roles show the password state
   // (owner decision 2026-11-26). Reset and reveal stay in the row actions.
   const teachers = role === "TEACHER";
+  // Teachers: a row click shows that teacher's profile and controls in a panel
+  // beside the table, 7/10 table · 3/10 panel (owner decision 2026-11-26).
+  // The list remounts on page, tab and filter changes, which clears the pick.
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = teachers ? (rows.find((r) => r.id === selectedId) ?? null) : null;
+  const select = teachers ? (row: AccountRow) => setSelectedId(row.id) : undefined;
 
   return (
-    <div>
+    <div className={cn(teachers && "grid gap-4 lg:grid-cols-10 lg:items-start")}>
       {/* The page wraps the cards and this table in one container
           (RoleAccountsPage). Search and filters sit in the table's title row. */}
-      <section className="min-w-0 space-y-3 overflow-hidden rounded-lg border border-border/60 bg-card">
+      <section className={cn("min-w-0 space-y-3 overflow-hidden rounded-lg border border-border/60 bg-card", teachers && "lg:col-span-7")}>
         {teachers ? <TeacherListTabs basePath={basePath} /> : null}
         <div className={cn("flex flex-wrap items-start gap-x-4 gap-y-2 px-3 sm:px-4", !teachers && "pt-4")}>
           {/* Teachers: the tabs above name the list (owner decision 2026-11-26). */}
@@ -345,7 +353,8 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
           ) : (
             <ResponsiveTable
               // Wide roster: the full table needs ~1300px of its own width.
-              breakpoint={1300}
+              // Teachers have three columns and no actions, so 700px holds them.
+              breakpoint={teachers ? 700 : 1300}
               table={
                 <Table>
                   <TableHeader>
@@ -353,15 +362,25 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
                       <TableHead className="pl-4">Name</TableHead>
                       {place ? <TableHead>{placeLabel}</TableHead> : null}
                       {teachers ? null : <TableHead>Status</TableHead>}
-                      <TableHead>{teachers ? "Designation" : "Password"}</TableHead>
-                      <TableHead className="pr-4">
-                        <span className="sr-only">Actions</span>
+                      <TableHead className={cn(teachers && "pr-4")}>
+                        {teachers ? "Designation" : "Password"}
                       </TableHead>
+                      {teachers ? null : (
+                        <TableHead className="pr-4">
+                          <span className="sr-only">Actions</span>
+                        </TableHead>
+                      )}
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {rows.map((row, i) => (
-                      <TableRow key={row.id} className={ROW_REVEAL} style={revealDelay(i)}>
+                      <TableRow
+                        key={row.id}
+                        className={cn(ROW_REVEAL, select && "cursor-pointer")}
+                        style={revealDelay(i)}
+                        data-state={selected?.id === row.id ? "selected" : undefined}
+                        onClick={select ? () => select(row) : undefined}
+                      >
                         <TableCell className="max-w-72 pl-4">
                           <div className="flex min-w-0 items-center gap-2">
                             <UserAvatar
@@ -373,7 +392,19 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
                             {/* Sign-in sits under the name, the way the school
                                 code sits under the school (owner decision 2026-11-26). */}
                             <div className="flex min-w-0 flex-col">
-                              <CellText className="font-medium">{row.listingName}</CellText>
+                              {select ? (
+                                // The keyboard way to pick the row; the click bubbles to it.
+                                <button
+                                  type="button"
+                                  aria-pressed={selected?.id === row.id}
+                                  title={row.listingName}
+                                  className="block min-w-0 truncate rounded-sm text-left font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                >
+                                  {row.listingName}
+                                </button>
+                              ) : (
+                                <CellText className="font-medium">{row.listingName}</CellText>
+                              )}
                               <SignInLine row={row} />
                             </div>
                           </div>
@@ -401,7 +432,7 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
                         )}
                         {teachers ? (
                           // Teachers: status sits under the designation (owner decision 2026-11-26).
-                          <TableCell className="max-w-56">
+                          <TableCell className="max-w-56 pr-4">
                             <div className="flex min-w-0 flex-col items-start gap-1">
                               <span className="block w-full text-muted-foreground">
                                 {row.designation ? <CellText>{row.designation}</CellText> : <NoValue />}
@@ -414,11 +445,14 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
                             <PasswordCell row={row} />
                           </TableCell>
                         )}
-                        <TableCell className="pr-4">
-                          <RowActions>
-                            <AccountRowActions row={row} />
-                          </RowActions>
-                        </TableCell>
+                        {/* Teachers: the controls live in the profile panel. */}
+                        {teachers ? null : (
+                          <TableCell className="pr-4">
+                            <RowActions>
+                              <AccountRowActions row={row} />
+                            </RowActions>
+                          </TableCell>
+                        )}
                       </TableRow>
                     ))}
                   </TableBody>
@@ -444,15 +478,22 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
                       meta={
                         place ? <span className="truncate">{placeText(row, place)}</span> : undefined
                       }
-                      details={[
-                        { label: "Sign-in", value: <SignInCell row={row} /> },
+                      // Teachers: a tap opens the profile with its controls.
+                      onSelect={select ? () => select(row) : undefined}
+                      selected={selected?.id === row.id}
+                      details={
                         teachers
-                          ? { label: "Designation", value: row.designation ?? <NoValue /> }
-                          : { label: "Password", value: <PasswordCell row={row} /> },
-                      ]}
+                          ? undefined
+                          : [
+                              { label: "Sign-in", value: <SignInCell row={row} /> },
+                              { label: "Password", value: <PasswordCell row={row} /> },
+                            ]
+                      }
                       // Three labelled buttons crushed the name to one letter on
                       // a phone, so they live in the expanded panel instead.
-                      detailActions={<AccountRowActions row={row} align="start" />}
+                      detailActions={
+                        teachers ? undefined : <AccountRowActions row={row} align="start" />
+                      }
                     />
                   ))}
                 </StackedList>
@@ -471,6 +512,11 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
           />
         ) : null}
       </section>
+      {teachers ? (
+        <div className="min-w-0 lg:col-span-3 lg:self-stretch">
+          <AccountProfileSidePanel row={selected} noun="teacher" onClose={() => setSelectedId(null)} />
+        </div>
+      ) : null}
     </div>
   );
 }
