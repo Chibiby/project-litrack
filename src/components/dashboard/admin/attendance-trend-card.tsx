@@ -11,19 +11,19 @@ import type { AttendanceRange, AttendanceTrend } from "@/lib/dashboard/attendanc
 const RANGES: { value: AttendanceRange; label: string; title: string; empty: string }[] = [
   {
     value: "month",
-    label: "This Month",
+    label: "Last 30 days",
     title: "Attendance recorded (last 30 days, Mon–Thu)",
-    empty: "No attendance this month",
+    empty: "No attendance in the last 30 days",
   },
   {
     value: "week",
-    label: "This Week",
+    label: "Last 7 days",
     title: "Attendance recorded (last 7 days, Mon–Thu)",
-    empty: "No attendance this week",
+    empty: "No attendance in the last 7 days",
   },
   {
     value: "schoolYear",
-    label: "This School Year",
+    label: "This school year",
     title: "Attendance recorded (this school year, per week, Mon–Thu)",
     empty: "No attendance this school year",
   },
