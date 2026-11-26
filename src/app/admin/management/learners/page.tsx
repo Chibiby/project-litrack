@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { BookOpen, BarChart3, CalendarCheck, GraduationCap, Sparkles, Users } from "lucide-react";
+import { BookOpen, GraduationCap } from "lucide-react";
 import { requireUser } from "@/lib/auth/session";
 import {
   getLearnersHubPage,
@@ -18,7 +18,6 @@ import {
 import { AdminPage } from "@/components/admin/admin-page";
 import { PageSlide } from "@/components/ui/page-slide";
 import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
-import { StatCard } from "@/components/dashboard/teacher/stat-cards";
 import { Surface, SurfaceHeader, SurfaceBody } from "@/components/ui/surface";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { MetricsGridSkeleton, TableSectionSkeleton, ListCardSkeleton } from "@/components/loading";
@@ -31,7 +30,7 @@ import {
   scopeLabel,
   sectionField,
 } from "@/components/admin/management/filter-fields";
-import { PlaceholderStatGroup, SummaryGrid, SummaryUnavailable } from "@/components/admin/management/summary-cards";
+import { LearnersStatGroup, SummaryUnavailable } from "@/components/admin/management/summary-cards";
 import { listKey } from "@/lib/nav/list-params";
 import { ADMIN_ROUTES } from "@/lib/routes/admin";
 
@@ -49,7 +48,7 @@ async function summaryScope(params: LearnersHubParams): Promise<string> {
   return scopeLabel({ district: params.district, schoolId: params.schoolId, schools });
 }
 
-async function LearnersCards({ params }: { params: LearnersHubParams }) {
+async function LearnersGroup({ params }: { params: LearnersHubParams }) {
   let summary: LearnersSummary;
   let scope: string;
   try {
@@ -58,38 +57,10 @@ async function LearnersCards({ params }: { params: LearnersHubParams }) {
       summaryScope(params),
     ]);
   } catch (err) {
-    console.error("[AdminLearnersPage] failed to load summary:", err);
+    console.error("[AdminLearnersPage] failed to load the stat group:", err);
     return <SummaryUnavailable what="learner" />;
   }
-  const card = { denseOnPhone: true } as const;
-  const largest = summary.byGrade
-    .filter((g) => g.grade !== "UNASSIGNED")
-    .reduce<(typeof summary.byGrade)[number] | null>((best, g) => (!best || g.count > best.count ? g : best), null);
-  return (
-    <SummaryGrid scope={scope} label="Learner overview">
-      {/* Learners and ARAL use the dashboard's figures and words. IP figures live on Management → IP Learners. */}
-      <StatCard
-        title="Learners"
-        value={n(summary.totalLearners)}
-        hint={params.district || params.schoolId ? `In ${scope}` : "Across every school"}
-        icon={GraduationCap}
-        tone="amber"
-        {...card}
-      />
-      <StatCard title="Enrolled this school year" value={n(summary.enrolledThisYear)} hint="Active enrollment in the current year" icon={CalendarCheck} tone="primary" {...card} />
-      <StatCard title="Male" value={n(summary.bySex.male)} hint="Of all learners" icon={Users} tone="neutral" {...card} />
-      <StatCard title="Female" value={n(summary.bySex.female)} hint="Of all learners" icon={Users} tone="neutral" {...card} />
-      <StatCard
-        title="Largest grade"
-        value={largest ? largest.label : "—"}
-        hint={largest ? `${n(largest.count)} learners` : "No learners yet"}
-        icon={BarChart3}
-        tone="emerald"
-        {...card}
-      />
-      <StatCard title="ARAL learners" value={n(summary.aralLearners)} hint="In the ARAL program" icon={Sparkles} tone="violet" {...card} />
-    </SummaryGrid>
-  );
+  return <LearnersStatGroup summary={summary} scope={scope} />;
 }
 
 function share(count: number, total: number): string {
@@ -241,14 +212,12 @@ export default async function AdminLearnersPage({
           />
         }
       >
-        <Suspense key={`cards-${summaryKey}`} fallback={<MetricsGridSkeleton className="mb-0" count={6} />}>
-          <LearnersCards params={params} />
-        </Suspense>
-
-        {/* One container, the Teachers page's shape: a stat group and a chart
-            (placeholders until the owner picks what they show), then the list. */}
+        {/* One container, the Teachers page's shape: the stat group and a chart
+            (a placeholder until the owner picks what it shows), then the list. */}
         <Surface as="section" aria-label="Learners" className="min-w-0 space-y-4 rounded-lg p-3 sm:p-4">
-          <PlaceholderStatGroup />
+          <Suspense key={`group-${summaryKey}`} fallback={<MetricsGridSkeleton className="mb-0" count={2} />}>
+            <LearnersGroup params={params} />
+          </Suspense>
           <Suspense
             key={listKey(raw, LEARNERS_LIST_KEYS)}
             fallback={<TableSectionSkeleton rows={20} columns={5} className="border border-border/60 shadow-none" />}

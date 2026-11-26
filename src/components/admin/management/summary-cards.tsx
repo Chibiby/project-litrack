@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 import type { AralTeachersSummary } from "@/lib/admin/aral-teachers";
 import type {
   DistrictAdminsSummary,
+  LearnersSummary,
   SchoolHeadsSummary,
   SchoolsSummary,
   TeachersSummary,
@@ -216,34 +217,43 @@ const PLACEHOLDER_RING = [
 ];
 
 /**
- * The Teachers page's stat group and chart, filled with placeholder words and
- * numbers. The Learners page shows it until the owner decides what its figures
- * are (owner decision 2026-11-26). Nothing here is real data.
+ * The Learners page's stat group (owner decision 2026-11-27): all learners as
+ * the headline, ARAL and IP learners as the two cards under it, at 2/5 of the
+ * width. The chart beside it (3/5) still shows placeholder words and numbers
+ * until the owner picks what it charts.
  */
-export function PlaceholderStatGroup() {
+export function LearnersStatGroup({
+  summary,
+  scope,
+}: {
+  summary: Pick<LearnersSummary, "totalLearners" | "aralLearners" | "ipLearners">;
+  scope: string;
+}) {
   return (
-    <div className="grid min-w-0 gap-4 lg:grid-cols-10">
-      <div className="min-w-0 lg:col-span-6">
-        <Surface as="section" className="flex min-w-0 flex-col gap-4 p-4 sm:p-5">
-          <h2 className="pt-1 text-sm font-medium text-muted-foreground">Stat group title</h2>
+    <div className="grid min-w-0 gap-4 lg:grid-cols-5">
+      <div className="min-w-0 lg:col-span-2">
+        <Surface
+          as="section"
+          aria-label={`All learners: ${scope}`}
+          className="flex h-full min-w-0 flex-col gap-4 p-4 sm:p-5"
+        >
+          <h2 className="pt-1 text-sm font-medium text-muted-foreground">All learners</h2>
           <div className="flex flex-col gap-2">
-            <p className="text-4xl font-bold tabular-nums tracking-tight sm:text-[2.75rem]">{n(12345)}</p>
+            <p className="text-4xl font-bold tabular-nums tracking-tight sm:text-[2.75rem]">{n(summary.totalLearners)}</p>
             <NoTrend />
           </div>
           <div className="glass-card rounded-xl border p-2.5 shadow-card">
             <p className="px-1 pb-2 text-xs font-medium text-muted-foreground">Breakdown</p>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <GroupMiniCard accent label="Stat one" value={4321} icon={BadgeCheck} />
-              <GroupMiniCard label="Stat two" value={3210} icon={Users} />
-              <GroupMiniCard label="Stat three" value={2109} icon={Sparkles} />
-              <GroupMiniCard label="Stat four" value={1098} icon={HandHelping} />
+            <div className="grid grid-cols-2 gap-2">
+              <GroupMiniCard accent label="ARAL learners" value={summary.aralLearners} icon={Sparkles} />
+              <GroupMiniCard label="IP learners" value={summary.ipLearners} icon={Users} />
             </div>
           </div>
         </Surface>
       </div>
-      <Surface as="section" className="flex min-w-0 flex-col gap-4 p-4 sm:p-5 lg:col-span-4">
+      <Surface as="section" className="flex min-w-0 flex-col gap-4 p-4 sm:p-5 lg:col-span-3">
         <h2 className="pt-1 text-sm font-medium text-muted-foreground">Chart title</h2>
-        <div className="flex flex-1 flex-col items-center gap-5 sm:flex-row sm:justify-center lg:flex-col xl:flex-row">
+        <div className="flex flex-1 flex-col items-center gap-5 sm:flex-row sm:justify-center">
           <div className="relative shrink-0">
             <DonutRing data={PLACEHOLDER_RING} size={176} />
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
