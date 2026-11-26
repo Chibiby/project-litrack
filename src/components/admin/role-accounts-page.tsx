@@ -21,6 +21,7 @@ import {
   DistrictAdminsSummaryCards,
   SchoolHeadsSummaryCards,
   SummaryUnavailable,
+  StatGroupSkeleton,
   TeachersSummaryCards,
 } from "@/components/admin/management/summary-cards";
 import { listKey } from "@/lib/nav/list-params";
@@ -334,7 +335,7 @@ export async function RoleAccountsPage({
   let summary: ReactNode = null;
   if (role !== "SUPER_ADMIN") {
     summary = (
-      <Suspense key={listKey(params, SUMMARY_KEYS)} fallback={<MetricsGridSkeleton className="mb-0" />}>
+      <Suspense key={listKey(params, SUMMARY_KEYS)} fallback={role === "TEACHER" ? <StatGroupSkeleton variant="teachers" /> : <MetricsGridSkeleton className="mb-0" />}>
         <SummaryBody role={role} searchParams={params} />
       </Suspense>
     );

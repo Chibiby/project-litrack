@@ -19,7 +19,7 @@ import { AdminPage } from "@/components/admin/admin-page";
 import { PageSlide } from "@/components/ui/page-slide";
 import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
 import { Surface } from "@/components/ui/surface";
-import { MetricsGridSkeleton, TableSectionSkeleton } from "@/components/loading";
+import { TableSectionSkeleton } from "@/components/loading";
 import { AdminLearnersList } from "@/components/admin/management/admin-learners-list";
 import type { ListFilterField } from "@/components/admin/management/list-filter-bar";
 import {
@@ -29,7 +29,7 @@ import {
   scopeLabel,
   sectionField,
 } from "@/components/admin/management/filter-fields";
-import { LearnersStatGroup, SummaryUnavailable } from "@/components/admin/management/summary-cards";
+import { LearnersStatGroup, StatGroupSkeleton, SummaryUnavailable } from "@/components/admin/management/summary-cards";
 import { listKey } from "@/lib/nav/list-params";
 import { ADMIN_ROUTES } from "@/lib/routes/admin";
 
@@ -152,7 +152,7 @@ export default async function AdminLearnersPage({
         {/* One container, the Teachers page's shape: the stat group and a chart
             (a placeholder until the owner picks what it shows), then the list. */}
         <Surface as="section" aria-label="Learners" className="min-w-0 space-y-4 rounded-lg p-3 sm:p-4">
-          <Suspense key={`group-${summaryKey}`} fallback={<MetricsGridSkeleton className="mb-0" count={2} />}>
+          <Suspense key={`group-${summaryKey}`} fallback={<StatGroupSkeleton variant="learners" />}>
             <LearnersGroup params={params} />
           </Suspense>
           <Suspense

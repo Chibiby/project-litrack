@@ -17,6 +17,7 @@ import { StatCard, STAT_GRID } from "@/components/dashboard/teacher/stat-cards";
 import { Surface } from "@/components/ui/surface";
 import { DonutRing, StackedBarChart } from "@/components/dashboard/lazy-charts";
 import { cn } from "@/lib/utils";
+import { CountUp } from "@/components/ui/count-up";
 import type { AralTeachersSummary } from "@/lib/admin/aral-teachers";
 import type {
   DistrictAdminsSummary,
@@ -95,7 +96,7 @@ function GroupMiniCard({
           <Icon className="size-3 sm:size-3.5" />
         </span>
       </div>
-      <p className="text-lg font-bold tabular-nums tracking-tight sm:text-xl">{n(value)}</p>
+      <p className="text-lg font-bold tabular-nums tracking-tight sm:text-xl"><CountUp value={value} /></p>
       <NoTrend onAccent={accent} compact />
     </div>
   );
@@ -129,7 +130,7 @@ function TeacherStatGroup({ summary, scope }: { summary: TeachersSummary; scope:
       >
         <h2 className="pt-1 text-sm font-medium text-muted-foreground">Active teachers and tutors</h2>
         <div className="flex flex-col gap-2">
-          <p className="text-4xl font-bold tabular-nums tracking-tight sm:text-[2.75rem]">{n(summary.activeTeachers)}</p>
+          <p className="text-4xl font-bold tabular-nums tracking-tight sm:text-[2.75rem]"><CountUp value={summary.activeTeachers} /></p>
           <NoTrend />
         </div>
         <div className="glass-card rounded-xl border p-2.5 shadow-card">
@@ -210,6 +211,57 @@ function LearnerLoadCard({ summary, scope }: { summary: TeachersSummary; scope: 
   );
 }
 
+/**
+ * The stat group's loading shape: the headline card with its breakdown cards
+ * beside a chart card, at the same split the loaded group uses.
+ */
+export function StatGroupSkeleton({ variant }: { variant: "teachers" | "learners" }) {
+  const teachers = variant === "teachers";
+  const cards = teachers ? 4 : 2;
+  return (
+    <div
+      aria-busy="true"
+      aria-label="Loading figures"
+      className={cn("grid min-w-0 gap-4", teachers ? "lg:grid-cols-10" : "lg:grid-cols-5")}
+    >
+      <div className={cn("flex min-w-0 flex-col gap-4 rounded-lg border bg-card p-4 sm:p-5", teachers ? "lg:col-span-6" : "lg:col-span-2")}>
+        <div className="skeleton-shimmer h-4 w-36 rounded" />
+        <div className="space-y-2">
+          <div className="skeleton-shimmer h-10 w-44 rounded-md sm:h-12" />
+          <div className="skeleton-shimmer h-3 w-20 rounded" />
+        </div>
+        <div className="rounded-xl border p-2.5">
+          <div className="skeleton-shimmer mb-2 ml-1 h-3 w-16 rounded" />
+          <div className={cn("grid grid-cols-2 gap-2", teachers && "sm:grid-cols-4")}>
+            {Array.from({ length: cards }, (_, i) => (
+              <div key={i} className="skeleton-shimmer h-[6.5rem] rounded-lg" />
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className={cn("flex min-w-0 flex-col gap-4 rounded-lg border bg-card p-4 sm:p-5", teachers ? "lg:col-span-4" : "lg:col-span-3")}>
+        <div className="skeleton-shimmer h-4 w-48 rounded" />
+        {teachers ? (
+          <div className="flex flex-1 items-center justify-center gap-5">
+            <div className="skeleton-shimmer size-44 shrink-0 rounded-full" />
+            <div className="hidden w-full max-w-64 space-y-3 sm:block">
+              {Array.from({ length: 3 }, (_, i) => (
+                <div key={i} className="skeleton-shimmer h-7 rounded" />
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="flex h-[264px] items-end gap-2 px-2">
+            {[30, 92, 84, 90, 88, 89, 87, 68, 64, 58, 45, 8, 6].map((h, i) => (
+              <div key={i} className="skeleton-shimmer flex-1 rounded-t" style={{ height: `${h}%` }} />
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /** Axis label: "Grade 3" → "G3", "Kinder" → "K" (the dashboard chart's labels). */
 function shortGradeLabel(label: string): string {
   if (label === "Kinder") return "K";
@@ -243,7 +295,7 @@ export function LearnersStatGroup({
         >
           <h2 className="pt-1 text-sm font-medium text-muted-foreground">All learners</h2>
           <div className="flex flex-col gap-2">
-            <p className="text-4xl font-bold tabular-nums tracking-tight sm:text-[2.75rem]">{n(summary.totalLearners)}</p>
+            <p className="text-4xl font-bold tabular-nums tracking-tight sm:text-[2.75rem]"><CountUp value={summary.totalLearners} /></p>
             <NoTrend />
           </div>
           <div className="glass-card rounded-xl border p-2.5 shadow-card">
