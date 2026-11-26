@@ -426,8 +426,9 @@
 .dashboard-glass .via-card {
   --tw-gradient-stops: var(--tw-gradient-from), var(--glass-fill) 60%, var(--glass-fill);
 }
-/* Table header rows and the chart card's header rule read through the glass. */
-.dashboard-glass .shadow-card .border-border\/60 {
+/* The chart card's header rule reads through the glass. Table rows keep their
+   own hairline: a white edge on white glass erases the row dividers. */
+.dashboard-glass .shadow-card .border-border\/60:not(tr) {
   border-color: hsl(var(--glass-edge));
 }
 /* One light ray behind the whole dashboard. Fixed to the viewport so every
