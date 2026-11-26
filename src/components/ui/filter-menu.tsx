@@ -72,13 +72,14 @@ export function FilterMenu({
           variant="outline"
           aria-label={active ? `${title}, ${activeCount} on` : title}
           className={cn(
-            "h-11 shrink-0 gap-2 rounded-md lg:h-9",
+            // Icon only on a phone; the aria-label still names it.
+            "h-11 shrink-0 gap-2 rounded-md max-sm:w-11 max-sm:px-0 lg:h-9",
             active && "border-primary/50 text-primary",
             className
           )}
         >
           <SlidersHorizontal className="size-4" aria-hidden />
-          <span>{title}</span>
+          <span className="max-sm:sr-only">{title}</span>
           {active ? (
             <span
               aria-hidden

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
 import { SEARCH_BAR_WIDTH, SearchInput } from "@/components/ui/search-input";
 import { FilterMenu } from "@/components/ui/filter-menu";
@@ -211,7 +212,8 @@ export function ListFilterBar<K extends string>({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-end gap-3">
+      {/* With a Filters menu, the box and the button share one row even on a phone. */}
+      <div className={cn("flex items-end gap-3", inMenu ? "flex-nowrap" : "flex-wrap")}>
         <SearchInput
           id={`${basePath.replaceAll("/", "-")}-q`}
           value={query}
@@ -221,7 +223,7 @@ export function ListFilterBar<K extends string>({
           label={searchLabel}
           labelVisible={labelVisible}
           placeholder={searchPlaceholder}
-          className={SEARCH_BAR_WIDTH}
+          className={inMenu ? "min-w-0 flex-1 sm:max-w-sm" : SEARCH_BAR_WIDTH}
         />
         {inMenu ? (
           <FilterMenu activeCount={activeFieldCount}>

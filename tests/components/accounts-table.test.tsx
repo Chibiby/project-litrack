@@ -175,9 +175,16 @@ describe("AccountsTable — columns per role", () => {
     expect(headers()).toEqual(["Name", "Email / sign-in", "Status", "Password", "Actions"]);
   });
 
-  it("titles the table with the role's plural and the total count", () => {
+  it("names the teachers list with tabs instead of a counted title", () => {
     render(<AccountsTable rows={[ROW]} list={{ ...LIST, totalCount: 1234 }} {...TEACHERS} />);
-    expect(screen.getByRole("heading", { name: /Teachers/ }).textContent).toContain("1,234");
+    expect(screen.queryByRole("heading", { name: /Teachers/ })).toBeNull();
+    expect(screen.getByRole("tab", { name: "All teachers" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual([
+      "All teachers",
+      "All ARAL tutors",
+      "ARAL volunteers",
+      "Pending teachers",
+    ]);
   });
 
   it("labels the search box for the role", () => {

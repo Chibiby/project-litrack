@@ -174,7 +174,7 @@ function TeacherListTabs({ basePath }: { basePath: string }) {
     navigate(qs ? `${basePath}?${qs}` : basePath);
   };
   return (
-    <div role="tablist" aria-label="Teacher lists" className="flex overflow-x-auto overflow-y-hidden border-b border-border/70 px-1 sm:px-2">
+    <div role="tablist" aria-label="Teacher lists" className="flex overflow-x-auto overflow-y-hidden border-b border-border/70 px-1 [scrollbar-width:none] sm:px-2">
       {TEACHER_LIST_TABS.map((tab) => (
         <button
           key={tab}
@@ -247,14 +247,17 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
           (RoleAccountsPage). Search and filters sit in the table's title row. */}
       <section className="min-w-0 space-y-3 overflow-hidden rounded-lg border border-border/60 bg-card">
         {teachers ? <TeacherListTabs basePath={basePath} /> : null}
-        <div className={cn("flex flex-wrap items-start gap-x-4 gap-y-3 px-3 sm:px-4", !teachers && "pt-4")}>
-          <h2 className="shrink-0 pt-2.5 text-base font-semibold lg:pt-1.5">
-            {copy.plural}{" "}
-            <span className="text-muted-foreground">
-              ({list.totalCount.toLocaleString()})
-            </span>
-          </h2>
-          <div role="search" aria-label={`Find ${plural}`} className="min-w-0 flex-1">
+        <div className={cn("flex flex-wrap items-start gap-x-4 gap-y-2 px-3 sm:px-4", !teachers && "pt-4")}>
+          {/* Teachers: the tabs above name the list (owner decision 2026-11-26). */}
+          {teachers ? null : (
+            <h2 className="shrink-0 pt-2.5 text-base font-semibold lg:pt-1.5">
+              {copy.plural}{" "}
+              <span className="text-muted-foreground">
+                ({list.totalCount.toLocaleString()})
+              </span>
+            </h2>
+          )}
+          <div role="search" aria-label={`Find ${plural}`} className="min-w-0 flex-1 basis-full sm:basis-0">
             <ListFilterBar
               basePath={basePath}
               q={list.q}
@@ -272,7 +275,7 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
               }
             />
           </div>
-          <span className="ml-auto pt-3 text-xs text-muted-foreground lg:pt-2">
+          <span className="ml-auto text-xs text-muted-foreground sm:pt-3 lg:pt-2">
             Page {list.page} of {list.totalPages}
           </span>
         </div>

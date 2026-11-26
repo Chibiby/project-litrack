@@ -63,11 +63,10 @@ interface UserAvatarProps {
   eager?: boolean;
   /**
    * What shows while there is no photo (or it fails to load). `"initials"`
-   * (default) is the violet-200 initials circle already used for the phone
-   * top-bar avatar. `"icon"` reproduces the amber `UserCircle` circle used at
-   * the sidebar trigger and the dropdown label — violet is reserved for the
-   * ARAL accent, so those two spots keep their existing amber tone rather
-   * than picking up violet just because this component's default does.
+   * (default) is a light primary-blue initials circle (owner decision
+   * 2026-11-26; violet is reserved for the ARAL accent). `"icon"` reproduces
+   * the amber `UserCircle` circle used at the sidebar trigger and the
+   * dropdown label.
    */
   fallback?: "initials" | "icon";
 }
@@ -95,7 +94,7 @@ export function UserAvatar({
         "relative flex shrink-0 items-center justify-center overflow-hidden rounded-full",
         fallback === "icon"
           ? "bg-warning-100 text-warning-700"
-          : "bg-aral-200 text-sm font-semibold text-aral-800 dark:bg-aral-900/60 dark:text-aral-100",
+          : "bg-primary/15 text-sm font-semibold text-primary dark:bg-primary/30 dark:text-primary-foreground",
         className
       )}
       style={{ width: size, height: size }}
