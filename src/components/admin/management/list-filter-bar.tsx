@@ -234,7 +234,7 @@ export function ListFilterBar<K extends string>({
           placeholder={searchPlaceholder}
           className={inMenu ? "min-w-0 flex-1 sm:max-w-sm" : SEARCH_BAR_WIDTH}
           inputClassName={
-            toolbar ? cn("rounded-full", GLASS_FIELD, GLASS_FIELD_SHADOW, GLASS_FIELD_FOCUS) : undefined
+            toolbar ? cn("rounded-lg", GLASS_FIELD, GLASS_FIELD_SHADOW, GLASS_FIELD_FOCUS) : undefined
           }
         />
         {toolbar ? (
