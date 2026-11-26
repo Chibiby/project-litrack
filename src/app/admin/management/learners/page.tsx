@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { BookOpen, GraduationCap } from "lucide-react";
+import { GraduationCap } from "lucide-react";
 import { requireUser } from "@/lib/auth/session";
 import {
   getLearnersHubPage,
@@ -18,9 +18,8 @@ import {
 import { AdminPage } from "@/components/admin/admin-page";
 import { PageSlide } from "@/components/ui/page-slide";
 import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
-import { Surface, SurfaceHeader, SurfaceBody } from "@/components/ui/surface";
-import { EmptyState } from "@/components/dashboard/empty-state";
-import { MetricsGridSkeleton, TableSectionSkeleton, ListCardSkeleton } from "@/components/loading";
+import { Surface } from "@/components/ui/surface";
+import { MetricsGridSkeleton, TableSectionSkeleton } from "@/components/loading";
 import { AdminLearnersList } from "@/components/admin/management/admin-learners-list";
 import type { ListFilterField } from "@/components/admin/management/list-filter-bar";
 import {
@@ -41,7 +40,6 @@ const LEARNERS_LIST_KEYS = ["page", "tab", "district", "schoolId", "grade", "sec
 /** The figures follow the district / school scope only. */
 const LEARNERS_SUMMARY_KEYS = ["district", "schoolId"] as const;
 
-const n = (value: number) => value.toLocaleString();
 
 async function summaryScope(params: LearnersHubParams): Promise<string> {
   const schools = params.schoolId ? await listSchoolOptions({ district: params.district }) : [];
@@ -61,67 +59,6 @@ async function LearnersGroup({ params }: { params: LearnersHubParams }) {
     return <SummaryUnavailable what="learner" />;
   }
   return <LearnersStatGroup summary={summary} scope={scope} />;
-}
-
-function share(count: number, total: number): string {
-  return total > 0 ? `${((count / total) * 100).toFixed(1)}%` : "—";
-}
-
-async function LearnersBreakdowns({ params }: { params: LearnersHubParams }) {
-  let summary: LearnersSummary;
-  let scope: string;
-  try {
-    [summary, scope] = await Promise.all([
-      getLearnersSummary({ district: params.district, schoolId: params.schoolId }),
-      summaryScope(params),
-    ]);
-  } catch (err) {
-    console.error("[AdminLearnersPage] failed to load breakdowns:", err);
-    return <SummaryUnavailable what="breakdown" />;
-  }
-  return (
-    <Surface as="section" className="min-w-0 rounded-lg">
-        <SurfaceHeader>
-          <h2 className="text-base font-semibold">Learners by grade</h2>
-          <span className="text-xs text-muted-foreground">{scope}</span>
-        </SurfaceHeader>
-        {summary.byGrade.length === 0 ? (
-          <SurfaceBody>
-            <EmptyState
-              title="No learners yet"
-              description="Appears once schools add learners."
-              icon={BookOpen}
-            />
-          </SurfaceBody>
-        ) : (
-          <ul
-            // Two columns from lg, read top-to-bottom: Kinder–Grade 6, then the rest.
-            className="grid gap-y-2.5 px-4 pb-4 pt-1 lg:grid-flow-col lg:grid-cols-2 lg:gap-x-10 lg:[grid-template-rows:repeat(var(--rows),auto)]"
-            style={{ "--rows": Math.ceil(summary.byGrade.length / 2) } as React.CSSProperties}
-            aria-label="Learners by grade"
-          >
-            {summary.byGrade.map((g) => (
-              <li key={g.grade} className="grid grid-cols-[6.5rem_minmax(0,1fr)_auto] items-center gap-3 text-sm">
-                <span className="font-medium">{g.label}</span>
-                <span className="h-2 overflow-hidden rounded-full bg-muted" aria-hidden>
-                  <span
-                    className="block h-full rounded-full bg-primary/70"
-                    style={{ width: share(g.count, summary.totalLearners) }}
-                  />
-                </span>
-                <span className="text-right tabular-nums">
-                  {n(g.count)}{" "}
-                  <span className="text-xs text-muted-foreground">
-                    ({share(g.count, summary.totalLearners)})
-                  </span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Surface>
-
-  );
 }
 
 async function directoryFilters(params: LearnersHubParams): Promise<ListFilterField[]> {
@@ -225,10 +162,6 @@ export default async function AdminLearnersPage({
             <LearnersDirectoryBody params={params} />
           </Suspense>
         </Surface>
-
-        <Suspense key={`breakdowns-${summaryKey}`} fallback={<ListCardSkeleton />}>
-          <LearnersBreakdowns params={params} />
-        </Suspense>
 
       </AdminPage>
     </PageSlide>

@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { StatCard, STAT_GRID } from "@/components/dashboard/teacher/stat-cards";
 import { Surface } from "@/components/ui/surface";
-import { DonutRing } from "@/components/dashboard/lazy-charts";
+import { DonutRing, StackedBarChart } from "@/components/dashboard/lazy-charts";
 import { cn } from "@/lib/utils";
 import type { AralTeachersSummary } from "@/lib/admin/aral-teachers";
 import type {
@@ -210,25 +210,29 @@ function LearnerLoadCard({ summary, scope }: { summary: TeachersSummary; scope: 
   );
 }
 
-const PLACEHOLDER_RING = [
-  { name: "Entry one", value: 40, color: LOAD_COLORS[0] },
-  { name: "Entry two", value: 35, color: LOAD_COLORS[1] },
-  { name: "Entry three", value: 25, color: LOAD_COLORS[2] },
-];
+/** Axis label: "Grade 3" → "G3", "Kinder" → "K" (the dashboard chart's labels). */
+function shortGradeLabel(label: string): string {
+  if (label === "Kinder") return "K";
+  const m = /^Grade (\d+)$/.exec(label);
+  return m ? `G${m[1]}` : label;
+}
 
 /**
  * The Learners page's stat group (owner decision 2026-11-27): all learners as
  * the headline, ARAL and IP learners as the two cards under it, at 2/5 of the
- * width. The chart beside it (3/5) still shows placeholder words and numbers
- * until the owner picks what it charts.
+ * width. Beside it (3/5), the dashboard's Learners by grade chart, ARAL and
+ * non-ARAL stacked per grade.
  */
 export function LearnersStatGroup({
   summary,
   scope,
 }: {
-  summary: Pick<LearnersSummary, "totalLearners" | "aralLearners" | "ipLearners">;
+  summary: Pick<LearnersSummary, "totalLearners" | "aralLearners" | "ipLearners" | "byGrade">;
   scope: string;
 }) {
+  const grades = summary.byGrade
+    .filter((g) => g.grade !== "UNASSIGNED")
+    .map((g) => ({ name: shortGradeLabel(g.label), aral: g.aral, other: g.count - g.aral }));
   return (
     <div className="grid min-w-0 gap-4 lg:grid-cols-5">
       <div className="min-w-0 lg:col-span-2">
@@ -252,29 +256,19 @@ export function LearnersStatGroup({
         </Surface>
       </div>
       <Surface as="section" className="flex min-w-0 flex-col gap-4 p-4 sm:p-5 lg:col-span-3">
-        <h2 className="pt-1 text-sm font-medium text-muted-foreground">Chart title</h2>
-        <div className="flex flex-1 flex-col items-center gap-5 sm:flex-row sm:justify-center">
-          <div className="relative shrink-0">
-            <DonutRing data={PLACEHOLDER_RING} size={176} />
-            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-              <p className="text-3xl font-bold tabular-nums tracking-tight">00.0</p>
-              <p className="text-2xs text-muted-foreground">centre label</p>
-            </div>
-          </div>
-          <ul className="w-full min-w-0 space-y-2.5 sm:max-w-64">
-            {PLACEHOLDER_RING.map((e) => (
-              <li key={e.name} className="flex min-w-0 items-center gap-2.5">
-                <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: e.color }} />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-medium">{e.name}</p>
-                  <p className="text-2xs text-muted-foreground">Entry note</p>
-                </div>
-                <p className="text-sm font-semibold tabular-nums">{e.value.toFixed(1)}</p>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <p className="text-2xs text-muted-foreground">Placeholder figures until the real ones are chosen.</p>
+        <h2 className="pt-1 text-sm font-medium text-muted-foreground">Learners by grade</h2>
+        {grades.length === 0 ? (
+          <p className="py-10 text-center text-sm text-muted-foreground">Appears once schools add learners.</p>
+        ) : (
+          <StackedBarChart
+            data={grades}
+            height={264}
+            series={[
+              { key: "other", label: "Non-ARAL", color: "hsl(222 80% 42%)" },
+              { key: "aral", label: "ARAL", color: "hsl(var(--primary))" },
+            ]}
+          />
+        )}
       </Surface>
     </div>
   );
