@@ -59,9 +59,44 @@ export function SummaryUnavailable({ what }: { what: string }) {
 
 const card = { denseOnPhone: true } as const;
 
+/**
+ * An empty stat group in the dashboard's "Enrolled learners" shape: a header,
+ * a headline-figure slot, an action row, and an inner group of three cards.
+ * A placeholder (owner request 2026-11-26) for the teacher stat cards to be
+ * arranged into; every slot is empty on purpose.
+ */
+function TeacherStatGroupPlaceholder() {
+  const slot = "rounded-lg border border-dashed border-border/80";
+  return (
+    <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+      <Surface as="section" aria-label="Teacher stat group" data-placeholder className="flex min-w-0 flex-col gap-4 p-4 sm:p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className={`h-6 w-32 ${slot}`} />
+          <div className={`h-8 w-36 rounded-full ${slot}`} />
+        </div>
+        <div className={`h-14 w-52 ${slot}`} />
+        <div className="flex gap-3">
+          <div className={`h-9 min-w-28 max-w-44 flex-1 rounded-full ${slot}`} />
+          <div className={`h-9 min-w-28 max-w-44 flex-1 rounded-full ${slot}`} />
+        </div>
+        <div className="glass-card rounded-xl border p-2.5 shadow-card">
+          <div className={`mx-1 mb-2 h-4 w-16 ${slot}`} />
+          <div className="grid grid-cols-3 gap-2">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} className={`min-h-24 ${slot}`} />
+            ))}
+          </div>
+        </div>
+      </Surface>
+    </div>
+  );
+}
+
 export function TeachersSummaryCards({ summary, scope }: { summary: TeachersSummary; scope: string }) {
   return (
-    <SummaryGrid scope={scope} label="Teacher overview">
+    <div className="space-y-4">
+      <TeacherStatGroupPlaceholder />
+      <SummaryGrid scope={scope} label="Teacher overview">
       {/* Same figure and words as the dashboard's Teachers card. */}
       <StatCard title="Active teachers" value={n(summary.activeTeachers)} hint="Active teaching accounts" icon={CircleCheck} tone="emerald" {...card} />
       <StatCard
@@ -76,7 +111,8 @@ export function TeachersSummaryCards({ summary, scope }: { summary: TeachersSumm
       <StatCard title="Multi-advisory" value={n(summary.multiAdvisory)} hint="Advise more than one section" icon={Layers} tone="primary" {...card} />
       <StatCard title="Floating" value={n(summary.floating)} hint="No advisory section" icon={Shuffle} tone="neutral" {...card} />
       <StatCard title="All accounts" value={n(summary.total)} hint="Includes pending and switched off" icon={Users} tone="primary" {...card} />
-    </SummaryGrid>
+      </SummaryGrid>
+    </div>
   );
 }
 
