@@ -217,6 +217,7 @@ describe("parseLearnersHubParams", () => {
   it("reads the learner list tab and drops anything else", () => {
     expect(parseLearnersHubParams({ tab: "aral" }).tab).toBe("aral");
     expect(parseLearnersHubParams({ tab: "removed" }).tab).toBe("removed");
+    expect(parseLearnersHubParams({ tab: "ip" }).tab).toBe("ip");
     expect(parseLearnersHubParams({ tab: "all" }).tab).toBe("all");
     expect(parseLearnersHubParams({ tab: "archived" }).tab).toBeUndefined();
     // No tab leaves lists without tabs (IP learners, district) unchanged.

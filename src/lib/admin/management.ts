@@ -855,7 +855,7 @@ export type LearnersHubSearchParams = {
   ip?: string;
   /** `"yes"` | `"no"`. Anything else means no filter. */
   aral?: string;
-  /** Admin learner list tab: `all` | `aral` | `removed`. */
+  /** Admin learner list tab: `all` | `aral` | `ip` | `removed`. */
   tab?: string;
 };
 
@@ -967,6 +967,7 @@ function learnersHubWhere(
   if (f.aral !== undefined) and.push({ isAralLearner: f.aral });
   if (f.tab === "all") and.push({ archivedAt: null });
   if (f.tab === "aral") and.push({ archivedAt: null, isAralLearner: true });
+  if (f.tab === "ip") and.push({ archivedAt: null }, IP_LEARNER);
   if (f.tab === "removed") and.push({ archivedAt: { not: null } });
   if (f.q) and.push({ fullName: { contains: f.q, mode: "insensitive" } });
   return { AND: and };

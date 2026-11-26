@@ -4,15 +4,17 @@
  *
  * - all: every learner still on a roll (not removed).
  * - aral: those of them in the ARAL program.
+ * - ip: those of them who are Indigenous Peoples learners.
  * - removed: learners a school removed (archived); never counted in the cards.
  */
-export const LEARNER_LIST_TABS = ["all", "aral", "removed"] as const;
+export const LEARNER_LIST_TABS = ["all", "aral", "ip", "removed"] as const;
 
 export type LearnerListTab = (typeof LEARNER_LIST_TABS)[number];
 
 export const LEARNER_LIST_TAB_LABELS: Record<LearnerListTab, string> = {
   all: "All learners",
   aral: "ARAL learners",
+  ip: "IP learners",
   removed: "Removed learners",
 };
 
