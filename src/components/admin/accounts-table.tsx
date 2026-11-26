@@ -8,7 +8,6 @@ import {
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { UserAvatar } from "@/components/user-avatar";
 import { Badge } from "@/components/ui/badge";
-import { Surface } from "@/components/ui/surface";
 import { ListNavigationProvider } from "@/components/nav/list-navigation";
 import { ListBusyRegion, TableSectionSkeleton } from "@/components/loading";
 import {
@@ -188,7 +187,9 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
 
   return (
     <div className="space-y-4">
-      <Surface as="section" aria-label={`Find ${plural}`} className="rounded-lg p-3 sm:p-4">
+      {/* The page wraps the cards, this search and the table in one
+          container (RoleAccountsPage), so these two sit flat inside it. */}
+      <section aria-label={`Find ${plural}`}>
         <ListFilterBar
           basePath={basePath}
           q={list.q}
@@ -204,8 +205,8 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
               : undefined
           }
         />
-      </Surface>
-      <Surface as="section" className="min-w-0 space-y-3 overflow-hidden rounded-lg">
+      </section>
+      <section className="min-w-0 space-y-3 overflow-hidden rounded-lg border border-border/60 bg-card">
         <div className="flex items-center justify-between gap-3 px-3 pt-4 sm:px-4">
           <h2 className="text-base font-semibold">
             {copy.plural}{" "}
@@ -358,7 +359,7 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
             noun={plural}
           />
         ) : null}
-      </Surface>
+      </section>
     </div>
   );
 }
