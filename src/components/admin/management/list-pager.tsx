@@ -56,6 +56,7 @@ export function ListPager({
   totalCount,
   noun,
   title,
+  part = "full",
 }: {
   basePath: string;
   page: number;
@@ -70,6 +71,12 @@ export function ListPager({
    * (owner decision 2026-11-27).
    */
   title?: string;
+  /**
+   * Which half to draw when the pager is split (owner decision 2026-11-27):
+   * "nav" is the quiet page controls for the toolbar row above the table,
+   * "count" is the "Showing 1–20 of …" line under it.
+   */
+  part?: "full" | "nav" | "count";
 }) {
   const hrefFor = useListPageHref(basePath);
   const outOfRange = page > totalPages;
@@ -84,8 +91,23 @@ export function ListPager({
         : `Showing ${firstItem.toLocaleString()}–${lastItem.toLocaleString()} of ${totalCount.toLocaleString()} ${noun}`;
   const nav =
     totalCount > 0 ? (
-      <PageNav page={page} totalPages={totalPages} label={`${noun} pages`} hrefFor={hrefFor} />
+      <PageNav
+        page={page}
+        totalPages={totalPages}
+        label={`${noun} pages`}
+        hrefFor={hrefFor}
+        compact={part === "nav"}
+      />
     ) : null;
+
+  if (part === "nav") return nav;
+  if (part === "count") {
+    return (
+      <div className="border-t px-3 py-3 sm:px-4">
+        <span className="text-xs tabular-nums text-muted-foreground">{summary}</span>
+      </div>
+    );
+  }
 
   if (title) {
     return (

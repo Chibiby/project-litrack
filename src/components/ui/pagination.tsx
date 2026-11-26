@@ -74,6 +74,12 @@ type PageNavProps = {
   /** Accessible name of the nav, e.g. "Teachers pages". */
   label: string;
   className?: string;
+  /**
+   * A quiet pager for a toolbar row: chevrons only, small muted page numbers
+   * with little padding, the current page underlined rather than outlined
+   * (owner decision 2026-11-27).
+   */
+  compact?: boolean;
 } & (
   | {
       /** URL of a page. Pages navigate as real links. */
@@ -102,7 +108,8 @@ type PageNavProps = {
  * the end (an old bookmark) sends Previous to the real last page.
  */
 export function PageNav(props: PageNavProps) {
-  const { page, totalPages, label, className } = props;
+  const { page, totalPages, label, className, compact = false } = props;
+  const stepWord = compact ? "hidden" : "hidden sm:inline";
   // While a list navigation is in flight every link reports busy with
   // aria-disabled — never `disabled`, which would drop keyboard focus.
   const listPending = useListPending();
@@ -158,7 +165,18 @@ export function PageNav(props: PageNavProps) {
     );
   }
 
-  const stepClass = paginationLinkClass({ size: "default" });
+  const stepClass = compact
+    ? paginationLinkClass({ className: "size-8 max-sm:size-11" })
+    : paginationLinkClass({ size: "default" });
+  const numberClass = (isActive: boolean) =>
+    compact
+      ? cn(
+          "relative inline-flex h-8 min-w-6 items-center justify-center rounded-sm px-1 text-xs tabular-nums outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+          isActive
+            ? "font-semibold text-foreground underline decoration-primary decoration-2 underline-offset-[6px]"
+            : "text-muted-foreground hover:text-foreground"
+        )
+      : paginationLinkClass({ isActive });
 
   return (
     <Pagination aria-label={label} className={cn("shrink-0", className)}>
@@ -169,7 +187,7 @@ export function PageNav(props: PageNavProps) {
               previousPage,
               <>
                 <ChevronLeft aria-hidden />
-                <span className="hidden sm:inline">Previous</span>
+                <span className={stepWord}>Previous</span>
               </>,
               { className: stepClass, ariaLabel: "Previous page" }
             )
@@ -177,13 +195,13 @@ export function PageNav(props: PageNavProps) {
             // No page before this one: a real disabled control, not a link.
             <button type="button" disabled className={stepClass} aria-label="Previous page">
               <ChevronLeft aria-hidden />
-              <span className="hidden sm:inline">Previous</span>
+              <span className={stepWord}>Previous</span>
             </button>
           )}
         </PaginationItem>
 
         <PaginationItem className="sm:hidden">
-          <span className="whitespace-nowrap px-2 text-sm tabular-nums text-foreground">
+          <span className={cn("whitespace-nowrap px-2 tabular-nums text-foreground", compact ? "text-xs" : "text-sm")}>
             {page.toLocaleString()} / {totalPages.toLocaleString()}
           </span>
         </PaginationItem>
@@ -191,10 +209,10 @@ export function PageNav(props: PageNavProps) {
         {pageWindow(page, totalPages).map((entry, i) => (
           <PaginationItem key={entry === "gap" ? `gap-${i}` : entry} className="hidden sm:block">
             {entry === "gap" ? (
-              <PaginationEllipsis />
+              <PaginationEllipsis className={compact ? "size-auto h-8 px-0.5 [&>svg]:size-3.5" : undefined} />
             ) : (
               control(entry, entry.toLocaleString(), {
-                className: paginationLinkClass({ isActive: entry === page }),
+                className: numberClass(entry === page),
                 ariaLabel: `Page ${entry}`,
                 current: entry === page,
               })
@@ -207,14 +225,14 @@ export function PageNav(props: PageNavProps) {
             control(
               page + 1,
               <>
-                <span className="hidden sm:inline">Next</span>
+                <span className={stepWord}>Next</span>
                 <ChevronRight aria-hidden />
               </>,
               { className: stepClass, ariaLabel: "Next page" }
             )
           ) : (
             <button type="button" disabled className={stepClass} aria-label="Next page">
-              <span className="hidden sm:inline">Next</span>
+              <span className={stepWord}>Next</span>
               <ChevronRight aria-hidden />
             </button>
           )}
