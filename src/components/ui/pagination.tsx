@@ -4,7 +4,10 @@ import * as React from "react";
 import { ChevronLeft, ChevronRight, MoreHorizontal } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { PrefetchLink } from "@/components/nav/prefetch-link";
-import { LinkStatusPulse, useListPending } from "@/components/nav/list-navigation";
+import { LinkStatusPulse, useListNavigate, useListPending } from "@/components/nav/list-navigation";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { adjacentPages } from "@/lib/nav/list-params";
 import { pageWindow } from "@/lib/ui/page-window";
 import { cn } from "@/lib/utils";
@@ -113,7 +116,13 @@ export function PageNav(props: PageNavProps) {
   // While a list navigation is in flight every link reports busy with
   // aria-disabled — never `disabled`, which would drop keyboard focus.
   const listPending = useListPending();
+  const navigate = useListNavigate();
   if (totalPages <= 1) return null;
+
+  const goTo = (target: number) => {
+    if (props.onPageChange) props.onPageChange(target);
+    else navigate(props.hrefFor(target), compact ? { scroll: false } : undefined);
+  };
 
   const adjacent = adjacentPages(page, totalPages);
   const previousPage = page > totalPages ? totalPages : page - 1;
@@ -163,7 +172,7 @@ export function PageNav(props: PageNavProps) {
         aria-disabled={listPending || undefined}
       >
         {content}
-        <LinkStatusPulse overlay />
+        <LinkStatusPulse overlay silent={compact} />
       </PrefetchLink>
     );
   }
@@ -212,7 +221,7 @@ export function PageNav(props: PageNavProps) {
         {pageWindow(page, totalPages).map((entry, i) => (
           <PaginationItem key={entry === "gap" ? `gap-${i}` : entry} className="hidden sm:block">
             {entry === "gap" ? (
-              <PaginationEllipsis className={compact ? "size-auto h-8 px-0.5 [&>svg]:size-3.5" : undefined} />
+              <JumpToPage totalPages={totalPages} compact={compact} onGo={goTo} />
             ) : (
               control(entry, entry.toLocaleString(), {
                 className: numberClass(entry === page),
@@ -242,5 +251,93 @@ export function PageNav(props: PageNavProps) {
         </PaginationItem>
       </PaginationContent>
     </Pagination>
+  );
+}
+
+/**
+ * The "…" in a pager: a button that opens a small box to type an exact page
+ * number and go there (owner decision 2026-11-27).
+ */
+function JumpToPage({
+  totalPages,
+  compact,
+  onGo,
+}: {
+  totalPages: number;
+  compact: boolean;
+  onGo: (page: number) => void;
+}) {
+  const id = React.useId();
+  const [open, setOpen] = React.useState(false);
+  const [value, setValue] = React.useState("");
+  const target = Number(value);
+  const valid = Number.isInteger(target) && target >= 1 && target <= totalPages;
+  const showError = value !== "" && !valid;
+
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) setValue("");
+      }}
+    >
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          aria-label="Go to a page"
+          title="Go to a page"
+          className={cn(
+            "inline-flex items-center justify-center rounded-sm text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:text-foreground",
+            compact ? "h-8 px-0.5 [&>svg]:size-3.5" : "size-9"
+          )}
+        >
+          <MoreHorizontal className="size-4" aria-hidden />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="center" className="w-60 p-3">
+        <form
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!valid) return;
+            setOpen(false);
+            setValue("");
+            onGo(target);
+          }}
+        >
+          <label htmlFor={id} className="text-xs font-medium">
+            Go to page
+          </label>
+          <div className="mt-1.5 flex gap-2">
+            <Input
+              id={id}
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={totalPages}
+              autoFocus
+              value={value}
+              onChange={(event) => setValue(event.target.value)}
+              placeholder={`1–${totalPages.toLocaleString()}`}
+              aria-invalid={showError || undefined}
+              aria-describedby={`${id}-hint`}
+              className="h-11 tabular-nums lg:h-9"
+            />
+            <Button type="submit" className="h-11 lg:h-9" disabled={!valid}>
+              Go
+            </Button>
+          </div>
+          <p
+            id={`${id}-hint`}
+            className={cn("mt-1.5 text-xs", showError ? "text-destructive" : "text-muted-foreground")}
+          >
+            {showError
+              ? `Enter a page from 1 to ${totalPages.toLocaleString()}.`
+              : `${totalPages.toLocaleString()} pages in all.`}
+          </p>
+        </form>
+      </PopoverContent>
+    </Popover>
   );
 }

@@ -169,6 +169,7 @@ const LINK_STATUS_RAMP_MS = 100;
  */
 export function LinkStatusPulse({
   overlay = false,
+  silent = false,
 }: {
   /**
    * For a square icon or page-number button: the hint sits in the corner
@@ -176,6 +177,12 @@ export function LinkStatusPulse({
    * off centre. The button must be `relative`.
    */
   overlay?: boolean;
+  /**
+   * Reports the pending state but draws nothing: for links too small to
+   * carry a spinner (a quiet pager's page numbers), where the list's own
+   * busy state already shows the load.
+   */
+  silent?: boolean;
 } = {}) {
   const { pending } = useLinkStatus();
   const { reportLinkPending } = useListNavigationContext();
@@ -191,6 +198,7 @@ export function LinkStatusPulse({
     return () => reportLinkPending(false);
   }, [pending, reportLinkPending]);
 
+  if (silent) return null;
   return (
     <span
       aria-hidden="true"
