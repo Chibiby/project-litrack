@@ -23,6 +23,11 @@ vi.mock("@/lib/actions/release", () => ({
   acknowledgeRelease: () => mockAcknowledge(),
 }));
 
+const mockToastError = vi.fn();
+vi.mock("sonner", () => ({
+  toast: Object.assign(vi.fn(), { error: (msg: string) => mockToastError(msg), success: vi.fn() }),
+}));
+
 const mockRefresh = vi.fn();
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: mockRefresh }),
@@ -256,7 +261,20 @@ describe("ReleaseNotesModal — acknowledging", () => {
     await waitFor(() => expect(screen.queryByText(HEADING)).toBeNull());
   });
 
-  it("stays open and says why when the stamp cannot be saved", async () => {
+  it("closes at once, before the save has finished", async () => {
+    // The save never settles: the dialog must not wait for it.
+    mockAcknowledge.mockReturnValue(new Promise(() => {}));
+    render(<ReleaseNotesModal lastSeenVersion={null} role="TEACHER" />);
+    await screen.findByText(HEADING);
+
+    fireEvent.click(screen.getByRole("button", { name: /got it/i }));
+
+    await waitFor(() => expect(screen.queryByText(HEADING)).toBeNull());
+    expect(mockAcknowledge).toHaveBeenCalledTimes(1);
+    expect(mockRefresh).not.toHaveBeenCalled();
+  });
+
+  it("says why and shows the notes again on the next page when the save fails", async () => {
     mockAcknowledge.mockResolvedValue({
       ok: false,
       error: "Could not save that you have seen this. Try again.",
@@ -266,10 +284,15 @@ describe("ReleaseNotesModal — acknowledging", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /got it/i }));
 
-    // Closing on failure would show it again on the next page with no
-    // explanation. Staying open lets them retry, and says what happened.
-    expect(await screen.findByText(/could not save/i)).toBeTruthy();
-    expect(screen.getByText(HEADING)).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText(HEADING)).toBeNull());
+    await waitFor(() =>
+      expect(mockToastError).toHaveBeenCalledWith("Could not save that you have seen this. Try again.")
+    );
+
+    // Not saved, so the next page shows the notes again rather than losing them.
+    cleanup();
+    render(<ReleaseNotesModal lastSeenVersion={null} role="TEACHER" />);
+    expect(await screen.findByText(HEADING)).toBeTruthy();
   });
 });
 

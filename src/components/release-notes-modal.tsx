@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -74,6 +75,14 @@ function markAcknowledgedHere(): void {
   }
 }
 
+function forgetAcknowledgedHere(): void {
+  try {
+    window.sessionStorage.removeItem(ackKey(APP_VERSION));
+  } catch {
+    // Blocked storage: nothing was stored to forget.
+  }
+}
+
 function snooze(version: string): void {
   try {
     window.sessionStorage.setItem(snoozeKey(version), "1");
@@ -103,8 +112,8 @@ function snooze(version: string): void {
  *
  * Every way of closing it is the acknowledgement — "Got it", ✕, Escape, the
  * overlay — following the ARAL alerts dialog. There is no way to see the notes
- * and still be shown them again. The dialog stays open until the stamp is saved,
- * and says so if it cannot be.
+ * and still be shown them again. It closes at once and saves the stamp in the
+ * background; a failed save shows a toast and the notes return on the next page.
  */
 export function ReleaseNotesModal({
   lastSeenVersion,
@@ -131,8 +140,6 @@ export function ReleaseNotesModal({
 
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [dontShowAgain, setDontShowAgain] = useState(true);
 
   useEffect(() => {
@@ -163,26 +170,22 @@ export function ReleaseNotesModal({
 
   if (!unseen) return null;
 
-  const acknowledge = async () => {
-    if (saving) return;
-    setSaving(true);
-    setError(null);
-    let res;
-    try {
-      res = await callAction(() => acknowledgeRelease());
-    } finally {
-      setSaving(false);
-    }
-    if (!res.ok) {
-      // Closing on failure would show this again on the next page with no
-      // explanation. Staying open lets them retry.
-      setError(res.error);
-      return;
-    }
+  // Optimistic (owner decision 2026-11-26): the dialog closes at once and the
+  // stamp saves in the background. If the save fails, the tab forgets it was
+  // acknowledged, so the notes show again on the next page instead of being
+  // lost, and a toast says why.
+  const acknowledge = () => {
     markAcknowledgedHere();
     setOpen(false);
-    // Drop cached pages that still carry the old stamp.
-    router.refresh();
+    void callAction(() => acknowledgeRelease()).then((res) => {
+      if (!res.ok) {
+        forgetAcknowledgedHere();
+        toast.error(res.error);
+        return;
+      }
+      // Drop cached pages that still carry the old stamp.
+      router.refresh();
+    });
   };
 
   if (landmark?.welcome) {
@@ -191,7 +194,7 @@ export function ReleaseNotesModal({
     // here. Ticked: the account has seen it. Unticked: later, this session.
     const dismiss = () => {
       if (dontShowAgain) {
-        void acknowledge();
+        acknowledge();
         return;
       }
       snooze(landmark.version);
@@ -215,10 +218,10 @@ export function ReleaseNotesModal({
             guide={visibleGuide(welcome, role)}
             dontShowAgain={dontShowAgain}
             onDontShowAgainChange={setDontShowAgain}
-            error={error}
-            saving={saving}
+            error={null}
+            saving={false}
             onDismiss={dismiss}
-            onComplete={() => void acknowledge()}
+            onComplete={acknowledge}
           />
         </DialogContent>
       </Dialog>
@@ -229,7 +232,7 @@ export function ReleaseNotesModal({
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        if (!next) void acknowledge();
+        if (!next) acknowledge();
       }}
     >
       <DialogContent className="sm:max-w-lg">
@@ -266,15 +269,9 @@ export function ReleaseNotesModal({
           ))}
         </div>
 
-        {error ? (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
-        ) : null}
-
         <DialogFooter>
           {/* 44px below `sm` comes from the Button primitive (3b62b17). */}
-          <Button onClick={() => void acknowledge()} loading={saving} loadingText="Saving…">
+          <Button onClick={acknowledge}>
             Got it
           </Button>
         </DialogFooter>
