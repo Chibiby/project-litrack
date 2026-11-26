@@ -241,7 +241,6 @@ export function getNavGroups(
             { id: "admin-learners", label: "Learners", href: ADMIN_ROUTES.learners, icon: GraduationCap },
             { id: "admin-ip-learners", label: "IP Learners", href: ADMIN_ROUTES.ipLearners, icon: Feather },
             { id: "admin-teachers", label: "Teachers", href: ADMIN_ROUTES.teachers, icon: Users, heavy: true },
-            { id: "admin-aral-teachers", label: "ARAL Tutors", href: ADMIN_ROUTES.aralTeachers, icon: HandHelping },
             { id: "admin-school-heads", label: "School Heads", href: ADMIN_ROUTES.schoolHeads, icon: ShieldCheck, heavy: true },
             { id: "admin-schools", label: "Schools", href: ADMIN_ROUTES.schools, icon: School },
             { id: "admin-transfers", label: "Transfers", href: ADMIN_ROUTES.transfers, icon: ArrowRightLeft },

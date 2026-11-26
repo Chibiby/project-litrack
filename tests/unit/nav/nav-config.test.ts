@@ -370,7 +370,6 @@ describe("getNavGroups — admin", () => {
       "Learners",
       "IP Learners",
       "Teachers",
-      "ARAL Tutors",
       "School Heads",
       "Schools",
       "Transfers",
@@ -397,7 +396,6 @@ describe("getNavGroups — admin", () => {
     expect(byId).toMatchObject({
       "admin-learners": "/admin/management/learners",
       "admin-teachers": "/admin/management/teachers",
-      "admin-aral-teachers": "/admin/management/aral-teachers",
       "admin-school-heads": "/admin/management/school-heads",
       "admin-schools": "/admin/management/schools",
       "admin-district-admins": "/admin/management/district-admins",
@@ -444,7 +442,6 @@ describe("getNavGroups — admin", () => {
       ["/admin/management/schools/0b7f2c1e-1111-4222-8333-444455556666", "admin-schools"],
       ["/admin/management/learners", "admin-learners"],
       ["/admin/management/teachers", "admin-teachers"],
-      ["/admin/management/aral-teachers", "admin-aral-teachers"],
       ["/admin/management/school-heads", "admin-school-heads"],
       ["/admin/management/district-admins", "admin-district-admins"],
       ["/admin/school-setup/school-years", "admin-school-years"],
