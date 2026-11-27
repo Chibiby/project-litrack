@@ -80,6 +80,16 @@ describe("TransferHistoryPanel", () => {
     expect(h.onOpen).toHaveBeenCalledWith("aspang", "TEACHER");
   });
 
+  it("on a School Head's panel, opens the other kind at their own school", () => {
+    const h = handlers();
+    const entries = groupHistory([
+      row({ id: "tch", batchId: "tch", kind: "TEACHER", personName: "Eve Go", fromSchoolId: "aspang", fromSchoolName: "Aspang ES", toSchoolId: "tupi", toSchoolName: "Tupi ES" }),
+    ]);
+    render(<TransferHistoryPanel entries={entries} schoolId="aspang" kind="LEARNER" ownSchoolOnly {...h} />);
+    fireEvent.click(screen.getByRole("button", { name: "Open Teachers to cancel" }));
+    expect(h.onOpen).toHaveBeenCalledWith("aspang", "TEACHER");
+  });
+
   it("offers no action on answered transfers", () => {
     render(
       <TransferHistoryPanel entries={groupHistory([row({ status: "ACCEPTED", toSchoolId: "aspang" })])} schoolId="aspang" kind="LEARNER" {...handlers()} />

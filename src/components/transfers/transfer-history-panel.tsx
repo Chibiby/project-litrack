@@ -3,7 +3,7 @@
 import type { SchoolTransferKind } from "@prisma/client";
 import { ArrowRight, Ban, CheckCircle2, Clock, History, XCircle, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { SCHOOL_TRANSFER_STATUS_LABELS } from "@/lib/constants/enum-labels";
+import { SCHOOL_TRANSFER_KIND_LABELS, SCHOOL_TRANSFER_STATUS_LABELS } from "@/lib/constants/enum-labels";
 import { SCHOOL_TIME_ZONE } from "@/lib/date-keys";
 import type { ScopeTransferRow } from "@/lib/transfers/queries";
 import { cn } from "@/lib/utils";
@@ -86,6 +86,7 @@ export function TransferHistoryPanel({
   onDecline,
   onCancel,
   onOpen,
+  ownSchoolOnly = false,
 }: {
   entries: HistoryEntry[];
   /** The school open in the list: its waiting entries can be answered here. */
@@ -97,6 +98,11 @@ export function TransferHistoryPanel({
   onCancel: (ids: string[]) => void;
   /** Open the list on this school and kind. */
   onOpen: (schoolId: string, kind: SchoolTransferKind) => void;
+  /**
+   * A School Head's panel: every entry is their own school's, so a transfer of
+   * another kind opens that kind here instead of naming the other school.
+   */
+  ownSchoolOnly?: boolean;
 }) {
   const waiting = entries.filter((e) => e.status === "PENDING").length;
   return (
@@ -130,6 +136,7 @@ export function TransferHistoryPanel({
             const sameKind = entry.kind === kind;
             const receiving = live && sameKind && entry.toSchoolId === schoolId;
             const sending = live && sameKind && entry.fromSchoolId === schoolId;
+            const ours = ownSchoolOnly && (entry.toSchoolId === schoolId || entry.fromSchoolId === schoolId);
             const others = entry.names.length - 1;
             return (
               <li key={entry.key} className="relative flex gap-3 pb-4 last:pb-0">
@@ -175,10 +182,14 @@ export function TransferHistoryPanel({
                           type="button"
                           size="sm"
                           variant="outline"
-                          onClick={() => onOpen(entry.toSchoolId, entry.kind)}
-                          aria-label={`Open ${entry.toSchoolName} to answer`}
+                          onClick={() => onOpen(ours ? schoolId : entry.toSchoolId, entry.kind)}
+                          aria-label={
+                            ours
+                              ? `Open ${SCHOOL_TRANSFER_KIND_LABELS[entry.kind]} to ${entry.toSchoolId === schoolId ? "answer" : "cancel"}`
+                              : `Open ${entry.toSchoolName} to answer`
+                          }
                         >
-                          Open {entry.toSchoolName}
+                          Open {ours ? SCHOOL_TRANSFER_KIND_LABELS[entry.kind] : entry.toSchoolName}
                         </Button>
                       )}
                     </div>

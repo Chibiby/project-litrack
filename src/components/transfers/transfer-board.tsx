@@ -64,6 +64,12 @@ export interface TransferBoardProps {
   basePath: string;
   /** Every school the admin may act for; the sender picker lists them. */
   schools: { id: string; name: string }[];
+  /**
+   * A School Head's page: the sender is their own school, so there is no
+   * picker and links carry no `school` param. `keepQuery` (a Super Admin's
+   * `schoolId=…` view) rides along on every link instead.
+   */
+  lockedSchool?: { keepQuery?: string };
   /** The school they are moving from. */
   schoolId: string;
   kind: SchoolTransferKind;
@@ -97,6 +103,7 @@ function Board({
   history,
   basePath,
   schools,
+  lockedSchool,
   schoolId,
   kind,
   kindParam,
@@ -188,14 +195,18 @@ function Board({
     settle();
   };
 
+  const listHref = (id: string, param: TransferKindParam) =>
+    lockedSchool
+      ? `${basePath}?${lockedSchool.keepQuery ? `${lockedSchool.keepQuery}&` : ""}kind=${param}`
+      : `${basePath}?school=${encodeURIComponent(id)}&kind=${param}`;
   const pickSchool = (id: string) => {
     if (!id || id === schoolId) return;
     // A new sender starts the list over: its own roster, no search or grade.
-    navigate(`${basePath}?school=${encodeURIComponent(id)}&kind=${kindParam}`, { scroll: false });
+    navigate(listHref(id, kindParam), { scroll: false });
   };
   // A waiting transfer of another school or kind opens the list where it can be answered.
   const openSchool = (id: string, to: SchoolTransferKind) =>
-    navigate(`${basePath}?school=${encodeURIComponent(id)}&kind=${KIND_PARAM[to]}`, { scroll: false });
+    navigate(listHref(lockedSchool ? schoolId : id, KIND_PARAM[to]), { scroll: false });
 
   const fields: ListFilterField[] =
     groups.length > 1
@@ -218,6 +229,7 @@ function Board({
         {/* The kind tabs head the list card, above the sender picker (owner request 2026-11-27). */}
         {header ? <div className="px-3 pt-2 sm:px-4">{header}</div> : null}
         <div className={cn("flex flex-wrap items-start gap-x-3 gap-y-2 px-3 sm:px-4", !header && "pt-4")}>
+          {lockedSchool ? null : (
           <div className="w-full shrink-0 sm:w-60">
             <label htmlFor="transfer-sender" className="sr-only">
               School they are moving from
@@ -236,6 +248,7 @@ function Board({
               triggerClassName={cn("h-11 lg:h-9")}
             />
           </div>
+          )}
           <div role="search" aria-label={`Find ${people}`} className="min-w-0 flex-1 basis-full sm:basis-0">
             <ListFilterBar
               basePath={basePath}
@@ -245,7 +258,7 @@ function Board({
               labelVisible={false}
               searchPlaceholder="Search by name…"
               fields={fields}
-              keepParams={["school", "kind"]}
+              keepParams={["school", "schoolId", "kind"]}
               beforeFilter={
                 <Tip label={sendBlocked ? "No school to send to" : sendLabel}>
                   <Button
@@ -332,6 +345,7 @@ function Board({
           onDecline={setDeclineIds}
           onCancel={setCancelIds}
           onOpen={openSchool}
+          ownSchoolOnly={lockedSchool !== undefined}
         />
       </div>
 

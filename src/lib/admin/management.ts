@@ -393,11 +393,12 @@ const TUTORS_ARAL: Prisma.UserWhereInput = {
  * the dashboard's own cached counts.
  */
 export async function getTeachersSummary(
-  filter: PeopleSummaryFilter & { districts?: readonly string[] } = {}
+  filter: PeopleSummaryFilter & { districts?: readonly string[] } = {},
+  opts: { includeDemo?: boolean } = {}
 ): Promise<TeachersSummary> {
   // A fenced (district admin) summary lets the fence decide the demo school.
-  // Only a district fence may include the demo school (the demo district admin).
-  const demoVisible = filter.districts !== undefined;
+  // Only a district fence, or one school's own page, may include the demo school.
+  const demoVisible = opts.includeDemo === true || filter.districts !== undefined;
   const f = {
     district: cleanFilterText(filter.district),
     schoolId: cleanFilterId(filter.schoolId),
@@ -1420,6 +1421,13 @@ export async function getLearnersSummary(
  * from the session / `resolveSchoolContext`. The demo exclusion is skipped so a
  * demo school's own head still sees their learners.
  */
+/** One school's teacher stat group, for its School Head (the demo school included). */
+export function getSchoolTeachersSummary(schoolId: string): Promise<TeachersSummary> {
+  // An empty id would be cleaned to "no filter" and widen to the division.
+  if (!cleanFilterId(schoolId)) throw new Error("getSchoolTeachersSummary requires a schoolId");
+  return getTeachersSummary({ schoolId }, { includeDemo: true });
+}
+
 export function getSchoolLearnersSummary(schoolId: string): Promise<LearnersSummary> {
   // An empty id would be cleaned to "no filter" and widen to the division.
   if (!cleanFilterId(schoolId)) throw new Error("getSchoolLearnersSummary requires a schoolId");

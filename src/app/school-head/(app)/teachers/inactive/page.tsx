@@ -26,6 +26,7 @@ import {
 import { Surface, SurfaceBody } from "@/components/ui/surface";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { TableSectionSkeleton } from "@/components/loading";
+import { SchoolHeadTeachersStatGroup } from "@/components/school-head/teachers-stat-group";
 
 export const dynamic = "force-dynamic";
 
@@ -83,6 +84,7 @@ export default async function InactiveTeachersPage({
     <SchoolHeadPage
       title="Teachers"
       view={view}
+      callout={<SchoolHeadTeachersStatGroup view={view} />}
       tabs={teacherWorkspaceTabs(counts)}
       activeTab={TEACHER_TABS.inactive}
       hero={

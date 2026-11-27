@@ -26,7 +26,14 @@ export async function TransferPanel({
    * The admin pages: the sender picker, toolbar and history panel layout
    * (`TransferBoard`) instead of the School Head's four tabs.
    */
-  board?: { basePath: string; schools: { id: string; name: string }[]; totals: TransferTotals; history: ScopeTransferRow[] };
+  board?: {
+    basePath: string;
+    schools: { id: string; name: string }[];
+    totals: TransferTotals;
+    history: ScopeTransferRow[];
+    /** A School Head's own school: no sender picker (see `TransferBoard`). */
+    lockedSchool?: { keepQuery?: string };
+  };
   schoolId: string;
   kindParam: TransferKindParam;
   /** The URL of a kind tab, keeping the page's own params. */
@@ -68,6 +75,7 @@ export async function TransferPanel({
           history={board.history}
           basePath={board.basePath}
           schools={board.schools}
+          lockedSchool={board.lockedSchool}
           schoolId={schoolId}
           kind={kind}
           kindParam={kindParam}

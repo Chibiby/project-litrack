@@ -88,6 +88,8 @@ export type AdminLearnersListProps = {
   bulkActions?: ReactNode;
   /** Params that survive filter changes (a Super Admin's `schoolId` view context). */
   keepParams?: readonly string[];
+  /** "Clear filters" target when the base path alone would lose the view context. */
+  clearHref?: string;
   /** Empty-state line when the school or scope has no learner at all. */
   emptyDescription?: string;
 };
@@ -120,6 +122,7 @@ function AdminLearnersListInner({
   selection,
   bulkActions,
   keepParams,
+  clearHref,
   emptyDescription = "Learners appear here once a school adds them.",
 }: AdminLearnersListProps) {
   const LIST = listKey;
@@ -213,7 +216,7 @@ function AdminLearnersListInner({
                 <EmptyState
                   title="No learners match"
                   description={`Nothing matches ${active.join(" · ")}. Try a wider filter or clear them.`}
-                  actionHref={basePath}
+                  actionHref={clearHref ?? basePath}
                   actionLabel="Clear filters"
                   icon={GraduationCap}
                 />

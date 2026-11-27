@@ -40,6 +40,7 @@ import { TableSectionSkeleton } from "@/components/loading";
 import { GRADE_LEVEL_LABELS } from "@/lib/constants/enum-labels";
 import { listKey } from "@/lib/nav/list-params";
 import { teacherFacetWhere } from "@/lib/teachers/teacher-filters";
+import { SchoolHeadTeachersStatGroup } from "@/components/school-head/teachers-stat-group";
 
 /**
  * Only the params that change which active-teacher rows are shown. `schoolId`
@@ -292,6 +293,7 @@ export default async function TeachersPage({ searchParams }: TeachersPageProps) 
     <SchoolHeadPage
       title="Teachers"
       view={view}
+      callout={<SchoolHeadTeachersStatGroup view={view} />}
       tabs={teacherWorkspaceTabs(counts)}
       activeTab={TEACHER_TABS.active}
       hero={

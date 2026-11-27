@@ -22,6 +22,7 @@ import {
 import { TableSectionSkeleton } from "@/components/loading";
 import { ListPager, PageOutOfRangeState } from "@/components/admin/management/list-pager";
 import { parseListPage } from "@/lib/nav/list-params";
+import { SchoolHeadTeachersStatGroup } from "@/components/school-head/teachers-stat-group";
 
 const PENDING_PAGE_SIZE = 25;
 
@@ -111,6 +112,7 @@ export default async function PendingTeachersPage({
     <SchoolHeadPage
       title="Teachers"
       view={view}
+      callout={<SchoolHeadTeachersStatGroup view={view} />}
       tabs={teacherWorkspaceTabs(counts)}
       activeTab={TEACHER_TABS.pending}
       hero={

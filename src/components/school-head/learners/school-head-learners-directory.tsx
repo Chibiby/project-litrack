@@ -1,22 +1,14 @@
 "use client";
 
-import { useState } from "react";
-import { ArrowRightLeft, GraduationCap, Inbox, MoreVertical } from "lucide-react";
+import { useState, type MouseEvent } from "react";
+import { ArrowRightLeft, GraduationCap, Inbox } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  LearnersDirectory,
-  type LearnersDirectoryList,
-} from "@/components/admin/management/learners-directory";
-import type { ListFilterField } from "@/components/admin/management/list-filter-bar";
+import { AdminLearnersList, type AdminLearnersListProps } from "@/components/admin/management/admin-learners-list";
+import { LearnerFactsPanel } from "@/components/admin/management/learner-facts-panel";
 import { TransferLearnersDialog } from "@/components/learners/transfer-learners-dialog";
 import { TransferRequestedBadge } from "@/components/learners/transfer-requested-badge";
 import type { TransferCandidate, TransferDestination } from "@/components/learners/transfer-eligibility";
+import { exportSchoolLearnersList } from "@/lib/actions/scoped-list-export";
 import type { LearnerHubRow } from "@/lib/admin/management";
 import type { PendingTransfer } from "@/lib/learners/section-transfer-queries";
 import {
@@ -26,17 +18,10 @@ import {
 } from "./change-grade-dialog";
 import { READ_ONLY_CAPTION } from "./transfer-requests-panel";
 
-type Props = {
-  rows: LearnerHubRow[];
-  list: LearnersDirectoryList;
-  basePath: string;
-  filters: ListFilterField[];
-  keepParams?: readonly string[];
-  clearHref?: string;
-  emptyDescription?: string;
-  /** Super Admin drill-down: no selection, no actions. */
+type Props = Pick<AdminLearnersListProps, "rows" | "list" | "basePath" | "filters" | "keepParams" | "clearHref" | "emptyDescription"> & {
+  /** Super Admin drill-down: no selection, no actions, no export. */
   readOnly: boolean;
-  /** The transfer reads failed: the directory still lists, but Transfer is off. */
+  /** The transfer reads failed: the list still shows, but Transfer is off. */
   transfersUnavailable?: boolean;
   destinations: TransferDestination[];
   /** Waiting request per learner id, for the badge and "Review request". */
@@ -58,10 +43,25 @@ function candidateOf(row: LearnerHubRow, pending: Record<string, PendingTransfer
   };
 }
 
+/** Jumps to the request in the Transfer requests panel, or to the panel when the row is past its first page. */
+function reviewHref(pending: PendingTransfer) {
+  return {
+    href: `#transfer-request-${pending.requestId}`,
+    onClick: (e: MouseEvent<HTMLAnchorElement>) => {
+      if (!document.getElementById(`transfer-request-${pending.requestId}`)) {
+        e.preventDefault();
+        window.location.hash = "transfer-requests";
+        document.getElementById("transfer-requests")?.scrollIntoView();
+      }
+    },
+  };
+}
+
 /**
- * The School Head's learner directory with selection, Transfer, Change grade
- * and the waiting-request badge layered on the shared `LearnersDirectory`.
- * Selection covers the current page only and clears when the rows change.
+ * The School Head's learners in the division Learners page's shape: tabs,
+ * filters and toolbar over the table, and a click on a learner opens a panel
+ * beside it holding Transfer, Change grade or Review request. Row checkboxes
+ * drive "Transfer selected". Selection covers the current page only.
  */
 export function SchoolHeadLearnersDirectory({
   readOnly,
@@ -70,13 +70,8 @@ export function SchoolHeadLearnersDirectory({
   pendingByLearner,
   changeGrade,
   rows,
-  ...directory
+  ...list
 }: Props) {
-  const unavailableLine = transfersUnavailable ? (
-    <span role="status" className="text-xs text-destructive">
-      Couldn&apos;t load transfer requests. Refresh the page to try again.
-    </span>
-  ) : null;
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [transferIds, setTransferIds] = useState<string[] | null>(null);
   const [gradeTarget, setGradeTarget] = useState<ChangeGradeLearner | null>(null);
@@ -87,10 +82,11 @@ export function SchoolHeadLearnersDirectory({
     setSelected(new Set());
   }
 
-  const candidates = (transferIds ?? []).flatMap((id) => {
-    const row = rows.find((r) => r.id === id);
-    return row ? [candidateOf(row, pendingByLearner)] : [];
-  });
+  const unavailableLine = transfersUnavailable ? (
+    <span role="status" className="text-xs text-destructive">
+      Couldn&apos;t load transfer requests. Refresh the page to try again.
+    </span>
+  ) : null;
 
   const rowBadge = (row: LearnerHubRow) => {
     const p = pendingByLearner[row.id];
@@ -99,10 +95,12 @@ export function SchoolHeadLearnersDirectory({
 
   if (readOnly) {
     return (
-      <LearnersDirectory
-        {...directory}
+      <AdminLearnersList
+        {...list}
         rows={rows}
+        listKey="school-head-learners"
         hideSchool
+        panel="facts"
         rowBadge={rowBadge}
         bulkActions={
           <span className="flex flex-col gap-1">
@@ -114,79 +112,7 @@ export function SchoolHeadLearnersDirectory({
     );
   }
 
-  const rowActions = (row: LearnerHubRow) => {
-    const pending = pendingByLearner[row.id];
-    const floating = row.grade === "FLOATING";
-    return (
-      // Not modal: its items open dialogs, and a modal menu handing focus to a
-      // modal dialog loops between the two focus traps.
-      <DropdownMenu modal={false}>
-        <DropdownMenuTrigger asChild>
-          <Button
-            type="button"
-            size="icon"
-            variant="outline"
-            className="size-11 rounded-md lg:size-9"
-            aria-label={`Actions for ${row.listingName}`}
-          >
-            <MoreVertical className="size-4" aria-hidden />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-64">
-          {pending ? (
-            <DropdownMenuItem asChild>
-              <a
-                href={`#transfer-request-${pending.requestId}`}
-                onClick={(e) => {
-                  // The panel lists only the oldest requests; a newer one has no row to land on.
-                  if (!document.getElementById(`transfer-request-${pending.requestId}`)) {
-                    e.preventDefault();
-                    window.location.hash = "transfer-requests";
-                    document.getElementById("transfer-requests")?.scrollIntoView();
-                  }
-                }}
-              >
-                <Inbox className="size-4" aria-hidden />
-                Review request
-              </a>
-            </DropdownMenuItem>
-          ) : (
-            <DropdownMenuItem
-              disabled={transfersUnavailable || row.archived || floating}
-              onSelect={() => setTransferIds([row.id])}
-            >
-              <ArrowRightLeft className="size-4" aria-hidden />
-              Transfer
-              {transfersUnavailable || row.archived || floating ? (
-                <span className="ml-auto text-xs text-muted-foreground">
-                  {transfersUnavailable ? "Unavailable" : row.archived ? "Removed" : "Use Change grade"}
-                </span>
-              ) : null}
-            </DropdownMenuItem>
-          )}
-          <DropdownMenuItem
-            disabled={row.archived}
-            onSelect={() =>
-              setGradeTarget({
-                id: row.id,
-                name: row.listingName,
-                gradeLevelId: row.gradeLevelId,
-                gradeLabel: row.gradeLabel,
-                floating,
-              })
-            }
-          >
-            <GraduationCap className="size-4" aria-hidden />
-            Change grade
-            {row.archived ? <span className="ml-auto text-xs text-muted-foreground">Removed</span> : null}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    );
-  };
-
-  /** `rowActions` as labelled buttons, for a phone row's expanded panel. */
-  const rowPanelActions = (row: LearnerHubRow) => {
+  const panelActions = (row: LearnerHubRow) => {
     const pending = pendingByLearner[row.id];
     const floating = row.grade === "FLOATING";
     const transferBlocked = transfersUnavailable || row.archived || floating;
@@ -195,16 +121,7 @@ export function SchoolHeadLearnersDirectory({
         <div className="flex flex-wrap gap-2">
           {pending ? (
             <Button asChild type="button" size="sm" variant="outline">
-              <a
-                href={`#transfer-request-${pending.requestId}`}
-                onClick={(e) => {
-                  if (!document.getElementById(`transfer-request-${pending.requestId}`)) {
-                    e.preventDefault();
-                    window.location.hash = "transfer-requests";
-                    document.getElementById("transfer-requests")?.scrollIntoView();
-                  }
-                }}
-              >
+              <a {...reviewHref(pending)}>
                 <Inbox className="size-4" aria-hidden />
                 Review request
               </a>
@@ -240,7 +157,6 @@ export function SchoolHeadLearnersDirectory({
             Change grade
           </Button>
         </div>
-        {/* The menu shows why an item is off beside it; here it goes underneath. */}
         {!pending && transferBlocked ? (
           <span className="text-xs text-muted-foreground">
             {transfersUnavailable
@@ -255,21 +171,27 @@ export function SchoolHeadLearnersDirectory({
   };
 
   const pickedOnPage = rows.filter((r) => selected.has(r.id)).map((r) => r.id);
+  const candidates = (transferIds ?? []).flatMap((id) => {
+    const row = rows.find((r) => r.id === id);
+    return row ? [candidateOf(row, pendingByLearner)] : [];
+  });
 
   return (
     <>
-      <LearnersDirectory
-        {...directory}
+      <AdminLearnersList
+        {...list}
         rows={rows}
+        listKey="school-head-learners"
         hideSchool
-        selection={transfersUnavailable ? undefined : { selectedIds: selected, onChange: setSelected }}
+        onExport={exportSchoolLearnersList}
+        renderPanel={(row) => <LearnerFactsPanel row={row} showSchool={false} actions={panelActions(row)} />}
         rowBadge={rowBadge}
-        rowActions={rowActions}
-        rowPanelActions={rowPanelActions}
+        selection={transfersUnavailable ? undefined : { selectedIds: selected, onChange: setSelected }}
         bulkActions={
           transfersUnavailable ? (
             unavailableLine
           ) : (
+            // Always drawn, so ticking the first box does not push the rows down.
             <Button
               type="button"
               size="sm"
