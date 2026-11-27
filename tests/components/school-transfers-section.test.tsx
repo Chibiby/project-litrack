@@ -1,13 +1,18 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 
-const panel = vi.fn((props: { schoolId: string; kindParam: string; kindHref: (k: string) => string }) => (
-  <div data-testid="panel" data-school={props.schoolId} data-href={props.kindHref("teachers")} />
+type PanelProps = {
+  schoolId: string;
+  kindParam: string;
+  kindHref: (k: string) => string;
+  board?: { basePath: string };
+};
+const panel = vi.fn((props: PanelProps) => (
+  <div data-testid="panel" data-school={props.schoolId} data-href={props.kindHref("teachers")} data-board={props.board?.basePath} />
 ));
 
 vi.mock("@/components/transfers/transfer-panel", () => ({
-  TransferPanel: (props: { schoolId: string; kindParam: string; kindHref: (k: string) => string }) =>
-    panel(props),
+  TransferPanel: (props: PanelProps) => panel(props),
 }));
 
 const { SchoolTransfersSection } = await import("@/components/transfers/school-transfers-section");
@@ -20,13 +25,14 @@ const schools = [
 describe("SchoolTransfersSection", () => {
   afterEach(cleanup);
 
-  it("asks for the school people move from, listing only the schools given", () => {
+  // Owner request 2026-11-27: no pick-a-school step; the sender is picked in the list toolbar.
+  it("opens straight on the first school, in the board layout", () => {
     render(
       <SchoolTransfersSection schools={schools} schoolParam="" kindParam={undefined} basePath="/admin/management/transfers" />
     );
-    const select = screen.getByLabelText("School they are moving from");
-    expect(select.querySelectorAll("option")).toHaveLength(3);
-    expect(screen.queryByTestId("panel")).toBeNull();
+    expect(screen.getByTestId("panel").dataset.school).toBe("s1");
+    expect(screen.getByTestId("panel").dataset.board).toBe("/admin/management/transfers");
+    expect(screen.queryByText("Show transfers")).toBeNull();
   });
 
   it("opens the chosen school's workspace, tabs linking back to the same page", () => {
@@ -43,7 +49,14 @@ describe("SchoolTransfersSection", () => {
     render(
       <SchoolTransfersSection schools={schools} schoolParam="other-school" kindParam={undefined} basePath="/district/transfers" />
     );
+    expect(panel).toHaveBeenCalledTimes(1);
+    expect(panel.mock.calls[0][0].schoolId).toBe("s1");
+  });
+
+  it("says so when the admin has no active school", () => {
+    panel.mockClear();
+    render(<SchoolTransfersSection schools={[]} schoolParam="" kindParam={undefined} basePath="/district/transfers" />);
     expect(panel).not.toHaveBeenCalled();
-    expect(screen.getByText(/Choose a school to send its people/)).toBeTruthy();
+    expect(screen.getByText("There is no active school to transfer from yet.")).toBeTruthy();
   });
 });

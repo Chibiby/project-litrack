@@ -118,7 +118,7 @@ export function useListHiddenColumns(list: string): readonly string[] {
  * the rows to their new places. Without `list`, the table keeps the default
  * spacing.
  */
-export function ListTable({ list, children }: { list?: string; children: ReactNode }) {
+export function ListTable({ list, label, children }: { list?: string; label?: string; children: ReactNode }) {
   const density = useSyncExternalStore(
     subscribeListViewPrefs,
     () => (list ? getListViewPrefs(list).density : undefined) ?? "default",
@@ -127,7 +127,7 @@ export function ListTable({ list, children }: { list?: string; children: ReactNo
   const ref = useRef<HTMLTableElement>(null);
   useDensityFlip(ref, density);
   return (
-    <Table ref={ref} density={density}>
+    <Table ref={ref} density={density} aria-label={label}>
       {children}
     </Table>
   );
@@ -174,8 +174,8 @@ export function ListToolbarControls<K extends string>({
   defaultPageSize: number;
   /** Plural, lowercase: "learners". */
   noun: string;
-  /** Builds the spreadsheet of the list as filtered now (every page). */
-  onExport: (params: Record<string, string>) => Promise<ListExportResult>;
+  /** Builds the spreadsheet of the list as filtered now (every page). Leave it out for a list with no export. */
+  onExport?: (params: Record<string, string>) => Promise<ListExportResult>;
 }) {
   const searchParams = useSearchParams();
   const navigate = useListNavigate();
@@ -218,6 +218,7 @@ export function ListToolbarControls<K extends string>({
   };
 
   const runExport = async () => {
+    if (!onExport) return;
     setExporting(true);
     const id = toast.loading(`Preparing the ${noun} spreadsheet…`);
     try {
@@ -338,11 +339,15 @@ export function ListToolbarControls<K extends string>({
         </DropdownMenuTrigger>
         </Tip>
         <DropdownMenuContent align="end" className="w-56">
-          <DropdownMenuItem disabled={exporting} onSelect={() => void runExport()}>
-            <Download className="size-4" aria-hidden />
-            Export to Excel
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
+          {onExport ? (
+            <>
+              <DropdownMenuItem disabled={exporting} onSelect={() => void runExport()}>
+                <Download className="size-4" aria-hidden />
+                Export to Excel
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+            </>
+          ) : null}
           <DropdownMenuSub>
             <DropdownMenuSubTrigger disabled={pending}>
               <ListOrdered className="size-4" aria-hidden />

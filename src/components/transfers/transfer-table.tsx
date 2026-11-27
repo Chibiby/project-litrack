@@ -9,6 +9,7 @@ import { SCHOOL_TRANSFER_STATUS_LABELS } from "@/lib/constants/enum-labels";
 import { SCHOOL_TIME_ZONE } from "@/lib/date-keys";
 import type { TransferCandidate, TransferRow } from "@/lib/transfers/queries";
 import { cn } from "@/lib/utils";
+import { ListTable } from "@/components/admin/management/list-toolbar";
 
 export function shortDate(iso: string): string {
   return new Date(iso).toLocaleDateString("en-PH", { month: "short", day: "numeric", timeZone: SCHOOL_TIME_ZONE });
@@ -36,8 +37,14 @@ function SelectionTable({
   label,
   factHeaders,
   showState = true,
+  list,
+  hidden = [],
 }: {
   showState?: boolean;
+  /** A toolbar list: its row spacing applies (`ListTable`). */
+  list?: string;
+  /** Column keys the toolbar hid: "details", "status". */
+  hidden?: readonly string[];
   items: Item[];
   selectable: boolean;
   selected: Set<string>;
@@ -50,6 +57,17 @@ function SelectionTable({
   const pickedCount = open.filter((i) => selected.has(i.id)).length;
   const all = open.length > 0 && pickedCount === open.length;
   const headerChecked = all ? true : pickedCount > 0 ? "indeterminate" : false;
+  const showDetails = !hidden.includes("details");
+  const withState = showState && !hidden.includes("status");
+  // A plain call, not a component: a component made in render would remount the table.
+  const wrapTable = (children: ReactNode) =>
+    list ? (
+      <ListTable list={list} label={label}>
+        {children}
+      </ListTable>
+    ) : (
+      <Table aria-label={label}>{children}</Table>
+    );
 
   const box = (item: Item, where: string) =>
     selectable ? (
@@ -65,8 +83,8 @@ function SelectionTable({
   return (
     <ResponsiveTable
       breakpoint={900}
-      table={
-        <Table aria-label={label}>
+      table={wrapTable(
+        <>
           <TableHeader>
             <TableRow>
               {selectable ? (
@@ -80,11 +98,11 @@ function SelectionTable({
                 </TableHead>
               ) : null}
               <TableHead>Name</TableHead>
-              <TableHead>Details</TableHead>
+              {showDetails ? <TableHead>Details</TableHead> : null}
               {factHeaders.map((h) => (
                 <TableHead key={h}>{h}</TableHead>
               ))}
-              {showState ? <TableHead>Status</TableHead> : null}
+              {withState ? <TableHead>Status</TableHead> : null}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -94,20 +112,22 @@ function SelectionTable({
                 <TableCell className="max-w-[16rem] font-medium">
                   <CellText title={item.name}>{item.name}</CellText>
                 </TableCell>
-                <TableCell className="max-w-[18rem] text-muted-foreground">
-                  {item.detail ? <CellText title={item.detail}>{item.detail}</CellText> : <NoValue />}
-                </TableCell>
+                {showDetails ? (
+                  <TableCell className="max-w-[18rem] text-muted-foreground">
+                    {item.detail ? <CellText title={item.detail}>{item.detail}</CellText> : <NoValue />}
+                  </TableCell>
+                ) : null}
                 {item.facts.map((f) => (
                   <TableCell key={f.label} className="max-w-[16rem]">
                     {f.value ? <CellText title={f.value}>{f.value}</CellText> : <NoValue />}
                   </TableCell>
                 ))}
-                {showState ? <TableCell>{item.state ?? <NoValue />}</TableCell> : null}
+                {withState ? <TableCell>{item.state ?? <NoValue />}</TableCell> : null}
               </TableRow>
             ))}
           </TableBody>
-        </Table>
-      }
+        </>
+      )}
       stacked={
         <div className="space-y-2">
           {selectable && open.length > 0 ? (
@@ -147,12 +167,16 @@ export function CandidateTable({
   onToggle,
   onToggleAll,
   label,
+  list,
+  hidden,
 }: {
   candidates: TransferCandidate[];
   selected: Set<string>;
   onToggle: (id: string, on: boolean) => void;
   onToggleAll: (on: boolean) => void;
   label: string;
+  list?: string;
+  hidden?: readonly string[];
 }) {
   const items: Item[] = candidates.map((c) => ({
     id: c.id,
@@ -177,6 +201,8 @@ export function CandidateTable({
       factHeaders={[]}
       // Only a waiting transfer has a status; a column of dashes says nothing.
       showState={candidates.some((c) => c.pendingTo !== null)}
+      list={list}
+      hidden={hidden}
     />
   );
 }

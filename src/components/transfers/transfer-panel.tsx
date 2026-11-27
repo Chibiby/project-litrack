@@ -6,6 +6,7 @@ import {
   type TransferKindParam,
 } from "@/lib/transfers/queries";
 import { TransferWorkspace } from "./transfer-workspace";
+import { TransferBoard } from "./transfer-board";
 
 /**
  * Server half of the Transfer page, shared by the School Head page and the
@@ -17,7 +18,13 @@ export async function TransferPanel({
   schoolId,
   kindParam,
   kindHref,
+  board,
 }: {
+  /**
+   * The admin pages: the sender picker, toolbar and history panel layout
+   * (`TransferBoard`) instead of the School Head's four tabs.
+   */
+  board?: { basePath: string; schools: { id: string; name: string }[] };
   schoolId: string;
   kindParam: TransferKindParam;
   /** The URL of a kind tab, keeping the page's own params. */
@@ -32,8 +39,7 @@ export async function TransferPanel({
     return <p className="text-sm text-destructive">Could not load transfers right now. The database may be unavailable.</p>;
   }
 
-  return (
-    <div className="space-y-4">
+  const tabs = (
       <TabNav
         label="Who to transfer"
         activeKey={kindParam}
@@ -46,7 +52,28 @@ export async function TransferPanel({
             : {}),
         }))}
       />
+  );
+
+  return (
+    <div className="space-y-4">
+      {board ? null : tabs}
       {/* Keyed so switching kind or school starts the views afresh. */}
+      {board ? (
+        <TransferBoard
+          key={`${schoolId}:${kind}`}
+          header={tabs}
+          basePath={board.basePath}
+          schools={board.schools}
+          schoolId={schoolId}
+          kind={kind}
+          kindParam={kindParam}
+          division={data.division}
+          targets={data.targets}
+          candidates={data.candidates}
+          rows={data.rows}
+          placement={data.placement}
+        />
+      ) : (
       <TransferWorkspace
         key={`${schoolId}:${kind}`}
         schoolId={schoolId}
@@ -57,6 +84,7 @@ export async function TransferPanel({
         rows={data.rows}
         placement={data.placement}
       />
+      )}
     </div>
   );
 }
