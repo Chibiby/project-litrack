@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { PageHero, eyebrowRepeatsTitle } from "@/components/shell/page-hero";
+import { PageHero } from "@/components/shell/page-hero";
 
 /**
  * The shared v2 ARAL banner: same learner art, same art placement/masking and
@@ -7,17 +7,15 @@ import { PageHero, eyebrowRepeatsTitle } from "@/components/shell/page-hero";
  * title, and subtitle change. `AttendanceHero` is a thin wrapper over this.
  */
 export function AralPageHero({
-  eyebrow,
-  eyebrowIcon: EyebrowIcon,
   title,
   subtitle,
-  /** Extra explanatory line under the subtitle, same text column as the rest. Shown from 1024px: below that the band has no room for a third paragraph. */
-  description,
 }: {
-  eyebrow: string;
-  eyebrowIcon: LucideIcon;
+  /** Not shown (owner decision 2026-11-27: banners carry no label above the title). */
+  eyebrow?: string;
+  eyebrowIcon?: LucideIcon;
   title: string;
   subtitle: string;
+  /** Not shown (owner decision 2026-11-27: no extra text under the description). */
   description?: string;
 }) {
   return (
@@ -30,23 +28,12 @@ export function AralPageHero({
       contentClassName="justify-start gap-0 px-4 py-4 sm:px-5 sm:py-6 lg:min-h-[9.5rem] lg:justify-center lg:py-4 lg:px-8"
     >
       <div className="relative z-10">
-        {eyebrowRepeatsTitle(eyebrow, title) ? null : (
-          <p className="flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 sm:gap-2 sm:text-sm lg:text-base">
-            <EyebrowIcon className="size-3.5 shrink-0 sm:size-4 lg:size-5" aria-hidden />
-            {eyebrow}
-          </p>
-        )}
-        <h1 className="mt-1.5 max-w-[52%] text-balance text-[1.1875rem] font-extrabold leading-tight tracking-tight text-slate-950 dark:text-white sm:mt-2 sm:max-w-[55%] sm:text-3xl lg:max-w-[46%] lg:text-4xl">
+        <h1 className="max-w-[52%] text-balance text-[1.1875rem] font-extrabold leading-tight tracking-tight text-slate-950 dark:text-white sm:mt-2 sm:max-w-[55%] sm:text-3xl lg:max-w-[46%] lg:text-4xl">
           {title}
         </h1>
         <p className="mt-1 max-w-[52%] text-xs leading-snug text-slate-600 dark:text-slate-300 sm:max-w-[48%] sm:text-sm lg:max-w-[46%] lg:text-lg">
           {subtitle}
         </p>
-        {description ? (
-          <p className="mt-1 hidden max-w-[50%] text-xs leading-snug text-slate-600 dark:text-slate-300 lg:block sm:max-w-[48%] sm:text-sm lg:max-w-[46%] lg:text-base">
-            {description}
-          </p>
-        ) : null}
       </div>
     </PageHero>
   );

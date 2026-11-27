@@ -17,7 +17,7 @@ export default async function NewSchoolPage() {
           eyebrow="Schools"
           eyebrowIcon={School}
           title="New school"
-          subtitle="Provision a new school and its School Head login."
+          subtitle="Add a school and its School Head login."
         />
       }
     >

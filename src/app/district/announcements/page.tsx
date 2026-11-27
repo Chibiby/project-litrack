@@ -34,7 +34,7 @@ export default async function DistrictAnnouncementsPage() {
           eyebrow="Announcements"
           eyebrowIcon={Megaphone}
           title="Announcements"
-          subtitle="Send a notice to your schools. It shows on each school's Announcements page."
+          subtitle="Notices to your schools."
           meta={describeScope(scope)}
           variant="compact"
         />

@@ -17,13 +17,13 @@ const COPY: Record<Scope, { title: string; subtitle: string; route: string }> = 
   ALL: {
     title: "Non-compliance",
     subtitle:
-      "Teachers who have not finished MOSY, reading levels, attendance, ARAL profiling or end-of-term reports for the periods below. Export the list to follow up.",
+      "Teachers with unfinished tasks.",
     route: SCHOOL_HEAD_ROUTES.monitoringNonCompliance,
   },
   ARAL: {
     title: "ARAL Monitoring",
     subtitle:
-      "ARAL tutors who are behind on weekly attendance, the monthly reading level or ARAL profiling for their ARAL learners.",
+      "ARAL tutors who are behind.",
     route: SCHOOL_HEAD_ROUTES.monitoringAral,
   },
 };

@@ -90,7 +90,7 @@ export default async function InactiveTeachersPage({
           eyebrow="Staff"
           eyebrowIcon={Users}
           title="Teachers"
-          subtitle="Approved teachers who cannot sign in right now. Reactivate one to restore access."
+          subtitle="Teachers who cannot sign in."
         />
       }
     >

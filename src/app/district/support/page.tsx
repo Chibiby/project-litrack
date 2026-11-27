@@ -33,7 +33,7 @@ export default async function DistrictSupportPage() {
           eyebrow="Help desk"
           eyebrowIcon={LifeBuoy}
           title="Support"
-          subtitle="Help requests from teachers and School Heads in your schools."
+          subtitle="Help requests from your schools."
           meta={describeScope(scope)}
           variant="compact"
         />

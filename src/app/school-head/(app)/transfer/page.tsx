@@ -34,7 +34,7 @@ export default async function SchoolHeadTransferPage({ searchParams }: PageProps
           eyebrow="Management"
           eyebrowIcon={ArrowRightLeft}
           title="Transfer"
-          subtitle="Send learners, teachers and ARAL volunteers to another school in your division. Nobody moves until that school accepts."
+          subtitle="Move people to another school."
         />
       }
     >

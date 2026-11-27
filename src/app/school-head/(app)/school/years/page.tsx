@@ -72,7 +72,7 @@ export default async function SchoolYearsPage({ searchParams }: PageProps) {
           eyebrow="School"
           eyebrowIcon={School}
           title="School Year"
-          subtitle="The Division Admin creates school years and picks the active one. You set when each year starts and ends at your school."
+          subtitle="Your school year dates."
           stats={
             <>
               <StatCard

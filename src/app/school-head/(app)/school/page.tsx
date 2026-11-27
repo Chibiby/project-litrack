@@ -192,7 +192,7 @@ export default async function SchoolWorkspacePage({ searchParams }: GradeLevelsP
           eyebrow="School"
           eyebrowIcon={School}
           title="Grade and Section"
-          subtitle="Activate the grades your school offers, then add each grade's sections. Open a section to see its teachers and learners."
+          subtitle="Your grades and sections."
           stats={
             <>
               <StatCard

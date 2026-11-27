@@ -51,7 +51,7 @@ export default async function SchoolHeadIpLearnersPage({ searchParams }: PagePro
           eyebrow="IP Learners"
           eyebrowIcon={Users}
           title="IP learners"
-          subtitle="Every grade/section with an enrolled learner, and every IP group in your school."
+          subtitle="IP learners in your school."
           stats={
             <>
               <StatCard

@@ -30,7 +30,7 @@ const BOSY_LIST_KEYS = ["page", "level", "q", "grade", "section"] as const;
 
 const TITLE = "BOSY Report";
 const SUBTITLE =
-  "The reading levels your ARAL learners started the school year with, as recorded when they were enrolled.";
+  "Starting reading levels of your ARAL learners.";
 
 const LEVEL_OPTIONS = BOSY_TIERS.map((value) => ({
   value,

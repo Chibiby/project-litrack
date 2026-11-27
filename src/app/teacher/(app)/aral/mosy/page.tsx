@@ -35,7 +35,7 @@ export const MOSY_LIST_KEYS = ["page", "status", "q", "grade", "section"] as con
 
 const TITLE = "MOSY Report";
 const SUBTITLE =
-  "Update reading levels and decide whether ARAL learners stay in or move out of the program.";
+  "Mid-year reading levels and decisions.";
 
 function parseSectionFilter(raw: string | undefined): LearnerListSectionFilter {
   const trimmed = (raw ?? "").trim();

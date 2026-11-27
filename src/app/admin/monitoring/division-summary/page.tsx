@@ -28,7 +28,7 @@ export default async function AdminSummaryIndexPage() {
             eyebrow="Division summary"
             eyebrowIcon={BarChart3}
             title="Division Summary"
-            subtitle="Every school in the division, overall, by district and by school."
+            subtitle="Division figures by district and school."
           />
         </div>
         <SummaryFacetIndex basePath={ADMIN_ROUTES.divisionSummary} />

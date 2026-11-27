@@ -44,7 +44,7 @@ export default async function DistrictDeletedLearnersPage({ searchParams }: Page
           eyebrow="Your schools"
           eyebrowIcon={UserX}
           title="Deleted learners"
-          subtitle="Learners a teacher removed more than 30 days ago. Restore one to return them to their school."
+          subtitle="Removed learners you can restore."
           meta={describeScope(scope)}
           variant="compact"
         />

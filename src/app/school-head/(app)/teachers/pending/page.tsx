@@ -118,7 +118,7 @@ export default async function PendingTeachersPage({
           eyebrow="Staff"
           eyebrowIcon={Users}
           title="Teachers"
-          subtitle="Registration requests waiting on your decision."
+          subtitle="Registrations waiting on you."
         />
       }
     >

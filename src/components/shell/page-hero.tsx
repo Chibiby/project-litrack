@@ -40,7 +40,6 @@ export function PageHero({
   className,
   contentClassName,
   topRight,
-  topRightInlineOnPhone = false,
   children,
 }: {
   bannerSrc: string;
@@ -53,18 +52,11 @@ export function PageHero({
   className?: string;
   contentClassName?: string;
   /**
-   * A control floated in the hero's top-right corner, over the art — e.g. the
-   * advisory scope switcher. Wrapped in its own tinted, ringed surface so it
-   * stays legible over the illustration; sized down and re-anchored on the
-   * narrowest phones so it never overlaps the title.
+   * Page actions and pickers (e.g. the advisory scope switcher). Rendered in a
+   * right-aligned row under the band, never over the art (owner decision
+   * 2026-11-27: banners hold no buttons).
    */
   topRight?: React.ReactNode;
-  /**
-   * Phones only: put `topRight` under the text instead of over the art, where
-   * it would cover a character's face. Needs a hero whose height follows its
-   * content (`h-auto`), or the control can fall outside the band.
-   */
-  topRightInlineOnPhone?: boolean;
   children: React.ReactNode;
 }) {
   const art = (
@@ -90,9 +82,10 @@ export function PageHero({
   // mt-2, not more: the head strip rises ~8.8% of the band above the
   // section, and the page padding above already gives it room.
   return (
-    // Every banner is the Super Admin dashboard's: a bordered card at half the
-    // old desktop height (9.5rem instead of 19rem). Content that needs more
-    // room (stat cards, a quote) still grows the band.
+    <>
+    {/* Every banner is the Super Admin dashboard's: a bordered card at half the
+        old desktop height (9.5rem instead of 19rem). Content that needs more
+        room (stat cards, a quote) still grows the band. */}
     <section
       className={cn(
         "relative isolate mt-2 h-[15rem] rounded-xl border border-border/70 shadow-card lg:h-auto",
@@ -127,83 +120,41 @@ export function PageHero({
       >
         {children}
       </div>
-      {topRight ? (
-        <div
-          className={cn(
-            "absolute right-3 top-3 z-20 sm:right-4 sm:top-4 lg:right-6 lg:top-6",
-            topRightInlineOnPhone && "max-sm:static max-sm:z-10 max-sm:-mt-1 max-sm:px-4 max-sm:pb-4"
-          )}
-        >
-          <div
-            className={cn(
-              "rounded-lg border border-border/70 bg-card/90 p-1 shadow-card backdrop-blur-md",
-              topRightInlineOnPhone && "max-sm:w-fit"
-            )}
-          >
-            {topRight}
-          </div>
-        </div>
-      ) : null}
     </section>
+    {topRight ? <div className="mt-3 flex flex-wrap justify-end gap-2">{topRight}</div> : null}
+    </>
   );
 }
 
 /**
- * The un-illustrated page header: eyebrow (optional) + H1 + one-line
- * description, ~100px tall. Tool pages that are opened often and read once —
+ * The un-illustrated page header: H1 + one-line description, ~100px tall. Tool pages that are opened often and read once —
  * the district admin's Schools, Announcements, Transfers, Revision access,
  * Support and Settings — use this instead of `PageHero`'s ~270px banded art,
  * which `PageHero` keeps reserved for a role's Overview/dashboard.
  */
-/**
- * True when the small label above a page title says what the title already
- * says ("BOSY Report" over "BOSY Report", "End of Terms Reports" over "End of
- * Terms Reports — Grade 3"). Heroes hide such a label: it repeats the title
- * and costs a line. A label that adds context ("Management" over "Learners")
- * stays.
- */
-export function eyebrowRepeatsTitle(eyebrow: string | undefined, title: string): boolean {
-  if (!eyebrow) return false;
-  const norm = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-  return norm(title).startsWith(norm(eyebrow));
-}
-
 export function CompactPageHeader({
-  eyebrow,
-  eyebrowIcon: EyebrowIcon,
   title,
   subtitle,
-  meta,
   topRight,
 }: {
+  /** Not shown (owner decision 2026-11-27: no label above the title). */
   eyebrow?: string;
   eyebrowIcon?: LucideIcon;
   title: string;
   /** One line; callers should keep this short, there is no room for wrapping to matter. */
   subtitle: string;
-  /** Appended to the subtitle after a separator, e.g. the admin's scope. */
+  /** Not shown (owner decision 2026-11-27: no extra line under the description). */
   meta?: string;
-  /** A control placed beside the title — page actions, pickers. */
+  /** Page actions and pickers, in a right-aligned row under the header. */
   topRight?: React.ReactNode;
 }) {
   return (
-    <section className="mt-2 flex flex-col gap-3 rounded-lg border border-border/70 bg-card px-4 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-5 sm:py-5">
-      <div className="min-w-0">
-        {eyebrow && !eyebrowRepeatsTitle(eyebrow, title) ? (
-          <p className="flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 sm:text-sm">
-            {EyebrowIcon ? <EyebrowIcon className="size-3.5 shrink-0 sm:size-4" aria-hidden /> : null}
-            {eyebrow}
-          </p>
-        ) : null}
-        <h1 className="mt-1 text-xl font-extrabold tracking-tight text-slate-950 dark:text-white sm:text-2xl">
-          {title}
-        </h1>
-        <p className="mt-1 text-sm leading-snug text-muted-foreground">
-          {subtitle}
-          {meta ? ` · ${meta}` : ""}
-        </p>
-      </div>
-      {topRight ? <div className="shrink-0">{topRight}</div> : null}
-    </section>
+    <>
+      <section className="mt-2 rounded-lg border border-border/70 bg-card px-4 py-4 sm:px-5 sm:py-5">
+        <h1 className="text-xl font-extrabold tracking-tight text-slate-950 dark:text-white sm:text-2xl">{title}</h1>
+        <p className="mt-1 text-sm leading-snug text-muted-foreground">{subtitle}</p>
+      </section>
+      {topRight ? <div className="mt-3 flex flex-wrap justify-end gap-2">{topRight}</div> : null}
+    </>
   );
 }

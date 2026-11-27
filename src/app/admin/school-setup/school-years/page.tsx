@@ -134,7 +134,7 @@ export default async function AdminSchoolYearsPage({ searchParams }: PageProps) 
           eyebrow="Calendar"
           eyebrowIcon={CalendarRange}
           title="School years"
-          subtitle="You create each school year for every school at once. School Heads set when it starts and ends at their school."
+          subtitle="School years for every school."
           meta={`${activeCount.toLocaleString()} active · ${liveSchools.toLocaleString()} schools${
             missing > 0 ? ` · ${missing.toLocaleString()} without an active year` : ""
           }`}

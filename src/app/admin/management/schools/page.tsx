@@ -201,7 +201,7 @@ export default async function SchoolsListPage({ searchParams }: PageProps) {
             eyebrow="Division"
             eyebrowIcon={School}
             title="Schools"
-            subtitle="Every registered school. Open one as its School Head, switch it off, or reset its head's password."
+            subtitle="Every school in the division."
           />
         }
       >

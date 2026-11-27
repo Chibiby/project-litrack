@@ -381,7 +381,7 @@ export default async function AdminIpLearnersPage({
           eyebrow="Management"
           eyebrowIcon={Feather}
           title="IP Learners"
-          subtitle="Indigenous Peoples learners across the division: how many, which groups, where they study, and who they are."
+          subtitle="IP learners across the division."
         />
       }
     >

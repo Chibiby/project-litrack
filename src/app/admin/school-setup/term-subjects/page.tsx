@@ -75,7 +75,7 @@ export default async function AdminTermSubjectDefaultsPage({ searchParams }: Pag
           eyebrow="End of Terms"
           eyebrowIcon={BookOpen}
           title="Default term subjects"
-          subtitle="New schools and resets use these subjects. Existing schools keep their own lists."
+          subtitle="Default subjects for new schools."
           meta="Kindergarten uses the competency checklist instead, so it is not listed here."
         />
       }

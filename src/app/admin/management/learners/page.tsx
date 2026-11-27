@@ -141,7 +141,7 @@ export default async function AdminLearnersPage({
             eyebrow="Management"
             eyebrowIcon={GraduationCap}
             title="Learners"
-            subtitle="Every learner in the division. Find a learner, or see how they break down by grade and ARAL."
+            subtitle="Every learner in the division."
           />
         }
       >

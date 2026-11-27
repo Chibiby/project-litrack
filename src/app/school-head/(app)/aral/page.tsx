@@ -89,7 +89,7 @@ async function loadAralHero({
       eyebrow="ARAL Program"
       eyebrowIcon={Sparkles}
       title="ARAL learners"
-      subtitle="Designate the teacher who tracks each ARAL learner's reading and writing every week."
+      subtitle="Assign each ARAL learner a tutor."
       stats={
         <>
           <StatCard
@@ -228,7 +228,7 @@ export default async function SchoolHeadAralPage({ searchParams }: PageProps) {
   return (
     <SchoolHeadPage
       title="ARAL learners"
-      description="Designate the teacher who tracks each ARAL learner's reading and writing every week."
+      description="Assign each ARAL learner a tutor."
       view={view}
       hero={hero}
     >

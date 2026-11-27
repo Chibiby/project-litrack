@@ -216,7 +216,7 @@ export default async function DistrictLearnersPage({
             eyebrow="Management"
             eyebrowIcon={GraduationCap}
             title="Learners"
-            subtitle="Every learner in your schools. Find a learner, or see how they break down by grade and ARAL."
+            subtitle="Every learner in your schools."
             meta={describeScope(scope)}
           />
         </div>

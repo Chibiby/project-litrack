@@ -92,8 +92,8 @@ export default async function DeletedRecordsPage({ searchParams }: PageProps) {
           title="Deleted records"
           subtitle={
             developer
-              ? "Deleted teachers and learners from every school. Restore a mistake, or delete it for good."
-              : "Learners a teacher removed more than 30 days ago. Restore one to return them to their school."
+              ? "Deleted teachers and learners."
+              : "Removed learners you can restore."
           }
         />
       }

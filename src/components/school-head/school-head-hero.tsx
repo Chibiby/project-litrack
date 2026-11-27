@@ -1,6 +1,6 @@
 import { STAT_GRID } from "@/components/dashboard/teacher/stat-cards";
 import type { LucideIcon } from "lucide-react";
-import { CompactPageHeader, PageHero, eyebrowRepeatsTitle } from "@/components/shell/page-hero";
+import { CompactPageHeader, PageHero } from "@/components/shell/page-hero";
 import { cn } from "@/lib/utils";
 
 /**
@@ -16,25 +16,23 @@ import { cn } from "@/lib/utils";
  * every other School Head page uses this default.
  */
 export function SchoolHeadHero({
-  eyebrow,
-  eyebrowIcon: EyebrowIcon,
   title,
   subtitle,
-  meta,
   bannerSrc = "/brand/banner-learner.webp",
   topRight,
   stats,
   variant = "illustrated",
 }: {
-  eyebrow: string;
-  eyebrowIcon: LucideIcon;
+  /** Not shown (owner decision 2026-11-27: banners carry no label above the title). */
+  eyebrow?: string;
+  eyebrowIcon?: LucideIcon;
   title: string;
   subtitle: string;
-  /** Optional third line, e.g. "SY 2025-2026 · 7 grade levels". */
+  /** Not shown (owner decision 2026-11-27: no extra line under the description). */
   meta?: string;
   /** Person art for the three personal pages; defaults to learner art. */
   bannerSrc?: string;
-  /** Floated top-right over the art — page actions, pickers. */
+  /** Page actions and pickers, in a row under the banner (never over the art). */
   topRight?: React.ReactNode;
   /** Two or three compact StatCards inside the band, as KinderChecklistHero does. */
   stats?: React.ReactNode;
@@ -48,14 +46,7 @@ export function SchoolHeadHero({
 }) {
   if (variant === "compact") {
     return (
-      <CompactPageHeader
-        eyebrow={eyebrow}
-        eyebrowIcon={EyebrowIcon}
-        title={title}
-        subtitle={subtitle}
-        meta={meta}
-        topRight={topRight}
-      />
+      <CompactPageHeader title={title} subtitle={subtitle} topRight={topRight} />
     );
   }
 
@@ -64,13 +55,8 @@ export function SchoolHeadHero({
       bannerSrc={bannerSrc}
       className="h-auto"
       topRight={topRight}
-      topRightInlineOnPhone
-      // Phones: a top-right control (the Schools "+") would sit on the
-      // girl's face, so the art is drawn smaller and further left, under it.
       artClassName={cn(
         "sm:right-[min(0px,calc(50%-375px))] lg:right-[min(0px,calc(100%-1291px))]",
-        // Phones: the corner control moves under the text (see
-        // `topRightInlineOnPhone`), so the art keeps its full size either way.
         "max-sm:!h-[140px] max-sm:right-[-112px]",
         // Stat tiles make the band tall; below lg the art keeps the height it
         // has without them instead of scaling up behind the title.
@@ -97,23 +83,12 @@ export function SchoolHeadHero({
       {/* Phones: with stat tiles below, the text block is at least as tall as
           the art pinned beside it, so no tile lands on the characters. */}
       <div className={cn("relative z-10", stats && "max-sm:min-h-[7.5rem]")}>
-        {eyebrowRepeatsTitle(eyebrow, title) ? null : (
-          <p className="flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 sm:gap-2 sm:text-sm lg:text-base">
-            <EyebrowIcon className="size-3.5 shrink-0 sm:size-4 lg:size-5" aria-hidden />
-            {eyebrow}
-          </p>
-        )}
-        <h1 className="mt-1.5 max-w-[52%] text-balance text-[1.1875rem] font-extrabold leading-tight tracking-tight text-slate-950 dark:text-white sm:mt-2 sm:max-w-[48%] sm:text-3xl lg:max-w-[46%] lg:text-4xl">
+        <h1 className="max-w-[52%] text-balance text-[1.1875rem] font-extrabold leading-tight tracking-tight text-slate-950 dark:text-white sm:mt-2 sm:max-w-[48%] sm:text-3xl lg:max-w-[46%] lg:text-4xl">
           {title}
         </h1>
         <p className="mt-1 max-w-[52%] text-xs leading-snug text-slate-600 dark:text-slate-300 sm:max-w-[48%] sm:text-sm lg:max-w-[46%] lg:text-lg">
           {subtitle}
         </p>
-        {meta ? (
-          <p className="mt-0.5 max-w-[52%] text-xs leading-snug text-slate-600 dark:text-slate-300 sm:max-w-[48%] sm:text-sm lg:max-w-[46%]">
-            {meta}
-          </p>
-        ) : null}
       </div>
       {stats ? (
         <div className={cn(STAT_GRID, "mt-3 max-w-full sm:mt-4 lg:max-w-[46rem]")}>

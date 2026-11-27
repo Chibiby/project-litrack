@@ -4,7 +4,8 @@ import { AppShell } from "@/components/app-shell";
 import { PageSlide } from "@/components/ui/page-slide";
 import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
 import { SummaryFacetIndex } from "@/components/summary/summary-facet-index";
-import { describeScope } from "@/components/district/scope-label";
+import { hasNoDistricts } from "@/components/district/scope-label";
+import { NoDistrictsState } from "@/components/district/no-districts-state";
 import { DISTRICT_ROUTES } from "@/lib/routes/district";
 
 export const dynamic = "force-dynamic";
@@ -26,12 +27,11 @@ export default async function DistrictSummaryIndexPage() {
             eyebrow="District summary"
             eyebrowIcon={BarChart3}
             title="District Summary"
-            subtitle="Every school in your districts, overall and by school."
-            meta={describeScope(scope)}
+            subtitle="District figures by school."
           />
         </div>
         {/* Same flat card grid as the Division Summary. */}
-        <SummaryFacetIndex basePath={DISTRICT_ROUTES.summaryIndex} />
+        {hasNoDistricts(scope) ? <NoDistrictsState /> : <SummaryFacetIndex basePath={DISTRICT_ROUTES.summaryIndex} />}
       </PageSlide>
     </AppShell>
   );

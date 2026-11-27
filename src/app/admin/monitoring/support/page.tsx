@@ -40,7 +40,7 @@ export default async function AdminSupportPage({
           eyebrow="Help desk"
           eyebrowIcon={LifeBuoy}
           title="Support"
-          subtitle="Chat with schools, answer their tickets, and send private emails."
+          subtitle="Help requests from schools."
         />
       }
     >

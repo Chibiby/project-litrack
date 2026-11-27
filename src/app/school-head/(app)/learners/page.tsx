@@ -259,7 +259,7 @@ export default async function SchoolHeadLearnersPage({ searchParams }: PageProps
           eyebrow="Management"
           eyebrowIcon={GraduationCap}
           title="Learners"
-          subtitle="Every learner in your school. Find a learner, or see how they break down by grade, IP group and ARAL."
+          subtitle="Every learner in your school."
         />
       }
     >

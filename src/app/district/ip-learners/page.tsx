@@ -334,7 +334,7 @@ export default async function DistrictIpLearnersPage({
             eyebrow="Management"
             eyebrowIcon={Feather}
             title="IP Learners"
-            subtitle="Indigenous Peoples learners in your schools: how many, which groups, where they study, and who they are."
+            subtitle="IP learners in your schools."
             meta={describeScope(scope)}
           />
         </div>

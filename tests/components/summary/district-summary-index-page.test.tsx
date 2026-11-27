@@ -17,14 +17,13 @@ afterEach(() => {
 });
 
 describe("/district/summary index", () => {
-  it("lists every facet linking to /district/summary/[facet] and shows the admin's districts", async () => {
+  it("lists every facet linking to /district/summary/[facet]", async () => {
     requireAdminScope.mockResolvedValue({
       user: { role: "DISTRICT_ADMIN", fullName: "Dana", email: "d@x.test" },
       scope: { kind: "districts", districts: ["Alpha"] },
     });
     render(await DistrictSummaryIndexPage());
 
-    expect(screen.getByText("Schools in Alpha")).not.toBeNull();
     const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
     for (const facet of DISTRICT_SUMMARY_FACETS) {
       expect(hrefs).toContain(`/district/summary/${facet.id}`);

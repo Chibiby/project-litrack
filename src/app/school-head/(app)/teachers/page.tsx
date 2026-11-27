@@ -299,7 +299,7 @@ export default async function TeachersPage({ searchParams }: TeachersPageProps) 
           eyebrow="Staff"
           eyebrowIcon={Users}
           title="Teachers"
-          subtitle="Everyone who can sign in to this school. Change an advisory section here at any time."
+          subtitle="Everyone who can sign in here."
         />
       }
     >

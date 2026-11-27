@@ -79,7 +79,7 @@ export default async function RemovedTeachersPage({
           eyebrow="Staff"
           eyebrowIcon={Users}
           title="Teachers"
-          subtitle="Teachers removed from this school. Their logins are deleted; to come back, they register again."
+          subtitle="Teachers removed from this school."
         />
       }
     >

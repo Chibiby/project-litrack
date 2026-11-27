@@ -126,7 +126,7 @@ export default async function DistrictSchoolsPage({ searchParams }: PageProps) {
           eyebrow="Your schools"
           eyebrowIcon={School}
           title="Schools"
-          subtitle="Open a school to edit its details, switch it on or off, or reset its School Head sign-in."
+          subtitle="Every school in your districts."
           meta={describeScope(scope)}
           variant="compact"
         />

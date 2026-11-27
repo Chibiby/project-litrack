@@ -134,7 +134,7 @@ export default async function AdminAralTeachersPage({
           eyebrow="Management"
           eyebrowIcon={HandHelping}
           title="ARAL Tutors"
-          subtitle="Every teacher who handles ARAL learners, and how many learners each one has."
+          subtitle="ARAL tutors and their learner load."
         />
       }
     >

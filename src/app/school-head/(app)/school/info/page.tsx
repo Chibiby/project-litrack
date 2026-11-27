@@ -64,7 +64,7 @@ export default async function SchoolInfoPage({ searchParams }: PageProps) {
           eyebrow="School"
           eyebrowIcon={School}
           title="Overview"
-          subtitle="Details shown on reports and exports. The DepEd School ID cannot be changed."
+          subtitle="Your school's details."
           stats={
             <>
               <StatCard

@@ -94,7 +94,7 @@ export default async function DeclinedTeachersPage({
           eyebrow="Staff"
           eyebrowIcon={Users}
           title="Teachers"
-          subtitle="Requests you turned down. Clearing one lets that person register again."
+          subtitle="Registrations you declined."
         />
       }
     >

@@ -147,7 +147,7 @@ export default async function DistrictTransfersPage({ searchParams }: PageProps)
           eyebrow="Learners"
           eyebrowIcon={ArrowRightLeft}
           title="Transfers"
-          subtitle="Answer transfers between your schools, or move a learner at once with their records."
+          subtitle="Move people between your schools."
           meta={describeScope(scope)}
           variant="compact"
         />

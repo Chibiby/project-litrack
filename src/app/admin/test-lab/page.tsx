@@ -82,7 +82,7 @@ export default async function AdminTestLabPage() {
   return (
     <AppShell
       title="Page Test Lab"
-      subtitle="Try School Head, Teacher and District Admin pages as demo accounts, with temporary data only"
+      subtitle="Try other roles with demo data."
       role={user.role}
       userName={user.fullName || user.email}
     >

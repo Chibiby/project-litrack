@@ -99,7 +99,7 @@ export default async function TeacherReportsPage() {
   return (
     <AppShell
       title="Reports"
-      subtitle="Download attendance, reading level and grade reports for your classes."
+      subtitle="Reports for your classes."
       role={user.role}
       userName={user.fullName || `${user.firstName} ${user.lastName}`}
     >

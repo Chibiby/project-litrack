@@ -145,7 +145,7 @@ export default async function DistrictTeachersPage({
             eyebrow="Management"
             eyebrowIcon={Users}
             title="Teachers"
-            subtitle="Every teacher in your schools: who is active, waiting for approval, and which section they advise."
+            subtitle="Every teacher in your schools."
             meta={describeScope(scope)}
           />
         </div>

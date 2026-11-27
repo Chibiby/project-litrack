@@ -58,9 +58,9 @@ function findElement(node: unknown, match: (el: ReactElement) => boolean): React
   return findElement((el.props as { children?: unknown }).children, match);
 }
 
-/** Walk `SchoolsListPage`'s returned tree to its `Suspense` element. */
+/** Walk `SchoolsListPage`'s returned tree to the list's keyed `Suspense` (the stat group's has no key). */
 function suspenseElementOf(pageElement: ReactElement): ReactElement {
-  const suspense = findElement(pageElement, (el) => el.type === Suspense);
+  const suspense = findElement(pageElement, (el) => el.type === Suspense && el.key != null);
   if (!suspense) throw new Error("Suspense not found in the page tree");
   return suspense;
 }

@@ -35,7 +35,7 @@ export default async function DistrictUnlocksPage() {
           eyebrow="Submissions"
           eyebrowIcon={Unlock}
           title="Revision access"
-          subtitle="Reopen a locked record so a school or a teacher can correct it."
+          subtitle="Reopen locked records."
           meta={describeScope(scope)}
           variant="compact"
         />

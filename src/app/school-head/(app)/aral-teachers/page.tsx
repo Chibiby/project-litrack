@@ -113,7 +113,7 @@ export default async function SchoolHeadAralTeachersPage({ searchParams }: PageP
           eyebrow="Management"
           eyebrowIcon={HandHelping}
           title="ARAL Tutors"
-          subtitle="The teachers who handle ARAL learners in your school, and how many learners each one has."
+          subtitle="ARAL tutors and their learner load."
         />
       }
     >

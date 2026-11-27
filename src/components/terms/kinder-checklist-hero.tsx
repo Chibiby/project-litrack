@@ -7,7 +7,7 @@ export interface KinderChecklistHeroProps {
   title: string;
   /** The line directly under the title — on this page always the grade level, "Kindergarten". */
   subtitle: string;
-  /** Optional third line: the section and school year, kept smaller than the subtitle. */
+  /** Not shown (owner decision 2026-11-27: no extra line under the description). */
   meta?: string;
   /** The resolved Kindergarten advisory's section name, or `null` before one is chosen (spec section 4's "unspecified" state). */
   advisoryLabel: string | null;
@@ -39,7 +39,6 @@ export interface KinderChecklistHeroProps {
 export function KinderChecklistHero({
   title,
   subtitle,
-  meta,
   advisoryLabel,
   learnerName,
   learnerPosition,
@@ -71,11 +70,6 @@ export function KinderChecklistHero({
           <FileText className="size-3.5 shrink-0 sm:size-4" aria-hidden />
           {subtitle}
         </p>
-        {meta ? (
-          <p className="mt-0.5 max-w-[56%] text-xs leading-snug text-slate-600 dark:text-slate-300 sm:max-w-[55%] sm:text-sm lg:max-w-[46%]">
-            {meta}
-          </p>
-        ) : null}
 
         <div className={cn(STAT_GRID, "mt-3 max-w-full sm:mt-4 lg:max-w-[46rem]")}>
           <StatCard
