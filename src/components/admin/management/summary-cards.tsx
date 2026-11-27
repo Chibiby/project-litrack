@@ -4,11 +4,15 @@ import {
   type LucideIcon,
   CircleCheck,
   CircleX,
+  ClipboardList,
   HandHelping,
+  KeyRound,
+  LogIn,
   MapPinned,
   School,
   Sparkles,
   UserX,
+  UserRoundPen,
   Users,
 } from "lucide-react";
 import { StatCard, STAT_GRID } from "@/components/dashboard/teacher/stat-cards";
@@ -20,6 +24,7 @@ import type { AralTeachersSummary } from "@/lib/admin/aral-teachers";
 import type {
   DistrictAdminsSummary,
   LearnersSummary,
+  SchoolHeadActivity,
   SchoolsSummary,
   TeachersSummary,
 } from "@/lib/admin/management";
@@ -329,78 +334,79 @@ export function TeachersSummaryCards({ summary, scope }: { summary: TeachersSumm
   return <TeacherStatGroup summary={summary} scope={scope} />;
 }
 
-/**
- * PLACEHOLDER — the School Heads stat group, in the Teachers page's shape: a
- * headline card with four breakdown cards (6/10) beside a ring card (4/10).
- * The old six-card grid was removed (owner request 2026-11-27); every label
- * and figure below is a stand-in until the owner picks the real ones.
- */
-const SCHOOL_HEAD_PLACEHOLDER = {
-  headline: { label: "Headline figure", value: 1234 },
-  breakdown: [
-    { label: "Placeholder one", value: 980, icon: BadgeCheck },
-    { label: "Placeholder two", value: 640, icon: Users },
-    { label: "Placeholder three", value: 210, icon: Sparkles },
-    { label: "Placeholder four", value: 45, icon: HandHelping },
-  ],
-  ring: {
-    title: "Chart title",
-    centre: { value: "12.3", hint: "placeholder" },
-    entries: [
-      { name: "Placeholder item one", hint: "Description", value: 18.4 },
-      { name: "Placeholder item two", hint: "Description", value: 9.6 },
-      { name: "Placeholder item three", hint: "Description", value: 6.2 },
-    ],
-    note: "Footnote: placeholder text explaining the centre figure.",
-  },
-} as const;
+const SIGN_IN_COLORS = ["hsl(217 91% 56%)", "hsl(213 94% 78%)", "hsl(224 76% 40%)", "hsl(215 16% 82%)"] as const;
 
-export function SchoolHeadsStatGroup() {
-  const p = SCHOOL_HEAD_PLACEHOLDER;
-  const entries = p.ring.entries.map((e, i) => ({ ...e, color: LOAD_COLORS[i] }));
+/**
+ * The School Heads stat group (owner request 2026-11-27), in the Teachers
+ * page's shape: active School Heads as the headline with four breakdown cards
+ * (6/10), beside a ring of how long ago they last signed in (4/10).
+ */
+export function SchoolHeadsStatGroup({ activity, scope }: { activity: SchoolHeadActivity; scope: string }) {
+  const { lastSignIn: ls } = activity;
+  const slices = [
+    { name: "Within 7 days", value: ls.within7Days },
+    { name: "8 to 30 days ago", value: ls.days8To30 },
+    { name: "Over 30 days ago", value: ls.over30Days },
+    { name: "Never", value: ls.never },
+  ].map((e, i) => ({ ...e, color: SIGN_IN_COLORS[i] }));
+  const ring = slices.filter((e) => e.value > 0);
+  const share = activity.active > 0 ? Math.round((activity.signedInThisMonth / activity.active) * 100) : null;
+
   return (
     <div className="grid min-w-0 gap-4 lg:grid-cols-10">
       <div className="min-w-0 lg:col-span-6">
-        <Surface as="section" aria-label={p.headline.label} className="flex min-w-0 flex-col gap-4 p-4 sm:p-5">
-          <h2 className="pt-1 text-sm font-medium text-muted-foreground">{p.headline.label}</h2>
+        <Surface
+          as="section"
+          aria-label={`Active School Heads: ${scope}`}
+          className="flex min-w-0 flex-col gap-4 p-4 sm:p-5"
+        >
+          <h2 className="pt-1 text-sm font-medium text-muted-foreground">Active School Heads</h2>
           <div className="flex flex-col gap-2">
-            <p className="text-4xl font-bold tabular-nums tracking-tight sm:text-[2.75rem]"><CountUp value={p.headline.value} /></p>
+            <p className="text-4xl font-bold tabular-nums tracking-tight sm:text-[2.75rem]"><CountUp value={activity.active} /></p>
             <NoTrend />
           </div>
           <div className="glass-card rounded-xl border border-foreground/[0.08] dark:border-white/10 p-2.5">
             <p className="px-1 pb-2 text-xs font-medium text-muted-foreground">Breakdown</p>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {p.breakdown.map((b, i) => (
-                <GroupMiniCard key={b.label} accent={i === 0} label={b.label} value={b.value} icon={b.icon} />
-              ))}
+              <GroupMiniCard accent label="Signed in this month" value={activity.signedInThisMonth} icon={LogIn} />
+              <GroupMiniCard label="Changed default password" value={activity.ownPassword} icon={KeyRound} />
+              <GroupMiniCard label="With a pending task" value={activity.withPendingTask} icon={ClipboardList} />
+              <GroupMiniCard label="Profiling not done" value={activity.profileNotDone} icon={UserRoundPen} />
             </div>
           </div>
         </Surface>
       </div>
-      <Surface as="section" aria-label={p.ring.title} className="flex min-w-0 flex-col gap-4 p-4 sm:p-5 lg:col-span-4">
-        <h2 className="pt-1 text-sm font-medium text-muted-foreground">{p.ring.title}</h2>
+      <Surface
+        as="section"
+        aria-label={`Last sign-in: ${scope}`}
+        className="flex min-w-0 flex-col gap-4 p-4 sm:p-5 lg:col-span-4"
+      >
+        <h2 className="pt-1 text-sm font-medium text-muted-foreground">Last sign-in</h2>
         <div className="flex flex-1 flex-col items-center gap-5 sm:flex-row sm:justify-center lg:flex-col xl:flex-row">
           <div className="relative shrink-0">
-            <DonutRing data={entries.map((e) => ({ name: e.name, value: e.value, color: e.color }))} size={176} />
+            {ring.length > 0 ? (
+              <DonutRing data={ring} size={176} />
+            ) : (
+              <div aria-hidden className="size-44 rounded-full border-[1.75rem] border-muted" />
+            )}
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-              <p className="text-3xl font-bold tabular-nums tracking-tight">{p.ring.centre.value}</p>
-              <p className="text-2xs text-muted-foreground">{p.ring.centre.hint}</p>
+              <p className="text-3xl font-bold tabular-nums tracking-tight">{share === null ? "—" : `${share}%`}</p>
+              <p className="text-2xs text-muted-foreground">this month</p>
             </div>
           </div>
           <ul className="w-full min-w-0 space-y-2.5 sm:max-w-64">
-            {entries.map((e) => (
+            {slices.map((e) => (
               <li key={e.name} className="flex min-w-0 items-center gap-2.5">
                 <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: e.color }} />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-medium">{e.name}</p>
-                  <p className="text-2xs text-muted-foreground">{e.hint}</p>
-                </div>
-                <p className="text-sm font-semibold tabular-nums">{e.value.toFixed(1)}</p>
+                <p className="min-w-0 flex-1 truncate text-xs font-medium">{e.name}</p>
+                <p className="text-sm font-semibold tabular-nums">{n(e.value)}</p>
               </li>
             ))}
           </ul>
         </div>
-        <p className="text-2xs text-muted-foreground">{p.ring.note}</p>
+        <p className="text-2xs text-muted-foreground">
+          Centre: active School Heads who signed in during the last 30 days.
+        </p>
       </Surface>
     </div>
   );

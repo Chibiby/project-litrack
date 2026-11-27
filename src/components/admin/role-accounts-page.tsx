@@ -40,6 +40,7 @@ import {
 import {
   getDistrictAdminsPage,
   getDistrictAdminsSummary,
+  getSchoolHeadActivity,
   getSchoolHeadsPage,
   getTeachersPage,
   getTeachersSummary,
@@ -52,6 +53,7 @@ import {
   parseTeachersParams,
   type DistrictAdminsSummary,
   type PeopleSearchParams,
+  type SchoolHeadActivity,
   type TeachersSummary,
 } from "@/lib/admin/management";
 
@@ -279,20 +281,27 @@ async function SummaryBody({
   if (!loaded) return <SummaryUnavailable what="overview" />;
   const { scope, data } = loaded;
   if (data.kind === "TEACHER") return <TeachersSummaryCards summary={data.summary} scope={scope} />;
+  if (data.kind === "SCHOOL_HEAD") return <SchoolHeadsStatGroup activity={data.summary} scope={scope} />;
   return <DistrictAdminsSummaryCards summary={data.summary} scope={scope} />;
 }
 
 type LoadedSummary =
+  | { kind: "SCHOOL_HEAD"; summary: SchoolHeadActivity }
   | { kind: "TEACHER"; summary: TeachersSummary }
   | { kind: "DISTRICT_ADMIN"; summary: DistrictAdminsSummary };
 
-/** Roles whose summary loads figures; School Heads show placeholders for now. */
-type SummaryRole = Exclude<ManagedAccountRole, "SUPER_ADMIN" | "SCHOOL_HEAD">;
+type SummaryRole = Exclude<ManagedAccountRole, "SUPER_ADMIN">;
 
 async function loadSummary(
   role: SummaryRole,
   params: AccountsParams
 ): Promise<LoadedSummary> {
+  if (role === "SCHOOL_HEAD") {
+    return {
+      kind: role,
+      summary: await getSchoolHeadActivity({ district: params.district, schoolId: params.schoolId }),
+    };
+  }
   if (role === "TEACHER") {
     return {
       kind: role,
@@ -341,8 +350,12 @@ export async function RoleAccountsPage({
       </Suspense>
     );
   } else if (role === "SCHOOL_HEAD") {
-    // Placeholder figures in the Teachers shape until the real ones are chosen.
-    summary = <SchoolHeadsStatGroup />;
+    // The stat group follows the district and school filters.
+    summary = (
+      <Suspense key={listKey(params, SUMMARY_KEYS)} fallback={<StatGroupSkeleton variant="teachers" />}>
+        <SummaryBody role={role} searchParams={params} />
+      </Suspense>
+    );
   } else if (role !== "SUPER_ADMIN") {
     summary = (
       <Suspense key={listKey(params, SUMMARY_KEYS)} fallback={<MetricsGridSkeleton className="mb-0" />}>

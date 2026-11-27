@@ -691,6 +691,98 @@ export async function getSchoolHeadsSummary(
   return dash ? { ...summary, total: dash.schoolHeadCount } : summary;
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * What the School Heads stat group shows (owner request 2026-11-27). Every
+ * figure counts ACTIVE, live School Heads in scope, so the four sign-in slices
+ * add up to `active`.
+ */
+export type SchoolHeadActivity = {
+  /** Active School Heads: the headline. */
+  active: number;
+  /** Signed in during the last 30 days. */
+  signedInThisMonth: number;
+  /**
+   * Changed the default (School ID) password to one they typed themselves
+   * (sealed in the vault). Accounts whose password is "Not on record" are not
+   * counted: nothing says whether they ever changed it.
+   */
+  ownPassword: number;
+  /**
+   * Their school has something waiting on them: teacher registrations to
+   * approve, section transfer requests to decide, or no active school year
+   * (decision rows of the School Head "Needs your attention" list).
+   */
+  withPendingTask: number;
+  /** Has not finished School Head profiling (`profileCompleted` is false). */
+  profileNotDone: number;
+  /** Last sign-in, by age. The four add up to `active`. */
+  lastSignIn: { within7Days: number; days8To30: number; over30Days: number; never: number };
+};
+
+/**
+ * The School Heads stat group's figures. Sign-in ages are measured when the
+ * query runs; the result is cached like the other aggregates, so a figure can
+ * lag a fresh sign-in by the short cache lifetime.
+ */
+export async function getSchoolHeadActivity(
+  filter: Pick<PeopleSummaryFilter, "district" | "schoolId"> = {}
+): Promise<SchoolHeadActivity> {
+  const demoVisible = await isDemoVisible();
+  const f = {
+    district: cleanFilterText(filter.district),
+    schoolId: cleanFilterId(filter.schoolId),
+  };
+  return cachedQuery(
+    async () => {
+      const heads: Prisma.UserWhereInput = {
+        AND: [peopleBase("SCHOOL_HEAD", f, demoVisible), { isActive: true }],
+      };
+      const now = Date.now();
+      const since = (days: number) => new Date(now - days * DAY_MS);
+      const count = (where: Prisma.UserWhereInput) =>
+        prisma.user.count({ where: { AND: [heads, where] } });
+      const [active, within7Days, signedInThisMonth, never, ownPassword, withPendingTask, profileNotDone] =
+        await Promise.all([
+          prisma.user.count({ where: heads }),
+          count({ lastLoginAt: { gte: since(7) } }),
+          count({ lastLoginAt: { gte: since(30) } }),
+          count({ lastLoginAt: null }),
+          count({ passwordIsSchoolId: false, passwordVaultCipher: { not: null } }),
+          count({
+            school: {
+              OR: [
+                { users: { some: { role: "TEACHER", deletedAt: null, approvalStatus: "PENDING" } } },
+                { sectionTransferRequests: { some: { status: "PENDING" } } },
+                { schoolYears: { none: { isActive: true } } },
+              ],
+            },
+          }),
+          count({ profileCompleted: false }),
+        ]);
+      return {
+        active,
+        signedInThisMonth,
+        ownPassword,
+        withPendingTask,
+        profileNotDone,
+        lastSignIn: {
+          within7Days,
+          days8To30: signedInThisMonth - within7Days,
+          over30Days: Math.max(0, active - signedInThisMonth - never),
+          never,
+        },
+      };
+    },
+    {
+      keyParts: ["admin-school-heads-activity-v1", `demo:${demoVisible}`, keyOf(f)],
+      tags: [adminAccounts, schoolsList, adminDashboard],
+      profile: "aggregate",
+    }
+  );
+}
+
 export type DistrictAdminsSummary = {
   total: number;
   active: number;
