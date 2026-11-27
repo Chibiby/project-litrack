@@ -141,10 +141,10 @@ function parseFor(role: ManagedAccountRole, sp: AccountsSearchParams): AccountsP
 function parseRoleParams(role: ManagedAccountRole, sp: AccountsSearchParams): AccountsParams {
   switch (role) {
     case "TEACHER":
-      // Rows per page from the toolbar (Teachers only).
+      // Rows per page from the toolbar (Teachers and School Heads).
       return parseTeachersParams(sp, parsePageSize(sp.size, ACCOUNTS_PAGE_SIZE));
     case "SCHOOL_HEAD":
-      return parseSchoolHeadsParams(sp);
+      return parseSchoolHeadsParams(sp, parsePageSize(sp.size, ACCOUNTS_PAGE_SIZE));
     case "DISTRICT_ADMIN":
       return parseDistrictAdminsParams(sp);
     case "SUPER_ADMIN":

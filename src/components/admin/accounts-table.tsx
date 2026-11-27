@@ -38,7 +38,7 @@ import {
 } from "@/components/admin/management/list-filter-bar";
 import { ListPager, PageOutOfRangeState } from "@/components/admin/management/list-pager";
 import { ListTable, ListToolbarControls, useListHiddenColumns, type ListColumn } from "@/components/admin/management/list-toolbar";
-import { exportAdminTeachersList } from "@/lib/actions/admin-list-export";
+import { exportAdminSchoolHeadsList, exportAdminTeachersList } from "@/lib/actions/admin-list-export";
 import type { SortOption } from "@/lib/sort/registry";
 import type { AccountListSort, AccountRow } from "@/lib/admin/accounts";
 import { ADMIN_ROUTES } from "@/lib/routes/admin";
@@ -228,12 +228,32 @@ export type AccountsTableProps = {
   filters: ListFilterField[];
 };
 
-/** The Teachers toolbar's memory key and the columns it can hide. */
-const TEACHER_LIST = "admin-teachers";
-const TEACHER_COLUMNS: readonly ListColumn[] = [
-  { key: "school", label: "School" },
-  { key: "designation", label: "Designation" },
-];
+/**
+ * The roles with the toolbar (filter, sort, row spacing, columns, more) and the
+ * profile side panel: Teachers, and School Heads in the same layout (owner
+ * request 2026-11-27). Each keeps its own memory key, columns and export.
+ */
+const TOOLBAR_LISTS = {
+  TEACHER: {
+    list: "admin-teachers",
+    noun: "teacher",
+    columns: [
+      { key: "school", label: "School" },
+      { key: "designation", label: "Designation" },
+    ] as readonly ListColumn[],
+    onExport: exportAdminTeachersList,
+  },
+  SCHOOL_HEAD: {
+    list: "admin-school-heads",
+    noun: "School Head",
+    columns: [
+      { key: "school", label: "School" },
+      { key: "status", label: "Status" },
+      { key: "designation", label: "Password" },
+    ] as readonly ListColumn[],
+    onExport: exportAdminSchoolHeadsList,
+  },
+} as const;
 
 /**
  * Thin wrapper so `useListNavigate`/`useListPending` inside the filter bar,
@@ -257,21 +277,23 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
   // Teachers show their designation where other roles show the password state
   // (owner decision 2026-11-26). Reset and reveal stay in the row actions.
   const teachers = role === "TEACHER";
-  // Teachers: a row click shows that teacher's profile and controls in a panel
-  // beside the table, 7/10 table · 3/10 panel (owner decision 2026-11-26).
-  // The list remounts on page, tab and filter changes, which clears the pick.
+  const toolbar = role === "TEACHER" || role === "SCHOOL_HEAD" ? TOOLBAR_LISTS[role] : null;
+  // Teachers and School Heads: a row click shows that person's profile and
+  // controls in a panel beside the table, 7/10 table · 3/10 panel (owner
+  // decisions 2026-11-26, 2026-11-27). The list remounts on page, tab and
+  // filter changes, which clears the pick.
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const selected = teachers ? (rows.find((r) => r.id === selectedId) ?? null) : null;
-  const select = teachers ? (row: AccountRow) => setSelectedId(row.id) : undefined;
-  const hidden = useListHiddenColumns(TEACHER_LIST);
-  // Only Teachers has the column picker; the other roles show every column.
-  const show = (column: string) => !teachers || !hidden.includes(column);
+  const selected = toolbar ? (rows.find((r) => r.id === selectedId) ?? null) : null;
+  const select = toolbar ? (row: AccountRow) => setSelectedId(row.id) : undefined;
+  const hidden = useListHiddenColumns(toolbar?.list ?? "admin-accounts");
+  // Only the toolbar lists have the column picker; the others show every column.
+  const show = (column: string) => !toolbar || !hidden.includes(column);
 
   return (
-    <div className={cn(teachers && "grid gap-4 lg:grid-cols-10 lg:items-start")}>
+    <div className={cn(toolbar && "grid gap-4 lg:grid-cols-10 lg:items-start")}>
       {/* The page wraps the cards and this table in one container
           (RoleAccountsPage). Search and filters sit in the table's title row. */}
-      <section className={cn("min-w-0 space-y-3 overflow-hidden rounded-lg border border-border/60 bg-card", teachers && "lg:col-span-7")}>
+      <section className={cn("min-w-0 space-y-3 overflow-hidden rounded-lg border border-border/60 bg-card", toolbar && "lg:col-span-7")}>
         {teachers ? <TeacherListTabs basePath={basePath} /> : null}
         <div className={cn("flex flex-wrap items-start gap-x-4 gap-y-2 px-3 sm:px-4", teachers ? "pt-2" : "pt-4")}>
           {/* Teachers: the tabs above name the list (owner decision 2026-11-26). */}
@@ -295,20 +317,20 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
               }
               fields={filters}
               sort={
-                !teachers && list.sort && list.sortOptions
+                !toolbar && list.sort && list.sortOptions
                   ? { value: list.sort, options: list.sortOptions }
                   : undefined
               }
               toolbar={
-                teachers ? (
+                toolbar ? (
                   <ListToolbarControls
-                    list={TEACHER_LIST}
+                    list={toolbar.list}
                     basePath={basePath}
                     sort={list.sort && list.sortOptions ? { value: list.sort, options: list.sortOptions } : undefined}
-                    columns={TEACHER_COLUMNS}
+                    columns={toolbar.columns}
                     defaultPageSize={list.defaultPageSize ?? list.pageSize}
-                    noun="teachers"
-                    onExport={exportAdminTeachersList}
+                    noun={plural}
+                    onExport={toolbar.onExport}
                   />
                 ) : undefined
               }
@@ -363,21 +385,22 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
           ) : (
             <ResponsiveTable
               // Wide roster: the full table needs ~1300px of its own width.
-              // Teachers have three columns and no actions, so 700px holds them.
-              breakpoint={teachers ? 700 : 1300}
+              // Teachers have three columns and no actions, so 700px holds them;
+              // School Heads have four and no actions.
+              breakpoint={teachers ? 700 : toolbar ? 900 : 1300}
               table={
-                <ListTable list={teachers ? TEACHER_LIST : undefined}>
+                <ListTable list={toolbar?.list}>
                   <TableHeader className="[&_tr]:border-t [&_th]:h-8">
                     <TableRow>
                       <TableHead className="pl-4">Name</TableHead>
                       {place && show("school") ? <TableHead>{placeLabel}</TableHead> : null}
-                      {teachers ? null : <TableHead>Status</TableHead>}
+                      {teachers || !show("status") ? null : <TableHead>Status</TableHead>}
                       {show("designation") ? (
-                        <TableHead className={cn(teachers && "pr-4")}>
+                        <TableHead className={cn(toolbar && "pr-4")}>
                           {teachers ? "Designation" : "Password"}
                         </TableHead>
                       ) : null}
-                      {teachers ? null : (
+                      {toolbar ? null : (
                         <TableHead className="pr-4">
                           <span className="sr-only">Actions</span>
                         </TableHead>
@@ -437,7 +460,7 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
                             <CellText>{placeText(row, place)}</CellText>
                           </TableCell>
                         ) : null}
-                        {teachers ? null : (
+                        {teachers || !show("status") ? null : (
                           <TableCell>
                             <StatusCell row={row} />
                           </TableCell>
@@ -453,12 +476,12 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
                             </div>
                           </TableCell>
                         ) : (
-                          <TableCell>
+                          <TableCell className={cn(toolbar && "pr-4")}>
                             <PasswordCell row={row} />
                           </TableCell>
                         )}
-                        {/* Teachers: the controls live in the profile panel. */}
-                        {teachers ? null : (
+                        {/* Toolbar lists: the controls live in the profile panel. */}
+                        {toolbar ? null : (
                           <TableCell className="pr-4">
                             <RowActions>
                               <AccountRowActions row={row} />
@@ -490,11 +513,11 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
                       meta={
                         place ? <span className="truncate">{placeText(row, place)}</span> : undefined
                       }
-                      // Teachers: a tap opens the profile with its controls.
+                      // Toolbar lists: a tap opens the profile with its controls.
                       onSelect={select ? () => select(row) : undefined}
                       selected={selected?.id === row.id}
                       details={
-                        teachers
+                        toolbar
                           ? undefined
                           : [
                               { label: "Sign-in", value: <SignInCell row={row} /> },
@@ -504,7 +527,7 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
                       // Three labelled buttons crushed the name to one letter on
                       // a phone, so they live in the expanded panel instead.
                       detailActions={
-                        teachers ? undefined : <AccountRowActions row={row} align="start" />
+                        toolbar ? undefined : <AccountRowActions row={row} align="start" />
                       }
                     />
                   ))}
@@ -525,9 +548,9 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
           />
         ) : null}
       </section>
-      {teachers ? (
+      {toolbar ? (
         <div className="min-w-0 lg:col-span-3 lg:self-stretch">
-          <AccountProfileSidePanel row={selected} noun="teacher" onClose={() => setSelectedId(null)} />
+          <AccountProfileSidePanel row={selected} noun={toolbar.noun} onClose={() => setSelectedId(null)} />
         </div>
       ) : null}
     </div>

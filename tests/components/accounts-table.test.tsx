@@ -90,8 +90,10 @@ const LIST = {
 };
 
 const TEACHERS = { role: "TEACHER" as const, basePath: "/admin/management/teachers", filters: [] };
-// Teachers carry their sort in the list toolbar; heads keep the "Sort by" select.
+// Teachers and School Heads carry their sort in the list toolbar; district
+// admins keep the "Sort by" select.
 const HEADS = { role: "SCHOOL_HEAD" as const, basePath: "/admin/management/teachers", filters: [] };
+const DISTRICT = { role: "DISTRICT_ADMIN" as const, basePath: "/admin/management/teachers", filters: [] };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -152,8 +154,14 @@ describe("AccountsTable — columns per role", () => {
         filters={[]}
       />
     );
-    expect(headers()).not.toContain("Role");
-    expect(headers()).toContain("School");
+    // Like Teachers: no actions column, the controls live in the profile panel.
+    expect(headers()).toEqual(["Name", "School", "Status", "Password"]);
+    const panel = screen.getByRole("complementary", { name: "Selected School Head" });
+    expect(within(panel).getByText("No School Head selected")).not.toBeNull();
+    fireEvent.click(
+      within(document.querySelector("table") as HTMLElement).getByRole("button", { name: "Cruz, Marivic Santos" })
+    );
+    expect(within(panel).getByRole("button", { name: /Sign in as/ })).not.toBeNull();
   });
 
   it("shows a Districts column, not School, for District Admins", () => {
@@ -225,10 +233,22 @@ describe("AccountsTable — Sort by", () => {
       <AccountsTable
         rows={[ROW]}
         list={{ ...baseList, sort: "alphabetical", sortOptions: ACCOUNT_LIST_SORTS.options }}
-        {...HEADS}
+        {...DISTRICT}
       />
     );
     expect(screen.getByLabelText("Sort by")).not.toBeNull();
+  });
+
+  it("puts the School Heads' sort in the toolbar, not the Sort by select", () => {
+    render(
+      <AccountsTable
+        rows={[ROW]}
+        list={{ ...baseList, sort: "alphabetical", sortOptions: ACCOUNT_LIST_SORTS.options }}
+        {...HEADS}
+      />
+    );
+    expect(screen.queryByLabelText("Sort by")).toBeNull();
+    expect(screen.getByRole("button", { name: /^Sort: / })).not.toBeNull();
   });
 
   it("puts the teachers' sort in the toolbar, not the Sort by select", () => {
@@ -259,7 +279,7 @@ describe("AccountsTable — Sort by", () => {
           sort: "alphabetical",
           sortOptions: ACCOUNT_LIST_SORTS.options,
         }}
-        role="SCHOOL_HEAD"
+        role="DISTRICT_ADMIN"
         basePath="/admin/management/teachers"
         filters={[districtField([{ district: "Alamada", schools: 4 }], "Alamada")]}
       />

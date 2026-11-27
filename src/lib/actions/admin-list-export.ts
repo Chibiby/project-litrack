@@ -6,8 +6,10 @@ import { action } from "@/lib/errors/action";
 import { AppError } from "@/lib/errors/app-error";
 import {
   getLearnersHubPage,
+  getSchoolHeadsPage,
   getTeachersPage,
   parseLearnersHubParams,
+  parseSchoolHeadsParams,
   parseTeachersParams,
   type LearnersHubSearchParams,
   type PeopleSearchParams,
@@ -150,4 +152,49 @@ export const exportAdminTeachersList = action(
     };
   },
   { verb: "export the teacher list" }
+);
+
+/** The admin School Heads list as filtered on screen, every page, as one Excel sheet. */
+export const exportAdminSchoolHeadsList = action(
+  "exportAdminSchoolHeadsList",
+  async (raw: unknown) => {
+    const user = await requireUser("SUPER_ADMIN");
+    const sp = cleanParams(raw) as PeopleSearchParams;
+    const params = parseSchoolHeadsParams({ ...sp, page: "1" }, BATCH);
+
+    const first = await getSchoolHeadsPage({ ...params, skip: 0, take: BATCH });
+    if (first.totalCount > EXPORT_ROW_CAP) {
+      throw new AppError("EXPORT_TOO_MANY_ROWS", { detail: `${first.totalCount} School Heads` });
+    }
+    const all = [...first.rows];
+    for (let skip = BATCH; skip < first.totalCount; skip += BATCH) {
+      const page = await getSchoolHeadsPage({ ...params, skip, take: BATCH });
+      all.push(...page.rows);
+    }
+
+    const base64 = await toXlsx("School Heads", {
+      headers: ["Name", "Sign-in", "School", "School ID", "Status", "Must change password"],
+      rows: all.map((r) => [
+        r.listingName,
+        r.signIn.kind === "email" && r.signIn.synthetic ? "" : r.signIn.value,
+        r.school?.name ?? "",
+        r.school?.schoolIdCode ?? "",
+        r.isActive ? "Active" : "Inactive",
+        r.mustChangePassword ? "Yes" : "No",
+      ]),
+    });
+
+    await writeAudit({
+      userId: user.id,
+      action: AUDIT_ACTIONS.SCHOOL_HEAD_LIST_EXPORT,
+      resource: "User",
+      metadata: { source: "admin-school-heads-list", rows: all.length },
+    });
+
+    return {
+      ok: true as const,
+      data: { base64, filename: `school-heads-${formatLocalDateKey(new Date())}.xlsx` },
+    };
+  },
+  { verb: "export the School Head list" }
 );
