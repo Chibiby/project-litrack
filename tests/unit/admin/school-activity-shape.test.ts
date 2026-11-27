@@ -122,7 +122,7 @@ describe("rateDistrictAdmins and topAdminsWithOthers", () => {
     }));
     const out = topAdminsWithOthers(rated);
     expect(out).toHaveLength(6);
-    expect(out[5]).toEqual({ name: "Others (2)", value: 30, hint: "Average rating" });
+    expect(out[5]).toEqual({ name: "Others (2)", value: 30, hint: "average" });
     expect(topAdminsWithOthers(rated.slice(0, 3))).toHaveLength(3);
   });
 });

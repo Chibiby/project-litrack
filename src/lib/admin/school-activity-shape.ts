@@ -164,10 +164,10 @@ export function topAdminsWithOthers(
   const head = rated.slice(0, top).map((a) => ({
     name: a.name,
     value: a.rating,
-    hint: `${a.activeSchools} of ${a.coveredSchools} schools active`,
+    hint: `${a.activeSchools}/${a.coveredSchools} active`,
   }));
   const rest = rated.slice(top);
   if (rest.length === 0) return head;
   const average = Math.round(rest.reduce((sum, a) => sum + a.rating, 0) / rest.length);
-  return [...head, { name: `Others (${rest.length})`, value: average, hint: "Average rating" }];
+  return [...head, { name: `Others (${rest.length})`, value: average, hint: "average" }];
 }

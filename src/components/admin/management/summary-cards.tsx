@@ -489,15 +489,15 @@ function RankedRingCard({
           </div>
         </div>
         {slices.length > 0 ? (
-          <ul className="w-full min-w-0 space-y-2.5 sm:max-w-64">
+          <ul className="w-full min-w-0 space-y-2 sm:max-w-64">
             {slices.map((e) => (
-              <li key={e.name} className="flex min-w-0 items-center gap-2.5">
+              <li key={e.name} className="flex min-w-0 items-center gap-2">
                 <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: e.color }} />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-medium" title={e.name}>{e.name}</p>
-                  {e.hint ? <p className="truncate text-2xs text-muted-foreground">{e.hint}</p> : null}
-                </div>
-                <p className="text-sm font-semibold tabular-nums">{format(e.value)}</p>
+                <p className="min-w-0 flex-1 truncate text-xs font-medium" title={e.hint ? `${e.name}, ${e.hint}` : e.name}>
+                  {e.name}
+                </p>
+                {e.hint ? <p className="shrink-0 text-2xs tabular-nums text-muted-foreground">{e.hint}</p> : null}
+                <p className="w-10 shrink-0 text-right text-sm font-semibold tabular-nums">{format(e.value)}</p>
               </li>
             ))}
           </ul>
@@ -533,7 +533,7 @@ export function SchoolsStatGroup({
   return (
     <div className="grid min-w-0 gap-4 lg:grid-cols-10">
       <div className="min-w-0 lg:col-span-6">
-        <Surface as="section" aria-label="Total schools" className="flex min-w-0 flex-col gap-4 p-4 sm:p-5">
+        <Surface as="section" aria-label="Total schools" className="flex min-w-0 flex-col gap-4 p-4 sm:p-5 lg:h-full">
           <h2 className="pt-1 text-sm font-medium text-muted-foreground">Total schools</h2>
           <div className="flex flex-col gap-2">
             <p className="text-4xl font-bold tabular-nums tracking-tight sm:text-[2.75rem]"><CountUp value={total} /></p>
@@ -553,10 +553,10 @@ export function SchoolsStatGroup({
       <RankedRingCard
         title="Active schools by district"
         action={<ActivityRangePicker value={range} />}
-        entries={districts.map((d) => ({ name: d.district, value: d.active, hint: `of ${n(d.schools)} schools` }))}
+        entries={districts.map((d) => ({ name: d.district, value: d.active, hint: `of ${n(d.schools)}` }))}
         centre={n(active)}
         centreLabel={`active, ${ACTIVITY_RANGES[range].toLowerCase()}`}
-        footnote="Active: at least half of the school's accounts signed in during the range, and at least half of its learners' data is complete."
+        footnote="Active: half or more of its accounts signed in, and half or more of its learners' data complete."
       />
     </div>
   );
@@ -575,7 +575,7 @@ export function DistrictAdminsStatGroup({ activity }: { activity: DistrictAdminA
   return (
     <div className="grid min-w-0 gap-4 lg:grid-cols-10">
       <div className="min-w-0 lg:col-span-6">
-        <Surface as="section" aria-label="District Admin accounts" className="flex min-w-0 flex-col gap-4 p-4 sm:p-5">
+        <Surface as="section" aria-label="District Admin accounts" className="flex min-w-0 flex-col gap-4 p-4 sm:p-5 lg:h-full">
           <h2 className="pt-1 text-sm font-medium text-muted-foreground">District Admin accounts</h2>
           <div className="flex flex-col gap-2">
             <p className="text-4xl font-bold tabular-nums tracking-tight sm:text-[2.75rem]"><CountUp value={activity.total} /></p>
