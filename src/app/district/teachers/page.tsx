@@ -132,7 +132,7 @@ export default async function DistrictTeachersPage({
   const summaryKey = listKey(raw, SUMMARY_KEYS);
 
   return (
-    <AppShell
+    <AppShell framed
       title="Teachers"
       subtitle="Every teacher in your schools"
       role={user.role}

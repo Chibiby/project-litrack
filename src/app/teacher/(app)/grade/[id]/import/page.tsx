@@ -35,7 +35,7 @@ export default async function TeacherGradeImportPage({ params }: Props) {
   const label = GRADE_LEVEL_LABELS[grade.type] ?? grade.type;
 
   return (
-    <AppShell
+    <AppShell framed
       title="Import learners"
       subtitle={`${label} · CSV bulk import`}
       role={user.role}

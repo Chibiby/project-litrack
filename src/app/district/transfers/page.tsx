@@ -135,7 +135,7 @@ export default async function DistrictTransfersPage({ searchParams }: PageProps)
   const params = await searchParams;
 
   return (
-    <AppShell
+    <AppShell framed
       title="Learner transfers"
       subtitle={describeScope(scope)}
       role={user.role}

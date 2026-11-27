@@ -69,7 +69,7 @@ export default async function AttendancePage({
     : `/teacher/aral/${gradeId}/attendance`;
 
   return (
-    <AppShell
+    <AppShell framed
       title={`Attendance — ${learner.fullName}`}
       subtitle={`Recent attendance history${isSuperAdmin && sp.schoolId ? " (Admin View)" : ""}`}
       role={user.role}

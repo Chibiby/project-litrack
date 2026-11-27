@@ -32,7 +32,7 @@ export default async function DistrictDeletedLearnersPage({ searchParams }: Page
       });
 
   return (
-    <AppShell
+    <AppShell framed
       title="Deleted learners"
       subtitle={describeScope(scope)}
       role={user.role}

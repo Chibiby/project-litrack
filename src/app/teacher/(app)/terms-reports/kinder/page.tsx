@@ -57,7 +57,7 @@ export default async function TeacherKinderChecklistPage({ searchParams }: PageP
 
   const userName = user.fullName || `${user.firstName} ${user.lastName}`;
   const refuse = (card: React.ComponentProps<typeof EmptyState>) => (
-    <AppShell title="End of Terms Reports" role={user.role} userName={userName}>
+    <AppShell framed title="End of Terms Reports" role={user.role} userName={userName}>
       <EmptyState {...card} />
     </AppShell>
   );
@@ -100,7 +100,7 @@ export default async function TeacherKinderChecklistPage({ searchParams }: PageP
     if (target.reason === "unspecified") {
       const advisories = kinderPlacements.map((p) => ({ id: p.sectionId, label: p.label }));
       return (
-        <AppShell title="End of Terms Reports" role={user.role} userName={userName} hideTitle>
+        <AppShell framed title="End of Terms Reports" role={user.role} userName={userName} hideTitle>
           <KinderChecklistHero
             title="End-of-Term Reports"
             subtitle="Kindergarten"
@@ -187,7 +187,7 @@ export default async function TeacherKinderChecklistPage({ searchParams }: PageP
   const advisories = placements.map((p) => ({ id: p.sectionId, label: p.label }));
 
   return (
-    <AppShell title="End of Terms Reports" role={user.role} userName={userName} hideTitle>
+    <AppShell framed title="End of Terms Reports" role={user.role} userName={userName} hideTitle>
       <KinderChecklistHero
         title="End-of-Term Reports"
         subtitle="Kindergarten"

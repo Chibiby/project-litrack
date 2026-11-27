@@ -75,7 +75,7 @@ export default async function AralGradeTermsReportsPage({ params, searchParams }
   const schoolYear = await getActiveSchoolYear(grade.schoolId);
   if (!schoolYear) {
     return (
-      <AppShell
+      <AppShell framed
         title={`End of Terms Reports — ${gradeLabel}`}
         role={user.role}
         userName={userName}
@@ -112,7 +112,7 @@ export default async function AralGradeTermsReportsPage({ params, searchParams }
   };
 
   return (
-    <AppShell
+    <AppShell framed
       title={`End of Terms Reports — ${gradeLabel}`}
       role={user.role}
       userName={userName}

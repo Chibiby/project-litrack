@@ -88,7 +88,7 @@ export default async function ReadingLevelPage({
     notes: r.notes ?? null,
   }));
   return (
-    <AppShell
+    <AppShell framed
       title={`Reading Level — ${learner.fullName}`}
       subtitle={`Weekly reading level history${isSuperAdmin && sp.schoolId ? " (Admin View)" : ""}`}
       role={user.role}

@@ -14,7 +14,6 @@ import { AdminPage } from "@/components/admin/admin-page";
 import { PageSlide } from "@/components/ui/page-slide";
 import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
 import { Surface, SurfaceBody } from "@/components/ui/surface";
-import { DashboardGlass } from "@/components/dashboard/dashboard-glass";
 import { SchoolsTable, type SchoolRow } from "@/components/schools-table";
 import { RemovedSchoolsTable, type RemovedSchoolTableRow } from "@/components/removed-schools";
 import { TableSectionSkeleton } from "@/components/loading";
@@ -219,8 +218,7 @@ export default async function SchoolsListPage({ searchParams }: PageProps) {
           </>
         ) : (
           // One container like the Teachers page: the stat group, then the list.
-          <DashboardGlass>
-            <Surface as="section" aria-label="Schools" className="min-w-0 space-y-4 rounded-lg p-3 sm:p-4">
+          <section aria-label="Schools" className="min-w-0 space-y-4">
               <Suspense fallback={<StatGroupSkeleton variant="teachers" />}>
                 <SchoolsStatBody activity={params.activity} />
               </Suspense>
@@ -230,8 +228,7 @@ export default async function SchoolsListPage({ searchParams }: PageProps) {
               >
                 <SchoolsTableBody searchParams={params} />
               </Suspense>
-            </Surface>
-          </DashboardGlass>
+            </section>
         )}
       </AdminPage>
     </PageSlide>

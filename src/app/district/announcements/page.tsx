@@ -22,7 +22,7 @@ export default async function DistrictAnnouncementsPage() {
   const { user, scope } = await requireAdminScope();
 
   return (
-    <AppShell
+    <AppShell framed
       title="Announcements"
       subtitle={describeScope(scope)}
       role={user.role}

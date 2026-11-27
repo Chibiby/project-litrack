@@ -114,7 +114,7 @@ export default async function DistrictSchoolsPage({ searchParams }: PageProps) {
   const params = await searchParams;
 
   return (
-    <AppShell
+    <AppShell framed
       title="Schools"
       subtitle={describeScope(scope)}
       role={user.role}

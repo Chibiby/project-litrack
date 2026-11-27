@@ -146,7 +146,7 @@ export default async function AralGradeWeeklyAttendancePage({
   );
 
   return (
-    <AppShell
+    <AppShell framed
       title={`Weekly Attendance — ${GRADE_LEVEL_LABELS[grade.type]}`}
       subtitle={`Week of ${formatWeekRange(weekKey)}${isSuperAdmin && sp.schoolId ? " (Admin View)" : ""}`}
       role={user.role}

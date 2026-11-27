@@ -189,7 +189,7 @@ export default async function AralMosyPage({ searchParams }: PageProps) {
   const schoolYear = await getActiveSchoolYear(schoolId);
   if (!schoolYear) {
     return (
-      <AppShell {...shellProps}>
+      <AppShell framed {...shellProps}>
         <AralPageHero
           eyebrow={TITLE}
           eyebrowIcon={ClipboardCheck}
@@ -213,7 +213,7 @@ export default async function AralMosyPage({ searchParams }: PageProps) {
     const access = await resolveMosyAccess({ id: user.id, role: user.role, schoolId });
     if (!access.ok) {
       return (
-        <AppShell {...shellProps}>
+        <AppShell framed {...shellProps}>
           <AralPageHero
             eyebrow={TITLE}
             eyebrowIcon={ClipboardCheck}
@@ -257,7 +257,7 @@ export default async function AralMosyPage({ searchParams }: PageProps) {
   };
 
   return (
-    <AppShell {...shellProps}>
+    <AppShell framed {...shellProps}>
       <AralPageHero
         eyebrow={TITLE}
         eyebrowIcon={ClipboardCheck}

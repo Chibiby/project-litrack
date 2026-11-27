@@ -151,7 +151,7 @@ export default async function AralGradeReadingLevelPage({
   );
 
   return (
-    <AppShell
+    <AppShell framed
       title={title}
       subtitle={subtitle}
       role={user.role}

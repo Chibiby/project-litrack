@@ -215,7 +215,7 @@ export default async function LearnerDetailPage({
     notes: r.notes ?? null,
   }));
   return (
-    <AppShell
+    <AppShell framed
       title={learner.fullName}
       subtitle={`${GRADE_LEVEL_LABELS[learner.gradeLevel.type]}${learner.section ? ` · ${learner.section.name}` : ""}${isSuperAdmin && sp.schoolId ? " (Admin View)" : ""}`}
       role={user.role}

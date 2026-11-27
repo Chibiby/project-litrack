@@ -98,7 +98,7 @@ export default async function DistrictSchoolPage({ params }: PageProps) {
   }
 
   return (
-    <AppShell
+    <AppShell framed
       title={school.name}
       subtitle={`School ID ${school.schoolIdCode}${school.district ? ` · ${school.district}` : ""}`}
       role={user.role}

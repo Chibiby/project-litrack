@@ -38,7 +38,7 @@ export default async function DistrictSummaryFacetPage({
 
   const meta = SUMMARY_FACET_META[facet];
   return (
-    <AppShell
+    <AppShell framed
       title={meta.label}
       subtitle={meta.description}
       role={user.role}

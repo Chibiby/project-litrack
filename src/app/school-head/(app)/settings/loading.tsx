@@ -16,7 +16,7 @@ import { SchoolHeadPageSkeleton } from "@/components/school-head/page-skeleton";
 export default function SchoolHeadSettingsLoading() {
   return (
     <RouteLoadingOverlay>
-      <SchoolHeadPageSkeleton hero>
+      <SchoolHeadPageSkeleton hero framed={false}>
         <div className="grid gap-4 lg:gap-6 xl:grid-cols-2" aria-hidden>
           {Array.from({ length: 2 }).map((_, i) => (
             <Surface key={i} className="space-y-4 rounded-lg p-5">

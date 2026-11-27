@@ -246,7 +246,7 @@ export default async function AralProfilingPage({ searchParams }: PageProps) {
   const subtitle = `${pendingCount} of ${allCount} ARAL learner${allCount === 1 ? "" : "s"} still need a profile${isSuperAdmin && sp.schoolId ? " (Admin View)" : ""}`;
 
   return (
-    <AppShell
+    <AppShell framed
       title="ARAL Profiling"
       subtitle={subtitle}
       role={user.role}

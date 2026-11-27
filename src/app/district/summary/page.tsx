@@ -14,7 +14,7 @@ export default async function DistrictSummaryIndexPage() {
   const { user, scope } = await requireAdminScope();
 
   return (
-    <AppShell
+    <AppShell framed
       title="District Summary"
       subtitle="Every school in your districts, overall and by school"
       role={user.role}

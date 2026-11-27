@@ -70,7 +70,7 @@ export default async function AralAllGradesWeeklyAttendancePage({
   }`;
 
   return (
-    <AppShell
+    <AppShell framed
       title="Weekly Attendance — All grades"
       subtitle={subtitle}
       role={user.role}

@@ -23,7 +23,7 @@ export default async function DistrictUnlocksPage() {
   const { user, scope } = await requireAdminScope();
 
   return (
-    <AppShell
+    <AppShell framed
       title="Revision access"
       subtitle={describeScope(scope)}
       role={user.role}

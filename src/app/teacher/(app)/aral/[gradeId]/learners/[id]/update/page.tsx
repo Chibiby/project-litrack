@@ -51,7 +51,7 @@ export default async function UpdateAralDataPage({
   const nestedWarmKey = `teacher:aral-action:${learner.id}:nested`;
 
   return (
-    <AppShell
+    <AppShell framed
       title={`ARAL Profile — ${learner.fullName}`}
       subtitle={`ARAL profile, Sections C to E${isSuperAdmin && sp.schoolId ? " (Admin View)" : ""}`}
       role={user.role}

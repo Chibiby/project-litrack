@@ -80,7 +80,7 @@ export default async function AdminTestLabPage() {
   };
 
   return (
-    <AppShell
+    <AppShell framed
       title="Page Test Lab"
       subtitle="Try other roles with demo data."
       role={user.role}

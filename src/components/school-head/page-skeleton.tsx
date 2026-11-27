@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { PageFrame } from "@/components/shell/page-frame";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /**
@@ -20,24 +21,24 @@ import { Skeleton } from "@/components/ui/skeleton";
 export function SchoolHeadPageSkeleton({
   tabs = 0,
   hero = false,
+  framed = true,
   children,
 }: {
   tabs?: number;
   hero?: boolean;
+  /** Matches the page shells' shared container (`PageFrame`). Settings pages turn it off. */
+  framed?: boolean;
   children?: ReactNode;
 }) {
-  return (
-    <div
-      className="w-full p-4 lg:p-6"
-      aria-busy="true"
-      aria-live="polite"
-    >
-      <span className="sr-only">Loading page</span>
-
+  const body = (
+    <>
       {hero ? (
-        <Skeleton className="mb-6 mt-2 h-60 w-full rounded-lg lg:h-[19rem]" aria-hidden />
+        <Skeleton
+          className={framed ? "mb-4 h-32 w-full rounded-lg lg:h-[9.5rem]" : "mb-6 mt-2 h-60 w-full rounded-lg lg:h-[19rem]"}
+          aria-hidden
+        />
       ) : (
-        <div className="mb-6" aria-hidden>
+        <div className={framed ? "mb-4" : "mb-6"} aria-hidden>
           <Skeleton className="h-7 w-52" />
           <Skeleton className="mt-2 h-4 w-80 max-w-full" />
         </div>
@@ -45,7 +46,7 @@ export function SchoolHeadPageSkeleton({
 
       {tabs > 0 ? (
         <div
-          className="mb-6 flex items-center gap-1 border-b border-border/70 pb-2"
+          className={`${framed ? "mb-4" : "mb-6"} flex items-center gap-1 border-b border-border/70 pb-2`}
           aria-hidden
         >
           {Array.from({ length: tabs }).map((_, i) => (
@@ -55,6 +56,16 @@ export function SchoolHeadPageSkeleton({
       ) : null}
 
       {children}
+    </>
+  );
+  return (
+    <div
+      className="w-full p-4 lg:p-6"
+      aria-busy="true"
+      aria-live="polite"
+    >
+      <span className="sr-only">Loading page</span>
+      {framed ? <PageFrame>{body}</PageFrame> : body}
     </div>
   );
 }

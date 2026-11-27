@@ -1,6 +1,7 @@
 import type * as React from "react";
 import type { UserRole } from "@prisma/client";
 import { AppShell } from "@/components/app-shell";
+import { PageFrame } from "@/components/shell/page-frame";
 
 /**
  * The page frame for Super Admin routes — the `/admin` counterpart of
@@ -27,6 +28,11 @@ export interface AdminPageProps {
   callout?: React.ReactNode;
   /** Replaces the default vertical rhythm outright. */
   contentClassName?: string;
+  /**
+   * Puts the header and the content in one shared container (`PageFrame`).
+   * On by default; the dashboard turns it off, its greeting has its own layout.
+   */
+  framed?: boolean;
   children: React.ReactNode;
 }
 
@@ -39,14 +45,16 @@ export function AdminPage({
   hero,
   callout,
   contentClassName,
+  framed = true,
   children,
 }: AdminPageProps) {
-  return (
-    <AppShell title={title} role={role} userName={userName} hideTitle>
+  const gap = framed ? "mb-4" : "mb-6";
+  const page = (
+    <>
       {hero ? (
-        <div className="mb-6">{hero}</div>
+        <div className={gap}>{hero}</div>
       ) : (
-        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className={`${gap} flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between`}>
           <div className="min-w-0">
             <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
               {title}
@@ -63,9 +71,14 @@ export function AdminPage({
         </div>
       )}
 
-      {callout ? <div className="mb-6">{callout}</div> : null}
+      {callout ? <div className={gap}>{callout}</div> : null}
 
       <div className={contentClassName ?? "min-w-0 space-y-6"}>{children}</div>
+    </>
+  );
+  return (
+    <AppShell title={title} role={role} userName={userName} hideTitle>
+      {framed ? <PageFrame>{page}</PageFrame> : page}
     </AppShell>
   );
 }

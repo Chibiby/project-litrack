@@ -443,7 +443,7 @@ export default async function TeacherLearnersPage({
   const denial = advisoryRosterDenial({ isSuperAdmin, designation, advisoryMode });
   if (denial === "volunteer") {
     return (
-      <AppShell
+      <AppShell framed
         title="Learners"
         role={user.role}
         userName={user.fullName || `${user.firstName} ${user.lastName}`}
@@ -460,7 +460,7 @@ export default async function TeacherLearnersPage({
   }
   if (denial === "floating") {
     return (
-      <AppShell
+      <AppShell framed
         title="Learners"
         role={user.role}
         userName={user.fullName || `${user.firstName} ${user.lastName}`}
@@ -482,7 +482,7 @@ export default async function TeacherLearnersPage({
   // hide rows they are entitled to.
   if (!isSuperAdmin && shellGrades.length === 0) {
     return (
-      <AppShell
+      <AppShell framed
         title="Learners"
         role={user.role}
         userName={user.fullName || `${user.firstName} ${user.lastName}`}
@@ -518,7 +518,7 @@ export default async function TeacherLearnersPage({
   const quote = pickQuote(Math.random, LEARNER_QUOTES);
 
   return (
-    <AppShell
+    <AppShell framed
       title="Learners"
       role={user.role}
       userName={user.fullName || `${user.firstName} ${user.lastName}`}

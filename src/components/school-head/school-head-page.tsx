@@ -1,4 +1,5 @@
 import * as React from "react";
+import { PageFrame } from "@/components/shell/page-frame";
 import { Badge } from "@/components/ui/badge";
 import { TabNav, type TabNavItem } from "@/components/school-head/tab-nav";
 import type { SchoolHeadView } from "@/lib/school-head/view";
@@ -65,6 +66,11 @@ export interface SchoolHeadPageProps {
    * would put stray top margins on every wrapped grid row.
    */
   contentClassName?: string;
+  /**
+   * Puts the header and the content in one shared container (`PageFrame`).
+   * On by default; the dashboard turns it off, its greeting has its own layout.
+   */
+  framed?: boolean;
   children: React.ReactNode;
 }
 
@@ -118,14 +124,16 @@ export function SchoolHeadPage({
   activeTab,
   superAdminCaption,
   contentClassName,
+  framed = true,
   children,
 }: SchoolHeadPageProps) {
-  return (
-    <main id="main-content" className="w-full p-4 pb-24 lg:p-6 lg:pb-24">
+  const gap = framed ? "mb-4" : "mb-6";
+  const page = (
+    <>
       {hero ? (
-        <div className="mb-6">{hero}</div>
+        <div className={gap}>{hero}</div>
       ) : (
-        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className={`${gap} flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between`}>
           <div className="min-w-0">
             <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
               {title}
@@ -144,11 +152,11 @@ export function SchoolHeadPage({
         <SuperAdminViewBadge view={view} caption={superAdminCaption} />
       ) : null}
 
-      {callout ? <div className="mb-6">{callout}</div> : null}
+      {callout ? <div className={gap}>{callout}</div> : null}
 
       {tabs && tabs.length > 0 ? (
         <TabNav
-          className="mb-6"
+          className={gap}
           activeKey={activeTab}
           items={tabs.map((tab) => ({
             ...tab,
@@ -158,6 +166,11 @@ export function SchoolHeadPage({
       ) : null}
 
       <div className={contentClassName ?? "space-y-6"}>{children}</div>
+    </>
+  );
+  return (
+    <main id="main-content" className="w-full p-4 pb-24 lg:p-6 lg:pb-24">
+      {framed ? <PageFrame>{page}</PageFrame> : page}
     </main>
   );
 }

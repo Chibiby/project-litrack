@@ -8,6 +8,7 @@ import { useSidebarExpanded } from "@/hooks/use-sidebar-expanded";
 import { CONTENT_OFFSET_CLASS } from "@/lib/sidebar-layout";
 import { LightRays } from "@/components/ui/light-rays";
 import { cn } from "@/lib/utils";
+import { PageFrame } from "@/components/shell/page-frame";
 import type { UserRole } from "@prisma/client";
 
 interface AppShellProps {
@@ -24,6 +25,8 @@ interface AppShellProps {
   hideTitle?: boolean;
   /** Right-aligned controls on the title line. Ignored when `hideTitle` is set. */
   actions?: React.ReactNode;
+  /** Puts the page's banner and content in one shared container (`PageFrame`). */
+  framed?: boolean;
 }
 
 export function AppShell({
@@ -38,7 +41,9 @@ export function AppShell({
   viewedSchoolName,
   hideTitle,
   actions,
+  framed = false,
 }: AppShellProps) {
+  const body = framed ? <PageFrame>{children}</PageFrame> : children;
   const inRoleShell = useRoleShell();
 
   // Role layouts already mount sidebar + header chrome; page only supplies
@@ -49,7 +54,7 @@ export function AppShell({
         {!hideTitle ? (
           <PageTitleBlock title={title} subtitle={subtitle} actions={actions} />
         ) : null}
-        {children}
+        {body}
       </main>
     );
   }

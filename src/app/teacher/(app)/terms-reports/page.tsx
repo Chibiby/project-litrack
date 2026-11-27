@@ -75,7 +75,7 @@ export default async function TeacherTermsReportsPage({ searchParams }: PageProp
 
   const userName = user.fullName || `${user.firstName} ${user.lastName}`;
   const refuse = (card: React.ComponentProps<typeof EmptyState>) => (
-    <AppShell title="End of Terms Reports" role={user.role} userName={userName}>
+    <AppShell framed title="End of Terms Reports" role={user.role} userName={userName}>
       <EmptyState {...card} />
     </AppShell>
   );
@@ -188,7 +188,7 @@ export default async function TeacherTermsReportsPage({ searchParams }: PageProp
   const advisories = placements.map((p) => ({ id: p.sectionId, label: labelOf(p) }));
 
   return (
-    <AppShell title="End of Terms Reports" role={user.role} userName={userName} hideTitle>
+    <AppShell framed title="End of Terms Reports" role={user.role} userName={userName} hideTitle>
       <TermsReportHero
         title={title}
         subtitle={`${activeWindow.label} (${activeWindow.rangeLabel}) · SY ${schoolYear.label}`}

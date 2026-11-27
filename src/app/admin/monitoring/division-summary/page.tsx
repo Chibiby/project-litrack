@@ -15,7 +15,7 @@ export default async function AdminSummaryIndexPage() {
   if (user.role !== "SUPER_ADMIN") redirect(DISTRICT_ROUTES.home);
 
   return (
-    <AppShell
+    <AppShell framed
       title="Division Summary"
       subtitle="Every school in the division, overall, by district and by school"
       role={user.role}

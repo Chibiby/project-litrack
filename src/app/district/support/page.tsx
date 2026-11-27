@@ -21,7 +21,7 @@ export default async function DistrictSupportPage() {
   const { user, scope } = await requireAdminScope();
 
   return (
-    <AppShell
+    <AppShell framed
       title="Support"
       subtitle={`Help requests · ${describeScope(scope)}`}
       role={user.role}

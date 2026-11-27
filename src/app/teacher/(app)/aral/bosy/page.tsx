@@ -196,7 +196,7 @@ export default async function AralBosyPage({ searchParams }: PageProps) {
   const schoolYear = await getActiveSchoolYear(schoolId);
   if (!schoolYear) {
     return (
-      <AppShell {...shellProps}>
+      <AppShell framed {...shellProps}>
         {hero}
         <Surface as="section" className="mt-4 rounded-2xl p-4">
           <EmptyState
@@ -215,7 +215,7 @@ export default async function AralBosyPage({ searchParams }: PageProps) {
     const access = await resolveMosyAccess({ id: user.id, role: user.role, schoolId });
     if (!access.ok) {
       return (
-        <AppShell {...shellProps}>
+        <AppShell framed {...shellProps}>
           {hero}
           <Surface as="section" className="mt-4 rounded-2xl p-4">
             <EmptyState
@@ -255,7 +255,7 @@ export default async function AralBosyPage({ searchParams }: PageProps) {
   };
 
   return (
-    <AppShell {...shellProps}>
+    <AppShell framed {...shellProps}>
       {hero}
 
       <div className="mt-4 space-y-4">

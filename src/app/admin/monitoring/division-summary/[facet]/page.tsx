@@ -26,7 +26,7 @@ export default async function AdminSummaryFacetPage({
 
   const meta = SUMMARY_FACET_META[facet];
   return (
-    <AppShell
+    <AppShell framed
       title={meta.label}
       subtitle={meta.description}
       role={user.role}

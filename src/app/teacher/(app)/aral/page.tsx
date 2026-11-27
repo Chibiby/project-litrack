@@ -303,7 +303,7 @@ export default async function AralDashboard({
 
   if (assignedGrades.length === 0) {
     return (
-      <AppShell
+      <AppShell framed
         title="ARAL Program"
         role={user.role}
         userName={user.fullName || `${user.firstName} ${user.lastName}`}
@@ -433,7 +433,7 @@ export default async function AralDashboard({
   const showSection = gradeSections.length > 0;
 
   return (
-    <AppShell
+    <AppShell framed
       title="ARAL Program"
       subtitle={`${aralCount} ARAL learner${aralCount === 1 ? "" : "s"}${isSuperAdmin && sp.schoolId ? " (Admin View)" : ""}`}
       role={user.role}

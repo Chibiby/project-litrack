@@ -321,7 +321,7 @@ export default async function DistrictIpLearnersPage({
   const summaryKey = listKey(raw, SUMMARY_KEYS);
 
   return (
-    <AppShell
+    <AppShell framed
       title="IP Learners"
       subtitle="Indigenous Peoples learners in your schools"
       role={user.role}

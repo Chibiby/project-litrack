@@ -97,7 +97,7 @@ export default async function TeacherReportsPage() {
   const isTeacher = user.role === "TEACHER";
 
   return (
-    <AppShell
+    <AppShell framed
       title="Reports"
       subtitle="Reports for your classes."
       role={user.role}

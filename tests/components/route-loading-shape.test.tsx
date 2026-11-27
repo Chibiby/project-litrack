@@ -494,7 +494,10 @@ function heroOrTitleNodeOf(container: HTMLElement): HTMLElement {
   const root = boundaryRootOf(container);
   const srOnly = root.querySelector(".sr-only");
   expect(srOnly).not.toBeNull();
-  const node = srOnly!.nextElementSibling;
+  // The skeleton sits in the page frame (glass wrapper -> panel) like the
+  // loaded page; the hero or title node is the panel's first child.
+  const node =
+    root.querySelector(".dashboard-glass > .glass-card")?.firstElementChild ?? srOnly!.nextElementSibling;
   expect(node).toBeInstanceOf(HTMLElement);
   return node as HTMLElement;
 }
