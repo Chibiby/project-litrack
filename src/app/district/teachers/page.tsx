@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { Users } from "lucide-react";
 import { requireAdminScope } from "@/lib/auth/district-scope";
-import { accountsTotalPages, type AccountsParams } from "@/lib/admin/accounts";
+import { ACCOUNTS_PAGE_SIZE, ACCOUNT_LIST_SORTS, accountsTotalPages, type AccountsParams } from "@/lib/admin/accounts";
 import {
   getDistrictTeachersPage,
   getTeachersSummary,
@@ -15,58 +15,61 @@ import {
 import { districtListContext, type DistrictListContext } from "@/lib/district/management";
 import { DISTRICT_ROUTES } from "@/lib/routes/district";
 import { listKey } from "@/lib/nav/list-params";
+import { parsePageSize } from "@/lib/ui/list-view-prefs";
 import { AppShell } from "@/components/app-shell";
 import { PageSlide } from "@/components/ui/page-slide";
 import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
-import { MetricsGridSkeleton, TableSectionSkeleton } from "@/components/loading";
+import { TableSectionSkeleton } from "@/components/loading";
 import type { ListFilterField } from "@/components/admin/management/list-filter-bar";
 import {
   districtField,
   gradeField,
   schoolField,
-  scopeLabel,
   sectionField,
   teacherFacetFields,
 } from "@/components/admin/management/filter-fields";
-import { TEACHER_FACET_KEYS, facetScopeLabels } from "@/lib/teachers/teacher-filters";
-import { SummaryUnavailable, TeachersSummaryCards } from "@/components/admin/management/summary-cards";
+import { TEACHER_FACET_KEYS, teacherFacetsForTab } from "@/lib/teachers/teacher-filters";
+import { StatGroupSkeleton, SummaryUnavailable, TeachersSummaryCards } from "@/components/admin/management/summary-cards";
 import { DistrictTeachersList } from "@/components/district/district-teachers-list";
-import { describeScope } from "@/components/district/scope-label";
+import { NoDistrictsState } from "@/components/district/no-districts-state";
+import { hasNoDistricts } from "@/components/district/scope-label";
 
 export const dynamic = "force-dynamic";
 
-const LIST_KEYS = ["page", "district", "schoolId", "grade", "section", ...TEACHER_FACET_KEYS] as const;
-const SUMMARY_KEYS = ["district", "schoolId", "grade", "section", ...TEACHER_FACET_KEYS] as const;
+const LIST_KEYS = ["page", "tab", "sort", "size", "district", "schoolId", "grade", "section", ...TEACHER_FACET_KEYS] as const;
+/** The division Teachers page's sorts, less Role (one role here). */
+const SORT_OPTIONS = ACCOUNT_LIST_SORTS.options.filter((o) => o.value !== "role");
 
-function scopeOf(ctx: DistrictListContext, params: AccountsParams): string {
-  const facets = facetScopeLabels(params.facets);
-  if (ctx.district || ctx.schoolId) {
-    return scopeLabel({
-      district: ctx.district,
-      schoolId: ctx.schoolId,
-      schools: ctx.schoolOptions,
-      extra: facets,
-    });
-  }
-  return ["Your schools", ...facets].join(" · ");
-}
-
-async function TeacherCards({ ctx, params }: { ctx: DistrictListContext; params: AccountsParams }) {
+/**
+ * The stat group covers every school the admin oversees, like the division
+ * page's covers the division: the filters and tabs narrow the list only.
+ */
+async function TeachersGroup({ ctx }: { ctx: DistrictListContext }) {
   let summary: TeachersSummary;
   try {
-    summary = await getTeachersSummary({
-      districts: ctx.districts,
-      district: ctx.district,
-      schoolId: ctx.schoolId,
-      grade: params.grade,
-      section: params.section,
-      facets: params.facets,
-    });
+    summary = await getTeachersSummary({ districts: ctx.districts });
   } catch (err) {
     console.error("[DistrictTeachersPage] failed to load summary:", err);
     return <SummaryUnavailable what="teacher" />;
   }
-  return <TeachersSummaryCards summary={summary} scope={scopeOf(ctx, params)} />;
+  return <TeachersSummaryCards summary={summary} scope="Your schools" />;
+}
+
+async function listFilters(ctx: DistrictListContext, params: AccountsParams): Promise<ListFilterField[]> {
+  const district = ctx.showDistrictFilter ? [districtField(ctx.districtOptions, ctx.district, ["schoolId", "section"])] : [];
+  const facets = teacherFacetFields(params.facets ?? {}, { status: true, tab: params.tab });
+  // Grade and section filter by advisory section; a tab with no advisory drops them.
+  if (!teacherFacetsForTab(params.tab).advisory) {
+    return [...district, schoolField(ctx.schoolOptions, ctx.schoolId), ...facets];
+  }
+  const sections = await listSectionOptions({ schoolId: ctx.schoolId, grade: params.grade });
+  return [
+    ...district,
+    schoolField(ctx.schoolOptions, ctx.schoolId, ["section"]),
+    gradeField(listGradeOptions(), params.grade, ["section"]),
+    sectionField(sections, params.section, { schoolId: ctx.schoolId, grade: params.grade }),
+    ...facets,
+  ];
 }
 
 async function TeacherList({ ctx, params }: { ctx: DistrictListContext; params: AccountsParams }) {
@@ -75,19 +78,10 @@ async function TeacherList({ ctx, params }: { ctx: DistrictListContext; params: 
   let filters: ListFilterField[] = [];
   let dbAvailable = true;
   try {
-    const [page, sections] = await Promise.all([
-      getDistrictTeachersPage(ctx.districts, params),
-      listSectionOptions({ schoolId: ctx.schoolId, grade: params.grade }),
-    ]);
+    const [page, loaded] = await Promise.all([getDistrictTeachersPage(ctx.districts, params), listFilters(ctx, params)]);
     rows = page.rows;
     totalCount = page.totalCount;
-    filters = [
-      ...(ctx.showDistrictFilter ? [districtField(ctx.districtOptions, ctx.district, ["schoolId", "section"])] : []),
-      schoolField(ctx.schoolOptions, ctx.schoolId, ["section"]),
-      gradeField(listGradeOptions(), params.grade, ["section"]),
-      sectionField(sections, params.section, { schoolId: ctx.schoolId, grade: params.grade }),
-      ...teacherFacetFields(params.facets ?? {}, { status: true }),
-    ];
+    filters = loaded;
   } catch (err) {
     console.error("[DistrictTeachersPage] failed to load list:", err);
     dbAvailable = false;
@@ -104,9 +98,12 @@ async function TeacherList({ ctx, params }: { ctx: DistrictListContext; params: 
         list={{
           page: params.page,
           pageSize: params.pageSize,
+          defaultPageSize: ACCOUNTS_PAGE_SIZE,
           totalPages: accountsTotalPages(totalCount, params.pageSize),
           totalCount,
           q: params.q,
+          sort: params.sort,
+          sortOptions: SORT_OPTIONS,
         }}
       />
     </>
@@ -114,49 +111,50 @@ async function TeacherList({ ctx, params }: { ctx: DistrictListContext; params: 
 }
 
 /**
- * Every teacher in the district admin's schools: the division page's figures
- * and a read-only list (no sign-in, password or approval controls; those stay
- * with the School Head and the division). Fenced to the admin's districts.
+ * Every teacher in the district admin's schools, in the division Teachers
+ * page's shape, read-only: no sign-in, password or approval controls; those
+ * stay with the School Head and the division. Fenced to the admin's districts.
  */
 export default async function DistrictTeachersPage({
   searchParams,
 }: {
-  searchParams: Promise<PeopleSearchParams>;
+  searchParams: Promise<PeopleSearchParams & { size?: string }>;
 }) {
   const { user, scope } = await requireAdminScope();
   const raw = await searchParams;
   const ctx = await districtListContext(scope, { district: raw.district, schoolId: raw.schoolId });
-  const parsed = parseTeachersParams({ ...raw, district: ctx.district, schoolId: ctx.schoolId });
-  // A section only means something with a school chosen.
-  const params: AccountsParams = { ...parsed, section: ctx.schoolId ? parsed.section : undefined };
-  const summaryKey = listKey(raw, SUMMARY_KEYS);
+  const parsed = parseTeachersParams(
+    { ...raw, district: ctx.district, schoolId: ctx.schoolId },
+    parsePageSize(raw.size, ACCOUNTS_PAGE_SIZE)
+  );
+  const params: AccountsParams = {
+    ...parsed,
+    // A section only means something with a school chosen.
+    section: ctx.schoolId ? parsed.section : undefined,
+    sort: SORT_OPTIONS.some((o) => o.value === parsed.sort) ? parsed.sort : ACCOUNT_LIST_SORTS.parse(undefined),
+  };
 
   return (
-    <AppShell framed
-      title="Teachers"
-      subtitle="Every teacher in your schools"
-      role={user.role}
-      userName={user.fullName || user.email}
-      hideTitle
-    >
+    <AppShell framed title="Teachers" role={user.role} userName={user.fullName || user.email} hideTitle>
       <PageSlide side="parent">
-        <div className="mb-6">
-          <SchoolHeadHero
-            eyebrow="Management"
-            eyebrowIcon={Users}
-            title="Teachers"
-            subtitle="Every teacher in your schools."
-            meta={describeScope(scope)}
-          />
+        <div className="mb-4">
+          <SchoolHeadHero eyebrow="Management" eyebrowIcon={Users} title="Teachers" subtitle="Every teacher in your schools." />
         </div>
-        <div className="space-y-6">
-          <Suspense key={`cards-${summaryKey}`} fallback={<MetricsGridSkeleton className="mb-0" count={6} />}>
-            <TeacherCards ctx={ctx} params={params} />
-          </Suspense>
-          <Suspense key={listKey(raw, LIST_KEYS)} fallback={<TableSectionSkeleton rows={10} columns={4} />}>
-            <TeacherList ctx={ctx} params={params} />
-          </Suspense>
-        </div>
+        {hasNoDistricts(scope) ? (
+          <NoDistrictsState />
+        ) : (
+          <section aria-label="Teachers" className="min-w-0 space-y-4">
+            <Suspense fallback={<StatGroupSkeleton variant="teachers" />}>
+              <TeachersGroup ctx={ctx} />
+            </Suspense>
+            <Suspense
+              key={listKey(raw, LIST_KEYS)}
+              fallback={<TableSectionSkeleton rows={20} columns={4} className="border border-border/60 shadow-none" />}
+            >
+              <TeacherList ctx={ctx} params={params} />
+            </Suspense>
+          </section>
+        )}
       </PageSlide>
     </AppShell>
   );

@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { GraduationCap } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { ListNavigationProvider } from "@/components/nav/list-navigation";
 import { ListBusyRegion, TableSectionSkeleton } from "@/components/loading";
@@ -28,8 +29,14 @@ import { ListTabs } from "@/components/admin/management/list-tabs";
 import { ListSidePanel } from "@/components/admin/management/list-side-panel";
 import { ProgramBadges } from "@/components/admin/management/learners-directory";
 import { AdminLearnerPanel } from "@/components/admin/management/admin-learner-panel";
-import { ListTable, ListToolbarControls, useListHiddenColumns, type ListColumn } from "@/components/admin/management/list-toolbar";
-import { exportAdminLearnersList } from "@/lib/actions/admin-list-export";
+import { LearnerFactsPanel } from "@/components/admin/management/learner-facts-panel";
+import {
+  ListTable,
+  ListToolbarControls,
+  useListHiddenColumns,
+  type ListColumn,
+  type ListExportResult,
+} from "@/components/admin/management/list-toolbar";
 import { ROW_REVEAL, revealDelay } from "@/components/admin/accounts-table";
 import { GENDER_LABELS } from "@/lib/constants/enum-labels";
 import {
@@ -41,8 +48,6 @@ import {
 } from "@/lib/learners/learner-list-tabs";
 import type { LearnerHubRow } from "@/lib/admin/management";
 
-/** The toolbar's memory key for this list. */
-const LIST = "admin-learners";
 const COLUMNS: readonly ListColumn[] = [
   { key: "grade", label: "Grade" },
   { key: "school", label: "School" },
@@ -62,6 +67,29 @@ export type AdminLearnersListProps = {
   };
   basePath: string;
   filters: ListFilterField[];
+  /** The toolbar's memory key (rows per page, hidden columns). Defaults to the admin list's. */
+  listKey?: string;
+  /** "Export to Excel" in the toolbar's More menu; left out, the menu has no export. */
+  onExport?: (params: Record<string, string>) => Promise<ListExportResult>;
+  /** Drops the School column: a one-school list has nothing to tell apart. */
+  hideSchool?: boolean;
+  /**
+   * The side panel from a server page, which cannot pass a function: "admin"
+   * (default) is the full profile with Edit, "facts" the list row's facts only.
+   */
+  panel?: "admin" | "facts";
+  /** The picked learner's view in the side panel, from a client host; wins over `panel`. */
+  renderPanel?: (row: LearnerHubRow) => ReactNode;
+  /** A status line under a learner's name, e.g. a waiting transfer request. */
+  rowBadge?: (row: LearnerHubRow) => ReactNode;
+  /** Row checkboxes, for a page that acts on several learners at once. */
+  selection?: { selectedIds: ReadonlySet<string>; onChange: (next: Set<string>) => void };
+  /** Drawn under the search row, e.g. "Transfer selected". */
+  bulkActions?: ReactNode;
+  /** Params that survive filter changes (a Super Admin's `schoolId` view context). */
+  keepParams?: readonly string[];
+  /** Empty-state line when the school or scope has no learner at all. */
+  emptyDescription?: string;
 };
 
 /**
@@ -78,7 +106,24 @@ export function AdminLearnersList(props: AdminLearnersListProps) {
   );
 }
 
-function AdminLearnersListInner({ rows, list, basePath, filters }: AdminLearnersListProps) {
+function AdminLearnersListInner({
+  rows,
+  list,
+  basePath,
+  filters,
+  listKey = "admin-learners",
+  onExport,
+  hideSchool = false,
+  panel = "admin",
+  renderPanel,
+  rowBadge,
+  selection,
+  bulkActions,
+  keepParams,
+  emptyDescription = "Learners appear here once a school adds them.",
+}: AdminLearnersListProps) {
+  const LIST = listKey;
+  const columns = hideSchool ? COLUMNS.filter((c) => c.key !== "school") : COLUMNS;
   const searchParams = useSearchParams();
   const tab = parseLearnerListTab(searchParams.get("tab") ?? undefined) ?? "all";
   const active = describeActiveFilters(filters, list.q);
@@ -86,7 +131,15 @@ function AdminLearnersListInner({ rows, list, basePath, filters }: AdminLearners
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = rows.find((r) => r.id === selectedId) ?? null;
   const hidden = useListHiddenColumns(LIST);
-  const show = (column: string) => !hidden.includes(column);
+  const show = (column: string) => !hidden.includes(column) && !(hideSchool && column === "school");
+  const picked = selection ? rows.filter((r) => selection.selectedIds.has(r.id)).length : 0;
+  const toggle = (id: string, on: boolean) => {
+    if (!selection) return;
+    const next = new Set(selection.selectedIds);
+    if (on) next.add(id);
+    else next.delete(id);
+    selection.onChange(next);
+  };
 
   return (
     <div className="grid gap-4 lg:grid-cols-10 lg:items-start">
@@ -108,15 +161,21 @@ function AdminLearnersListInner({ rows, list, basePath, filters }: AdminLearners
               labelVisible={false}
               searchPlaceholder="Learner name…"
               fields={filters}
+              keepParams={keepParams}
               toolbar={
                 <ListToolbarControls
                   list={LIST}
                   basePath={basePath}
-                  sort={{ value: list.sort, options: LEARNER_HUB_SORTS.options }}
-                  columns={COLUMNS}
+                  sort={{
+                    value: list.sort,
+                    options: hideSchool
+                      ? LEARNER_HUB_SORTS.options.filter((o) => o.value !== "school")
+                      : LEARNER_HUB_SORTS.options,
+                  }}
+                  columns={columns}
                   defaultPageSize={list.defaultPageSize}
                   noun="learners"
-                  onExport={exportAdminLearnersList}
+                  onExport={onExport}
                 />
               }
             />
@@ -135,6 +194,7 @@ function AdminLearnersListInner({ rows, list, basePath, filters }: AdminLearners
             </div>
           ) : null}
         </div>
+        {bulkActions ? <div className="flex flex-wrap items-center gap-2 px-3 sm:px-4">{bulkActions}</div> : null}
         <ListBusyRegion
           label="learners"
           skeleton={<TableSectionSkeleton rows={20} columns={5} showToolbar={false} />}
@@ -163,7 +223,7 @@ function AdminLearnersListInner({ rows, list, basePath, filters }: AdminLearners
                   description={
                     tab === "removed"
                       ? "Learners a school removes appear here."
-                      : "Learners appear here once a school adds them."
+                      : emptyDescription
                   }
                   icon={GraduationCap}
                 />
@@ -175,7 +235,18 @@ function AdminLearnersListInner({ rows, list, basePath, filters }: AdminLearners
                 <ListTable list={LIST}>
                   <TableHeader className="[&_tr]:border-t [&_th]:h-8">
                     <TableRow>
-                      <TableHead className="pl-4">Name</TableHead>
+                      {selection ? (
+                        <TableHead className="w-10 pl-4">
+                          <Checkbox
+                            checked={picked > 0 && picked === rows.length ? true : picked > 0 ? "indeterminate" : false}
+                            onCheckedChange={(v) =>
+                              selection.onChange(v === true ? new Set(rows.map((r) => r.id)) : new Set())
+                            }
+                            aria-label="Select all learners on this page"
+                          />
+                        </TableHead>
+                      ) : null}
+                      <TableHead className={selection ? undefined : "pl-4"}>Name</TableHead>
                       {show("grade") ? <TableHead>Grade</TableHead> : null}
                       {show("school") ? <TableHead>School</TableHead> : null}
                       {show("programs") ? <TableHead className="pr-4">Programs</TableHead> : null}
@@ -190,7 +261,16 @@ function AdminLearnersListInner({ rows, list, basePath, filters }: AdminLearners
                         data-state={selected?.id === row.id ? "selected" : undefined}
                         onClick={() => setSelectedId(row.id)}
                       >
-                        <TableCell className="max-w-72 pl-4">
+                        {selection ? (
+                          <TableCell className="w-10 pl-4" onClick={(e) => e.stopPropagation()}>
+                            <Checkbox
+                              checked={selection.selectedIds.has(row.id)}
+                              onCheckedChange={(v) => toggle(row.id, v === true)}
+                              aria-label={`Select ${row.listingName}`}
+                            />
+                          </TableCell>
+                        ) : null}
+                        <TableCell className={cn("max-w-72", !selection && "pl-4")}>
                           <div className="flex min-w-0 flex-col">
                             {/* The keyboard way to pick the row; the click bubbles to it. */}
                             <button
@@ -202,6 +282,7 @@ function AdminLearnersListInner({ rows, list, basePath, filters }: AdminLearners
                               {row.listingName}
                             </button>
                             <span className="text-xs text-muted-foreground">{GENDER_LABELS[row.gender]}</span>
+                            {rowBadge?.(row)}
                           </div>
                         </TableCell>
                         {show("grade") ? (
@@ -240,6 +321,18 @@ function AdminLearnersListInner({ rows, list, basePath, filters }: AdminLearners
                       className={ROW_REVEAL}
                       style={revealDelay(i)}
                       title={row.listingName}
+                      leading={
+                        selection ? (
+                          // The row opens the panel on click; the box only ticks.
+                          <span onClick={(e) => e.stopPropagation()}>
+                            <Checkbox
+                              checked={selection.selectedIds.has(row.id)}
+                              onCheckedChange={(v) => toggle(row.id, v === true)}
+                              aria-label={`Select ${row.listingName}`}
+                            />
+                          </span>
+                        ) : undefined
+                      }
                       onSelect={() => setSelectedId(row.id)}
                       selected={selected?.id === row.id}
                       state={
@@ -252,6 +345,7 @@ function AdminLearnersListInner({ rows, list, basePath, filters }: AdminLearners
                         <>
                           {row.isAral || row.isIp ? <ProgramBadges row={row} /> : null}
                           {row.archived ? <Badge variant="outline">Removed</Badge> : null}
+                          {rowBadge?.(row)}
                         </>
                       }
                     />
@@ -275,7 +369,15 @@ function AdminLearnersListInner({ rows, list, basePath, filters }: AdminLearners
       </section>
       <div className="min-w-0 lg:col-span-3 lg:self-stretch">
         <ListSidePanel noun="learner" title={selected?.fullName ?? null} onClose={() => setSelectedId(null)}>
-          {selected ? <AdminLearnerPanel key={selected.id} row={selected} /> : null}
+          {selected ? (
+            renderPanel ? (
+              <div key={selected.id}>{renderPanel(selected)}</div>
+            ) : panel === "facts" ? (
+              <LearnerFactsPanel key={selected.id} row={selected} showSchool={!hideSchool} />
+            ) : (
+              <AdminLearnerPanel key={selected.id} row={selected} />
+            )
+          ) : null}
         </ListSidePanel>
       </div>
     </div>

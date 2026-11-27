@@ -11,7 +11,7 @@ import { GRADE_LEVEL_LABELS } from "@/lib/constants/enum-labels";
 import { ARAL_VOLUNTEER_DESIGNATION } from "@/lib/validators/profile.schema";
 import { formatListingNameFromRecord } from "@/lib/names";
 import { schoolWhereForScope } from "@/lib/auth/admin-scope";
-import { teacherFacetWhere, type TeacherFacets } from "@/lib/teachers/teacher-filters";
+import { teacherFacetWhere, teacherListTabWhere, type TeacherFacets } from "@/lib/teachers/teacher-filters";
 import {
   LEARNER_HUB_SORTS,
   learnerProgramFilters,
@@ -23,6 +23,7 @@ import { assertOrderByCoversOptions } from "@/lib/sort/registry";
 import {
   ACCOUNTS_PAGE_SIZE,
   ACCOUNT_GRADE_VALUES,
+  accountsListOrderBy,
   accountsWhere,
   cleanFilterId,
   cleanFilterText,
@@ -524,6 +525,9 @@ export type DistrictTeacherRow = {
   advisoryMode: "DEFAULT" | "FLOATING" | "MULTI_GRADE" | null;
   /** Advisory sections, "Grade 3 – Rose" style, teaching order. */
   advisory: string[];
+  /** The teacher's own designation ("Teacher I", "ARAL volunteer"), as on the division list. */
+  designation: string | null;
+  avatarPath: string | null;
 };
 
 /**
@@ -548,10 +552,13 @@ export async function getDistrictTeachersPage(
     true
   );
   const q = params.q.trim();
+  // The Teachers tabs (All, All ARAL tutors, ARAL volunteers, Pending), as on the division list.
+  const tabWhere = params.tab ? teacherListTabWhere(params.tab) : null;
+  const scoped: Prisma.UserWhereInput = tabWhere ? { AND: [base, tabWhere] } : base;
   const where: Prisma.UserWhereInput = q
     ? {
         AND: [
-          base,
+          scoped,
           {
             OR: [
               { fullName: { contains: q, mode: "insensitive" } },
@@ -561,11 +568,14 @@ export async function getDistrictTeachersPage(
           },
         ],
       }
-    : base;
+    : scoped;
   const [users, totalCount] = await Promise.all([
     prisma.user.findMany({
       where,
-      orderBy: [{ lastName: "asc" }, { firstName: "asc" }, { id: "asc" }],
+      orderBy:
+        params.sort === "alphabetical"
+          ? [{ lastName: "asc" }, { firstName: "asc" }, { id: "asc" }]
+          : accountsListOrderBy(params.sort),
       skip: params.skip,
       take: params.take,
       select: {
@@ -576,8 +586,9 @@ export async function getDistrictTeachersPage(
         lastName: true,
         isActive: true,
         approvalStatus: true,
+        avatarPath: true,
         school: { select: { id: true, name: true } },
-        teacherProfile: { select: { advisoryMode: true } },
+        teacherProfile: { select: { advisoryMode: true, designation: true } },
         advisorySections: {
           where: { deletedAt: null },
           select: { name: true, gradeLevel: { select: { type: true } } },
@@ -597,6 +608,8 @@ export async function getDistrictTeachersPage(
       isActive: u.isActive,
       approvalStatus: u.approvalStatus,
       advisoryMode: u.teacherProfile?.advisoryMode ?? null,
+      designation: u.teacherProfile?.designation ?? null,
+      avatarPath: u.avatarPath,
       advisory: [...u.advisorySections]
         .sort(
           (a, b) =>

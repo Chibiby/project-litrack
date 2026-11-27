@@ -21,6 +21,7 @@ import { PageSlide } from "@/components/ui/page-slide";
 import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
 import { TableSectionSkeleton } from "@/components/loading";
 import { AdminLearnersList } from "@/components/admin/management/admin-learners-list";
+import { exportAdminLearnersList } from "@/lib/actions/admin-list-export";
 import type { ListFilterField } from "@/components/admin/management/list-filter-bar";
 import {
   districtField,
@@ -105,6 +106,7 @@ async function LearnersDirectoryBody({ params }: { params: LearnersHubParams }) 
         rows={rows}
         filters={filters}
         basePath={ADMIN_ROUTES.learners}
+        onExport={exportAdminLearnersList}
         list={{
           page: params.page,
           pageSize: params.pageSize,

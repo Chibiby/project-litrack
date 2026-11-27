@@ -17,43 +17,8 @@ import {
   type PeopleSearchParams,
 } from "@/lib/admin/management";
 import { getSchoolsListPage, parseSchoolsListParams } from "@/lib/cache/schools-list";
-import { GENDER_LABELS } from "@/lib/constants/enum-labels";
 import { formatLocalDateKey } from "@/lib/date-keys";
-
-/** The most rows one export carries; a wider list asks for a filter first. */
-const EXPORT_ROW_CAP = 50_000;
-/** Rows read per query while building the file. */
-const BATCH = 2_000;
-
-type Sheet = { headers: string[]; rows: (string | number)[][] };
-
-async function toXlsx(sheetName: string, sheet: Sheet): Promise<string> {
-  const ExcelJS = (await import("exceljs")).default;
-  const wb = new ExcelJS.Workbook();
-  const ws = wb.addWorksheet(sheetName);
-  ws.addRow(sheet.headers).font = { bold: true };
-  for (const row of sheet.rows) ws.addRow(row);
-  ws.views = [{ state: "frozen", ySplit: 1 }];
-  ws.columns.forEach((col, i) => {
-    const longest = Math.max(
-      sheet.headers[i]?.length ?? 0,
-      ...sheet.rows.slice(0, 500).map((r) => String(r[i] ?? "").length)
-    );
-    col.width = Math.min(48, Math.max(10, longest + 2));
-  });
-  const buf = await wb.xlsx.writeBuffer();
-  return Buffer.from(buf).toString("base64");
-}
-
-/** Plain strings only: the page's search params, as the toolbar sends them. */
-function cleanParams(raw: unknown): Record<string, string> {
-  if (!raw || typeof raw !== "object") return {};
-  const out: Record<string, string> = {};
-  for (const [key, value] of Object.entries(raw)) {
-    if (typeof value === "string" && key.length <= 40 && value.length <= 200) out[key] = value;
-  }
-  return out;
-}
+import { BATCH, EXPORT_ROW_CAP, cleanParams, learnerSheet, toXlsx } from "@/lib/export/list-sheet";
 
 /**
  * The admin Learners list as filtered on screen — its tab, filters, search
@@ -77,19 +42,7 @@ export const exportAdminLearnersList = action(
       all.push(...page.rows);
     }
 
-    const base64 = await toXlsx("Learners", {
-      headers: ["Name", "Sex", "Grade", "Section", "School", "ARAL", "IP", "Removed"],
-      rows: all.map((r) => [
-        r.listingName,
-        GENDER_LABELS[r.gender],
-        r.gradeLabel,
-        r.sectionName ?? "",
-        r.school.name,
-        r.isAral ? "Yes" : "No",
-        r.isIp ? "Yes" : "No",
-        r.archived ? "Yes" : "No",
-      ]),
-    });
+    const base64 = await toXlsx("Learners", learnerSheet(all, { school: true }));
 
     await writeAudit({
       userId: user.id,
