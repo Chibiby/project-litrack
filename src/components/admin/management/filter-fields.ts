@@ -10,10 +10,12 @@ import {
   ADVISORY_FILTER_LABELS,
   TEACHER_STATUS_FILTERS,
   TEACHER_STATUS_FILTER_LABELS,
-  TEACHER_TYPE_FILTERS,
   TEACHER_TYPE_FILTER_LABELS,
+  teacherFacetsForTab,
   type TeacherFacets,
+  type TeacherListTab,
 } from "@/lib/teachers/teacher-filters";
+import { learnerProgramFilters, type LearnerListTab } from "@/lib/learners/learner-list-tabs";
 
 /**
  * Builders for the Management pages' contextual filters. The cascade is
@@ -158,16 +160,59 @@ function facetField<T extends string>(
   };
 }
 
-/** Advisory, teacher type and (where the page has no status tabs) status. */
+/**
+ * Advisory, teacher type and status, as far as the current tab leaves them
+ * open (`teacherFacetsForTab`). `status: false` drops Status on pages that
+ * have no status column.
+ */
 export function teacherFacetFields(
   facets: TeacherFacets,
-  opts: { status: boolean }
+  opts: { status: boolean; tab?: TeacherListTab }
 ): ListFilterField[] {
+  const offer = teacherFacetsForTab(opts.tab);
   return [
-    facetField("advisory", "Advisory", "Any advisory", ADVISORY_FILTERS, ADVISORY_FILTER_LABELS, facets.advisory),
-    facetField("type", "Teacher type", "All teachers", TEACHER_TYPE_FILTERS, TEACHER_TYPE_FILTER_LABELS, facets.teacherType),
-    ...(opts.status
+    ...(offer.advisory
+      ? [facetField("advisory", "Advisory", "Any advisory", ADVISORY_FILTERS, ADVISORY_FILTER_LABELS, facets.advisory)]
+      : []),
+    ...(offer.types.length > 0
+      ? [facetField("type", "Teacher type", "All teachers", offer.types, TEACHER_TYPE_FILTER_LABELS, facets.teacherType)]
+      : []),
+    ...(opts.status && offer.status
       ? [facetField("status", "Status", "Any status", TEACHER_STATUS_FILTERS, TEACHER_STATUS_FILTER_LABELS, facets.status)]
+      : []),
+  ];
+}
+
+/** Sex: the second line under a learner's name. */
+export function sexField(value: "MALE" | "FEMALE" | undefined): ListFilterField {
+  return {
+    key: "sex",
+    label: "Sex",
+    allLabel: "Male and female",
+    value: value === "MALE" ? "male" : value === "FEMALE" ? "female" : "",
+    options: [
+      { value: "male", label: "Male" },
+      { value: "female", label: "Female" },
+    ],
+  };
+}
+
+/**
+ * The Programs column's filters, minus the program the tab already is
+ * (`learnerProgramFilters`): ARAL on every tab but ARAL learners, IP on every
+ * tab but IP learners.
+ */
+export function learnerProgramFields(
+  tab: LearnerListTab | undefined,
+  value: { aral: boolean | undefined; ip: boolean | undefined }
+): ListFilterField[] {
+  const offer = learnerProgramFilters(tab);
+  return [
+    ...(offer.aral
+      ? [yesNoField("aral", "ARAL", value.aral, { all: "ARAL and non-ARAL", yes: "ARAL learners only", no: "Not in ARAL" })]
+      : []),
+    ...(offer.ip
+      ? [yesNoField("ip", "IP learner", value.ip, { all: "IP and non-IP", yes: "IP learners only", no: "Non-IP only" })]
       : []),
   ];
 }

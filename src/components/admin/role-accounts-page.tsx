@@ -15,7 +15,7 @@ import {
   sectionField,
   teacherFacetFields,
 } from "@/components/admin/management/filter-fields";
-import { TEACHER_FACET_KEYS, facetScopeLabels } from "@/lib/teachers/teacher-filters";
+import { TEACHER_FACET_KEYS, facetScopeLabels, teacherFacetsForTab } from "@/lib/teachers/teacher-filters";
 import {
   DistrictAdminsStatGroup,
   SchoolHeadsStatGroup,
@@ -181,13 +181,21 @@ async function filtersFor(role: ManagedAccountRole, params: AccountsParams): Pro
       schoolField(schools, params.schoolId),
     ];
   }
+  // Grade and section filter by advisory section; a tab with no advisory drops them.
+  if (!teacherFacetsForTab(params.tab).advisory) {
+    return [
+      districtField(districts, params.district, ["schoolId"]),
+      schoolField(schools, params.schoolId),
+      ...teacherFacetFields(params.facets ?? {}, { status: true, tab: params.tab }),
+    ];
+  }
   const sections = await listSectionOptions({ schoolId: params.schoolId, grade: params.grade });
   return [
     districtField(districts, params.district, ["schoolId", "section"]),
     schoolField(schools, params.schoolId, ["section"]),
     gradeField(listGradeOptions(), params.grade, ["section"]),
     sectionField(sections, params.section, { schoolId: params.schoolId, grade: params.grade }),
-    ...teacherFacetFields(params.facets ?? {}, { status: true }),
+    ...teacherFacetFields(params.facets ?? {}, { status: true, tab: params.tab }),
   ];
 }
 

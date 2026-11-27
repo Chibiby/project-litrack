@@ -78,3 +78,24 @@ describe("facetScopeLabels", () => {
     expect(facetScopeLabels(undefined)).toEqual([]);
   });
 });
+
+describe("filters per Teachers tab", () => {
+  it("drops the filters a tab already answers", async () => {
+    const { teacherFacetsForTab } = await import("@/lib/teachers/teacher-filters");
+    expect(teacherFacetsForTab("pending").status).toBe(false);
+    expect(teacherFacetsForTab("volunteers")).toMatchObject({ advisory: false, types: [] });
+    expect(teacherFacetsForTab("aral").types).toEqual(["deped", "volunteer", "not-answered"]);
+    expect(teacherFacetsForTab("all")).toMatchObject({ advisory: true, status: true });
+  });
+
+  it("ignores a URL facet the tab does not offer", async () => {
+    const { narrowFacetsToTab } = await import("@/lib/teachers/teacher-filters");
+    expect(narrowFacetsToTab({ status: "active", advisory: "one" }, "pending")).toEqual({
+      advisory: "one",
+      teacherType: undefined,
+      status: undefined,
+    });
+    expect(narrowFacetsToTab({ teacherType: "aral" }, "aral").teacherType).toBeUndefined();
+    expect(narrowFacetsToTab({ teacherType: "volunteer" }, "aral").teacherType).toBe("volunteer");
+  });
+});

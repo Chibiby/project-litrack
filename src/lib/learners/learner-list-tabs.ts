@@ -20,6 +20,19 @@ export const LEARNER_LIST_TAB_LABELS: Record<LearnerListTab, string> = {
   removed: "Removed learners",
 };
 
+/**
+ * The Programs filters a tab offers. A tab that already is one program does
+ * not offer that program again: the ARAL tab has only the IP filter, the IP
+ * tab only the ARAL one. No tab (lists without tabs) offers both.
+ */
+export function learnerProgramFilters(tab: LearnerListTab | undefined): { aral: boolean; ip: boolean } {
+  return { aral: tab !== "aral", ip: tab !== "ip" };
+}
+
+/** `?sex=`: the Name column's second line. */
+export const LEARNER_SEX_FILTERS = ["male", "female"] as const;
+export type LearnerSexFilter = (typeof LEARNER_SEX_FILTERS)[number];
+
 /** Unknown or missing values mean no tab, so lists without tabs are unchanged. */
 export function parseLearnerListTab(value: string | undefined): LearnerListTab | undefined {
   return LEARNER_LIST_TABS.find((t) => t === value);

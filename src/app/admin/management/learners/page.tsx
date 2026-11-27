@@ -25,9 +25,11 @@ import type { ListFilterField } from "@/components/admin/management/list-filter-
 import {
   districtField,
   gradeField,
+  learnerProgramFields,
   schoolField,
   scopeLabel,
   sectionField,
+  sexField,
 } from "@/components/admin/management/filter-fields";
 import { LearnersStatGroup, StatGroupSkeleton, SummaryUnavailable } from "@/components/admin/management/summary-cards";
 import { listKey } from "@/lib/nav/list-params";
@@ -37,7 +39,7 @@ import { ADMIN_ROUTES } from "@/lib/routes/admin";
 export const dynamic = "force-dynamic";
 
 /** Params that change the directory rows; `q` left out so typing keeps focus (see `listKey`). */
-const LEARNERS_LIST_KEYS = ["page", "tab", "sort", "size", "district", "schoolId", "grade", "section", "aral"] as const;
+const LEARNERS_LIST_KEYS = ["page", "tab", "sort", "size", "district", "schoolId", "grade", "section", "sex", "aral", "ip"] as const;
 /**
  * The stat group and its chart are division-wide (owner decision 2026-11-27):
  * the filters and tabs narrow the list only, so changing them leaves the
@@ -60,12 +62,16 @@ async function directoryFilters(params: LearnersHubParams): Promise<ListFilterFi
     listSchoolOptions({ district: params.district }),
     listSectionOptions({ schoolId: params.schoolId, grade: params.grade }),
   ]);
+  // One filter per column the table shows (owner decision 2026-11-28):
+  // Name → sex, Grade → grade and section, School → district and school,
+  // Programs → ARAL and IP, minus the program the tab already is.
   return [
     districtField(districts, params.district, ["schoolId", "section"]),
     schoolField(schools, params.schoolId, ["section"]),
     gradeField(listGradeOptions(), params.grade, ["section"]),
     sectionField(sections, params.section, { schoolId: params.schoolId, grade: params.grade }),
-    // ARAL is a tab now (owner decision 2026-11-26), not a filter.
+    sexField(params.sex),
+    ...learnerProgramFields(params.tab ?? "all", { aral: params.aral, ip: params.ip }),
   ];
 }
 

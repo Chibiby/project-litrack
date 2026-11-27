@@ -14,6 +14,7 @@ import { schoolWhereForScope } from "@/lib/auth/admin-scope";
 import { teacherFacetWhere, type TeacherFacets } from "@/lib/teachers/teacher-filters";
 import {
   LEARNER_HUB_SORTS,
+  learnerProgramFilters,
   parseLearnerListTab,
   type LearnerHubSort,
   type LearnerListTab,
@@ -951,6 +952,8 @@ export type LearnersHubSearchParams = {
   ip?: string;
   /** `"yes"` | `"no"`. Anything else means no filter. */
   aral?: string;
+  /** `"male"` | `"female"`. Anything else means no filter. */
+  sex?: string;
   /** Admin learner list tab: `all` | `aral` | `ip` | `removed`. */
   tab?: string;
   /** `LEARNER_HUB_SORTS`; anything else is alphabetical. */
@@ -973,6 +976,8 @@ export type LearnersHubParams = {
   ip?: boolean;
   /** true = ARAL learners only, false = non-ARAL only, undefined = all. */
   aral?: boolean;
+  /** One sex, or undefined for both. */
+  sex?: "MALE" | "FEMALE";
   /** Undefined on lists without tabs: removed learners stay in, marked. */
   tab?: LearnerListTab;
   /** Undefined means alphabetical. */
@@ -1006,6 +1011,10 @@ export function parseLearnersHubParams(
   const size = pageSize > 0 ? pageSize : LEARNERS_HUB_PAGE_SIZE;
   const q = (searchParams.q ?? "").trim().slice(0, 100);
   const schoolId = cleanFilterId(searchParams.schoolId);
+  const tab = parseLearnerListTab(searchParams.tab);
+  // A filter the tab does not offer is dropped, so it never narrows rows unseen.
+  const programs = learnerProgramFilters(tab);
+  const sex = searchParams.sex?.trim().toLowerCase();
   return {
     page,
     pageSize: size,
@@ -1018,9 +1027,10 @@ export function parseLearnersHubParams(
     // A section only has a chip/picker once a school is chosen; without one it
     // would filter rows invisibly, so it is dropped.
     section: schoolId ? cleanFilterId(searchParams.section) : undefined,
-    ip: yesNo(searchParams.ip),
-    aral: yesNo(searchParams.aral),
-    tab: parseLearnerListTab(searchParams.tab),
+    ip: programs.ip ? yesNo(searchParams.ip) : undefined,
+    aral: programs.aral ? yesNo(searchParams.aral) : undefined,
+    sex: sex === "male" ? "MALE" : sex === "female" ? "FEMALE" : undefined,
+    tab,
     ...(searchParams.sort ? { sort: LEARNER_HUB_SORTS.parse(searchParams.sort) } : {}),
   };
 }
@@ -1060,7 +1070,7 @@ const NOT_IP_LEARNER: Prisma.LearnerWhereInput = {
  * summary cards and the dashboard Learners card leave them out.
  */
 function learnersHubWhere(
-  f: Pick<LearnersHubParams, "q" | "district" | "schoolId" | "grade" | "section" | "ip" | "aral" | "tab"> & {
+  f: Pick<LearnersHubParams, "q" | "district" | "schoolId" | "grade" | "section" | "ip" | "aral" | "sex" | "tab"> & {
     districts?: readonly string[];
   },
   demoVisible: boolean
@@ -1078,6 +1088,7 @@ function learnersHubWhere(
   if (f.ip === true) and.push(IP_LEARNER);
   if (f.ip === false) and.push(NOT_IP_LEARNER);
   if (f.aral !== undefined) and.push({ isAralLearner: f.aral });
+  if (f.sex) and.push({ gender: f.sex });
   if (f.tab === "all") and.push({ archivedAt: null });
   if (f.tab === "aral") and.push({ archivedAt: null, isAralLearner: true });
   if (f.tab === "ip") and.push({ archivedAt: null }, IP_LEARNER);

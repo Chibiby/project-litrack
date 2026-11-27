@@ -313,3 +313,17 @@ describe("Schools list district filter", () => {
     expect(w).toEqual({ deletedAt: null, isDemo: false, region: "Region XII", isActive: true, district: "Alamada" });
   });
 });
+
+describe("learner list filters per tab", () => {
+  it("reads sex and drops the program the tab already is", async () => {
+    const { parseLearnersHubParams } = await import("@/lib/admin/management");
+    expect(parseLearnersHubParams({ sex: "female" }).sex).toBe("FEMALE");
+    expect(parseLearnersHubParams({ sex: "x" }).sex).toBeUndefined();
+    const aralTab = parseLearnersHubParams({ tab: "aral", aral: "no", ip: "yes" });
+    expect(aralTab.aral).toBeUndefined();
+    expect(aralTab.ip).toBe(true);
+    const ipTab = parseLearnersHubParams({ tab: "ip", aral: "yes", ip: "no" });
+    expect(ipTab.ip).toBeUndefined();
+    expect(ipTab.aral).toBe(true);
+  });
+});

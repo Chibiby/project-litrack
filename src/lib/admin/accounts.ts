@@ -1,4 +1,6 @@
 import {
+  narrowFacetsToTab,
+  teacherFacetsForTab,
   parseTeacherFacets,
   parseTeacherListTab,
   teacherFacetWhere,
@@ -255,14 +257,14 @@ export function parseAccountsParams(
   const size = pageSize > 0 ? pageSize : ACCOUNTS_PAGE_SIZE;
   const role = isUserRole(searchParams.role) ? searchParams.role : undefined;
   const schoolId = searchParams.schoolId?.trim() || undefined;
-  const grade =
-    role === "TEACHER" && isAccountGrade(searchParams.grade) ? searchParams.grade : undefined;
-  const section =
-    role === "TEACHER" && schoolId ? cleanFilterId(searchParams.section) : undefined;
+  const tab = role === "TEACHER" ? parseTeacherListTab(searchParams.tab) : "all";
+  // Grade and section filter by advisory section, which a tab with no advisory drops.
+  const advisory = role === "TEACHER" && teacherFacetsForTab(tab).advisory;
+  const grade = advisory && isAccountGrade(searchParams.grade) ? searchParams.grade : undefined;
+  const section = advisory && schoolId ? cleanFilterId(searchParams.section) : undefined;
   const district = cleanFilterText(searchParams.district);
   const sort = ACCOUNT_LIST_SORTS.parse(searchParams.sort);
-  const facets = role === "TEACHER" ? parseTeacherFacets(searchParams) : undefined;
-  const tab = role === "TEACHER" ? parseTeacherListTab(searchParams.tab) : "all";
+  const facets = role === "TEACHER" ? narrowFacetsToTab(parseTeacherFacets(searchParams), tab) : undefined;
   return {
     page,
     pageSize: size,

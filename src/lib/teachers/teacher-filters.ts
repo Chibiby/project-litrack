@@ -226,3 +226,37 @@ export function teacherListTabWhere(tab: TeacherListTab): Prisma.UserWhereInput 
       return { approvalStatus: "PENDING" };
   }
 }
+
+/**
+ * The facets a Teachers tab offers. A tab never offers a filter it already
+ * answers: Pending teachers has no Status, ARAL volunteers has no teacher type
+ * and no advisory, grade or section (a volunteer never advises, and those
+ * three filter by advisory section), and All ARAL tutors offers only
+ * the types that split its rows.
+ */
+export function teacherFacetsForTab(tab: TeacherListTab | undefined): {
+  advisory: boolean;
+  types: readonly TeacherTypeFilter[];
+  status: boolean;
+} {
+  switch (tab) {
+    case "aral":
+      return { advisory: true, types: ["deped", "volunteer", "not-answered"], status: true };
+    case "volunteers":
+      return { advisory: false, types: [], status: true };
+    case "pending":
+      return { advisory: true, types: TEACHER_TYPE_FILTERS, status: false };
+    default:
+      return { advisory: true, types: TEACHER_TYPE_FILTERS, status: true };
+  }
+}
+
+/** Drops the facets `tab` does not offer, so a hidden filter never narrows rows unseen. */
+export function narrowFacetsToTab(f: TeacherFacets, tab: TeacherListTab | undefined): TeacherFacets {
+  const offer = teacherFacetsForTab(tab);
+  return {
+    advisory: offer.advisory ? f.advisory : undefined,
+    teacherType: f.teacherType && offer.types.includes(f.teacherType) ? f.teacherType : undefined,
+    status: offer.status ? f.status : undefined,
+  };
+}
