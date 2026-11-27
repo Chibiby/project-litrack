@@ -10,6 +10,7 @@ import { LightRays } from "@/components/ui/light-rays";
 import { cn } from "@/lib/utils";
 import { PageFrame } from "@/components/shell/page-frame";
 import type { UserRole } from "@prisma/client";
+import { PageBreadcrumb } from "@/components/shell/page-breadcrumb";
 
 interface AppShellProps {
   title: string;
@@ -86,6 +87,7 @@ function PageTitleBlock({
   return (
     <div className="mb-4 flex flex-wrap items-start justify-between gap-3 lg:mb-6">
       <div className="min-w-0 flex-1">
+        <PageBreadcrumb current={title} />
         <h1 className="truncate text-xl font-bold tracking-tight text-foreground sm:text-2xl">
           {title}
         </h1>

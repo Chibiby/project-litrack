@@ -35,6 +35,8 @@ vi.mock("@/lib/auth/session", () => ({
 
 vi.mock("next/navigation", () => ({
   redirect: vi.fn(),
+  // The banner breadcrumb reads the path.
+  usePathname: () => "/teacher/learners",
 }));
 
 vi.mock("@/components/app-shell", () => ({

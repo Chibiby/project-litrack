@@ -2,6 +2,7 @@ import { cn } from "@/lib/utils";
 import { FileCheck2, FileText, GraduationCap, Info, Users } from "lucide-react";
 import { PageHero } from "@/components/shell/page-hero";
 import { StatCard, STAT_GRID } from "@/components/dashboard/teacher/stat-cards";
+import { PageBreadcrumb } from "@/components/shell/page-breadcrumb";
 
 export interface KinderChecklistHeroProps {
   title: string;
@@ -62,6 +63,7 @@ export function KinderChecklistHero({
         headClassName="hidden"
         contentClassName="justify-start gap-0 px-4 py-4 sm:px-5 sm:py-6 lg:min-h-[9.5rem] lg:justify-center lg:py-4 lg:px-8"
       >
+        <PageBreadcrumb current={title} className="max-w-[60%] sm:max-w-[45%] lg:max-w-[46%]" />
         <h1 className="max-w-[60%] text-balance text-[1.1875rem] font-extrabold leading-tight tracking-tight text-slate-950 dark:text-white sm:max-w-[45%] sm:text-3xl lg:max-w-[46%] lg:text-4xl">
           {/* Non-breaking hyphens: "End-of-Term" never splits across lines. */}
           {title.replace(/-/g, "\u2011")}

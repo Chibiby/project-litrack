@@ -2,6 +2,7 @@ import type * as React from "react";
 import type { UserRole } from "@prisma/client";
 import { AppShell } from "@/components/app-shell";
 import { PageFrame } from "@/components/shell/page-frame";
+import { PageBreadcrumb } from "@/components/shell/page-breadcrumb";
 
 /**
  * The page frame for Super Admin routes — the `/admin` counterpart of
@@ -56,6 +57,7 @@ export function AdminPage({
       ) : (
         <div className={`${gap} flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between`}>
           <div className="min-w-0">
+            <PageBreadcrumb current={title} />
             <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
               {title}
             </h1>

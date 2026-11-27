@@ -3,6 +3,7 @@ import { PageFrame } from "@/components/shell/page-frame";
 import { Badge } from "@/components/ui/badge";
 import { TabNav, type TabNavItem } from "@/components/school-head/tab-nav";
 import type { SchoolHeadView } from "@/lib/school-head/view";
+import { PageBreadcrumb } from "@/components/shell/page-breadcrumb";
 
 /**
  * A workspace tab. `href` is a plain path; the frame appends `?schoolId=` when
@@ -135,6 +136,7 @@ export function SchoolHeadPage({
       ) : (
         <div className={`${gap} flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between`}>
           <div className="min-w-0">
+            <PageBreadcrumb current={title} />
             <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
               {title}
             </h1>

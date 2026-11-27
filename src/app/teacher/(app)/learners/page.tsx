@@ -64,6 +64,7 @@ import {
   type TransferDestination,
 } from "@/lib/learners/section-transfer-queries";
 import { TeacherTransferRequests } from "@/components/learners/teacher-transfer-requests";
+import { PageBreadcrumb } from "@/components/shell/page-breadcrumb";
 
 export const dynamic = "force-dynamic";
 
@@ -532,6 +533,7 @@ export default async function TeacherLearnersPage({
         headClassName="max-lg:hidden"
         contentClassName="lg:min-h-[9.5rem] lg:py-4"
       >
+        <PageBreadcrumb current="Learners" />
         <h1 className="text-4xl font-extrabold tracking-tight text-slate-950 dark:text-white lg:text-4xl">
           Learners
         </h1>

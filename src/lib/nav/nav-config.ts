@@ -589,3 +589,28 @@ export function resolvePageTitle(pathname: string, groups: NavGroup[]): string {
   const last = pathname.split("/").filter(Boolean).pop();
   return last ? humanise(last) : "LITRACK";
 }
+
+export interface Breadcrumb {
+  /** The sidebar section the page sits in, e.g. "Management". */
+  group?: string;
+  /** The sidebar row that owns the page. */
+  item?: { label: string; href: string };
+}
+
+/**
+ * Where a page sits in the sidebar, for the breadcrumb above each banner
+ * title: its section and the row that owns it, by the same longest-prefix
+ * rule as the sidebar highlight. A role root (the dashboard) owns only its
+ * exact path, so a page no row claims gets no middle crumbs at all.
+ */
+export function resolveBreadcrumb(pathname: string, groups: NavGroup[]): Breadcrumb {
+  const items = navigable(flattenNavGroups(groups));
+  const activeHref = resolveActiveHref(pathname, items);
+  if (!activeHref) return {};
+  if (isRoleRootHref(activeHref) && pathname !== activeHref) return {};
+  for (const group of groups) {
+    const item = navigable(group.items).find((i) => i.href === activeHref);
+    if (item) return { group: group.label, item: { label: item.label, href: item.href } };
+  }
+  return {};
+}

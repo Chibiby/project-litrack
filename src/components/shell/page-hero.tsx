@@ -1,6 +1,7 @@
 import Image from "next/image";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { PageBreadcrumb } from "@/components/shell/page-breadcrumb";
 
 /**
  * v2 page banner: a rounded band of soft art with the page's text over its
@@ -151,6 +152,7 @@ export function CompactPageHeader({
   return (
     <>
       <section className="mt-2 rounded-lg border border-border/70 bg-card px-4 py-4 sm:px-5 sm:py-5">
+        <PageBreadcrumb current={title} />
         <h1 className="text-xl font-extrabold tracking-tight text-slate-950 dark:text-white sm:text-2xl">{title}</h1>
         <p className="mt-1 text-sm leading-snug text-muted-foreground">{subtitle}</p>
       </section>

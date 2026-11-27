@@ -2,6 +2,7 @@ import { STAT_GRID } from "@/components/dashboard/teacher/stat-cards";
 import type { LucideIcon } from "lucide-react";
 import { CompactPageHeader, PageHero } from "@/components/shell/page-hero";
 import { cn } from "@/lib/utils";
+import { PageBreadcrumb } from "@/components/shell/page-breadcrumb";
 
 /**
  * The School Head hero: thin wrapper over `PageHero`, the same relationship
@@ -83,7 +84,8 @@ export function SchoolHeadHero({
       {/* Phones: with stat tiles below, the text block is at least as tall as
           the art pinned beside it, so no tile lands on the characters. */}
       <div className={cn("relative z-10", stats && "max-sm:min-h-[7.5rem]")}>
-        <h1 className="max-w-[52%] text-balance text-[1.1875rem] font-extrabold leading-tight tracking-tight text-slate-950 dark:text-white sm:mt-2 sm:max-w-[48%] sm:text-3xl lg:max-w-[46%] lg:text-4xl">
+        <PageBreadcrumb current={title} className="max-w-[52%] sm:max-w-[48%] lg:max-w-[46%]" />
+        <h1 className="max-w-[52%] text-balance text-[1.1875rem] font-extrabold leading-tight tracking-tight text-slate-950 dark:text-white sm:max-w-[48%] sm:text-3xl lg:max-w-[46%] lg:text-4xl">
           {title}
         </h1>
         <p className="mt-1 max-w-[52%] text-xs leading-snug text-slate-600 dark:text-slate-300 sm:max-w-[48%] sm:text-sm lg:max-w-[46%] lg:text-lg">
