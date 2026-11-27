@@ -1,0 +1,20 @@
+/** The regions a school can belong to, for the Schools list filter. */
+export const REGIONS = [
+  { value: "NCR", label: "NCR - National Capital Region" },
+  { value: "CAR", label: "CAR - Cordillera Administrative Region" },
+  { value: "Region I", label: "Region I - Ilocos" },
+  { value: "Region II", label: "Region II - Cagayan Valley" },
+  { value: "Region III", label: "Region III - Central Luzon" },
+  { value: "Region IV-A", label: "Region IV-A - Calabarzon" },
+  { value: "Region IV-B", label: "Region IV-B - Mimaropa" },
+  { value: "Region V", label: "Region V - Bicol" },
+  { value: "Region VI", label: "Region VI - Western Visayas" },
+  { value: "Region VII", label: "Region VII - Central Visayas" },
+  { value: "Region VIII", label: "Region VIII - Eastern Visayas" },
+  { value: "Region IX", label: "Region IX - Zamboanga Peninsula" },
+  { value: "Region X", label: "Region X - Northern Mindanao" },
+  { value: "Region XI", label: "Region XI - Davao" },
+  { value: "Region XII", label: "Region XII - Soccsksargen" },
+  { value: "Region XIII", label: "Region XIII - Caraga" },
+  { value: "BARMM", label: "BARMM - Bangsamoro" },
+];

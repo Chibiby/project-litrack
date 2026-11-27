@@ -93,7 +93,8 @@ const TEACHERS = { role: "TEACHER" as const, basePath: "/admin/management/teache
 // Teachers and School Heads carry their sort in the list toolbar; district
 // admins keep the "Sort by" select.
 const HEADS = { role: "SCHOOL_HEAD" as const, basePath: "/admin/management/teachers", filters: [] };
-const DISTRICT = { role: "DISTRICT_ADMIN" as const, basePath: "/admin/management/teachers", filters: [] };
+// Admin Accounts is the one list still on the plain Sort by select.
+const ADMINS = { role: "SUPER_ADMIN" as const, basePath: "/admin/admin-accounts", filters: [] };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -174,11 +175,11 @@ describe("AccountsTable — columns per role", () => {
         filters={[]}
       />
     );
-    const h = headers();
-    expect(h).toContain("Districts");
-    expect(h).not.toContain("School");
-    expect(h).not.toContain("Role");
+    // Like Teachers: no actions column, the controls live in the profile panel.
+    expect(headers()).toEqual(["Name", "Districts", "Status", "Password"]);
     expect(screen.getAllByText("Alamada, Banga").length).toBeGreaterThan(0);
+    const panel = screen.getByRole("complementary", { name: "Selected district admin" });
+    expect(within(panel).getByText("No district admin selected")).not.toBeNull();
   });
 
   it("says so when a District Admin has no district assigned", () => {
@@ -233,7 +234,7 @@ describe("AccountsTable — Sort by", () => {
       <AccountsTable
         rows={[ROW]}
         list={{ ...baseList, sort: "alphabetical", sortOptions: ACCOUNT_LIST_SORTS.options }}
-        {...DISTRICT}
+        {...ADMINS}
       />
     );
     expect(screen.getByLabelText("Sort by")).not.toBeNull();
@@ -245,6 +246,20 @@ describe("AccountsTable — Sort by", () => {
         rows={[ROW]}
         list={{ ...baseList, sort: "alphabetical", sortOptions: ACCOUNT_LIST_SORTS.options }}
         {...HEADS}
+      />
+    );
+    expect(screen.queryByLabelText("Sort by")).toBeNull();
+    expect(screen.getByRole("button", { name: /^Sort: / })).not.toBeNull();
+  });
+
+  it("puts the District Admins' sort in the toolbar, not the Sort by select", () => {
+    render(
+      <AccountsTable
+        rows={[DISTRICT_ADMIN_ROW]}
+        list={{ ...baseList, sort: "alphabetical", sortOptions: ACCOUNT_LIST_SORTS.options }}
+        role="DISTRICT_ADMIN"
+        basePath="/admin/management/district-admins"
+        filters={[]}
       />
     );
     expect(screen.queryByLabelText("Sort by")).toBeNull();
@@ -279,7 +294,7 @@ describe("AccountsTable — Sort by", () => {
           sort: "alphabetical",
           sortOptions: ACCOUNT_LIST_SORTS.options,
         }}
-        role="DISTRICT_ADMIN"
+        role="SUPER_ADMIN"
         basePath="/admin/management/teachers"
         filters={[districtField([{ district: "Alamada", schools: 4 }], "Alamada")]}
       />

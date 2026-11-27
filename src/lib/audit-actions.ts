@@ -427,6 +427,11 @@ export const AUDIT_ACTIONS = {
    * sign-ins). Metadata is the row count — never a name.
    */
   SCHOOL_HEAD_LIST_EXPORT: "SCHOOL_HEAD_LIST_EXPORT",
+  /**
+   * The admin District Admins list downloaded from its toolbar (names,
+   * districts, sign-ins). Metadata is the row count — never a name.
+   */
+  DISTRICT_ADMIN_LIST_EXPORT: "DISTRICT_ADMIN_LIST_EXPORT",
 } as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];
@@ -500,6 +505,7 @@ export const SECURITY_AUDIT_ACTIONS = [
   AUDIT_ACTIONS.TEACHER_TASKS_EXPORT,
   AUDIT_ACTIONS.TEACHER_LIST_EXPORT,
   AUDIT_ACTIONS.SCHOOL_HEAD_LIST_EXPORT,
+  AUDIT_ACTIONS.DISTRICT_ADMIN_LIST_EXPORT,
   // Deletes and cross-tenant moves
   AUDIT_ACTIONS.LEARNER_DELETE,
   AUDIT_ACTIONS.LEARNER_TRANSFER_CROSS_SCHOOL,

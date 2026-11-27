@@ -38,7 +38,11 @@ import {
 } from "@/components/admin/management/list-filter-bar";
 import { ListPager, PageOutOfRangeState } from "@/components/admin/management/list-pager";
 import { ListTable, ListToolbarControls, useListHiddenColumns, type ListColumn } from "@/components/admin/management/list-toolbar";
-import { exportAdminSchoolHeadsList, exportAdminTeachersList } from "@/lib/actions/admin-list-export";
+import {
+  exportAdminDistrictAdminsList,
+  exportAdminSchoolHeadsList,
+  exportAdminTeachersList,
+} from "@/lib/actions/admin-list-export";
 import type { SortOption } from "@/lib/sort/registry";
 import type { AccountListSort, AccountRow } from "@/lib/admin/accounts";
 import { ADMIN_ROUTES } from "@/lib/routes/admin";
@@ -230,8 +234,8 @@ export type AccountsTableProps = {
 
 /**
  * The roles with the toolbar (filter, sort, row spacing, columns, more) and the
- * profile side panel: Teachers, and School Heads in the same layout (owner
- * request 2026-11-27). Each keeps its own memory key, columns and export.
+ * profile side panel: Teachers, and School Heads and District Admins in the
+ * same layout (owner requests 2026-11-27). Each keeps its own memory key, columns and export.
  */
 const TOOLBAR_LISTS = {
   TEACHER: {
@@ -252,6 +256,16 @@ const TOOLBAR_LISTS = {
       { key: "designation", label: "Password" },
     ] as readonly ListColumn[],
     onExport: exportAdminSchoolHeadsList,
+  },
+  DISTRICT_ADMIN: {
+    list: "admin-district-admins",
+    noun: "district admin",
+    columns: [
+      { key: "school", label: "Districts" },
+      { key: "status", label: "Status" },
+      { key: "designation", label: "Password" },
+    ] as readonly ListColumn[],
+    onExport: exportAdminDistrictAdminsList,
   },
 } as const;
 
@@ -277,8 +291,8 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
   // Teachers show their designation where other roles show the password state
   // (owner decision 2026-11-26). Reset and reveal stay in the row actions.
   const teachers = role === "TEACHER";
-  const toolbar = role === "TEACHER" || role === "SCHOOL_HEAD" ? TOOLBAR_LISTS[role] : null;
-  // Teachers and School Heads: a row click shows that person's profile and
+  const toolbar = role === "SUPER_ADMIN" ? null : TOOLBAR_LISTS[role];
+  // Toolbar lists: a row click shows that person's profile and
   // controls in a panel beside the table, 7/10 table · 3/10 panel (owner
   // decisions 2026-11-26, 2026-11-27). The list remounts on page, tab and
   // filter changes, which clears the pick.
@@ -386,7 +400,7 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
             <ResponsiveTable
               // Wide roster: the full table needs ~1300px of its own width.
               // Teachers have three columns and no actions, so 700px holds them;
-              // School Heads have four and no actions.
+              // School Heads and District Admins have four and no actions.
               breakpoint={teachers ? 700 : toolbar ? 900 : 1300}
               table={
                 <ListTable list={toolbar?.list}>

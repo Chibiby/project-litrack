@@ -2,13 +2,10 @@ import type { ReactNode } from "react";
 import {
   BadgeCheck,
   type LucideIcon,
-  CircleCheck,
-  CircleX,
   ClipboardList,
   HandHelping,
   KeyRound,
   LogIn,
-  MapPinned,
   Sparkles,
   UserX,
   UserRoundPen,
@@ -21,7 +18,6 @@ import { cn } from "@/lib/utils";
 import { CountUp } from "@/components/ui/count-up";
 import type { AralTeachersSummary } from "@/lib/admin/aral-teachers";
 import type {
-  DistrictAdminsSummary,
   LearnersSummary,
   SchoolHeadActivity,
   TeachersSummary,
@@ -406,61 +402,6 @@ export function SchoolHeadsStatGroup({ activity, scope }: { activity: SchoolHead
           Centre: active School Heads who signed in during the last 30 days.
         </p>
       </Surface>
-    </div>
-  );
-}
-
-export function DistrictAdminsSummaryCards({
-  summary,
-  scope,
-}: {
-  summary: DistrictAdminsSummary;
-  scope: string;
-}) {
-  const hidden = summary.districtsWithoutAdmin - summary.uncoveredDistricts.length;
-  return (
-    <div className="space-y-3">
-      <SummaryGrid scope={scope} label="District admin overview">
-        <StatCard title="District admins" value={n(summary.total)} hint="Every live account" icon={Users} tone="primary" {...card} />
-        <StatCard title="Active" value={n(summary.active)} hint="Can sign in" icon={CircleCheck} tone="emerald" {...card} />
-        <StatCard title="Inactive" value={n(summary.inactive)} hint="Switched off" icon={CircleX} tone="neutral" {...card} />
-        <StatCard
-          title="Districts covered"
-          value={`${n(summary.districtsCovered)} of ${n(summary.districtsTotal)}`}
-          hint="Have an active district admin"
-          icon={MapPinned}
-          tone="emerald"
-          {...card}
-        />
-        <StatCard
-          title="Without an admin"
-          value={n(summary.districtsWithoutAdmin)}
-          hint="Districts nobody oversees"
-          icon={MapPinned}
-          tone={summary.districtsWithoutAdmin > 0 ? "amber" : "neutral"}
-          {...card}
-        />
-      </SummaryGrid>
-      {summary.uncoveredDistricts.length > 0 ? (
-        <Surface as="section" aria-label="Districts without a district admin" className="rounded-lg p-3 sm:p-4">
-          <h2 className="text-sm font-semibold">Districts without an active district admin</h2>
-          <ul className="mt-2 flex flex-wrap gap-2">
-            {summary.uncoveredDistricts.map((district) => (
-              <li
-                key={district}
-                className="rounded-full border border-warning-200 bg-warning-50 px-2.5 py-1 text-xs text-warning-900 dark:border-warning-900/60 dark:bg-warning-950/30 dark:text-warning-200"
-              >
-                {district}
-              </li>
-            ))}
-          </ul>
-          {hidden > 0 ? (
-            <p className="mt-2 text-xs text-muted-foreground">
-              and {n(hidden)} more. Filter by district to check one.
-            </p>
-          ) : null}
-        </Surface>
-      ) : null}
     </div>
   );
 }

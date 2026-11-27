@@ -5,9 +5,11 @@ import { writeAudit, AUDIT_ACTIONS } from "@/lib/audit";
 import { action } from "@/lib/errors/action";
 import { AppError } from "@/lib/errors/app-error";
 import {
+  getDistrictAdminsPage,
   getLearnersHubPage,
   getSchoolHeadsPage,
   getTeachersPage,
+  parseDistrictAdminsParams,
   parseLearnersHubParams,
   parseSchoolHeadsParams,
   parseTeachersParams,
@@ -198,6 +200,50 @@ export const exportAdminSchoolHeadsList = action(
     };
   },
   { verb: "export the School Head list" }
+);
+
+/** The admin District Admins list as filtered on screen, every page, as one Excel sheet. */
+export const exportAdminDistrictAdminsList = action(
+  "exportAdminDistrictAdminsList",
+  async (raw: unknown) => {
+    const user = await requireUser("SUPER_ADMIN");
+    const sp = cleanParams(raw) as PeopleSearchParams;
+    const params = parseDistrictAdminsParams({ ...sp, page: "1" }, BATCH);
+
+    const first = await getDistrictAdminsPage({ ...params, skip: 0, take: BATCH });
+    if (first.totalCount > EXPORT_ROW_CAP) {
+      throw new AppError("EXPORT_TOO_MANY_ROWS", { detail: `${first.totalCount} district admins` });
+    }
+    const all = [...first.rows];
+    for (let skip = BATCH; skip < first.totalCount; skip += BATCH) {
+      const page = await getDistrictAdminsPage({ ...params, skip, take: BATCH });
+      all.push(...page.rows);
+    }
+
+    const base64 = await toXlsx("District Admins", {
+      headers: ["Name", "Sign-in", "Districts", "Status", "Must change password"],
+      rows: all.map((r) => [
+        r.listingName,
+        r.signIn.kind === "email" && r.signIn.synthetic ? "" : r.signIn.value,
+        (r.districtAdminDistricts ?? []).join(", "),
+        r.isActive ? "Active" : "Inactive",
+        r.mustChangePassword ? "Yes" : "No",
+      ]),
+    });
+
+    await writeAudit({
+      userId: user.id,
+      action: AUDIT_ACTIONS.DISTRICT_ADMIN_LIST_EXPORT,
+      resource: "User",
+      metadata: { source: "admin-district-admins-list", rows: all.length },
+    });
+
+    return {
+      ok: true as const,
+      data: { base64, filename: `district-admins-${formatLocalDateKey(new Date())}.xlsx` },
+    };
+  },
+  { verb: "export the district admin list" }
 );
 
 /**

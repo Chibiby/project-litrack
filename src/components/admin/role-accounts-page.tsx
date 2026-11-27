@@ -6,7 +6,7 @@ import { AdminPage } from "@/components/admin/admin-page";
 import { Surface } from "@/components/ui/surface";
 import { DashboardGlass } from "@/components/dashboard/dashboard-glass";
 import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
-import { MetricsGridSkeleton, TableSectionSkeleton } from "@/components/loading";
+import { TableSectionSkeleton } from "@/components/loading";
 import { AccountsTable, type ManagedAccountRole } from "@/components/admin/accounts-table";
 import type { ListFilterField } from "@/components/admin/management/list-filter-bar";
 import {
@@ -19,7 +19,7 @@ import {
 } from "@/components/admin/management/filter-fields";
 import { TEACHER_FACET_KEYS, facetScopeLabels } from "@/lib/teachers/teacher-filters";
 import {
-  DistrictAdminsSummaryCards,
+  PlaceholderStatGroup,
   SchoolHeadsStatGroup,
   SummaryUnavailable,
   StatGroupSkeleton,
@@ -39,7 +39,6 @@ import {
 } from "@/lib/admin/accounts";
 import {
   getDistrictAdminsPage,
-  getDistrictAdminsSummary,
   getSchoolHeadActivity,
   getSchoolHeadsPage,
   getTeachersPage,
@@ -51,7 +50,6 @@ import {
   parseDistrictAdminsParams,
   parseSchoolHeadsParams,
   parseTeachersParams,
-  type DistrictAdminsSummary,
   type PeopleSearchParams,
   type SchoolHeadActivity,
   type TeachersSummary,
@@ -143,12 +141,12 @@ function parseFor(role: ManagedAccountRole, sp: AccountsSearchParams): AccountsP
 function parseRoleParams(role: ManagedAccountRole, sp: AccountsSearchParams): AccountsParams {
   switch (role) {
     case "TEACHER":
-      // Rows per page from the toolbar (Teachers and School Heads).
+      // Rows per page from the toolbar (Teachers, School Heads, District Admins).
       return parseTeachersParams(sp, parsePageSize(sp.size, ACCOUNTS_PAGE_SIZE));
     case "SCHOOL_HEAD":
       return parseSchoolHeadsParams(sp, parsePageSize(sp.size, ACCOUNTS_PAGE_SIZE));
     case "DISTRICT_ADMIN":
-      return parseDistrictAdminsParams(sp);
+      return parseDistrictAdminsParams(sp, parsePageSize(sp.size, ACCOUNTS_PAGE_SIZE));
     case "SUPER_ADMIN":
       return parseAccountsParams({
         q: sp.q,
@@ -281,16 +279,14 @@ async function SummaryBody({
   if (!loaded) return <SummaryUnavailable what="overview" />;
   const { scope, data } = loaded;
   if (data.kind === "TEACHER") return <TeachersSummaryCards summary={data.summary} scope={scope} />;
-  if (data.kind === "SCHOOL_HEAD") return <SchoolHeadsStatGroup activity={data.summary} scope={scope} />;
-  return <DistrictAdminsSummaryCards summary={data.summary} scope={scope} />;
+  return <SchoolHeadsStatGroup activity={data.summary} scope={scope} />;
 }
 
 type LoadedSummary =
   | { kind: "SCHOOL_HEAD"; summary: SchoolHeadActivity }
-  | { kind: "TEACHER"; summary: TeachersSummary }
-  | { kind: "DISTRICT_ADMIN"; summary: DistrictAdminsSummary };
+  | { kind: "TEACHER"; summary: TeachersSummary };
 
-type SummaryRole = Exclude<ManagedAccountRole, "SUPER_ADMIN">;
+type SummaryRole = "TEACHER" | "SCHOOL_HEAD";
 
 async function loadSummary(
   role: SummaryRole,
@@ -302,19 +298,16 @@ async function loadSummary(
       summary: await getSchoolHeadActivity({ district: params.district, schoolId: params.schoolId }),
     };
   }
-  if (role === "TEACHER") {
-    return {
-      kind: role,
-      summary: await getTeachersSummary({
-        district: params.district,
-        schoolId: params.schoolId,
-        grade: params.grade,
-        section: params.section,
-        facets: params.facets,
-      }),
-    };
-  }
-  return { kind: role, summary: await getDistrictAdminsSummary({ district: params.district }) };
+  return {
+    kind: role,
+    summary: await getTeachersSummary({
+      district: params.district,
+      schoolId: params.schoolId,
+      grade: params.grade,
+      section: params.section,
+      facets: params.facets,
+    }),
+  };
 }
 
 /**
@@ -356,12 +349,9 @@ export async function RoleAccountsPage({
         <SummaryBody role={role} searchParams={params} />
       </Suspense>
     );
-  } else if (role !== "SUPER_ADMIN") {
-    summary = (
-      <Suspense key={listKey(params, SUMMARY_KEYS)} fallback={<MetricsGridSkeleton className="mb-0" />}>
-        <SummaryBody role={role} searchParams={params} />
-      </Suspense>
-    );
+  } else if (role === "DISTRICT_ADMIN") {
+    // PLACEHOLDER figures until the owner picks the real ones (2026-11-27).
+    summary = <PlaceholderStatGroup label="District admin overview" />;
   }
 
   return (

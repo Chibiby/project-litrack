@@ -63,6 +63,8 @@ import {
   type ListColumn,
 } from "@/components/admin/management/list-toolbar";
 import { Tip } from "@/components/ui/tip";
+import { SchoolSidePanel } from "@/components/admin/school-side-panel";
+import { REGIONS } from "@/components/admin/school-regions";
 import { exportAdminSchoolsList } from "@/lib/actions/admin-list-export";
 
 export type SchoolRow = {
@@ -155,26 +157,6 @@ export type SchoolsTableList = {
   sort?: SchoolsListSort;
   sortOptions?: readonly SortOption<SchoolsListSort>[];
 };
-
-const REGIONS = [
-  { value: "NCR", label: "NCR - National Capital Region" },
-  { value: "CAR", label: "CAR - Cordillera Administrative Region" },
-  { value: "Region I", label: "Region I - Ilocos" },
-  { value: "Region II", label: "Region II - Cagayan Valley" },
-  { value: "Region III", label: "Region III - Central Luzon" },
-  { value: "Region IV-A", label: "Region IV-A - Calabarzon" },
-  { value: "Region IV-B", label: "Region IV-B - Mimaropa" },
-  { value: "Region V", label: "Region V - Bicol" },
-  { value: "Region VI", label: "Region VI - Western Visayas" },
-  { value: "Region VII", label: "Region VII - Central Visayas" },
-  { value: "Region VIII", label: "Region VIII - Eastern Visayas" },
-  { value: "Region IX", label: "Region IX - Zamboanga Peninsula" },
-  { value: "Region X", label: "Region X - Northern Mindanao" },
-  { value: "Region XI", label: "Region XI - Davao" },
-  { value: "Region XII", label: "Region XII - Soccsksargen" },
-  { value: "Region XIII", label: "Region XIII - Caraga" },
-  { value: "BARMM", label: "BARMM - Bangsamoro" },
-];
 
 function RegenButton({
   schoolId,
@@ -381,6 +363,11 @@ function SchoolsTableInner({
   const hidden = useListHiddenColumns(SCHOOLS_LIST);
   // Only the toolbar layout has the column picker.
   const show = (column: string) => !toolbar || !hidden.includes(column);
+  // Toolbar layout: a row click shows that school's details and controls in a
+  // panel beside the table, 7/10 table · 3/10 panel, as on Teachers (owner
+  // request 2026-11-27). The list remounts on page and filter changes, which
+  // clears the pick.
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [credential, setCredential] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [, startTransition] = useTransition();
@@ -504,6 +491,9 @@ function SchoolsTableInner({
    * One school's actions, shared by the desktop row (revealed on hover) and
    * the phone row's expanded area (`touch`: 44px targets, labelled).
    */
+  const selected = toolbar ? (optimisticSchools.find((s) => s.id === selectedId) ?? null) : null;
+  const select = toolbar ? (school: SchoolsTableRow) => setSelectedId(school.id) : undefined;
+
   const schoolActions = (school: SchoolsTableRow, touch: boolean) => (
     <>
       <Button
@@ -578,9 +568,12 @@ function SchoolsTableInner({
   );
 
   return (
+    <div className={cn(toolbar && "grid gap-4 lg:grid-cols-10 lg:items-start")}>
     <div
       className={
-        toolbar ? "min-w-0 space-y-3 overflow-hidden rounded-lg border border-border/60 bg-card" : "space-y-4"
+        toolbar
+          ? "min-w-0 space-y-3 overflow-hidden rounded-lg border border-border/60 bg-card lg:col-span-7"
+          : "space-y-4"
       }
     >
       {credential ? (
@@ -824,7 +817,8 @@ function SchoolsTableInner({
       ) : (
         <ResponsiveTable
           // Admin view has eight columns plus five actions: it needs ~1100px.
-          breakpoint={isAdminColumns ? 1100 : 700}
+          // The toolbar layout drops the actions column (they live in the panel).
+          breakpoint={toolbar ? 900 : isAdminColumns ? 1100 : 700}
           table={
             <div className={toolbar ? undefined : "overflow-hidden rounded-xl border border-border/80 bg-card shadow-card"}>
               <SchoolsTableShell toolbar={toolbar}>
@@ -842,24 +836,43 @@ function SchoolsTableInner({
                     ) : showDistrictColumn ? (
                       <TableHead>District</TableHead>
                     ) : null}
-                    <TableHead>Status</TableHead>
-                    <TableHead className={cn(toolbar && "pr-4")}>
-                      <span className="sr-only">Actions</span>
-                    </TableHead>
+                    <TableHead className={cn(toolbar && "pr-4")}>Status</TableHead>
+                    {toolbar ? null : (
+                      <TableHead>
+                        <span className="sr-only">Actions</span>
+                      </TableHead>
+                    )}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {optimisticSchools.map((school) => (
-                    <TableRow key={school.id}>
+                    <TableRow
+                      key={school.id}
+                      className={cn(select && "cursor-pointer")}
+                      data-state={selected?.id === school.id ? "selected" : undefined}
+                      onClick={select ? () => select(school) : undefined}
+                    >
                       <TableCell className={cn("max-w-[22rem]", toolbar && "pl-4")}>
                         <div className="flex min-w-0 items-center gap-2">
-                          <PrefetchLink
-                            href={detailHref(school.id)}
-                            title={school.name}
-                            className="min-w-0 truncate font-medium underline-offset-4 hover:underline"
-                          >
-                            {school.name}
-                          </PrefetchLink>
+                          {select ? (
+                            // The keyboard way to pick the row; the click bubbles to it.
+                            <button
+                              type="button"
+                              aria-pressed={selected?.id === school.id}
+                              title={school.name}
+                              className="block min-w-0 truncate rounded-sm text-left font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                              {school.name}
+                            </button>
+                          ) : (
+                            <PrefetchLink
+                              href={detailHref(school.id)}
+                              title={school.name}
+                              className="min-w-0 truncate font-medium underline-offset-4 hover:underline"
+                            >
+                              {school.name}
+                            </PrefetchLink>
+                          )}
                           {school.isDemo ? <DemoChip /> : null}
                         </div>
                       </TableCell>
@@ -888,12 +901,14 @@ function SchoolsTableInner({
                           {school.district || <NoValue />}
                         </TableCell>
                       ) : null}
-                      <TableCell>
+                      <TableCell className={cn(toolbar && "pr-4")}>
                         <SchoolStatusBadge active={school.isActive} />
                       </TableCell>
-                      <TableCell className={cn(toolbar && "pr-4")}>
-                        <RowActions>{schoolActions(school, false)}</RowActions>
-                      </TableCell>
+                      {toolbar ? null : (
+                        <TableCell>
+                          <RowActions>{schoolActions(school, false)}</RowActions>
+                        </TableCell>
+                      )}
                     </TableRow>
                   ))}
                 </TableBody>
@@ -907,7 +922,9 @@ function SchoolsTableInner({
                   <StackedRow
                     key={school.id}
                     title={school.name}
-                    href={detailHref(school.id)}
+                    href={select ? undefined : detailHref(school.id)}
+                    onSelect={select ? () => select(school) : undefined}
+                    selected={selected?.id === school.id}
                     value={
                       isAdminColumns ? (
                         <>
@@ -928,7 +945,7 @@ function SchoolsTableInner({
                         ) : null}
                       </>
                     }
-                    details={[
+                    details={toolbar ? undefined : [
                       ...(isAdminColumns
                         ? [
                             { label: "Region", value: school.region || <NoValue /> },
@@ -971,6 +988,24 @@ function SchoolsTableInner({
           list={list}
           hrefFor={(l, page) => hrefFor(l, page, basePath)}
         />
+      ) : null}
+    </div>
+      {toolbar ? (
+        <div className="min-w-0 lg:col-span-3 lg:self-stretch">
+          <SchoolSidePanel
+            school={selected}
+            badges={
+              selected ? (
+                <>
+                  <SchoolStatusBadge active={selected.isActive} />
+                  {selected.isDemo ? <DemoChip /> : null}
+                </>
+              ) : null
+            }
+            actions={selected ? schoolActions(selected, true) : null}
+            onClose={() => setSelectedId(null)}
+          />
+        </div>
       ) : null}
     </div>
   );
