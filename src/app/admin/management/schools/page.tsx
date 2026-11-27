@@ -1,8 +1,10 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { ArrowLeft, School } from "lucide-react";
 import { requireUser } from "@/lib/auth/session";
 import {
   SCHOOLS_LIST_SORTS,
+  SCHOOLS_PAGE_SIZE,
   getRemovedSchools,
   getSchoolsListPage,
   parseSchoolsListParams,
@@ -11,28 +13,15 @@ import {
 import { AdminPage } from "@/components/admin/admin-page";
 import { PageSlide } from "@/components/ui/page-slide";
 import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
-import { Button } from "@/components/ui/button";
 import { Surface, SurfaceBody } from "@/components/ui/surface";
+import { DashboardGlass } from "@/components/dashboard/dashboard-glass";
 import { SchoolsTable, type SchoolRow } from "@/components/schools-table";
-import {
-  RemovedSchoolsTable,
-  SchoolsViewTabs,
-  type RemovedSchoolTableRow,
-} from "@/components/removed-schools";
-import { MetricsGridSkeleton, TableSectionSkeleton } from "@/components/loading";
-import {
-  SchoolsSummaryCards,
-  SummaryUnavailable,
-} from "@/components/admin/management/summary-cards";
-import {
-  demoSchoolExists,
-  getSchoolsSummary,
-  listDistrictOptions,
-  type SchoolsSummary,
-} from "@/lib/admin/management";
-import { Plus, School } from "lucide-react";
-import { PageTip } from "@/components/admin/page-tip";
+import { RemovedSchoolsTable, type RemovedSchoolTableRow } from "@/components/removed-schools";
+import { TableSectionSkeleton } from "@/components/loading";
+import { PlaceholderStatGroup } from "@/components/admin/management/summary-cards";
+import { demoSchoolExists, listDistrictOptions } from "@/lib/admin/management";
 import { listKey } from "@/lib/nav/list-params";
+import { parsePageSize } from "@/lib/ui/list-view-prefs";
 import { isDemoVisible } from "@/lib/demo/session";
 import { ADMIN_ROUTES } from "@/lib/routes/admin";
 
@@ -41,10 +30,7 @@ import { ADMIN_ROUTES } from "@/lib/routes/admin";
  * `q` is left out: search runs as you type, and a remount on each search would
  * drop the search box's focus.
  */
-export const SCHOOLS_LIST_KEYS = ["page", "sort", "region", "status", "district", "view"] as const;
-
-/** Params the summary cards honour; paging, sort, status and search never re-suspend them. */
-const SCHOOLS_SUMMARY_KEYS = ["region", "district", "view"] as const;
+export const SCHOOLS_LIST_KEYS = ["page", "sort", "region", "status", "district", "view", "size"] as const;
 
 export const dynamic = "force-dynamic";
 
@@ -56,25 +42,11 @@ type SchoolsSearchParams = {
   district?: string;
   sort?: string;
   view?: string;
+  size?: string;
 };
 
 interface PageProps {
   searchParams: Promise<SchoolsSearchParams>;
-}
-
-async function SchoolsSummaryBody({ searchParams }: { searchParams: SchoolsSearchParams }) {
-  const list = parseSchoolsListParams(searchParams);
-  let summary: SchoolsSummary | null = null;
-  try {
-    summary = await getSchoolsSummary({ district: list.district, region: list.region });
-  } catch (err) {
-    console.error("[SchoolsListPage] failed to load summary:", err);
-  }
-  if (!summary) return <SummaryUnavailable what="school" />;
-  const scope = [list.district ? `${list.district} district` : "", list.region]
-    .filter(Boolean)
-    .join(" · ");
-  return <SchoolsSummaryCards summary={summary} scope={scope || "Whole division"} />;
 }
 
 async function RemovedSchoolsBody() {
@@ -114,7 +86,7 @@ async function RemovedSchoolsBody() {
 }
 
 async function SchoolsTableBody({ searchParams }: { searchParams: SchoolsSearchParams }) {
-  const list = parseSchoolsListParams(searchParams);
+  const list = parseSchoolsListParams(searchParams, parsePageSize(searchParams.size, SCHOOLS_PAGE_SIZE));
   let tableData: SchoolRow[] = [];
   let totalCount = 0;
   let districtOptions: string[] = [];
@@ -147,35 +119,34 @@ async function SchoolsTableBody({ searchParams }: { searchParams: SchoolsSearchP
           Could not load schools right now. The database may be unavailable.
         </p>
       ) : null}
-
-      {/* The list keeps the demo school so an admin can manage it; the cards
-          follow the dashboard, which leaves it out unless demo mode is on. */}
-      {showDemoCaption ? (
-        <p className="mb-2 text-xs text-muted-foreground">
-          Includes the demo school, which the counts above leave out.
-        </p>
-      ) : null}
-
-      <Surface as="section" className="min-w-0 rounded-lg">
-        <SurfaceBody className="p-3 sm:p-5">
-          <SchoolsTable
-            schools={tableData}
-            districtOptions={districtOptions}
-            list={{
-              page: list.page,
-              totalPages: schoolsTotalPages(totalCount, list.pageSize),
-              totalCount,
-              pageSize: list.pageSize,
-              q: list.q,
-              region: list.region,
-              status: list.status,
-              district: list.district ?? "",
-              sort: list.sort,
-              sortOptions: SCHOOLS_LIST_SORTS.options,
-            }}
-          />
-        </SurfaceBody>
-      </Surface>
+      <SchoolsTable
+        toolbar
+        schools={tableData}
+        districtOptions={districtOptions}
+        list={{
+          page: list.page,
+          totalPages: schoolsTotalPages(totalCount, list.pageSize),
+          totalCount,
+          pageSize: list.pageSize,
+          q: list.q,
+          region: list.region,
+          status: list.status,
+          district: list.district ?? "",
+          sort: list.sort,
+          sortOptions: SCHOOLS_LIST_SORTS.options,
+        }}
+      />
+      {/* The Active / Removed toggle was removed (owner request 2026-11-27);
+          removed schools stay one link away so they can still be restored. */}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-muted-foreground">
+        <span>{showDemoCaption ? "The list includes the demo school." : null}</span>
+        <Link
+          href={`${ADMIN_ROUTES.schools}?view=removed`}
+          className="inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline lg:min-h-0"
+        >
+          Removed schools
+        </Link>
+      </div>
     </>
   );
 }
@@ -197,40 +168,36 @@ export default async function SchoolsListPage({ searchParams }: PageProps) {
             eyebrowIcon={School}
             title="Schools"
             subtitle="Every registered school. Open one as its School Head, switch it off, or reset its head's password."
-            topRight={
-              <Button asChild size="sm" className="lg:h-9">
-                <Link href={ADMIN_ROUTES.newSchool} prefetch={true}>
-                  <Plus aria-hidden /> <span className="max-sm:sr-only">New school</span>
-                </Link>
-              </Button>
-            }
           />
         }
       >
-        <PageTip title="School Head can't sign in?">
-          Use the key icon on the school&apos;s row to put the School Head&apos;s password back to their
-          School ID. They sign in with the School ID straight away and can choose a private password
-          afterwards. See{" "}
-          <code className="rounded bg-warning-100 px-1 text-xs dark:bg-warning-900/60">docs/runbook.md</code>.
-        </PageTip>
-
-        {removedView ? null : (
-          <Suspense
-            key={listKey(params, SCHOOLS_SUMMARY_KEYS)}
-            fallback={<MetricsGridSkeleton className="mb-0" />}
-          >
-            <SchoolsSummaryBody searchParams={params} />
-          </Suspense>
+        {removedView ? (
+          <>
+            <Link
+              href={ADMIN_ROUTES.schools}
+              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
+            >
+              <ArrowLeft className="size-4" aria-hidden /> Back to schools
+            </Link>
+            <Suspense fallback={<TableSectionSkeleton rows={8} columns={5} />}>
+              <RemovedSchoolsBody />
+            </Suspense>
+          </>
+        ) : (
+          // One container like the Teachers page: the stat group, then the list.
+          <DashboardGlass>
+            <Surface as="section" aria-label="Schools" className="min-w-0 space-y-4 rounded-lg p-3 sm:p-4">
+              {/* PLACEHOLDER figures until the owner picks the real ones (2026-11-27). */}
+              <PlaceholderStatGroup label="School overview" />
+              <Suspense
+                key={listKey(params, SCHOOLS_LIST_KEYS)}
+                fallback={<TableSectionSkeleton rows={10} columns={8} className="border border-border/60 shadow-none" />}
+              >
+                <SchoolsTableBody searchParams={params} />
+              </Suspense>
+            </Surface>
+          </DashboardGlass>
         )}
-
-        <SchoolsViewTabs view={removedView ? "removed" : "active"} />
-
-        <Suspense
-          key={listKey(params, SCHOOLS_LIST_KEYS)}
-          fallback={<TableSectionSkeleton rows={8} columns={5} />}
-        >
-          {removedView ? <RemovedSchoolsBody /> : <SchoolsTableBody searchParams={params} />}
-        </Suspense>
       </AdminPage>
     </PageSlide>
   );

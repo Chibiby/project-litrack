@@ -14,6 +14,7 @@ import {
   type LearnersHubSearchParams,
   type PeopleSearchParams,
 } from "@/lib/admin/management";
+import { getSchoolsListPage, parseSchoolsListParams } from "@/lib/cache/schools-list";
 import { GENDER_LABELS } from "@/lib/constants/enum-labels";
 import { formatLocalDateKey } from "@/lib/date-keys";
 
@@ -197,4 +198,47 @@ export const exportAdminSchoolHeadsList = action(
     };
   },
   { verb: "export the School Head list" }
+);
+
+/**
+ * The admin Schools list as filtered on screen, every page, as one Excel sheet.
+ * School names, codes and counts only — no personal data — so no audit row
+ * (the audit log keeps security records only).
+ */
+export const exportAdminSchoolsList = action(
+  "exportAdminSchoolsList",
+  async (raw: unknown) => {
+    await requireUser("SUPER_ADMIN");
+    const sp = cleanParams(raw);
+    const params = parseSchoolsListParams({ ...sp, page: "1" }, BATCH);
+
+    const first = await getSchoolsListPage({ ...params, skip: 0, take: BATCH });
+    if (first.totalCount > EXPORT_ROW_CAP) {
+      throw new AppError("EXPORT_TOO_MANY_ROWS", { detail: `${first.totalCount} schools` });
+    }
+    const all = [...first.rows];
+    for (let skip = BATCH; skip < first.totalCount; skip += BATCH) {
+      const page = await getSchoolsListPage({ ...params, skip, take: BATCH, page: skip / BATCH + 1 });
+      all.push(...page.rows);
+    }
+
+    const base64 = await toXlsx("Schools", {
+      headers: ["School", "School ID", "Region", "Division", "Users", "Learners", "Status"],
+      rows: all.map((r) => [
+        r.name,
+        r.schoolIdCode,
+        r.region ?? "",
+        r.division ?? "",
+        r.users,
+        r.learners,
+        r.isActive ? "Active" : "Inactive",
+      ]),
+    });
+
+    return {
+      ok: true as const,
+      data: { base64, filename: `schools-${formatLocalDateKey(new Date())}.xlsx` },
+    };
+  },
+  { verb: "export the school list" }
 );

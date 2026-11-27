@@ -26,7 +26,7 @@ import {
   NoValue,
   RowActions,
 } from "@/components/ui/table";
-import { Trash2, ExternalLink, KeyRound, Copy, CheckCircle2, AlertTriangle, Eye, Pencil } from "lucide-react";
+import { Plus, Trash2, ExternalLink, KeyRound, Copy, CheckCircle2, AlertTriangle, Eye, Pencil } from "lucide-react";
 import { copyText } from "@/lib/ui/copy-text";
 import { cn } from "@/lib/utils";
 import { deleteSchool, regenerateSchoolHeadCredential } from "@/lib/actions/school";
@@ -53,6 +53,17 @@ import {
 import { ListBusyRegion, TableSectionSkeleton } from "@/components/loading";
 import { PrefetchLink } from "@/components/nav/prefetch-link";
 import { ResponsiveTable, StackedList, StackedRow } from "@/components/ui/responsive-table";
+import { ListFilterBar, type ListFilterField } from "@/components/admin/management/list-filter-bar";
+import { ListPager } from "@/components/admin/management/list-pager";
+import {
+  LIST_TOOLBAR_BUTTON,
+  ListTable,
+  ListToolbarControls,
+  useListHiddenColumns,
+  type ListColumn,
+} from "@/components/admin/management/list-toolbar";
+import { Tip } from "@/components/ui/tip";
+import { exportAdminSchoolsList } from "@/lib/actions/admin-list-export";
 
 export type SchoolRow = {
   id: string;
@@ -231,6 +242,54 @@ function SchoolStatusBadge({ active }: { active: boolean }) {
   );
 }
 
+/** The admin Schools toolbar memory key and the columns it can hide. */
+const SCHOOLS_LIST = "admin-schools";
+const SCHOOLS_COLUMNS: readonly ListColumn[] = [
+  { key: "region", label: "Region" },
+  { key: "division", label: "Division" },
+  { key: "users", label: "Users" },
+  { key: "learners", label: "Learners" },
+];
+
+/** The filters the toolbar layout offers, as URL-backed fields. */
+function schoolFilterFields(list: SchoolsTableList, districtOptions?: string[]): ListFilterField[] {
+  const fields: ListFilterField[] = [
+    {
+      key: "region",
+      label: "Region",
+      allLabel: "All regions",
+      value: list.region,
+      options: REGIONS.map((r) => ({ value: r.value, label: r.label })),
+    },
+  ];
+  if (districtOptions) {
+    fields.push({
+      key: "district",
+      label: "District",
+      allLabel: "All districts",
+      value: list.district ?? "",
+      options: districtOptions.map((d) => ({ value: d, label: d })),
+      searchable: true,
+    });
+  }
+  fields.push({
+    key: "status",
+    label: "Status",
+    allLabel: "All status",
+    value: list.status,
+    options: [
+      { value: "active", label: "Active" },
+      { value: "inactive", label: "Inactive" },
+    ],
+  });
+  return fields;
+}
+
+/** The plain table, or the toolbar list table that follows its row spacing. */
+function SchoolsTableShell({ toolbar, children }: { toolbar: boolean; children: React.ReactNode }) {
+  return toolbar ? <ListTable list={SCHOOLS_LIST}>{children}</ListTable> : <Table>{children}</Table>;
+}
+
 function hrefFor(list: SchoolsTableList, page: number, basePath: string): string {
   const params = new URLSearchParams();
   if (list.q) params.set("q", list.q);
@@ -279,6 +338,13 @@ export function SchoolsTable(props: {
   capabilities?: Partial<SchoolsTableCapabilities>;
   /** District names for a District filter; omitted hides the filter. */
   districtOptions?: string[];
+  /**
+   * The Teachers-style layout (owner request 2026-11-27): one card with the
+   * title, search, Filter, the shared toolbar (sort, row spacing, columns,
+   * more) and a New school button in its top row, the pages beside them.
+   * Admin Schools page only.
+   */
+  toolbar?: boolean;
 }) {
   return (
     <ListNavigationProvider>
@@ -292,11 +358,13 @@ function SchoolsTableInner({
   list,
   capabilities,
   districtOptions,
+  toolbar = false,
 }: {
   schools: SchoolsTableRow[];
   list: SchoolsTableList;
   capabilities?: Partial<SchoolsTableCapabilities>;
   districtOptions?: string[];
+  toolbar?: boolean;
 }) {
   const caps: SchoolsTableCapabilities = { ...ADMIN_SCHOOLS_TABLE_CAPABILITIES, ...capabilities };
   const { basePath } = caps;
@@ -310,6 +378,9 @@ function SchoolsTableInner({
   // way to `lg` rather than the 36px `size="sm"` collapses to from `sm` up.
   const mobileTouch = "h-11";
   const navigate = useListNavigate();
+  const hidden = useListHiddenColumns(SCHOOLS_LIST);
+  // Only the toolbar layout has the column picker.
+  const show = (column: string) => !toolbar || !hidden.includes(column);
   const [credential, setCredential] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [, startTransition] = useTransition();
@@ -467,7 +538,7 @@ function SchoolsTableInner({
       {caps.delete ? (
         <ConfirmAction
           title="Remove this school?"
-          description={`${school.name} will be hidden from active lists. Its data is kept. You can restore it from the Removed tab.`}
+          description={`${school.name} will be hidden from active lists. Its data is kept. You can restore it from Removed schools, linked under the list.`}
           confirmLabel="Remove"
           variant="destructive"
           trigger={
@@ -507,9 +578,13 @@ function SchoolsTableInner({
   );
 
   return (
-    <div className="space-y-4">
+    <div
+      className={
+        toolbar ? "min-w-0 space-y-3 overflow-hidden rounded-lg border border-border/60 bg-card" : "space-y-4"
+      }
+    >
       {credential ? (
-        <Card className="border-warning-200 bg-warning-50 dark:border-warning-900/60 dark:bg-warning-950/40">
+        <Card className={cn("border-warning-200 bg-warning-50 dark:border-warning-900/60 dark:bg-warning-950/40", toolbar && "m-3 sm:m-4")}>
           <CardContent className="space-y-3 pt-4">
             <div className="flex items-start gap-2 text-warning-950 dark:text-warning-100">
               <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
@@ -550,7 +625,58 @@ function SchoolsTableInner({
         </Card>
       ) : null}
 
-      {(() => {
+      {toolbar ? (
+        <div className="flex flex-wrap items-start gap-x-4 gap-y-2 px-3 pt-4 sm:px-4">
+          <h2 className="shrink-0 pt-2.5 text-base font-semibold lg:pt-1.5">
+            Schools <span className="text-muted-foreground">({list.totalCount.toLocaleString()})</span>
+          </h2>
+          <div role="search" aria-label="Find schools" className="min-w-0 flex-1 basis-full sm:basis-0">
+            <ListFilterBar
+              basePath={basePath}
+              q={list.q}
+              resultCount={list.totalCount}
+              searchLabel="Search schools"
+              labelVisible={false}
+              searchPlaceholder="School name or ID…"
+              fields={schoolFilterFields(list, districtOptions)}
+              // Was the hero's "New school" button; sits after search, before Filter (owner request 2026-11-27).
+              beforeFilter={
+                <Tip label="New school">
+                  <Button asChild variant="outline" className={LIST_TOOLBAR_BUTTON}>
+                    <Link href={ADMIN_ROUTES.newSchool} prefetch={true} aria-label="New school">
+                      <Plus className="size-4" aria-hidden />
+                    </Link>
+                  </Button>
+                </Tip>
+              }
+              toolbar={
+                <ListToolbarControls
+                  list={SCHOOLS_LIST}
+                  basePath={basePath}
+                  sort={list.sort && list.sortOptions ? { value: list.sort, options: list.sortOptions } : undefined}
+                  columns={SCHOOLS_COLUMNS}
+                  defaultPageSize={list.pageSize}
+                  noun="schools"
+                  onExport={exportAdminSchoolsList}
+                />
+              }
+            />
+          </div>
+          {list.totalCount > 0 ? (
+            <div className="ml-auto">
+              <ListPager
+                basePath={basePath}
+                page={list.page}
+                pageSize={list.pageSize}
+                totalPages={list.totalPages}
+                totalCount={list.totalCount}
+                noun="schools"
+                part="nav"
+              />
+            </div>
+          ) : null}
+        </div>
+      ) : (() => {
         // More than one filter: they and the sort go behind one Filters
         // button beside the search box. One filter stays in view.
         const filterCount = (isAdminColumns ? 1 : 0) + (districtOptions ? 1 : 0) + 1;
@@ -679,18 +805,20 @@ function SchoolsTableInner({
         );
       })()}
 
+      {toolbar ? null : (
       <div className="text-sm text-muted-foreground">
         {pastEnd
           ? `${list.totalCount} results on ${list.totalPages} ${list.totalPages === 1 ? "page" : "pages"}`
           : `Showing ${from} to ${to} of ${list.totalCount} results`}
       </div>
+      )}
 
       <ListBusyRegion
         label="schools"
         skeleton={<TableSectionSkeleton rows={8} columns={8} showToolbar={false} />}
       >
       {optimisticSchools.length === 0 ? (
-        <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+        <div className={cn("rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground", toolbar && "mx-4 mb-4")}>
           {emptyContent}
         </div>
       ) : (
@@ -698,24 +826,24 @@ function SchoolsTableInner({
           // Admin view has eight columns plus five actions: it needs ~1100px.
           breakpoint={isAdminColumns ? 1100 : 700}
           table={
-            <div className="overflow-hidden rounded-xl border border-border/80 bg-card shadow-card">
-              <Table>
-                <TableHeader>
-                  <TableRow className="border-border/60 bg-muted/40 hover:bg-muted/40">
-                    <TableHead>School Name</TableHead>
+            <div className={toolbar ? undefined : "overflow-hidden rounded-xl border border-border/80 bg-card shadow-card"}>
+              <SchoolsTableShell toolbar={toolbar}>
+                <TableHeader className={toolbar ? "[&_tr]:border-t [&_th]:h-8" : undefined}>
+                  <TableRow className={toolbar ? undefined : "border-border/60 bg-muted/40 hover:bg-muted/40"}>
+                    <TableHead className={cn(toolbar && "pl-4")}>School Name</TableHead>
                     <TableHead>School ID</TableHead>
                     {isAdminColumns ? (
                       <>
-                        <TableHead>Region</TableHead>
-                        <TableHead>Division</TableHead>
-                        <TableHead numeric>Users</TableHead>
-                        <TableHead numeric>Learners</TableHead>
+                        {show("region") ? <TableHead>Region</TableHead> : null}
+                        {show("division") ? <TableHead>Division</TableHead> : null}
+                        {show("users") ? <TableHead numeric>Users</TableHead> : null}
+                        {show("learners") ? <TableHead numeric>Learners</TableHead> : null}
                       </>
                     ) : showDistrictColumn ? (
                       <TableHead>District</TableHead>
                     ) : null}
                     <TableHead>Status</TableHead>
-                    <TableHead>
+                    <TableHead className={cn(toolbar && "pr-4")}>
                       <span className="sr-only">Actions</span>
                     </TableHead>
                   </TableRow>
@@ -723,7 +851,7 @@ function SchoolsTableInner({
                 <TableBody>
                   {optimisticSchools.map((school) => (
                     <TableRow key={school.id}>
-                      <TableCell className="max-w-[22rem]">
+                      <TableCell className={cn("max-w-[22rem]", toolbar && "pl-4")}>
                         <div className="flex min-w-0 items-center gap-2">
                           <PrefetchLink
                             href={detailHref(school.id)}
@@ -742,14 +870,18 @@ function SchoolsTableInner({
                       </TableCell>
                       {isAdminColumns ? (
                         <>
-                          <TableCell className="text-muted-foreground">
-                            {school.region || <NoValue />}
-                          </TableCell>
-                          <TableCell className="text-muted-foreground">
-                            {school.division || <NoValue />}
-                          </TableCell>
-                          <TableCell numeric>{(school.users ?? 0).toLocaleString()}</TableCell>
-                          <TableCell numeric>{(school.learners ?? 0).toLocaleString()}</TableCell>
+                          {show("region") ? (
+                            <TableCell className="text-muted-foreground">
+                              {school.region || <NoValue />}
+                            </TableCell>
+                          ) : null}
+                          {show("division") ? (
+                            <TableCell className="text-muted-foreground">
+                              {school.division || <NoValue />}
+                            </TableCell>
+                          ) : null}
+                          {show("users") ? <TableCell numeric>{(school.users ?? 0).toLocaleString()}</TableCell> : null}
+                          {show("learners") ? <TableCell numeric>{(school.learners ?? 0).toLocaleString()}</TableCell> : null}
                         </>
                       ) : showDistrictColumn ? (
                         <TableCell className="text-muted-foreground">
@@ -759,17 +891,17 @@ function SchoolsTableInner({
                       <TableCell>
                         <SchoolStatusBadge active={school.isActive} />
                       </TableCell>
-                      <TableCell>
+                      <TableCell className={cn(toolbar && "pr-4")}>
                         <RowActions>{schoolActions(school, false)}</RowActions>
                       </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
-              </Table>
+              </SchoolsTableShell>
             </div>
           }
           stacked={
-            <div className="overflow-hidden rounded-xl border border-border/80 bg-card shadow-card">
+            <div className={toolbar ? undefined : "overflow-hidden rounded-xl border border-border/80 bg-card shadow-card"}>
               <StackedList aria-label="Schools">
                 {optimisticSchools.map((school) => (
                   <StackedRow
@@ -822,7 +954,19 @@ function SchoolsTableInner({
       )}
       </ListBusyRegion>
 
-      {list.totalPages > 1 ? (
+      {toolbar ? (
+        list.totalCount > 0 ? (
+          <ListPager
+            basePath={basePath}
+            page={list.page}
+            pageSize={list.pageSize}
+            totalPages={list.totalPages}
+            totalCount={list.totalCount}
+            noun="schools"
+            part="count"
+          />
+        ) : null
+      ) : list.totalPages > 1 ? (
         <SchoolsPager
           list={list}
           hrefFor={(l, page) => hrefFor(l, page, basePath)}

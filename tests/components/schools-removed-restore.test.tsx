@@ -126,7 +126,7 @@ describe("RemovedSchoolsTable", () => {
 });
 
 describe("SchoolsTable remove dialog", () => {
-  it("points to the Removed tab instead of support", async () => {
+  it("points to Removed schools instead of support", async () => {
     render(
       <SchoolsTable
         schools={[
@@ -147,7 +147,7 @@ describe("SchoolsTable remove dialog", () => {
     );
     fireEvent.click(screen.getAllByRole("button", { name: "Remove Live ES" })[0]);
     const dialog = await screen.findByRole("alertdialog");
-    expect(dialog.textContent).toContain("You can restore it from the Removed tab.");
+    expect(dialog.textContent).toContain("You can restore it from Removed schools, linked under the list.");
     expect(dialog.textContent).not.toContain("support");
   });
 });

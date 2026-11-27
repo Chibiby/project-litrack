@@ -133,7 +133,8 @@ export function ListTable({ list, children }: { list?: string; children: ReactNo
   );
 }
 
-const TRIGGER = cn("h-11 gap-2 px-3 max-sm:w-11 max-sm:px-0 lg:h-9", GLASS_FIELD, GLASS_BUTTON);
+/** The look of every button in a list toolbar group. */
+export const LIST_TOOLBAR_BUTTON = cn("h-11 gap-2 px-3 max-sm:w-11 max-sm:px-0 lg:h-9", GLASS_FIELD, GLASS_BUTTON);
 
 function downloadXlsx(base64: string, filename: string) {
   const binary = atob(base64);
@@ -257,7 +258,7 @@ export function ListToolbarControls<K extends string>({
               <Button
                 type="button"
                 variant="outline"
-                className={TRIGGER}
+                className={LIST_TOOLBAR_BUTTON}
                 aria-label={sortLabel ? `Sort: ${sortLabel}` : "Sort"}
                 disabled={pending}
               >
@@ -286,7 +287,7 @@ export function ListToolbarControls<K extends string>({
         <Button
           type="button"
           variant="outline"
-          className={cn(TRIGGER, compact && "bg-accent text-accent-foreground")}
+          className={cn(LIST_TOOLBAR_BUTTON, compact && "bg-accent text-accent-foreground")}
           aria-label="Compact rows"
           aria-pressed={compact}
           onClick={toggleDensity}
@@ -301,7 +302,7 @@ export function ListToolbarControls<K extends string>({
             <Button
               type="button"
               variant="outline"
-              className={TRIGGER}
+              className={LIST_TOOLBAR_BUTTON}
               aria-label={hiddenCount ? `Columns, ${hiddenCount} hidden` : "Columns"}
             >
               <Columns3 className="size-4" aria-hidden />
@@ -327,7 +328,7 @@ export function ListToolbarControls<K extends string>({
       <DropdownMenu>
         <Tip label="Export and rows per page">
         <DropdownMenuTrigger asChild>
-          <Button type="button" variant="outline" className={TRIGGER} aria-label="More options">
+          <Button type="button" variant="outline" className={LIST_TOOLBAR_BUTTON} aria-label="More options">
             {exporting ? (
               <Loader2 className="size-4 animate-spin" aria-hidden />
             ) : (

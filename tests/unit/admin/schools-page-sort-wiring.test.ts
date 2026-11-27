@@ -37,7 +37,7 @@ vi.mock("@/lib/cache/unstable", () => ({
 // The page also loads district options and summary cards; neither is under test here.
 vi.mock("@/lib/admin/management", () => ({
   listDistrictOptions: vi.fn(async () => []),
-  getSchoolsSummary: vi.fn(async () => null),
+  demoSchoolExists: vi.fn(async () => false),
 }));
 
 vi.mock("@/lib/auth/session", () => ({
@@ -50,14 +50,29 @@ vi.mock("@/lib/auth/session", () => ({
 
 const { default: SchoolsListPage } = await import("@/app/admin/management/schools/page");
 
+/** Depth-first search of an element tree for the first element `match` accepts. */
+function findElement(node: unknown, match: (el: ReactElement) => boolean): ReactElement | null {
+  if (Array.isArray(node)) {
+    for (const child of node) {
+      const hit = findElement(child, match);
+      if (hit) return hit;
+    }
+    return null;
+  }
+  if (!node || typeof node !== "object" || !("props" in node)) return null;
+  const el = node as ReactElement;
+  if (match(el)) return el;
+  return findElement((el.props as { children?: unknown }).children, match);
+}
+
 /** Walk `SchoolsListPage`'s returned tree to the `SchoolsTableBody` element. */
 function schoolsTableBodyElementOf(pageElement: ReactElement): ReactElement {
-  // The page is wrapped in <PageSlide side="parent">; step inside it to AdminPage.
-  const slideProps = pageElement.props as { side?: string; children: ReactElement };
-  const adminPage = slideProps.side ? slideProps.children : pageElement;
-  const children = (adminPage.props as { children: ReactElement[] }).children;
-  const suspense = children[children.length - 1];
-  return (suspense.props as { children: ReactElement }).children;
+  const body = findElement(
+    pageElement,
+    (el) => typeof el.type === "function" && (el.type as { name?: string }).name === "SchoolsTableBody"
+  );
+  if (!body) throw new Error("SchoolsTableBody not found in the page tree");
+  return body;
 }
 
 beforeEach(() => {
@@ -76,12 +91,9 @@ describe("SchoolsListPage — sort wiring reaches SchoolsTable and the Prisma qu
       body.props
     )) as ReactElement;
 
-    // The body renders a fragment: [errorMessageOrNull, <Surface><SurfaceBody>
-    // <SchoolsTable .../></SurfaceBody></Surface>].
-    const fragmentChildren = (tableElement.props as { children: ReactElement[] }).children;
-    const surface = fragmentChildren[fragmentChildren.length - 1];
-    const surfaceBody = (surface.props as { children: ReactElement }).children;
-    const table = (surfaceBody.props as { children: ReactElement }).children;
+    // The body renders a fragment holding <SchoolsTable list={...} />.
+    const table = findElement(tableElement, (el) => "list" in (el.props as object));
+    if (!table) throw new Error("SchoolsTable not found in the body");
 
     const list = (table.props as { list: { sort?: string; sortOptions?: unknown[] } }).list;
     expect(list.sort).toBe("alphabetical");

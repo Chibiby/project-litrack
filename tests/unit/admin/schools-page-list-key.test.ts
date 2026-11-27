@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ReactElement } from "react";
+import { Suspense, type ReactElement } from "react";
 import { listKey } from "@/lib/nav/list-params";
 
 /**
@@ -30,7 +30,7 @@ vi.mock("@/lib/cache/unstable", () => ({
 
 vi.mock("@/lib/admin/management", () => ({
   listDistrictOptions: vi.fn(async () => []),
-  getSchoolsSummary: vi.fn(async () => null),
+  demoSchoolExists: vi.fn(async () => false),
 }));
 
 vi.mock("@/lib/auth/session", () => ({
@@ -45,13 +45,26 @@ const { default: SchoolsListPage, SCHOOLS_LIST_KEYS } = await import(
   "@/app/admin/management/schools/page"
 );
 
+/** Depth-first search of an element tree for the first element `match` accepts. */
+function findElement(node: unknown, match: (el: ReactElement) => boolean): ReactElement | null {
+  if (Array.isArray(node)) {
+    for (const child of node) {
+      const hit = findElement(child, match);
+      if (hit) return hit;
+    }
+    return null;
+  }
+  if (!node || typeof node !== "object" || !("props" in node)) return null;
+  const el = node as ReactElement;
+  if (match(el)) return el;
+  return findElement((el.props as { children?: unknown }).children, match);
+}
+
 /** Walk `SchoolsListPage`'s returned tree to its `Suspense` element. */
 function suspenseElementOf(pageElement: ReactElement): ReactElement {
-  // The page is wrapped in <PageSlide side="parent">; step inside it to AdminPage.
-  const slideProps = pageElement.props as { side?: string; children: ReactElement };
-  const adminPage = slideProps.side ? slideProps.children : pageElement;
-  const children = (adminPage.props as { children: ReactElement[] }).children;
-  return children[children.length - 1];
+  const suspense = findElement(pageElement, (el) => el.type === Suspense);
+  if (!suspense) throw new Error("Suspense not found in the page tree");
+  return suspense;
 }
 
 beforeEach(() => {
@@ -62,7 +75,7 @@ beforeEach(() => {
 
 describe("SchoolsListPage — Suspense boundary key", () => {
   it("declares exactly the list-affecting params", () => {
-    // `view` switches between the Active and Removed lists.
+    // `view` switches between the active and removed lists; `size` is rows per page.
     expect(SCHOOLS_LIST_KEYS).toEqual([
       "page",
       "sort",
@@ -70,6 +83,7 @@ describe("SchoolsListPage — Suspense boundary key", () => {
       "status",
       "district",
       "view",
+      "size",
     ]);
   });
 

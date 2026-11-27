@@ -81,7 +81,10 @@ export function ListFilterBar<K extends string>({
   keepParams = [],
   labelVisible = true,
   toolbar,
+  beforeFilter,
 }: {
+  /** Group segments between the search box and Filter, such as an add button. */
+  beforeFilter?: ReactNode;
   /**
    * Sort, columns and more (`ListToolbarControls`). With it, the filters sit
    * behind a Filter button joined to these in one button group, and the sort
@@ -254,6 +257,7 @@ export function ListFilterBar<K extends string>({
                   GLASS_FIELD_FOCUS
                 )
               )}
+              {beforeFilter}
               {fields.length > 0 ? (
                 <FilterMenu
                   activeCount={activeFieldCount}

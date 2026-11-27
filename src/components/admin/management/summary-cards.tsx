@@ -9,7 +9,6 @@ import {
   KeyRound,
   LogIn,
   MapPinned,
-  School,
   Sparkles,
   UserX,
   UserRoundPen,
@@ -25,7 +24,6 @@ import type {
   DistrictAdminsSummary,
   LearnersSummary,
   SchoolHeadActivity,
-  SchoolsSummary,
   TeachersSummary,
 } from "@/lib/admin/management";
 
@@ -484,21 +482,66 @@ export function AralTeachersSummaryCards({ summary, scope }: { summary: AralTeac
   );
 }
 
-export function SchoolsSummaryCards({ summary, scope }: { summary: SchoolsSummary; scope: string }) {
+
+const PLACEHOLDER_RING = [
+  { name: "Placeholder item one", hint: "Description", value: 18.4 },
+  { name: "Placeholder item two", hint: "Description", value: 9.6 },
+  { name: "Placeholder item three", hint: "Description", value: 6.2 },
+] as const;
+
+/**
+ * PLACEHOLDER: a stat group in the Teachers page's shape (headline card with
+ * four breakdown cards at 6/10, ring card at 4/10) holding stand-in labels and
+ * figures until the owner picks the real ones. Used by the Schools page
+ * (owner request 2026-11-27).
+ */
+export function PlaceholderStatGroup({ label }: { label: string }) {
+  const entries = PLACEHOLDER_RING.map((e, i) => ({ ...e, color: LOAD_COLORS[i] }));
   return (
-    <SummaryGrid scope={scope} label="School overview">
-      <StatCard title="Schools" value={n(summary.total)} hint="Registered, not removed" icon={School} tone="primary" {...card} />
-      <StatCard title="Active" value={n(summary.active)} hint="Open for sign-in" icon={CircleCheck} tone="emerald" {...card} />
-      <StatCard title="Inactive" value={n(summary.inactive)} hint="Switched off" icon={CircleX} tone="neutral" {...card} />
-      <StatCard title="Districts" value={n(summary.districtCount)} hint="With at least one school" icon={MapPinned} tone="primary" {...card} />
-      <StatCard
-        title="No district"
-        value={n(summary.noDistrict)}
-        hint="District not recorded"
-        icon={MapPinned}
-        tone={summary.noDistrict > 0 ? "amber" : "neutral"}
-        {...card}
-      />
-    </SummaryGrid>
+    <div className="grid min-w-0 gap-4 lg:grid-cols-10" aria-label={`${label} (placeholder figures)`}>
+      <div className="min-w-0 lg:col-span-6">
+        <Surface as="section" aria-label="Headline figure" className="flex min-w-0 flex-col gap-4 p-4 sm:p-5">
+          <h2 className="pt-1 text-sm font-medium text-muted-foreground">Headline figure</h2>
+          <div className="flex flex-col gap-2">
+            <p className="text-4xl font-bold tabular-nums tracking-tight sm:text-[2.75rem]"><CountUp value={1234} /></p>
+            <NoTrend />
+          </div>
+          <div className="glass-card rounded-xl border border-foreground/[0.08] dark:border-white/10 p-2.5">
+            <p className="px-1 pb-2 text-xs font-medium text-muted-foreground">Breakdown</p>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <GroupMiniCard accent label="Placeholder one" value={980} icon={BadgeCheck} />
+              <GroupMiniCard label="Placeholder two" value={640} icon={Users} />
+              <GroupMiniCard label="Placeholder three" value={210} icon={Sparkles} />
+              <GroupMiniCard label="Placeholder four" value={45} icon={HandHelping} />
+            </div>
+          </div>
+        </Surface>
+      </div>
+      <Surface as="section" aria-label="Chart title" className="flex min-w-0 flex-col gap-4 p-4 sm:p-5 lg:col-span-4">
+        <h2 className="pt-1 text-sm font-medium text-muted-foreground">Chart title</h2>
+        <div className="flex flex-1 flex-col items-center gap-5 sm:flex-row sm:justify-center lg:flex-col xl:flex-row">
+          <div className="relative shrink-0">
+            <DonutRing data={entries.map((e) => ({ name: e.name, value: e.value, color: e.color }))} size={176} />
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+              <p className="text-3xl font-bold tabular-nums tracking-tight">12.3</p>
+              <p className="text-2xs text-muted-foreground">placeholder</p>
+            </div>
+          </div>
+          <ul className="w-full min-w-0 space-y-2.5 sm:max-w-64">
+            {entries.map((e) => (
+              <li key={e.name} className="flex min-w-0 items-center gap-2.5">
+                <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: e.color }} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-medium">{e.name}</p>
+                  <p className="text-2xs text-muted-foreground">{e.hint}</p>
+                </div>
+                <p className="text-sm font-semibold tabular-nums">{e.value.toFixed(1)}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <p className="text-2xs text-muted-foreground">Footnote: placeholder text explaining the centre figure.</p>
+      </Surface>
+    </div>
   );
 }
