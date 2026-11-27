@@ -30,7 +30,8 @@ export function parsePageSize(raw: string | string[] | undefined, fallback: numb
 }
 
 /** How much space a list's table puts between rows. */
-export type ListDensity = "compact" | "default" | "comfortable";
+/** Two settings only (owner decision 2026-11-27): one click switches between them. */
+export type ListDensity = "compact" | "default";
 
 export type ListViewPrefs = { pageSize?: number; hidden: readonly string[]; density?: ListDensity };
 

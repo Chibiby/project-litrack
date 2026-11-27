@@ -32,8 +32,8 @@ describe("ListTable", () => {
     const density = renderTable("teachers");
     act(() => setListDensity("learners", "compact"));
     expect(density()).toBe("default");
-    act(() => setListDensity("teachers", "comfortable"));
-    expect(density()).toBe("comfortable");
+    act(() => setListDensity("teachers", "compact"));
+    expect(density()).toBe("compact");
   });
 
   it("stays at the default without a list", () => {

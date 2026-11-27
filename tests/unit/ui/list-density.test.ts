@@ -22,7 +22,7 @@ describe("list row density", () => {
   });
 
   it("starts over on a new sign-in", () => {
-    setListDensity("teachers", "comfortable");
+    setListDensity("teachers", "compact");
     resetListViewPrefs();
     expect(getListViewPrefs("teachers").density).toBeUndefined();
   });
