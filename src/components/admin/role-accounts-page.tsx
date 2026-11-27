@@ -20,7 +20,7 @@ import {
 import { TEACHER_FACET_KEYS, facetScopeLabels } from "@/lib/teachers/teacher-filters";
 import {
   DistrictAdminsSummaryCards,
-  SchoolHeadsSummaryCards,
+  SchoolHeadsStatGroup,
   SummaryUnavailable,
   StatGroupSkeleton,
   TeachersSummaryCards,
@@ -41,7 +41,6 @@ import {
   getDistrictAdminsPage,
   getDistrictAdminsSummary,
   getSchoolHeadsPage,
-  getSchoolHeadsSummary,
   getTeachersPage,
   getTeachersSummary,
   listDistrictOptions,
@@ -53,7 +52,6 @@ import {
   parseTeachersParams,
   type DistrictAdminsSummary,
   type PeopleSearchParams,
-  type SchoolHeadsSummary,
   type TeachersSummary,
 } from "@/lib/admin/management";
 
@@ -250,7 +248,7 @@ async function SummaryBody({
   role,
   searchParams,
 }: {
-  role: Exclude<ManagedAccountRole, "SUPER_ADMIN">;
+  role: SummaryRole;
   searchParams: AccountsSearchParams;
 }) {
   const params = parseFor(role, searchParams);
@@ -281,17 +279,18 @@ async function SummaryBody({
   if (!loaded) return <SummaryUnavailable what="overview" />;
   const { scope, data } = loaded;
   if (data.kind === "TEACHER") return <TeachersSummaryCards summary={data.summary} scope={scope} />;
-  if (data.kind === "SCHOOL_HEAD") return <SchoolHeadsSummaryCards summary={data.summary} scope={scope} />;
   return <DistrictAdminsSummaryCards summary={data.summary} scope={scope} />;
 }
 
 type LoadedSummary =
   | { kind: "TEACHER"; summary: TeachersSummary }
-  | { kind: "SCHOOL_HEAD"; summary: SchoolHeadsSummary }
   | { kind: "DISTRICT_ADMIN"; summary: DistrictAdminsSummary };
 
+/** Roles whose summary loads figures; School Heads show placeholders for now. */
+type SummaryRole = Exclude<ManagedAccountRole, "SUPER_ADMIN" | "SCHOOL_HEAD">;
+
 async function loadSummary(
-  role: Exclude<ManagedAccountRole, "SUPER_ADMIN">,
+  role: SummaryRole,
   params: AccountsParams
 ): Promise<LoadedSummary> {
   if (role === "TEACHER") {
@@ -304,12 +303,6 @@ async function loadSummary(
         section: params.section,
         facets: params.facets,
       }),
-    };
-  }
-  if (role === "SCHOOL_HEAD") {
-    return {
-      kind: role,
-      summary: await getSchoolHeadsSummary({ district: params.district, schoolId: params.schoolId }),
     };
   }
   return { kind: role, summary: await getDistrictAdminsSummary({ district: params.district }) };
@@ -347,6 +340,9 @@ export async function RoleAccountsPage({
         <SummaryBody role={role} searchParams={{}} />
       </Suspense>
     );
+  } else if (role === "SCHOOL_HEAD") {
+    // Placeholder figures in the Teachers shape until the real ones are chosen.
+    summary = <SchoolHeadsStatGroup />;
   } else if (role !== "SUPER_ADMIN") {
     summary = (
       <Suspense key={listKey(params, SUMMARY_KEYS)} fallback={<MetricsGridSkeleton className="mb-0" />}>
