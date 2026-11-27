@@ -4,6 +4,7 @@ import {
   CircleCheck,
   CircleX,
   Clock,
+  FileWarning,
   type LucideIcon,
   ClipboardList,
   HandHelping,
@@ -20,6 +21,8 @@ import { DonutRing, StackedBarChart } from "@/components/dashboard/lazy-charts";
 import { cn } from "@/lib/utils";
 import { CountUp } from "@/components/ui/count-up";
 import type { AralTeachersSummary } from "@/lib/admin/aral-teachers";
+import { ACTIVITY_RANGES, type ActivityRange, type DistrictActivity } from "@/lib/admin/school-activity-shape";
+import { ActivityRangePicker } from "./activity-range-picker";
 import type {
   LearnersSummary,
   SchoolHeadActivity,
@@ -426,6 +429,130 @@ export function AralTeachersSummaryCards({ summary, scope }: { summary: AralTeac
   );
 }
 
+
+/** Ring slices for ranked entries: blues from strong to pale, then grey. */
+const RANK_COLORS = [
+  "hsl(217 91% 56%)",
+  "hsl(224 76% 40%)",
+  "hsl(213 94% 78%)",
+  "hsl(199 89% 48%)",
+  "hsl(230 60% 62%)",
+  "hsl(206 70% 30%)",
+  "hsl(190 70% 70%)",
+  "hsl(215 16% 70%)",
+] as const;
+
+/** A ring of ranked entries beside its legend: the Schools and District Admins charts. */
+function RankedRingCard({
+  title,
+  action,
+  entries,
+  centre,
+  centreLabel,
+  footnote,
+  format = n,
+}: {
+  title: string;
+  action?: ReactNode;
+  entries: { name: string; value: number; hint?: string }[];
+  centre: string;
+  centreLabel: string;
+  footnote: string;
+  format?: (value: number) => string;
+}) {
+  const slices = entries.map((e, i) => ({ ...e, color: RANK_COLORS[Math.min(i, RANK_COLORS.length - 1)] }));
+  const ring = slices.filter((e) => e.value > 0);
+  return (
+    <Surface as="section" aria-label={title} className="flex min-w-0 flex-col gap-4 p-4 sm:p-5 lg:col-span-4">
+      <div className="flex items-start justify-between gap-3">
+        <h2 className="pt-1 text-sm font-medium text-muted-foreground">{title}</h2>
+        {action}
+      </div>
+      <div className="flex flex-1 flex-col items-center gap-5 sm:flex-row sm:justify-center lg:flex-col xl:flex-row">
+        <div className="relative shrink-0">
+          {ring.length > 0 ? (
+            <DonutRing data={ring.map((e) => ({ name: e.name, value: e.value, color: e.color }))} size={176} />
+          ) : (
+            <div aria-hidden className="size-44 rounded-full border-[1.75rem] border-muted" />
+          )}
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+            <p className="text-3xl font-bold tabular-nums tracking-tight">{centre}</p>
+            <p className="max-w-24 text-center text-2xs leading-tight text-muted-foreground">{centreLabel}</p>
+          </div>
+        </div>
+        {slices.length > 0 ? (
+          <ul className="w-full min-w-0 space-y-2.5 sm:max-w-64">
+            {slices.map((e) => (
+              <li key={e.name} className="flex min-w-0 items-center gap-2.5">
+                <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: e.color }} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-medium" title={e.name}>{e.name}</p>
+                  {e.hint ? <p className="truncate text-2xs text-muted-foreground">{e.hint}</p> : null}
+                </div>
+                <p className="text-sm font-semibold tabular-nums">{format(e.value)}</p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted-foreground">Nothing to chart yet.</p>
+        )}
+      </div>
+      <p className="text-2xs text-muted-foreground">{footnote}</p>
+    </Surface>
+  );
+}
+
+export type SchoolsCompliance = { complete: number; noData: number; notUpdated: number; discrepancies: number };
+
+/**
+ * The Schools stat group (owner request 2026-11-27): every live school as the
+ * headline, the dashboard's four data-compliance figures as the breakdown, and
+ * active schools per district (numbered districts combined) over a range the
+ * admin picks, 30 days by default.
+ */
+export function SchoolsStatGroup({
+  total,
+  compliance,
+  districts,
+  range,
+}: {
+  total: number;
+  compliance: SchoolsCompliance;
+  districts: DistrictActivity[];
+  range: ActivityRange;
+}) {
+  const active = districts.reduce((sum, d) => sum + d.active, 0);
+  return (
+    <div className="grid min-w-0 gap-4 lg:grid-cols-10">
+      <div className="min-w-0 lg:col-span-6">
+        <Surface as="section" aria-label="Total schools" className="flex min-w-0 flex-col gap-4 p-4 sm:p-5">
+          <h2 className="pt-1 text-sm font-medium text-muted-foreground">Total schools</h2>
+          <div className="flex flex-col gap-2">
+            <p className="text-4xl font-bold tabular-nums tracking-tight sm:text-[2.75rem]"><CountUp value={total} /></p>
+            <NoTrend />
+          </div>
+          <div className="glass-card rounded-xl border border-foreground/[0.08] p-2.5 dark:border-white/10">
+            <p className="px-1 pb-2 text-xs font-medium text-muted-foreground">Data compliance</p>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <GroupMiniCard accent label="Complete data" value={compliance.complete} icon={CircleCheck} />
+              <GroupMiniCard label="No data" value={compliance.noData} icon={Users} />
+              <GroupMiniCard label="Not updated" value={compliance.notUpdated} icon={Clock} />
+              <GroupMiniCard label="Discrepancies" value={compliance.discrepancies} icon={FileWarning} />
+            </div>
+          </div>
+        </Surface>
+      </div>
+      <RankedRingCard
+        title="Active schools by district"
+        action={<ActivityRangePicker value={range} />}
+        entries={districts.map((d) => ({ name: d.district, value: d.active, hint: `of ${n(d.schools)} schools` }))}
+        centre={n(active)}
+        centreLabel={`active, ${ACTIVITY_RANGES[range].toLowerCase()}`}
+        footnote="Active: at least half of the school's accounts signed in during the range, and at least half of its learners' data is complete."
+      />
+    </div>
+  );
+}
 
 const PLACEHOLDER_RING = [
   { name: "Placeholder item one", hint: "Description", value: 18.4 },

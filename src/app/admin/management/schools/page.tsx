@@ -18,7 +18,14 @@ import { DashboardGlass } from "@/components/dashboard/dashboard-glass";
 import { SchoolsTable, type SchoolRow } from "@/components/schools-table";
 import { RemovedSchoolsTable, type RemovedSchoolTableRow } from "@/components/removed-schools";
 import { TableSectionSkeleton } from "@/components/loading";
-import { PlaceholderStatGroup } from "@/components/admin/management/summary-cards";
+import {
+  SchoolsStatGroup,
+  StatGroupSkeleton,
+  SummaryUnavailable,
+} from "@/components/admin/management/summary-cards";
+import { countLiveSchools, getSchoolActivityRows } from "@/lib/admin/school-activity";
+import { activeByDistrict, parseActivityRange } from "@/lib/admin/school-activity-shape";
+import { getAdminBento } from "@/lib/dashboard/admin-bento";
 import { listDistrictOptions } from "@/lib/admin/management";
 import { listKey } from "@/lib/nav/list-params";
 import { parsePageSize } from "@/lib/ui/list-view-prefs";
@@ -42,6 +49,8 @@ type SchoolsSearchParams = {
   sort?: string;
   view?: string;
   size?: string;
+  /** The active-schools chart's range: 7d, 30d (default) or sy. */
+  activity?: string;
 };
 
 interface PageProps {
@@ -81,6 +90,41 @@ async function RemovedSchoolsBody() {
         </SurfaceBody>
       </Surface>
     </>
+  );
+}
+
+async function loadSchoolFigures() {
+  const [total, bento, rows] = await Promise.all([countLiveSchools(), getAdminBento(), getSchoolActivityRows()]);
+  return { total, bento, rows };
+}
+
+/**
+ * The Schools stat group: live schools, the dashboard's compliance figures
+ * (current school year, same source as the dashboard bento) and active
+ * schools per district over the picked range.
+ */
+async function SchoolsStatBody({ activity }: { activity: string | undefined }) {
+  const range = parseActivityRange(activity);
+  let data: Awaited<ReturnType<typeof loadSchoolFigures>>;
+  try {
+    data = await loadSchoolFigures();
+  } catch (err) {
+    console.error("[SchoolsListPage] failed to load school figures:", err);
+    return <SummaryUnavailable what="school" />;
+  }
+  const c = data.bento.counts;
+  return (
+    <SchoolsStatGroup
+      total={data.total}
+      compliance={{
+        complete: c.completeDataSchools ?? 0,
+        noData: c.noDataSchools ?? 0,
+        notUpdated: c.notUpdatedSchools ?? 0,
+        discrepancies: c.discrepancySchools ?? 0,
+      }}
+      districts={activeByDistrict(data.rows, range)}
+      range={range}
+    />
   );
 }
 
@@ -177,8 +221,9 @@ export default async function SchoolsListPage({ searchParams }: PageProps) {
           // One container like the Teachers page: the stat group, then the list.
           <DashboardGlass>
             <Surface as="section" aria-label="Schools" className="min-w-0 space-y-4 rounded-lg p-3 sm:p-4">
-              {/* PLACEHOLDER figures until the owner picks the real ones (2026-11-27). */}
-              <PlaceholderStatGroup label="School overview" />
+              <Suspense fallback={<StatGroupSkeleton variant="teachers" />}>
+                <SchoolsStatBody activity={params.activity} />
+              </Suspense>
               <Suspense
                 key={listKey(params, SCHOOLS_LIST_KEYS)}
                 fallback={<TableSectionSkeleton rows={10} columns={8} className="border border-border/60 shadow-none" />}
