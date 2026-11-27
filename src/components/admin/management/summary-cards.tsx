@@ -492,34 +492,34 @@ export function PlaceholderStatGroup({ label }: { label: string }) {
 
 
 /**
- * Transfers headline (owner request 2026-11-27): the total beside three small
- * cards, Waiting, Accepted and Declined, in one row from `sm` up.
+ * Transfers headline (owner request 2026-11-27): the total beside a Breakdown
+ * of Waiting, Accepted and Declined, side by side from `sm` up.
  */
 export function TransferTotalsCard({
   total,
   pending,
   accepted,
   declined,
-  caption,
 }: {
   total: number;
   pending: number;
   accepted: number;
   declined: number;
-  /** What the figures cover, e.g. "Learners of Aspang ES, last 90 days". */
-  caption: string;
 }) {
   return (
     <Surface as="section" aria-label="Transfers" className="flex min-w-0 flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-5">
       <div className="flex min-w-0 shrink-0 flex-col gap-1 sm:w-48">
         <h2 className="pt-1 text-sm font-medium text-muted-foreground">Total transfers</h2>
         <p className="text-4xl font-bold tabular-nums tracking-tight sm:text-[2.75rem]"><CountUp value={total} /></p>
-        <p className="text-xs text-muted-foreground">{caption}</p>
+        <NoTrend />
       </div>
-      <div className="grid min-w-0 flex-1 grid-cols-3 gap-2">
-        <GroupMiniCard accent label="Waiting" value={pending} icon={Clock} />
-        <GroupMiniCard label="Accepted" value={accepted} icon={CircleCheck} />
-        <GroupMiniCard label="Declined" value={declined} icon={CircleX} />
+      <div className="glass-card min-w-0 flex-1 rounded-xl border border-foreground/[0.08] p-2.5 dark:border-white/10">
+        <p className="px-1 pb-2 text-xs font-medium text-muted-foreground">Breakdown</p>
+        <div className="grid grid-cols-3 gap-2">
+          <GroupMiniCard accent label="Waiting" value={pending} icon={Clock} />
+          <GroupMiniCard label="Accepted" value={accepted} icon={CircleCheck} />
+          <GroupMiniCard label="Declined" value={declined} icon={CircleX} />
+        </div>
       </div>
     </Surface>
   );

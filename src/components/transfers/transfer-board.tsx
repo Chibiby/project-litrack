@@ -25,9 +25,10 @@ import { SCHOOL_TRANSFER_KIND_LABELS } from "@/lib/constants/enum-labels";
 import type {
   PlacementOptions,
   TransferCandidate,
+  ScopeTransferRow,
   TransferKindParam,
-  TransferRow,
   TransferTarget,
+  TransferTotals,
 } from "@/lib/transfers/queries";
 import { PAGE_SIZE_PARAM, parsePageSize } from "@/lib/ui/list-view-prefs";
 import { callAction } from "@/lib/ui/call-action";
@@ -42,14 +43,24 @@ import { groupHistory, TransferHistoryPanel } from "./transfer-history-panel";
 /** Remembers rows per page, spacing and hidden columns for this list. */
 const TRANSFER_LIST = "admin-transfers";
 const DEFAULT_PAGE_SIZE = 50;
+/** A kind to its `?kind=` value (TRANSFER_KIND_PARAMS reversed; that module is server-only). */
+const KIND_PARAM: Record<SchoolTransferKind, TransferKindParam> = {
+  LEARNER: "learners",
+  TEACHER: "teachers",
+  ARAL_VOLUNTEER: "aral-volunteers",
+};
 const COLUMNS: readonly ListColumn[] = [
   { key: "details", label: "Details" },
   { key: "status", label: "Status" },
 ];
 
 export interface TransferBoardProps {
-  /** Above the list in the left column, under the totals: the kind tabs. */
+  /** The kind tabs, at the top of the list card. */
   header?: ReactNode;
+  /** Every transfer in the admin's scope, all kinds (not just the picked school). */
+  totals: TransferTotals;
+  /** The scope's transfers for the history panel: every school, every kind. */
+  history: ScopeTransferRow[];
   basePath: string;
   /** Every school the admin may act for; the sender picker lists them. */
   schools: { id: string; name: string }[];
@@ -60,7 +71,6 @@ export interface TransferBoardProps {
   division: string | null;
   targets: TransferTarget[];
   candidates: TransferCandidate[];
-  rows: Record<"outgoing" | "incoming" | "history", TransferRow[]>;
   placement: PlacementOptions;
 }
 
@@ -83,6 +93,8 @@ export function TransferBoard(props: TransferBoardProps) {
 
 function Board({
   header,
+  totals,
+  history,
   basePath,
   schools,
   schoolId,
@@ -91,7 +103,6 @@ function Board({
   division,
   targets,
   candidates,
-  rows,
   placement,
 }: TransferBoardProps) {
   const router = useRouter();
@@ -134,14 +145,9 @@ function Board({
   }
 
   const people = kind === "ARAL_VOLUNTEER" ? "ARAL volunteers" : SCHOOL_TRANSFER_KIND_LABELS[kind].toLowerCase();
-  const schoolName = schools.find((s) => s.id === schoolId)?.name ?? "This school";
   const noDivision = !division?.trim();
   const noTargets = !noDivision && targets.length === 0;
-  const entries = groupHistory([
-    ...rows.incoming.map((row) => ({ source: "incoming" as const, row })),
-    ...rows.outgoing.map((row) => ({ source: "outgoing" as const, row })),
-    ...rows.history.map((row) => ({ source: "history" as const, row })),
-  ]);
+  const entries = groupHistory(history);
 
   const settle = () => {
     setSelected(new Set());
@@ -187,6 +193,9 @@ function Board({
     // A new sender starts the list over: its own roster, no search or grade.
     navigate(`${basePath}?school=${encodeURIComponent(id)}&kind=${kindParam}`, { scroll: false });
   };
+  // A waiting transfer of another school or kind opens the list where it can be answered.
+  const openSchool = (id: string, to: SchoolTransferKind) =>
+    navigate(`${basePath}?school=${encodeURIComponent(id)}&kind=${KIND_PARAM[to]}`, { scroll: false });
 
   const fields: ListFilterField[] =
     groups.length > 1
@@ -200,15 +209,15 @@ function Board({
     <div className="grid gap-4 lg:grid-cols-10 lg:items-start">
       <div className="min-w-0 space-y-4 lg:col-span-7">
       <TransferTotalsCard
-        total={entries.reduce((n, e) => n + e.ids.length, 0)}
-        pending={entries.filter((e) => e.live).reduce((n, e) => n + e.ids.length, 0)}
-        accepted={entries.filter((e) => e.status === "ACCEPTED").reduce((n, e) => n + e.ids.length, 0)}
-        declined={entries.filter((e) => e.status === "DECLINED").reduce((n, e) => n + e.ids.length, 0)}
-        caption={`${SCHOOL_TRANSFER_KIND_LABELS[kind]} of ${schoolName}, sent or received in the last 90 days`}
+        total={totals.total}
+        pending={totals.waiting}
+        accepted={totals.accepted}
+        declined={totals.declined}
       />
-      {header}
       <div className="min-w-0 space-y-3 overflow-hidden rounded-lg border border-border/60 bg-card">
-        <div className="flex flex-wrap items-start gap-x-3 gap-y-2 px-3 pt-4 sm:px-4">
+        {/* The kind tabs head the list card, above the sender picker (owner request 2026-11-27). */}
+        {header ? <div className="px-3 pt-2 sm:px-4">{header}</div> : null}
+        <div className={cn("flex flex-wrap items-start gap-x-3 gap-y-2 px-3 sm:px-4", !header && "pt-4")}>
           <div className="w-full shrink-0 sm:w-60">
             <label htmlFor="transfer-sender" className="sr-only">
               School they are moving from
@@ -317,11 +326,12 @@ function Board({
       <div className="min-w-0 lg:col-span-3 lg:self-stretch">
         <TransferHistoryPanel
           entries={entries}
-          schoolName={schoolName}
+          schoolId={schoolId}
           kind={kind}
           onAccept={setAcceptIds}
           onDecline={setDeclineIds}
           onCancel={setCancelIds}
+          onOpen={openSchool}
         />
       </div>
 

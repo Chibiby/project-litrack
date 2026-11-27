@@ -3,7 +3,9 @@ import { SCHOOL_TRANSFER_KIND_LABELS } from "@/lib/constants/enum-labels";
 import {
   loadTransferWorkspace,
   TRANSFER_KIND_PARAMS,
+  type ScopeTransferRow,
   type TransferKindParam,
+  type TransferTotals,
 } from "@/lib/transfers/queries";
 import { TransferWorkspace } from "./transfer-workspace";
 import { TransferBoard } from "./transfer-board";
@@ -24,7 +26,7 @@ export async function TransferPanel({
    * The admin pages: the sender picker, toolbar and history panel layout
    * (`TransferBoard`) instead of the School Head's four tabs.
    */
-  board?: { basePath: string; schools: { id: string; name: string }[] };
+  board?: { basePath: string; schools: { id: string; name: string }[]; totals: TransferTotals; history: ScopeTransferRow[] };
   schoolId: string;
   kindParam: TransferKindParam;
   /** The URL of a kind tab, keeping the page's own params. */
@@ -62,6 +64,8 @@ export async function TransferPanel({
         <TransferBoard
           key={`${schoolId}:${kind}`}
           header={tabs}
+          totals={board.totals}
+          history={board.history}
           basePath={board.basePath}
           schools={board.schools}
           schoolId={schoolId}
@@ -70,7 +74,6 @@ export async function TransferPanel({
           division={data.division}
           targets={data.targets}
           candidates={data.candidates}
-          rows={data.rows}
           placement={data.placement}
         />
       ) : (

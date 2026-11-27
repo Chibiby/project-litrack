@@ -288,3 +288,90 @@ export async function loadTransferWorkspace(schoolId: string, kind: SchoolTransf
   ]);
   return { division, targets, candidates, rows: { outgoing, incoming, history }, placement, incomingCounts };
 }
+
+export type TransferTotals = { total: number; waiting: number; accepted: number; declined: number };
+
+/**
+ * Every transfer that touches one of `schoolIds` (sent from or to it), all
+ * kinds, all time: the admin Transfers headline (owner request 2026-11-27).
+ * `schoolIds` is the caller's scope; "waiting" is a PENDING request that has
+ * not run out yet.
+ */
+export async function countTransferTotals(schoolIds: string[]): Promise<TransferTotals> {
+  if (schoolIds.length === 0) return { total: 0, waiting: 0, accepted: 0, declined: 0 };
+  const inScope = { OR: [{ schoolId: { in: schoolIds } }, { toSchoolId: { in: schoolIds } }] };
+  const [byStatus, waiting] = await Promise.all([
+    prisma.schoolTransferRequest.groupBy({ by: ["status"], where: inScope, _count: { _all: true } }),
+    prisma.schoolTransferRequest.count({ where: { AND: [inScope, { status: "PENDING", expiresAt: { gt: new Date() } }] } }),
+  ]);
+  const of = (status: SchoolTransferStatus) => byStatus.find((r) => r.status === status)?._count._all ?? 0;
+  return {
+    total: byStatus.reduce((n, r) => n + r._count._all, 0),
+    waiting,
+    accepted: of("ACCEPTED"),
+    declined: of("DECLINED"),
+  };
+}
+
+/** One transfer request seen from the whole scope, for the admin history panel. */
+export type ScopeTransferRow = {
+  id: string;
+  batchId: string;
+  kind: SchoolTransferKind;
+  personName: string;
+  fromSchoolId: string;
+  fromSchoolName: string;
+  toSchoolId: string;
+  toSchoolName: string;
+  /** EXPIRED once a PENDING request runs out (`effectiveStatus`). */
+  status: SchoolTransferStatus;
+  createdAt: string;
+};
+
+/**
+ * Every transfer that touches one of `schoolIds`, all kinds, newest first:
+ * what still waits (any age) and everything from the last 90 days. The admin
+ * Transfers history panel (owner request 2026-11-27). No grade or section is
+ * read, so nothing about where a learner was placed reaches the panel.
+ */
+export async function listScopeTransfers(schoolIds: string[]): Promise<ScopeTransferRow[]> {
+  if (schoolIds.length === 0) return [];
+  const now = new Date();
+  const since = new Date(now.getTime() - HISTORY_DAYS * 24 * 60 * 60 * 1000);
+  const rows = await prisma.schoolTransferRequest.findMany({
+    where: {
+      AND: [
+        { OR: [{ schoolId: { in: schoolIds } }, { toSchoolId: { in: schoolIds } }] },
+        { OR: [{ createdAt: { gte: since } }, { status: "PENDING", expiresAt: { gt: now } }] },
+      ],
+    },
+    orderBy: { createdAt: "desc" },
+    take: 200,
+    select: {
+      id: true,
+      batchId: true,
+      kind: true,
+      status: true,
+      expiresAt: true,
+      createdAt: true,
+      schoolId: true,
+      toSchoolId: true,
+      fromSchool: { select: { name: true } },
+      toSchool: { select: { name: true } },
+      learner: { select: { fullName: true } },
+      user: { select: { fullName: true } },
+    },
+  });
+  return rows.map((r) => ({
+    id: r.id,
+    batchId: r.batchId,
+    kind: r.kind,
+    personName: r.learner?.fullName ?? r.user?.fullName ?? "Removed",
+    fromSchoolId: r.schoolId,
+    fromSchoolName: r.fromSchool.name,
+    toSchoolId: r.toSchoolId,
+    toSchoolName: r.toSchool.name,
+    status: effectiveStatus(r, now),
+    createdAt: r.createdAt.toISOString(),
+  }));
+}

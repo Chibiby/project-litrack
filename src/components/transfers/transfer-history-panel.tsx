@@ -1,22 +1,18 @@
 "use client";
 
 import type { SchoolTransferKind } from "@prisma/client";
-import { Ban, CheckCircle2, Clock, History, XCircle, type LucideIcon } from "lucide-react";
+import { ArrowRight, Ban, CheckCircle2, Clock, History, XCircle, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SCHOOL_TRANSFER_STATUS_LABELS } from "@/lib/constants/enum-labels";
 import { SCHOOL_TIME_ZONE } from "@/lib/date-keys";
-import type { TransferRow } from "@/lib/transfers/queries";
+import type { ScopeTransferRow } from "@/lib/transfers/queries";
 import { cn } from "@/lib/utils";
 import { countOf } from "./send-transfer-dialog";
 
-/** Where a row came from: a live waiting list, or the 90-day history. */
-export type HistorySource = "outgoing" | "incoming" | "history";
-
 type Tone = { icon: LucideIcon; text: string; dot: string };
 
-const TONES: Record<"WAITING" | TransferRow["status"], Tone> = {
-  WAITING: { icon: Clock, text: "text-warning-700 dark:text-warning-300", dot: "bg-warning-100 text-warning-700 dark:bg-warning-500/15 dark:text-warning-300" },
-  PENDING: { icon: Clock, text: "text-muted-foreground", dot: "bg-muted text-muted-foreground" },
+const TONES: Record<ScopeTransferRow["status"], Tone> = {
+  PENDING: { icon: Clock, text: "text-warning-700 dark:text-warning-300", dot: "bg-warning-100 text-warning-700 dark:bg-warning-500/15 dark:text-warning-300" },
   ACCEPTED: { icon: CheckCircle2, text: "text-success-700 dark:text-success-300", dot: "bg-success-100 text-success-700 dark:bg-success-500/15 dark:text-success-300" },
   DECLINED: { icon: XCircle, text: "text-destructive", dot: "bg-destructive/10 text-destructive" },
   CANCELLED: { icon: Ban, text: "text-muted-foreground", dot: "bg-muted text-muted-foreground" },
@@ -28,24 +24,21 @@ export type HistoryEntry = {
   key: string;
   ids: string[];
   names: string[];
-  direction: TransferRow["direction"];
-  otherSchoolName: string;
-  /** Still waiting for an answer and not yet expired. */
-  live: boolean;
-  status: TransferRow["status"];
+  kind: SchoolTransferKind;
+  fromSchoolId: string;
+  fromSchoolName: string;
+  toSchoolId: string;
+  toSchoolName: string;
+  /** PENDING here always means still waiting: run-out requests arrive as EXPIRED. */
+  status: ScopeTransferRow["status"];
   createdAt: string;
 };
 
-/**
- * The waiting lists and the 90-day history, one entry per request and state,
- * newest first. A row of the history that is still PENDING has run out.
- */
-export function groupHistory(rows: { source: HistorySource; row: TransferRow }[]): HistoryEntry[] {
+/** One entry per request and state, newest first. */
+export function groupHistory(rows: ScopeTransferRow[]): HistoryEntry[] {
   const byKey = new Map<string, HistoryEntry>();
-  for (const { source, row } of rows) {
-    const live = source !== "history" && row.status === "PENDING";
-    const status = !live && row.status === "PENDING" ? "EXPIRED" : row.status;
-    const key = `${row.batchId}:${row.direction}:${status}:${live}`;
+  for (const row of rows) {
+    const key = `${row.batchId}:${row.status}`;
     const entry = byKey.get(key);
     if (entry) {
       entry.ids.push(row.id);
@@ -56,10 +49,12 @@ export function groupHistory(rows: { source: HistorySource; row: TransferRow }[]
         key,
         ids: [row.id],
         names: [row.personName],
-        direction: row.direction,
-        otherSchoolName: row.otherSchoolName,
-        live,
-        status,
+        kind: row.kind,
+        fromSchoolId: row.fromSchoolId,
+        fromSchoolName: row.fromSchoolName,
+        toSchoolId: row.toSchoolId,
+        toSchoolName: row.toSchoolName,
+        status: row.status,
         createdAt: row.createdAt,
       });
     }
@@ -77,28 +72,33 @@ function longDate(iso: string): string {
 }
 
 /**
- * Transfers of the picked school beside the list (owner request 2026-11-27):
- * what waits for an answer, with its Accept, Decline or Cancel, then what was
- * answered in the last 90 days. Replaces the Outgoing, Incoming and History
- * tabs of the admin Transfers page.
+ * Every transfer in the admin's scope beside the list (owner request
+ * 2026-11-27): what still waits, then what was answered in the last 90 days.
+ * A waiting entry of the school and kind open in the list gets its Accept,
+ * Decline or Cancel here; any other waiting entry gets Open, which switches
+ * the list to the school that has to act on it.
  */
 export function TransferHistoryPanel({
   entries,
-  schoolName,
+  schoolId,
   kind,
   onAccept,
   onDecline,
   onCancel,
+  onOpen,
 }: {
   entries: HistoryEntry[];
-  /** The picked school: one end of every entry. */
-  schoolName: string;
+  /** The school open in the list: its waiting entries can be answered here. */
+  schoolId: string;
+  /** The kind open in the list. */
   kind: SchoolTransferKind;
   onAccept: (ids: string[]) => void;
   onDecline: (ids: string[]) => void;
   onCancel: (ids: string[]) => void;
+  /** Open the list on this school and kind. */
+  onOpen: (schoolId: string, kind: SchoolTransferKind) => void;
 }) {
-  const waitingIn = entries.filter((e) => e.live && e.direction === "incoming").length;
+  const waiting = entries.filter((e) => e.status === "PENDING").length;
   return (
     <aside
       aria-labelledby="transfer-history-title"
@@ -109,9 +109,9 @@ export function TransferHistoryPanel({
         <h2 id="transfer-history-title" className="text-base font-semibold">
           Transfer history
         </h2>
-        {waitingIn > 0 ? (
+        {waiting > 0 ? (
           <span className="ml-auto rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold tabular-nums text-secondary-foreground">
-            {waitingIn} to answer
+            {waiting} waiting
           </span>
         ) : null}
       </div>
@@ -122,42 +122,42 @@ export function TransferHistoryPanel({
           <p>Transfers sent or received in the last 90 days show here.</p>
         </div>
       ) : (
-        <ol className="space-y-0">
+        <ol>
           {entries.map((entry, i) => {
-            const tone = TONES[entry.live ? "WAITING" : entry.status];
+            const tone = TONES[entry.status];
             const Icon = tone.icon;
-            const from = entry.direction === "outgoing" ? schoolName : entry.otherSchoolName;
-            const to = entry.direction === "outgoing" ? entry.otherSchoolName : schoolName;
-            const label = entry.live
-              ? entry.direction === "incoming"
-                ? "Waiting for your answer"
-                : "Waiting for their answer"
-              : SCHOOL_TRANSFER_STATUS_LABELS[entry.status];
+            const live = entry.status === "PENDING";
+            const sameKind = entry.kind === kind;
+            const receiving = live && sameKind && entry.toSchoolId === schoolId;
+            const sending = live && sameKind && entry.fromSchoolId === schoolId;
             const others = entry.names.length - 1;
             return (
               <li key={entry.key} className="relative flex gap-3 pb-4 last:pb-0">
                 {i < entries.length - 1 ? (
-                  <span className="absolute left-3 top-7 -bottom-0 w-px bg-border" aria-hidden />
+                  <span className="absolute bottom-0 left-3 top-7 w-px bg-border" aria-hidden />
                 ) : null}
                 <span className={cn("relative flex size-6 shrink-0 items-center justify-center rounded-full", tone.dot)}>
                   <Icon className="size-3.5" aria-hidden />
                 </span>
                 <div className="min-w-0 flex-1 space-y-0.5 text-sm">
-                  <p className={cn("text-xs font-semibold", tone.text)}>{label}</p>
+                  <p className={cn("text-xs font-semibold", tone.text)}>
+                    {live ? "Waiting for an answer" : SCHOOL_TRANSFER_STATUS_LABELS[entry.status]}
+                  </p>
                   <p className="truncate font-medium" title={entry.names.join(", ")}>
                     {entry.names[0]}
                     {others > 0 ? <span className="text-muted-foreground"> and {others} more</span> : null}
                   </p>
-                  <p className="truncate text-muted-foreground" title={`${from} to ${to}`}>
-                    {from} <span aria-hidden>→</span>
-                    <span className="sr-only">to</span> {to}
+                  <p className="flex min-w-0 items-center gap-1 text-muted-foreground" title={`${entry.fromSchoolName} to ${entry.toSchoolName}`}>
+                    <span className="truncate">{entry.fromSchoolName}</span>
+                    <ArrowRight className="size-3 shrink-0" aria-label="to" />
+                    <span className="truncate">{entry.toSchoolName}</span>
                   </p>
-                  <p className="text-xs text-muted-foreground tabular-nums">
-                    {longDate(entry.createdAt)} · {countOf(entry.ids.length, kind)}
+                  <p className="text-xs tabular-nums text-muted-foreground">
+                    {longDate(entry.createdAt)} · {countOf(entry.ids.length, entry.kind)}
                   </p>
-                  {entry.live ? (
+                  {live ? (
                     <div className="flex flex-wrap gap-2 pt-1.5">
-                      {entry.direction === "incoming" ? (
+                      {receiving ? (
                         <>
                           <Button type="button" size="sm" onClick={() => onAccept(entry.ids)}>
                             Accept
@@ -166,9 +166,19 @@ export function TransferHistoryPanel({
                             Decline
                           </Button>
                         </>
-                      ) : (
+                      ) : sending ? (
                         <Button type="button" size="sm" variant="outline" onClick={() => onCancel(entry.ids)}>
                           Cancel transfer
+                        </Button>
+                      ) : (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => onOpen(entry.toSchoolId, entry.kind)}
+                          aria-label={`Open ${entry.toSchoolName} to answer`}
+                        >
+                          Open {entry.toSchoolName}
                         </Button>
                       )}
                     </div>
