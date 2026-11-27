@@ -528,7 +528,7 @@ Every scope test is written to fail if the scope check it guards is removed. Tes
 | `/district/schools/[schoolId]` | same, plus `loadSchoolInScope`, which calls `notFound()` when out of scope | School details form (`updateSchoolAsAdmin`), head reset, active toggle, links to this school's summary facets |
 | `/district/support` | same | Only the Tickets tab of `AdminSupportHub` (no chat, no email), reading the scoped inbox |
 | `/district/announcements` | same | Compose (target: all my districts, one district, or chosen schools) and a list of my broadcasts with a retract button |
-| `/district/transfers` | same | `CrossSchoolTransferForm`, fed with scoped school lists |
+| `/district/transfers` | same | `SchoolTransfersSection` (request-and-accept workspace) over the admin's active schools |
 | `/district/unlocks` | same | The unlock half of the submissions console (`issueUnlock`/`revokeUnlock`, scoped targets, active grants). No global switches, no term windows |
 | `/district/settings`, `/district/settings/profile`, `/district/settings/security` | same | Profile name (`updateAdminProfile`) and change password |
 | `/admin/summary`, `/admin/summary/[facet]` | `requireAdminScope` (a Super Admin gets the division) | The same `SummaryFacetView` at overall, by-district and by-school levels, plus a "No district" group for schools whose district is NULL |
