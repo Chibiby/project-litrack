@@ -2,11 +2,17 @@ import "server-only";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { cachedQuery } from "@/lib/cache/unstable";
-import { adminAccounts, adminDashboard, schoolsList } from "@/lib/cache/tags";
+import { adminAccounts, adminDashboard, schoolsList, supportInbox } from "@/lib/cache/tags";
 import { GRADE_LEVEL_LABELS } from "@/lib/constants/enum-labels";
 import { languagesForGrade } from "@/lib/reading/policy";
 import { populationCte, runSummaryQuery } from "@/lib/summary/queries/population";
-import type { SchoolActivityRow } from "@/lib/admin/school-activity-shape";
+import { accountsWhere } from "@/lib/admin/accounts";
+import { getDistrictAdminsSummary } from "@/lib/admin/management";
+import {
+  rateDistrictAdmins,
+  type RatedDistrictAdmin,
+  type SchoolActivityRow,
+} from "@/lib/admin/school-activity-shape";
 
 const DAY_MS = 86_400_000;
 
@@ -95,4 +101,71 @@ export function countLiveSchools(): Promise<number> {
     () => prisma.school.count({ where: { deletedAt: null, isDemo: false } }),
     { keyParts: ["admin-live-schools-v1"], tags: [schoolsList], profile: "aggregate" }
   );
+}
+
+export type DistrictAdminActivity = {
+  /** District Admin accounts, active or not (demo district admin left out). */
+  total: number;
+  active: number;
+  /**
+   * Active admins with something on their attention list: a school in their
+   * districts with an open support request or flagged non-compliant at the
+   * last daily compliance check.
+   */
+  withPendingTask: number;
+  /** Districts with live schools and no active admin assigned. */
+  districtsWithoutAdmin: number;
+  /** Active admins, highest rating first (`rateDistrictAdmins`). */
+  rated: RatedDistrictAdmin[];
+};
+
+/** The District Admins stat group (owner request 2026-11-27). */
+export async function getDistrictAdminActivity(): Promise<DistrictAdminActivity> {
+  const [summary, rows, computed] = await Promise.all([
+    getDistrictAdminsSummary(),
+    getSchoolActivityRows(),
+    cachedQuery(
+      async () => {
+        const [admins, pending] = await Promise.all([
+          prisma.user.findMany({
+            where: { AND: [accountsWhere({ role: "DISTRICT_ADMIN" }), { isActive: true }] },
+            select: { id: true, fullName: true, email: true, lastLoginAt: true, districtAssignments: { select: { district: true } } },
+          }),
+          prisma.school.findMany({
+            where: {
+              deletedAt: null,
+              isDemo: false,
+              district: { not: null },
+              OR: [
+                { supportTickets: { some: { status: { in: ["OPEN", "IN_PROGRESS"] } } } },
+                { complianceState: { is: { status: "NON_COMPLIANT" } } },
+              ],
+            },
+            select: { district: true },
+            distinct: ["district"],
+          }),
+        ]);
+        // Plain values only: the cache serialises its result.
+        return {
+          admins: admins.map((a) => ({
+            id: a.id,
+            name: a.fullName || a.email,
+            districts: a.districtAssignments.map((d) => d.district),
+            lastLoginAt: a.lastLoginAt?.toISOString() ?? null,
+          })),
+          pendingDistricts: pending.flatMap((p) => (p.district ? [p.district] : [])),
+        };
+      },
+      { keyParts: ["admin-district-admin-activity-v1"], tags: [adminAccounts, schoolsList, supportInbox], profile: "aggregate" }
+    ),
+  ]);
+  const pending = new Set(computed.pendingDistricts);
+  const admins = computed.admins.map((a) => ({ ...a, lastLoginAt: a.lastLoginAt ? new Date(a.lastLoginAt) : null }));
+  return {
+    total: summary.total,
+    active: summary.active,
+    withPendingTask: admins.filter((a) => a.districts.some((d) => pending.has(d))).length,
+    districtsWithoutAdmin: summary.districtsWithoutAdmin,
+    rated: rateDistrictAdmins(admins, rows, new Date()),
+  };
 }

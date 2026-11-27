@@ -5,6 +5,8 @@ import {
   CircleX,
   Clock,
   FileWarning,
+  MapPinOff,
+  UserRoundCheck,
   type LucideIcon,
   ClipboardList,
   HandHelping,
@@ -21,7 +23,13 @@ import { DonutRing, StackedBarChart } from "@/components/dashboard/lazy-charts";
 import { cn } from "@/lib/utils";
 import { CountUp } from "@/components/ui/count-up";
 import type { AralTeachersSummary } from "@/lib/admin/aral-teachers";
-import { ACTIVITY_RANGES, type ActivityRange, type DistrictActivity } from "@/lib/admin/school-activity-shape";
+import {
+  ACTIVITY_RANGES,
+  topAdminsWithOthers,
+  type ActivityRange,
+  type DistrictActivity,
+} from "@/lib/admin/school-activity-shape";
+import type { DistrictAdminActivity } from "@/lib/admin/school-activity";
 import { ActivityRangePicker } from "./activity-range-picker";
 import type {
   LearnersSummary,
@@ -554,65 +562,43 @@ export function SchoolsStatGroup({
   );
 }
 
-const PLACEHOLDER_RING = [
-  { name: "Placeholder item one", hint: "Description", value: 18.4 },
-  { name: "Placeholder item two", hint: "Description", value: 9.6 },
-  { name: "Placeholder item three", hint: "Description", value: 6.2 },
-] as const;
-
 /**
- * PLACEHOLDER: a stat group in the Teachers page's shape (headline card with
- * four breakdown cards at 6/10, ring card at 4/10) holding stand-in labels and
- * figures until the owner picks the real ones. Used by the Schools page
- * (owner request 2026-11-27).
+ * The District Admins stat group (owner request 2026-11-27): every District
+ * Admin account as the headline, then active admins, admins with something on
+ * their attention list and districts with no admin; beside it the five most
+ * active admins by rating (70% their schools' activity, 30% their own sign-in
+ * recency) and the rest as one "Others" entry.
  */
-export function PlaceholderStatGroup({ label }: { label: string }) {
-  const entries = PLACEHOLDER_RING.map((e, i) => ({ ...e, color: LOAD_COLORS[i] }));
+export function DistrictAdminsStatGroup({ activity }: { activity: DistrictAdminActivity }) {
+  const { rated } = activity;
+  const average = rated.length > 0 ? Math.round(rated.reduce((sum, a) => sum + a.rating, 0) / rated.length) : null;
   return (
-    <div className="grid min-w-0 gap-4 lg:grid-cols-10" aria-label={`${label} (placeholder figures)`}>
+    <div className="grid min-w-0 gap-4 lg:grid-cols-10">
       <div className="min-w-0 lg:col-span-6">
-        <Surface as="section" aria-label="Headline figure" className="flex min-w-0 flex-col gap-4 p-4 sm:p-5">
-          <h2 className="pt-1 text-sm font-medium text-muted-foreground">Headline figure</h2>
+        <Surface as="section" aria-label="District Admin accounts" className="flex min-w-0 flex-col gap-4 p-4 sm:p-5">
+          <h2 className="pt-1 text-sm font-medium text-muted-foreground">District Admin accounts</h2>
           <div className="flex flex-col gap-2">
-            <p className="text-4xl font-bold tabular-nums tracking-tight sm:text-[2.75rem]"><CountUp value={1234} /></p>
+            <p className="text-4xl font-bold tabular-nums tracking-tight sm:text-[2.75rem]"><CountUp value={activity.total} /></p>
             <NoTrend />
           </div>
-          <div className="glass-card rounded-xl border border-foreground/[0.08] dark:border-white/10 p-2.5">
+          <div className="glass-card rounded-xl border border-foreground/[0.08] p-2.5 dark:border-white/10">
             <p className="px-1 pb-2 text-xs font-medium text-muted-foreground">Breakdown</p>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <GroupMiniCard accent label="Placeholder one" value={980} icon={BadgeCheck} />
-              <GroupMiniCard label="Placeholder two" value={640} icon={Users} />
-              <GroupMiniCard label="Placeholder three" value={210} icon={Sparkles} />
-              <GroupMiniCard label="Placeholder four" value={45} icon={HandHelping} />
+            <div className="grid grid-cols-3 gap-2">
+              <GroupMiniCard accent label="Active District Admins" value={activity.active} icon={UserRoundCheck} />
+              <GroupMiniCard label="With a pending task" value={activity.withPendingTask} icon={ClipboardList} />
+              <GroupMiniCard label="Districts without an admin" value={activity.districtsWithoutAdmin} icon={MapPinOff} />
             </div>
           </div>
         </Surface>
       </div>
-      <Surface as="section" aria-label="Chart title" className="flex min-w-0 flex-col gap-4 p-4 sm:p-5 lg:col-span-4">
-        <h2 className="pt-1 text-sm font-medium text-muted-foreground">Chart title</h2>
-        <div className="flex flex-1 flex-col items-center gap-5 sm:flex-row sm:justify-center lg:flex-col xl:flex-row">
-          <div className="relative shrink-0">
-            <DonutRing data={entries.map((e) => ({ name: e.name, value: e.value, color: e.color }))} size={176} />
-            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-              <p className="text-3xl font-bold tabular-nums tracking-tight">12.3</p>
-              <p className="text-2xs text-muted-foreground">placeholder</p>
-            </div>
-          </div>
-          <ul className="w-full min-w-0 space-y-2.5 sm:max-w-64">
-            {entries.map((e) => (
-              <li key={e.name} className="flex min-w-0 items-center gap-2.5">
-                <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: e.color }} />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-medium">{e.name}</p>
-                  <p className="text-2xs text-muted-foreground">{e.hint}</p>
-                </div>
-                <p className="text-sm font-semibold tabular-nums">{e.value.toFixed(1)}</p>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <p className="text-2xs text-muted-foreground">Footnote: placeholder text explaining the centre figure.</p>
-      </Surface>
+      <RankedRingCard
+        title="Most active District Admins"
+        entries={topAdminsWithOthers(rated)}
+        centre={average === null ? "—" : `${average}%`}
+        centreLabel="average rating"
+        format={(value) => `${value}%`}
+        footnote="Rating: 70% the share of their schools active in the last 30 days, 30% how recently they signed in."
+      />
     </div>
   );
 }

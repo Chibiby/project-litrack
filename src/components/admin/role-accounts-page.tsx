@@ -19,13 +19,14 @@ import {
 } from "@/components/admin/management/filter-fields";
 import { TEACHER_FACET_KEYS, facetScopeLabels } from "@/lib/teachers/teacher-filters";
 import {
-  PlaceholderStatGroup,
+  DistrictAdminsStatGroup,
   SchoolHeadsStatGroup,
   SummaryUnavailable,
   StatGroupSkeleton,
   TeachersSummaryCards,
 } from "@/components/admin/management/summary-cards";
 import { listKey } from "@/lib/nav/list-params";
+import { getDistrictAdminActivity, type DistrictAdminActivity } from "@/lib/admin/school-activity";
 import { parsePageSize } from "@/lib/ui/list-view-prefs";
 import { ADMIN_ROUTES } from "@/lib/routes/admin";
 import {
@@ -244,6 +245,18 @@ async function AccountsListBody({
   );
 }
 
+/** The District Admins stat group; division-wide, so list filters leave it be. */
+async function DistrictAdminsSummaryBody() {
+  let activity: DistrictAdminActivity;
+  try {
+    activity = await getDistrictAdminActivity();
+  } catch (err) {
+    console.error("[RoleAccountsPage:DISTRICT_ADMIN] failed to load summary:", err);
+    return <SummaryUnavailable what="overview" />;
+  }
+  return <DistrictAdminsStatGroup activity={activity} />;
+}
+
 async function SummaryBody({
   role,
   searchParams,
@@ -350,8 +363,11 @@ export async function RoleAccountsPage({
       </Suspense>
     );
   } else if (role === "DISTRICT_ADMIN") {
-    // PLACEHOLDER figures until the owner picks the real ones (2026-11-27).
-    summary = <PlaceholderStatGroup label="District admin overview" />;
+    summary = (
+      <Suspense fallback={<StatGroupSkeleton variant="teachers" />}>
+        <DistrictAdminsSummaryBody />
+      </Suspense>
+    );
   }
 
   return (

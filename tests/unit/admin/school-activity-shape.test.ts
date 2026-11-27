@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   activeByDistrict,
+  rateDistrictAdmins,
+  topAdminsWithOthers,
   districtAdminRating,
   districtGroup,
   isSchoolActive,
@@ -82,5 +84,45 @@ describe("districtAdminRating", () => {
     expect(districtAdminRating({ coveredSchools: 10, activeSchools: 5, lastLoginAt: null, now })).toBe(35);
     const fifteenDaysAgo = new Date(now.getTime() - 15 * 86_400_000);
     expect(districtAdminRating({ coveredSchools: 0, activeSchools: 0, lastLoginAt: fifteenDaysAgo, now })).toBe(15);
+  });
+});
+
+describe("rateDistrictAdmins and topAdminsWithOthers", () => {
+  const now = new Date("2026-11-27T00:00:00Z");
+  const rows = [
+    row({ schoolId: "a", district: "Malungon 1" }),
+    row({ schoolId: "b", district: "Malungon 1", accounts: 0 }),
+    row({ schoolId: "c", district: "Alabel" }),
+  ];
+
+  it("rates each admin from the schools of their own districts", () => {
+    const rated = rateDistrictAdmins(
+      [
+        { id: "x", name: "Xena", districts: ["Malungon 1"], lastLoginAt: now },
+        { id: "y", name: "Yuri", districts: ["Alabel", "Alabel"], lastLoginAt: now },
+        { id: "z", name: "Zed", districts: [], lastLoginAt: null },
+      ],
+      rows,
+      now
+    );
+    expect(rated.map((a) => [a.name, a.rating, a.activeSchools, a.coveredSchools])).toEqual([
+      ["Yuri", 100, 1, 1],
+      ["Xena", 65, 1, 2],
+      ["Zed", 0, 0, 0],
+    ]);
+  });
+
+  it("keeps the top five and averages the rest into Others", () => {
+    const rated = [100, 90, 80, 70, 60, 40, 20].map((rating, i) => ({
+      id: String(i),
+      name: `A${i}`,
+      rating,
+      coveredSchools: 1,
+      activeSchools: 1,
+    }));
+    const out = topAdminsWithOthers(rated);
+    expect(out).toHaveLength(6);
+    expect(out[5]).toEqual({ name: "Others (2)", value: 30, hint: "Average rating" });
+    expect(topAdminsWithOthers(rated.slice(0, 3))).toHaveLength(3);
   });
 });

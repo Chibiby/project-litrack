@@ -98,3 +98,76 @@ export function districtAdminRating(args: {
   const recency = Math.max(0, Math.min(1, 1 - days / SIGN_IN_RECENCY_DAYS));
   return Math.round((RATING_SCHOOL_WEIGHT * schoolShare + RATING_SIGN_IN_WEIGHT * recency) * 100);
 }
+
+export type DistrictAdminInput = {
+  id: string;
+  name: string;
+  /** Assigned districts, as stored on the schools. */
+  districts: string[];
+  lastLoginAt: Date | null;
+};
+
+export type RatedDistrictAdmin = {
+  id: string;
+  name: string;
+  rating: number;
+  coveredSchools: number;
+  activeSchools: number;
+};
+
+/**
+ * Every admin's rating (`districtAdminRating`), schools active over the last
+ * 30 days, highest first, then by name.
+ */
+export function rateDistrictAdmins(
+  admins: readonly DistrictAdminInput[],
+  rows: readonly SchoolActivityRow[],
+  now: Date
+): RatedDistrictAdmin[] {
+  const byDistrict = new Map<string, { schools: number; active: number }>();
+  for (const row of rows) {
+    if (!row.district) continue;
+    const entry = byDistrict.get(row.district) ?? { schools: 0, active: 0 };
+    entry.schools += 1;
+    if (isSchoolActive(row, "30d")) entry.active += 1;
+    byDistrict.set(row.district, entry);
+  }
+  return admins
+    .map((admin) => {
+      let coveredSchools = 0;
+      let activeSchools = 0;
+      for (const district of new Set(admin.districts)) {
+        const entry = byDistrict.get(district);
+        if (!entry) continue;
+        coveredSchools += entry.schools;
+        activeSchools += entry.active;
+      }
+      return {
+        id: admin.id,
+        name: admin.name,
+        coveredSchools,
+        activeSchools,
+        rating: districtAdminRating({ coveredSchools, activeSchools, lastLoginAt: admin.lastLoginAt, now }),
+      };
+    })
+    .sort((a, b) => b.rating - a.rating || a.name.localeCompare(b.name));
+}
+
+/**
+ * The chart's entries: the top `top` admins by rating, then one "Others"
+ * entry holding the rest's average rating.
+ */
+export function topAdminsWithOthers(
+  rated: readonly RatedDistrictAdmin[],
+  top = 5
+): { name: string; value: number; hint: string }[] {
+  const head = rated.slice(0, top).map((a) => ({
+    name: a.name,
+    value: a.rating,
+    hint: `${a.activeSchools} of ${a.coveredSchools} schools active`,
+  }));
+  const rest = rated.slice(top);
+  if (rest.length === 0) return head;
+  const average = Math.round(rest.reduce((sum, a) => sum + a.rating, 0) / rest.length);
+  return [...head, { name: `Others (${rest.length})`, value: average, hint: "Average rating" }];
+}
