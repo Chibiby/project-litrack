@@ -19,10 +19,9 @@ import { SchoolsTable, type SchoolRow } from "@/components/schools-table";
 import { RemovedSchoolsTable, type RemovedSchoolTableRow } from "@/components/removed-schools";
 import { TableSectionSkeleton } from "@/components/loading";
 import { PlaceholderStatGroup } from "@/components/admin/management/summary-cards";
-import { demoSchoolExists, listDistrictOptions } from "@/lib/admin/management";
+import { listDistrictOptions } from "@/lib/admin/management";
 import { listKey } from "@/lib/nav/list-params";
 import { parsePageSize } from "@/lib/ui/list-view-prefs";
-import { isDemoVisible } from "@/lib/demo/session";
 import { ADMIN_ROUTES } from "@/lib/routes/admin";
 
 /**
@@ -90,21 +89,13 @@ async function SchoolsTableBody({ searchParams }: { searchParams: SchoolsSearchP
   let tableData: SchoolRow[] = [];
   let totalCount = 0;
   let districtOptions: string[] = [];
-  let showDemoCaption = false;
   let dbAvailable = true;
 
   try {
-    const [page, districts, demoVisible, demoExists] = await Promise.all([
-      getSchoolsListPage(list),
-      listDistrictOptions(),
-      isDemoVisible(),
-      demoSchoolExists(),
-    ]);
+    const [page, districts] = await Promise.all([getSchoolsListPage(list), listDistrictOptions()]);
     tableData = page.rows;
     totalCount = page.totalCount;
     districtOptions = districts.map((d) => d.district);
-    // Not tied to the visible rows: the demo school can sit on any page.
-    showDemoCaption = demoExists && !demoVisible;
   } catch (err) {
     // DATABASE_URL missing or Prisma unavailable — degrade to an empty table
     // instead of a 500. requireUser already verified the session.
@@ -138,8 +129,7 @@ async function SchoolsTableBody({ searchParams }: { searchParams: SchoolsSearchP
       />
       {/* The Active / Removed toggle was removed (owner request 2026-11-27);
           removed schools stay one link away so they can still be restored. */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-muted-foreground">
-        <span>{showDemoCaption ? "The list includes the demo school." : null}</span>
+      <div className="flex justify-end px-1 text-xs">
         <Link
           href={`${ADMIN_ROUTES.schools}?view=removed`}
           className="inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline lg:min-h-0"

@@ -3,7 +3,6 @@ import { cache } from "react";
 import type { z } from "zod";
 import { cachedQuery } from "@/lib/cache/unstable";
 import { divisionSummary, schoolDashboard } from "@/lib/cache/tags";
-import { isDemoVisible } from "@/lib/demo/session";
 import { formatLocalDateKey, schoolToday } from "@/lib/date-keys";
 import { parseInput } from "@/lib/errors/validation";
 import type { SummaryScope } from "@/lib/auth/admin-scope";
@@ -252,8 +251,8 @@ function defineFacet<S extends z.ZodTypeAny, R extends ResolvedParams, T extends
     params: def.params,
     async load(scope, rawParams) {
       const { params, todayKey, input, past } = plan(rawParams);
-      const demoVisible = await isDemoVisible();
-      const inScope = await resolveScopeSchools(scope, demoVisible);
+      // A district fence decides the demo school; the division never shows it.
+      const inScope = await resolveScopeSchools(scope, false);
       const schools = def.activeSchoolsOnly ? inScope.filter((s) => s.isActive) : inScope;
       // A top-level read, never inside another cache callback (see
       // `loadDivisionRaw`). A scope with no schools reads nothing.

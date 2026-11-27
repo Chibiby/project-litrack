@@ -53,7 +53,8 @@ export async function resetAllSchoolHeadPasswords(schoolId?: string | null): Pro
       role: "SCHOOL_HEAD",
       deletedAt: null,
       isActive: true,
-      school: { deletedAt: null },
+      // Never the demo school (owner decision 2026-11-27): Page Test Lab owns it.
+      school: { deletedAt: null, isDemo: false },
       ...(schoolId ? { schoolId } : {}),
     },
     orderBy: [{ schoolId: "asc" }, { createdAt: "asc" }],
@@ -153,7 +154,8 @@ function tombstoneEmail(userId: string): string {
  */
 export async function removeAllTeacherAccounts(schoolId?: string | null): Promise<BulkResult> {
   const teachers = await prisma.user.findMany({
-    where: { role: "TEACHER", deletedAt: null, ...(schoolId ? { schoolId } : {}) },
+    // Never the demo school's teachers: Page Test Lab owns them.
+    where: { role: "TEACHER", deletedAt: null, NOT: { school: { isDemo: true } }, ...(schoolId ? { schoolId } : {}) },
     select: TEACHER_REMOVAL_FIELDS,
   });
   return removeTeacherRows(teachers);
@@ -256,8 +258,8 @@ async function removeTeacherRows(teachers: TeacherRow[]): Promise<BulkResult> {
 /** Headline numbers for the console, before anything is clicked. */
 export async function accountCounts(): Promise<{ schoolHeads: number; teachers: number }> {
   const [schoolHeads, teachers] = await Promise.all([
-    prisma.user.count({ where: { role: "SCHOOL_HEAD", deletedAt: null } }),
-    prisma.user.count({ where: { role: "TEACHER", deletedAt: null } }),
+    prisma.user.count({ where: { role: "SCHOOL_HEAD", deletedAt: null, NOT: { school: { isDemo: true } } } }),
+    prisma.user.count({ where: { role: "TEACHER", deletedAt: null, NOT: { school: { isDemo: true } } } }),
   ]);
   return { schoolHeads, teachers };
 }
@@ -277,7 +279,7 @@ export async function accountCountsBySchool(): Promise<
 > {
   const [schools, grouped] = await Promise.all([
     prisma.school.findMany({
-      where: { deletedAt: null },
+      where: { deletedAt: null, isDemo: false },
       select: { id: true, name: true },
       orderBy: { name: "asc" },
     }),

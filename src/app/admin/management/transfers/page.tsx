@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import { ArrowRightLeft } from "lucide-react";
 import { requireUser } from "@/lib/auth/session";
 import { resolveScopeSchools } from "@/lib/summary/scope-schools";
-import { isDemoVisible } from "@/lib/demo/session";
 import { ADMIN_ROUTES } from "@/lib/routes/admin";
 import { AdminPage } from "@/components/admin/admin-page";
 import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
@@ -23,7 +22,7 @@ async function DivisionSchoolTransfers({
   schoolParam: string;
   kindParam: string | undefined;
 }) {
-  const schools = (await resolveScopeSchools({ kind: "division" }, await isDemoVisible())).filter(
+  const schools = (await resolveScopeSchools({ kind: "division" }, false)).filter(
     (school) => school.isActive
   );
   return (

@@ -96,13 +96,14 @@ describe("resolveScopeSchools — per-request dedupe", () => {
     expect(b.map((s) => s.id)).toEqual(["s-2"]);
   });
 
-  it("applies a different demoVisible flag in memory, without a second read", async () => {
+  it("answers a second scope in memory, without a second read", async () => {
     const division = await resolveScopeSchools({ kind: "all" }, false);
-    const demoDivision = await resolveScopeSchools({ kind: "all" }, true);
+    const demoSchool = await resolveScopeSchools({ kind: "school", schoolId: "s-3" }, false);
 
     expect(cachedQueryImpl).toHaveBeenCalledTimes(1);
+    // The division never shows the demo school (owner decision 2026-11-27).
     expect(division.map((s) => s.id)).toEqual(["s-1", "s-2"]);
-    expect(demoDivision.map((s) => s.id)).toEqual(["s-1", "s-2", "s-3"]);
+    expect(demoSchool.map((s) => s.id)).toEqual(["s-3"]);
   });
 
   it("starts a fresh read for a new request", async () => {

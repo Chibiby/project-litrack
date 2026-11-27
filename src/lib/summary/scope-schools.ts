@@ -21,12 +21,13 @@ import type { ScopeSchool } from "@/lib/summary/types";
  *
  * Demo exclusion (invariant I10): a real district never yields a demo school
  * through `schoolWhereForScope` (only the demo district `DEMO_DISTRICT_NAME`
- * yields demo schools, and only those); the division follows
- * `demoSchoolFilter(demoVisible)`, exactly as `getAdminMetricCounts` does.
+ * yields demo schools, and only those); the division never yields one, demo
+ * session or not (owner decision 2026-11-27: Page Test Lab only).
  *
  * A `school` scope must already have passed `loadSchoolInScope` (or the
- * in-memory `findSchoolInAdminScope` hit in `resolvePageSummaryScope`); this
- * only re-applies the live/demo filter to it.
+ * in-memory `findSchoolInAdminScope` hit in `resolvePageSummaryScope`), so it
+ * only re-applies the live filter: the caller's scope already decided the demo
+ * school (the demo district admin may open it, the division may not).
  *
  * `scopeSchoolWhere` is the WHERE form of the rule; `schoolsForScope` is the
  * same rule applied in memory to the one cached division list, and the unit
@@ -43,12 +44,7 @@ export function scopeSchoolWhere(
     case "districts":
       return schoolWhereForScope({ kind: "districts", districts: scope.districts });
     case "school":
-      return {
-        AND: [
-          { id: scope.schoolId },
-          { ...schoolWhereForScope({ kind: "division" }), ...demoSchoolFilter(demoVisible) },
-        ],
-      };
+      return { id: scope.schoolId, deletedAt: null };
   }
 }
 
@@ -74,7 +70,9 @@ export function loadDivisionSchools(): Promise<DivisionSchool[]> {
   memo.division ??= cachedQuery(
     () =>
       prisma.school.findMany({
-        where: schoolWhereForScope({ kind: "division" }),
+        // Every live school, demo included: the demo district admin's fence is
+        // cut from this list in memory, and the division drops demo itself.
+        where: { deletedAt: null },
         select: {
           id: true,
           name: true,
@@ -88,7 +86,7 @@ export function loadDivisionSchools(): Promise<DivisionSchool[]> {
         orderBy: [{ name: "asc" }, { id: "asc" }],
       }),
     {
-      keyParts: ["summary-scope-schools", "v2", "division-live"],
+      keyParts: ["summary-scope-schools", "v3", "live-with-demo"],
       tags: [schoolsList, divisionSummary],
       profile: "reference",
     }
@@ -115,14 +113,14 @@ function toScopeSchool(s: DivisionSchool): ScopeSchool {
 export function schoolsForScope(
   all: readonly DivisionSchool[],
   scope: AdminScope | SummaryScope,
-  demoVisible: boolean
+  _demoVisible: boolean
 ): ScopeSchool[] {
-  const demoOk = (s: DivisionSchool) => demoVisible || s.isDemo !== true;
   let kept: DivisionSchool[];
   switch (scope.kind) {
     case "division":
     case "all":
-      kept = all.filter(demoOk);
+      // `schoolWhereForScope` drops demo for the division whatever `demoVisible` says.
+      kept = all.filter((s) => s.isDemo !== true);
       break;
     case "districts":
       // Demo session or not: a real district never includes a demo school, and
@@ -130,7 +128,7 @@ export function schoolsForScope(
       kept = all.filter((s) => schoolInDistrictScope(s, scope.districts));
       break;
     case "school":
-      kept = all.filter((s) => s.id === scope.schoolId && demoOk(s));
+      kept = all.filter((s) => s.id === scope.schoolId);
       break;
   }
   return kept.map(toScopeSchool);
@@ -138,15 +136,15 @@ export function schoolsForScope(
 
 /**
  * `schoolWhereForScope(adminScope)` applied in memory: the schools an admin
- * may open, which is what `loadSchoolInScope` checks. The division does NOT
- * filter demo schools here, matching `loadSchoolInScope`.
+ * may open. The division never opens a demo school (owner decision
+ * 2026-11-27); the demo district admin's fence opens only demo schools.
  */
 export function schoolsForAdminScope(
   all: readonly DivisionSchool[],
   adminScope: AdminScope
 ): DivisionSchool[] {
   return adminScope.kind === "division"
-    ? [...all]
+    ? all.filter((s) => !s.isDemo)
     : all.filter((s) => schoolInDistrictScope(s, adminScope.districts));
 }
 

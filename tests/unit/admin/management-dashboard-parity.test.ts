@@ -352,16 +352,18 @@ describe("unfiltered Management cards equal the dashboard", () => {
     expect(s.byGrade.reduce((n, g) => n + g.count, 0)).toBe(s.totalLearners);
   });
 
-  it("with the demo session on, cards and dashboard still agree (and both grow)", async () => {
+  // Owner decision 2026-11-27: the demo tenant belongs to Page Test Lab only, so
+  // a demo session no longer adds it to any admin figure.
+  it("a demo session changes nothing: cards and dashboard still leave the demo school out", async () => {
     demoVisible = true;
     const d = await getAdminMetricCounts();
     const ip = await getAdminIpAndAdvisoryMetrics();
-    expect(d).toMatchObject({ schoolsTotal: 5, schoolHeadCount: 4, teacherCount: 5, learnerCount: 8 });
-    expect((await getSchoolsSummary()).total).toBe(5);
-    expect((await getSchoolHeadsSummary()).total).toBe(4);
-    expect((await getTeachersSummary()).activeTeachers).toBe(5);
+    expect(d).toMatchObject({ schoolsTotal: 4, schoolHeadCount: 3, teacherCount: 4, learnerCount: 7 });
+    expect((await getSchoolsSummary()).total).toBe(4);
+    expect((await getSchoolHeadsSummary()).total).toBe(3);
+    expect((await getTeachersSummary()).activeTeachers).toBe(4);
     const l = await getLearnersSummary();
-    expect(l.totalLearners).toBe(8);
+    expect(l.totalLearners).toBe(7);
     expect(l.enrolledThisYear).toBe(ip.national.totalLearners);
     expect(l.ipLearners).toBe(ip.national.ipLearners);
   });
@@ -437,7 +439,6 @@ describe("demo scope is applied to every filtered summary query", () => {
   ];
 
   const hasDemoExclusion = (where: unknown) => JSON.stringify(where ?? {}).includes('"isDemo":false');
-  const mentionsDemo = (where: unknown) => JSON.stringify(where ?? {}).includes("isDemo");
   // The district-admin user query has a null school by definition; the grade
   // lookup and assignment table carry no tenant data.
   const scopedCalls = (models: string[]) =>
@@ -453,26 +454,27 @@ describe("demo scope is applied to every filtered summary query", () => {
     }
   });
 
-  it.each(filtered)("%s: demo visible -> no query mentions the demo flag", async (_name, run) => {
+  it.each(filtered)("%s: demo session on -> every query still excludes the demo school", async (_name, run, models) => {
     demoVisible = true;
     await run();
-    expect(calls.length).toBeGreaterThan(0);
-    for (const c of calls) {
-      expect(mentionsDemo(c.where), `${c.model}.${c.method} ${JSON.stringify(c.where)}`).toBe(false);
+    const relevant = scopedCalls(models);
+    expect(relevant.length).toBeGreaterThan(0);
+    for (const c of relevant) {
+      expect(hasDemoExclusion(c.where), `${c.model}.${c.method} ${JSON.stringify(c.where)}`).toBe(true);
     }
   });
 
-  it("the demo school's people and learners never reach a filtered card when hidden", async () => {
+  it("the demo school's people and learners never reach a filtered card, demo session or not", async () => {
     // Demo school D is in Banga: it must not be in Banga's counts...
     expect((await getSchoolsSummary({ district: "Banga" })).total).toBe(2);
     expect((await getSchoolHeadsSummary({ district: "Banga" })).total).toBe(1);
     expect((await getLearnersSummary({ district: "Banga" })).totalLearners).toBe(3);
-    // ...and is, once the demo session is on.
+    // ...nor once the demo session is on.
     demoVisible = true;
-    expect((await getSchoolsSummary({ district: "Banga" })).total).toBe(3);
-    expect((await getSchoolHeadsSummary({ district: "Banga" })).total).toBe(2);
-    expect((await getLearnersSummary({ district: "Banga" })).totalLearners).toBe(4);
-    expect((await getTeachersSummary({ district: "Banga" })).total).toBe(3);
+    expect((await getSchoolsSummary({ district: "Banga" })).total).toBe(2);
+    expect((await getSchoolHeadsSummary({ district: "Banga" })).total).toBe(1);
+    expect((await getLearnersSummary({ district: "Banga" })).totalLearners).toBe(3);
+    expect((await getTeachersSummary({ district: "Banga" })).total).toBe(2);
   });
 });
 
@@ -489,11 +491,11 @@ describe("getLearnersHubPage uses the dashboard's learner population", () => {
     expect(ids(r.rows)).not.toContain("L8"); // removed school
   });
 
-  it("excludes soft-deleted learners and, hidden, the demo school; includes it when visible", async () => {
+  it("excludes soft-deleted learners and the demo school, demo session or not", async () => {
     expect(ids((await page({})).rows)).not.toContain("L6");
     expect(ids((await page({})).rows)).not.toContain("L7");
     demoVisible = true;
-    expect(ids((await page({})).rows)).toContain("L7");
+    expect(ids((await page({})).rows)).not.toContain("L7");
   });
 
   it("where = live + demo scope + filters, with no enrollment clause", async () => {
@@ -584,7 +586,7 @@ describe("adminPopulationScope", () => {
 
 // ── a removed school's people and learners are counted nowhere ──────────────
 describe("a removed school is counted by the dashboard, the cards and the lists alike", () => {
-  // The lists do not hide the demo school, so compare with the demo session on.
+  // The lists hide the demo school too, so they match the dashboard either way.
   const page = (sp: Record<string, string>) => getLearnersHubPage(parseLearnersHubParams(sp));
   const listCount = (table: "user" | "learner", where: any) =>
     tables[table]().filter((r) => matches(r, where)).length;
@@ -596,7 +598,7 @@ describe("a removed school is counted by the dashboard, the cards and the lists 
     // dashboard
     const d = await getAdminMetricCounts();
     const liveTeachers = USERS.filter(
-      (u) => u.role === "TEACHER" && !u.deletedAt && u.isActive && schoolOf(u.schoolId)?.deletedAt === null && (visible || !schoolOf(u.schoolId)!.isDemo)
+      (u) => u.role === "TEACHER" && !u.deletedAt && u.isActive && schoolOf(u.schoolId)?.deletedAt === null && !schoolOf(u.schoolId)!.isDemo
     );
     expect(d.teacherCount).toBe(liveTeachers.length);
     expect(liveTeachers.map((u) => u.id)).not.toContain(removed.teacher);
@@ -604,7 +606,7 @@ describe("a removed school is counted by the dashboard, the cards and the lists 
 
     // cards
     const teachers = await getTeachersSummary();
-    expect(teachers.total).toBe(visible ? 7 : 6); // never t9 / t10
+    expect(teachers.total).toBe(6); // never t9 / t10, never the demo school's
     expect(teachers.pendingApproval).toBe(1);
     expect((await getSchoolHeadsSummary()).total).toBe(d.schoolHeadCount);
     expect((await getLearnersSummary()).totalLearners).toBe(d.learnerCount);
@@ -617,13 +619,13 @@ describe("a removed school is counted by the dashboard, the cards and the lists 
     expect(listed).not.toContain(removed.head);
     const headList = tables.user().filter((u) => matches(u, accountsWhere({ role: "SCHOOL_HEAD" }))).map((u) => u.id);
     expect(headList).not.toContain(removed.head);
-    // Lists do not hide the demo school, so they only equal the dashboard when it is shown too.
-    if (visible) expect(headList.length).toBe(d.schoolHeadCount);
+    // Neither the lists nor the dashboard show the demo school, so they agree.
+    expect(headList.length).toBe(d.schoolHeadCount);
     expect(ids((await page({})).rows)).not.toContain(removed.learner);
     expect((await page({})).totalCount).toBe(d.learnerCount);
   });
 
-  it("the account lists agree with the dashboard figure they sit beside (demo on, so neither hides the demo school)", async () => {
+  it("the account lists agree with the dashboard figure they sit beside (neither shows the demo school, demo session or not)", async () => {
     demoVisible = true;
     const d = await getAdminMetricCounts();
     expect(listCount("user", { AND: [accountsWhere({ role: "SCHOOL_HEAD" })] })).toBe(d.schoolHeadCount);
@@ -657,9 +659,9 @@ describe("cachedQuery keyParts and tags", () => {
       ["Alamada", "A", "G3", "sec1"], [tags.adminAccounts, tags.adminDashboard]],
     ["school heads", "admin-school-heads-summary-v2", () => getSchoolHeadsSummary({ district: "Alamada", schoolId: "A" }), () => getSchoolHeadsSummary(),
       ["Alamada", "A"], [tags.adminAccounts, tags.schoolsList, tags.adminDashboard]],
-    ["district admins", "admin-district-admins-summary-v2", () => getDistrictAdminsSummary({ district: "Alamada" }), () => getDistrictAdminsSummary(),
+    ["district admins", "admin-district-admins-summary-v3", () => getDistrictAdminsSummary({ district: "Alamada" }), () => getDistrictAdminsSummary(),
       ["Alamada"], [tags.adminAccounts, tags.schoolsList]],
-    ["schools", "admin-schools-summary-v2", () => getSchoolsSummary({ district: "Alamada", region: "Region XII" }), () => getSchoolsSummary(),
+    ["schools", "admin-schools-summary-v3", () => getSchoolsSummary({ district: "Alamada", region: "Region XII" }), () => getSchoolsSummary(),
       ["Alamada", "Region XII"], [tags.schoolsList, tags.adminDashboard]],
     ["learners", "admin-learners-summary-v3", () => getLearnersSummary({ district: "Alamada", schoolId: "A" }), () => getLearnersSummary(),
       ["Alamada", "A"], [tags.adminDashboard, tags.schoolsList]],
@@ -671,17 +673,16 @@ describe("cachedQuery keyParts and tags", () => {
     for (const v of values) expect(text, v).toContain(v);
   });
 
-  it.each(loaders)("%s: the demo flag is in keyParts and flips the key", async (_n, key, _f, unfiltered) => {
+  it.each(loaders)("%s: a demo session leaves the key at demo:false", async (_n, key, _f, unfiltered) => {
     demoVisible = false;
     await unfiltered();
     const hidden = summaryCall(key).keyParts;
     cacheCalls.length = 0;
     demoVisible = true;
     await unfiltered();
-    const shown = summaryCall(key).keyParts;
+    const withSession = summaryCall(key).keyParts;
     expect(hidden).toContain("demo:false");
-    expect(shown).toContain("demo:true");
-    expect(hidden).not.toEqual(shown);
+    expect(withSession).toEqual(hidden);
   });
 
   it.each(loaders)("%s: a different filter never shares a cache key with an unfiltered read", async (_n, key, filtered, unfiltered) => {

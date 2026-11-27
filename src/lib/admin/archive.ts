@@ -204,6 +204,8 @@ function archivedTeacherWhere(params: Pick<ArchiveParams, "school" | "q">): Pris
   return {
     role: "TEACHER",
     deletedAt: { not: null },
+    // Never the demo school's teachers (owner decision 2026-11-27: Page Test Lab only).
+    OR: [{ schoolId: null }, { school: { isDemo: false } }],
     ...(params.school ? { schoolId: params.school } : {}),
     ...nameWordsWhere(params.q),
   };

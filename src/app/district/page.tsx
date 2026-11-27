@@ -4,7 +4,6 @@ import { BarChart3, BookOpenCheck, CalendarDays, ShieldAlert, Users } from "luci
 import { requireAdminScope } from "@/lib/auth/district-scope";
 import type { AdminScope, SummaryScope } from "@/lib/auth/admin-scope";
 import { resolveSummaryScope } from "@/lib/auth/admin-scope";
-import { isDemoVisible } from "@/lib/demo/session";
 import { formatLocalDateKey, schoolToday } from "@/lib/date-keys";
 import { DASHBOARD_QUOTES, pickQuote } from "@/lib/dashboard/quotes";
 import { teacherBannerSrc } from "@/lib/dashboard/banner";
@@ -164,7 +163,7 @@ function heroMeta(scope: AdminScope, districts: (string | null)[], schoolCount: 
 
 export default async function DistrictOverviewPage() {
   const { user, scope } = await requireAdminScope();
-  const schools = await resolveScopeSchools(scope, await isDemoVisible());
+  const schools = await resolveScopeSchools(scope, false);
   const summaryScope = resolveSummaryScope(scope, {});
   const todayKey = formatLocalDateKey(schoolToday());
   const month = monthKeyOf(todayKey);

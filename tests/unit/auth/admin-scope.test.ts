@@ -115,9 +115,9 @@ describe("schoolWhereForScope (T1, I6, I10)", () => {
     });
   });
 
-  it("has no district key for the division", () => {
+  it("has no district key for the division, and never a demo school", () => {
     const where = schoolWhereForScope(DIVISION);
-    expect(where).toEqual({ deletedAt: null });
+    expect(where).toEqual({ deletedAt: null, isDemo: false });
     expect(where).not.toHaveProperty("district");
   });
 });
@@ -370,13 +370,13 @@ describe("loadSchoolInScope (I6, I7)", () => {
     expect(missing.message).toBe(outOfScope.message);
   });
 
-  it("lets the division load any live school", async () => {
+  it("lets the division load any live, non-demo school", async () => {
     schoolFindFirst.mockResolvedValueOnce({ id: "s-glan" });
 
     await loadSchoolInScope(DIVISION, "s-glan", { id: true });
 
     expect(schoolFindFirst).toHaveBeenCalledWith({
-      where: { AND: [{ id: "s-glan" }, { deletedAt: null }] },
+      where: { AND: [{ id: "s-glan" }, { deletedAt: null, isDemo: false }] },
       select: { id: true },
     });
   });

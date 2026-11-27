@@ -148,10 +148,10 @@ describe("aralTeachersWhere", () => {
     expect(s).toContain('"isDemo":false');
   });
 
-  it("admin scope includes the demo school when a demo session is visible", () => {
+  it("the division never includes the demo school, whatever the demo flag says", () => {
     const s = json(aralTeachersWhere({ kind: "admin" }, "", true));
-    // `schoolWhereForScope` for the division does not set isDemo.
-    expect(s).not.toContain('"isDemo":false');
+    // `schoolWhereForScope` drops demo for the division (owner decision 2026-11-27).
+    expect(s).toContain('"isDemo":false');
   });
 
   it("a district admin scope confines to its districts and always drops demo", () => {

@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Suspense, type ReactElement } from "react";
-import { listKey } from "@/lib/nav/list-params";
 
 /**
  * `/admin/management/schools` wraps its data-fetching subtree in a `<Suspense key={...}>`
@@ -30,7 +29,6 @@ vi.mock("@/lib/cache/unstable", () => ({
 
 vi.mock("@/lib/admin/management", () => ({
   listDistrictOptions: vi.fn(async () => []),
-  demoSchoolExists: vi.fn(async () => false),
 }));
 
 vi.mock("@/lib/auth/session", () => ({

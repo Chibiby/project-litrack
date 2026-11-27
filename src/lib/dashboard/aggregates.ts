@@ -18,7 +18,6 @@ import { teacherGradeScope, teacherLearnerScope } from "@/lib/teachers/scope";
 import { teacherRosterScope, TEACHER_ROSTER_STATE } from "@/lib/teachers/roster";
 import { SCHOOL_HEAD_ROUTES } from "@/lib/routes/school-head";
 import { demoSchoolFilter } from "@/lib/settings/system-settings";
-import { isDemoVisible } from "@/lib/demo/session";
 import { completeAssessmentWhereForGrades, reportingBandValue } from "@/lib/reading/policy";
 import { ACTIVE_ENROLLED_LEARNER } from "@/lib/learners/population";
 import {
@@ -92,7 +91,9 @@ export function adminPopulationScope(demoVisible: boolean): {
  * `schoolHeadCount` is the same untruth in a smaller font.
  */
 export async function getAdminMetricCounts() {
-  const demoVisible = await isDemoVisible();
+  // Admin views never list or count the demo tenant, demo session or not (owner
+  // decision 2026-11-27): it belongs to Page Test Lab and the demo accounts only.
+  const demoVisible = false;
   const { schoolScope, viaSchool } = adminPopulationScope(demoVisible);
   return cachedQuery(
     async () => {
@@ -164,7 +165,9 @@ export async function getAdminMetricCounts() {
  * `aggregate` profile's TTL, which is fine for a day-bucketed trend.
  */
 export async function getAdminActivitySeries() {
-  const demoVisible = await isDemoVisible();
+  // Admin views never list or count the demo tenant, demo session or not (owner
+  // decision 2026-11-27): it belongs to Page Test Lab and the demo accounts only.
+  const demoVisible = false;
   const viaLearnerSchool = demoVisible
     ? {}
     : ({ learner: { school: { isDemo: false } } } as const);
@@ -226,7 +229,9 @@ export async function getAdminActivitySeries() {
 }
 
 export async function getAdminRecentSchools() {
-  const demoVisible = await isDemoVisible();
+  // Admin views never list or count the demo tenant, demo session or not (owner
+  // decision 2026-11-27): it belongs to Page Test Lab and the demo accounts only.
+  const demoVisible = false;
   const schoolScope = demoSchoolFilter(demoVisible);
   return cachedQuery(
     async () =>
@@ -272,7 +277,9 @@ const ACTIVE_TEACHER: Prisma.UserWhereInput = {
  * outside a demo session, like every other admin figure.
  */
 export async function getAdminIpAndAdvisoryMetrics() {
-  const demoVisible = await isDemoVisible();
+  // Admin views never list or count the demo tenant, demo session or not (owner
+  // decision 2026-11-27): it belongs to Page Test Lab and the demo accounts only.
+  const demoVisible = false;
   const { schoolScope, viaSchool } = adminPopulationScope(demoVisible);
   return cachedQuery(
     async () => {

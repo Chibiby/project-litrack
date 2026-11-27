@@ -131,13 +131,13 @@ export function schoolsTotalPages(
 
 /**
  * The live-school filter shared by the list and `getSchoolsSummary` so the cards
- * and the table always describe the same rows. Demo schools stay visible (admin
- * console), like the list.
+ * and the table always describe the same rows. Never the demo school (owner
+ * decision 2026-11-27): Page Test Lab manages it.
  */
 export function schoolsWhere(
   params: Pick<SchoolsListParams, "q" | "region" | "status" | "district">
 ): Prisma.SchoolWhereInput {
-  const where: Prisma.SchoolWhereInput = { deletedAt: null };
+  const where: Prisma.SchoolWhereInput = { deletedAt: null, isDemo: false };
   if (params.region) {
     where.region = params.region;
   }
@@ -177,15 +177,12 @@ export type RemovedSchoolRow = {
  * was just restored must leave it on the very next render. The caller is the
  * Super Admin schools page, which has already run `requireUser("SUPER_ADMIN")`.
  *
- * No `demoSchoolFilter`, on purpose and matching `getSchoolsListPage`: this is
- * the admin console, which keeps the demo tenant visible even while demo mode
- * is off ("an admin has to be able to see and manage the school whose
- * visibility they are switching" — see `SchoolRow.isDemo`). The filter belongs
- * to the public and aggregate reads.
+ * Never the demo school, matching `getSchoolsListPage` (owner decision
+ * 2026-11-27): Page Test Lab resets and removes it.
  */
 export async function getRemovedSchools(): Promise<RemovedSchoolRow[]> {
   const schools = await prisma.school.findMany({
-    where: { deletedAt: { not: null } },
+    where: { deletedAt: { not: null }, isDemo: false },
     orderBy: [{ deletedAt: "desc" }, { id: "asc" }],
     select: {
       id: true,
@@ -253,6 +250,7 @@ export function getSchoolsListPage(
     {
       keyParts: [
         "schools-list",
+        "no-demo",
         `p:${page}`,
         `ps:${pageSize}`,
         `q:${q}`,

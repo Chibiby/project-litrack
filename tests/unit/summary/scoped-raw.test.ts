@@ -141,10 +141,12 @@ const SCOPES: { name: string; scope: SummaryScope; demo: boolean; ids: string[] 
     ids: ["sch-alabel-ces", "sch-bagacay", "sch-glan-ces", "sch-gumasa", "sch-nodistrict"],
   },
   {
+    // Owner decision 2026-11-27: a demo session no longer adds the demo school
+    // to the division; it belongs to Page Test Lab only.
     name: "division, demo session",
     scope: { kind: "all" },
     demo: true,
-    ids: ["sch-alabel-ces", "sch-bagacay", "sch-demo", "sch-glan-ces", "sch-gumasa", "sch-nodistrict"],
+    ids: ["sch-alabel-ces", "sch-bagacay", "sch-glan-ces", "sch-gumasa", "sch-nodistrict"],
   },
   {
     name: "districts:[Alabel 1]",

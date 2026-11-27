@@ -37,7 +37,6 @@ vi.mock("@/lib/cache/unstable", () => ({
 // The page also loads district options and summary cards; neither is under test here.
 vi.mock("@/lib/admin/management", () => ({
   listDistrictOptions: vi.fn(async () => []),
-  demoSchoolExists: vi.fn(async () => false),
 }));
 
 vi.mock("@/lib/auth/session", () => ({

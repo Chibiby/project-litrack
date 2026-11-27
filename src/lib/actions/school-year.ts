@@ -71,10 +71,10 @@ export const createDivisionSchoolYear = action(
 
     const [schools, totalSchools] = await Promise.all([
       prisma.school.findMany({
-        where: { deletedAt: null, schoolYears: { none: { label: data.label } } },
+        where: { deletedAt: null, isDemo: false, schoolYears: { none: { label: data.label } } },
         select: { id: true },
       }),
-      prisma.school.count({ where: { deletedAt: null } }),
+      prisma.school.count({ where: { deletedAt: null, isDemo: false } }),
     ]);
     if (schools.length === 0) {
       throw fieldError("label", "Every school already has this school year");
@@ -145,7 +145,7 @@ export const setDivisionActiveDuration = action(
     const activeEnd = monthEnd(data.endMonth)!;
 
     const missing = await prisma.school.findMany({
-      where: { deletedAt: null, schoolYears: { none: { label: data.label } } },
+      where: { deletedAt: null, isDemo: false, schoolYears: { none: { label: data.label } } },
       select: { id: true },
     });
 
@@ -171,11 +171,11 @@ export const setDivisionActiveDuration = action(
         // Switch every live school to this label: other years off first, so the
         // one-active-year partial unique index never sees two.
         await tx.schoolYear.updateMany({
-          where: { isActive: true, label: { not: data.label }, school: { deletedAt: null } },
+          where: { isActive: true, label: { not: data.label }, school: { deletedAt: null, isDemo: false } },
           data: { isActive: false },
         });
         await tx.schoolYear.updateMany({
-          where: { label: data.label, isActive: false, school: { deletedAt: null } },
+          where: { label: data.label, isActive: false, school: { deletedAt: null, isDemo: false } },
           data: { isActive: true },
         });
       });

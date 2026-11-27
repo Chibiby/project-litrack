@@ -24,11 +24,15 @@ export async function getChatNotifications(user: {
   id: string;
   role: string;
 }): Promise<ShellNotification[]> {
+  const isAdmin = user.role === "SUPER_ADMIN";
   const rows = await prisma.notification.findMany({
     where: {
       recipientId: user.id,
       readAt: null,
       type: { in: ["CHAT_MENTION", "CHAT_DIRECT_MESSAGE"] },
+      // An admin never hears from the demo school (owner decision 2026-11-27:
+      // the demo tenant belongs to Page Test Lab).
+      ...(isAdmin ? { NOT: { school: { isDemo: true } } } : {}),
     },
     orderBy: { createdAt: "desc" },
     take: LIMIT,
@@ -40,8 +44,6 @@ export async function getChatNotifications(user: {
       school: { select: { name: true } },
     },
   });
-
-  const isAdmin = user.role === "SUPER_ADMIN";
 
   return rows.map((row) => {
     const actorName =

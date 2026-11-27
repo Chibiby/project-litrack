@@ -12,7 +12,6 @@ import {
 import { getTeacherOverview } from "@/lib/dashboard/teacher-overview";
 import { loadAdminScopeForUser } from "@/lib/auth/district-scope";
 import { resolveSummaryScope } from "@/lib/auth/admin-scope";
-import { isDemoVisible } from "@/lib/demo/session";
 import { formatLocalDateKey, schoolToday } from "@/lib/date-keys";
 import { getDistrictNotifications } from "@/lib/district/notifications";
 import { SUMMARY_FACETS } from "@/lib/summary/facets";
@@ -154,7 +153,9 @@ async function warmDistrictOverview(user: Pick<User, "id" | "role">): Promise<vo
   // dashboard tiles — nothing to warm.
   if (scope.kind === "districts" && scope.districts.length === 0) return;
 
-  const demoVisible = await isDemoVisible();
+  // Admin views never list or count the demo tenant, demo session or not (owner
+  // decision 2026-11-27): it belongs to Page Test Lab and the demo accounts only.
+  const demoVisible = false;
   const summaryScope = resolveSummaryScope(scope, {});
   const month = monthKeyOf(formatLocalDateKey(schoolToday()));
 

@@ -102,6 +102,14 @@ describe("accountsWhere — district filter", () => {
   const viaSchool = { school: { district: "Alamada" } };
   const viaAssignment = { districtAssignments: { some: { district: "Alamada" } } };
 
+  it("never lists the demo district admin", () => {
+    for (const role of ["DISTRICT_ADMIN", undefined] as const) {
+      expect(andOf(accountsWhere({ role }))).toContainEqual({
+        NOT: { districtAssignments: { some: { district: "[demo district]" } } },
+      });
+    }
+  });
+
   it("district admins match through their district assignments, not a school", () => {
     const and = andOf(accountsWhere({ role: "DISTRICT_ADMIN", district: "Alamada" }));
     expect(and).toContainEqual(viaAssignment);
@@ -127,7 +135,8 @@ describe("accountsWhere — district filter", () => {
     expect(JSON.stringify(w)).not.toContain("district");
     expect(w.deletedAt).toBeNull();
     // Teachers of a removed school must not surface.
-    expect(andOf(w)).toContainEqual({ OR: [{ schoolId: null }, { school: { deletedAt: null } }] });
+    // Nor the demo school's (owner decision 2026-11-27: Page Test Lab only).
+    expect(andOf(w)).toContainEqual({ OR: [{ schoolId: null }, { school: { deletedAt: null, isDemo: false } }] });
   });
 
   it("keeps district AND search as independent constraints", () => {
@@ -289,17 +298,18 @@ describe("Schools list district filter", () => {
   it("filters by exact district, not a substring", () => {
     expect(schoolsWhere({ q: "", region: "", status: "", district: "Alamada" })).toEqual({
       deletedAt: null,
+      isDemo: false,
       district: "Alamada",
     });
   });
 
   it("applies no district clause when the district is empty", () => {
     const w = schoolsWhere({ q: "", region: "", status: "", district: "" });
-    expect(w).toEqual({ deletedAt: null });
+    expect(w).toEqual({ deletedAt: null, isDemo: false });
   });
 
-  it("always excludes soft-deleted schools and combines with region and status", () => {
+  it("always excludes soft-deleted and demo schools and combines with region and status", () => {
     const w = schoolsWhere({ q: "", region: "Region XII", status: "active", district: "Alamada" });
-    expect(w).toEqual({ deletedAt: null, region: "Region XII", isActive: true, district: "Alamada" });
+    expect(w).toEqual({ deletedAt: null, isDemo: false, region: "Region XII", isActive: true, district: "Alamada" });
   });
 });

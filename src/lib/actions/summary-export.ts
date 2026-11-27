@@ -9,7 +9,6 @@ import { resolveSummaryScope } from "@/lib/auth/admin-scope";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { AUDIT_ACTIONS, writeAudit } from "@/lib/audit";
 import { formatLocalDateKey, schoolToday } from "@/lib/date-keys";
-import { isDemoVisible } from "@/lib/demo/session";
 import { renderReport } from "@/lib/reports/render";
 import { loadReportFrame } from "@/lib/reports/sheet-header";
 import { REPORT_FORMAT_EXTENSION } from "@/lib/reports/kinds";
@@ -71,7 +70,7 @@ export const exportSummary = action(
       term: req.term,
     });
 
-    const schools = await resolveScopeSchools(summaryScope, await isDemoVisible());
+    const schools = await resolveScopeSchools(summaryScope, false);
     const schoolYearLabel = result.params.schoolYearLabel ?? "";
     const frame =
       summaryScope.kind === "school"

@@ -4,7 +4,6 @@ import { prisma } from "@/lib/prisma";
 import { cachedQuery } from "@/lib/cache/unstable";
 import { adminAccounts, adminDashboard, schoolsList } from "@/lib/cache/tags";
 import { adminPopulationScope, getAdminIpAndAdvisoryMetrics, getAdminMetricCounts } from "@/lib/dashboard/aggregates";
-import { isDemoVisible } from "@/lib/demo/session";
 import { ACTIVE_ENROLLED_LEARNER } from "@/lib/learners/population";
 import { IP_ETHNICITIES, isIpLearner } from "@/lib/ip/ethnicity";
 import { formatPercent, summarizeIpRows } from "@/lib/dashboard/ip-metrics";
@@ -46,10 +45,10 @@ import {
  * `groupBy`/`count`, never from loading rows; lists are server-paginated with
  * `skip`/`take` and a stable `id` tiebreaker; no per-row query anywhere.
  *
- * Demo tenant: people, schools and filter options keep demo rows visible, like
- * the existing admin console lists. The learner directory and learner summary
- * follow the dashboard figures instead and exclude the demo school unless the
- * request carries a demo session (`isDemoVisible`).
+ * Demo tenant: never listed, counted or offered here, demo session or not
+ * (owner decision 2026-11-27). It belongs to Page Test Lab and the demo
+ * accounts' own pages. A district admin's fence still decides it for the demo
+ * district admin (`districtFence`).
  */
 
 // ─── Shared helpers ─────────────────────────────────────────────────────────
@@ -185,26 +184,14 @@ export function listDistrictOptions(): Promise<DistrictOption[]> {
     async () => {
       const groups = await prisma.school.groupBy({
         by: ["district"],
-        where: { deletedAt: null, district: { not: null } },
+        where: { deletedAt: null, isDemo: false, district: { not: null } },
         _count: { _all: true },
       });
       return groups
         .flatMap((g) => (g.district ? [{ district: g.district, schools: g._count._all }] : []))
         .sort((a, b) => a.district.localeCompare(b.district));
     },
-    { keyParts: ["admin-district-options"], tags: [schoolsList], profile: "reference" }
-  );
-}
-
-/**
- * True when at least one live demo school exists. One cached count (`schoolsList`,
- * 5 min), so the Schools page can show its demo caption whichever page of rows
- * is visible. Cross-tenant, Super Admin callers only.
- */
-export function demoSchoolExists(): Promise<boolean> {
-  return cachedQuery(
-    async () => (await prisma.school.count({ where: { deletedAt: null, isDemo: true } })) > 0,
-    { keyParts: ["admin-demo-school-exists"], tags: [schoolsList], profile: "reference" }
+    { keyParts: ["admin-district-options", "no-demo"], tags: [schoolsList], profile: "reference" }
   );
 }
 
@@ -221,12 +208,12 @@ export function listSchoolOptions(opts: { district?: string } = {}): Promise<Sch
   return cachedQuery(
     () =>
       prisma.school.findMany({
-        where: { deletedAt: null, ...(district ? { district } : {}) },
+        where: { deletedAt: null, isDemo: false, ...(district ? { district } : {}) },
         select: { id: true, name: true, schoolIdCode: true, district: true },
         orderBy: [{ name: "asc" }, { id: "asc" }],
       }),
     {
-      keyParts: ["admin-school-options", keyOf({ district })],
+      keyParts: ["admin-school-options", "no-demo", keyOf({ district })],
       tags: [schoolsList],
       profile: "reference",
     }
@@ -407,7 +394,8 @@ export async function getTeachersSummary(
   filter: PeopleSummaryFilter & { districts?: readonly string[] } = {}
 ): Promise<TeachersSummary> {
   // A fenced (district admin) summary lets the fence decide the demo school.
-  const demoVisible = filter.districts !== undefined || (await isDemoVisible());
+  // Only a district fence may include the demo school (the demo district admin).
+  const demoVisible = filter.districts !== undefined;
   const f = {
     district: cleanFilterText(filter.district),
     schoolId: cleanFilterId(filter.schoolId),
@@ -636,7 +624,9 @@ export type SchoolHeadsSummary = {
 export async function getSchoolHeadsSummary(
   filter: Pick<PeopleSummaryFilter, "district" | "schoolId"> = {}
 ): Promise<SchoolHeadsSummary> {
-  const demoVisible = await isDemoVisible();
+  // Admin views never list or count the demo tenant, demo session or not (owner
+  // decision 2026-11-27): it belongs to Page Test Lab and the demo accounts only.
+  const demoVisible = false;
   const f = {
     district: cleanFilterText(filter.district),
     schoolId: cleanFilterId(filter.schoolId),
@@ -729,7 +719,9 @@ export type SchoolHeadActivity = {
 export async function getSchoolHeadActivity(
   filter: Pick<PeopleSummaryFilter, "district" | "schoolId"> = {}
 ): Promise<SchoolHeadActivity> {
-  const demoVisible = await isDemoVisible();
+  // Admin views never list or count the demo tenant, demo session or not (owner
+  // decision 2026-11-27): it belongs to Page Test Lab and the demo accounts only.
+  const demoVisible = false;
   const f = {
     district: cleanFilterText(filter.district),
     schoolId: cleanFilterId(filter.schoolId),
@@ -803,7 +795,9 @@ export type DistrictAdminsSummary = {
 export async function getDistrictAdminsSummary(
   filter: Pick<PeopleSummaryFilter, "district"> = {}
 ): Promise<DistrictAdminsSummary> {
-  const demoVisible = await isDemoVisible();
+  // Admin views never list or count the demo tenant, demo session or not (owner
+  // decision 2026-11-27): it belongs to Page Test Lab and the demo accounts only.
+  const demoVisible = false;
   const f = { district: cleanFilterText(filter.district) };
   return cachedQuery(
     async () => {
@@ -848,7 +842,7 @@ export async function getDistrictAdminsSummary(
       return s;
     },
     {
-      keyParts: ["admin-district-admins-summary-v2", `demo:${demoVisible}`, keyOf(f)],
+      keyParts: ["admin-district-admins-summary-v3", `demo:${demoVisible}`, keyOf(f)],
       tags: [adminAccounts, schoolsList],
       profile: "aggregate",
     }
@@ -877,7 +871,9 @@ export type SchoolsSummary = {
 export async function getSchoolsSummary(
   filter: SchoolsSummaryFilter = {}
 ): Promise<SchoolsSummary> {
-  const demoVisible = await isDemoVisible();
+  // Admin views never list or count the demo tenant, demo session or not (owner
+  // decision 2026-11-27): it belongs to Page Test Lab and the demo accounts only.
+  const demoVisible = false;
   const f = {
     district: cleanFilterText(filter.district),
     region: cleanFilterText(filter.region),
@@ -920,7 +916,7 @@ export async function getSchoolsSummary(
         return s;
       },
       {
-        keyParts: ["admin-schools-summary-v2", `demo:${demoVisible}`, keyOf(f)],
+        keyParts: ["admin-schools-summary-v3", `demo:${demoVisible}`, keyOf(f)],
         tags: [schoolsList, adminDashboard],
         profile: "aggregate",
       }
@@ -1120,7 +1116,9 @@ export type LearnerHubRow = {
 export async function getLearnersHubPage(
   params: LearnersHubParams
 ): Promise<{ rows: LearnerHubRow[]; totalCount: number }> {
-  return queryLearnersHub(params, await isDemoVisible());
+  // Admin views never list or count the demo tenant, demo session or not (owner
+  // decision 2026-11-27): it belongs to Page Test Lab and the demo accounts only.
+  return queryLearnersHub(params, false);
 }
 
 /**
@@ -1277,7 +1275,7 @@ export async function getLearnersSummary(
 ): Promise<LearnersSummary> {
   // A fenced (district admin) summary lets the fence decide the demo school.
   const demoVisible =
-    opts.includeDemo === true || filter.districts !== undefined || (await isDemoVisible());
+    opts.includeDemo === true || filter.districts !== undefined;
   const f = {
     district: cleanFilterText(filter.district),
     schoolId: cleanFilterId(filter.schoolId),

@@ -1,7 +1,6 @@
 import { Suspense, cache } from "react";
 import { Building2 } from "lucide-react";
 import type { AdminScope, SummaryScope } from "@/lib/auth/admin-scope";
-import { isDemoVisible } from "@/lib/demo/session";
 import { formatLocalDateKey, schoolToday } from "@/lib/date-keys";
 import { facetParamsFromSearch, getSummaryFacet } from "@/lib/summary/facets";
 import { SUMMARY_FACET_META } from "@/lib/summary/facet-meta";
@@ -146,7 +145,7 @@ export async function SummaryFacetView({
     loadFacetResult(facetId, page.scope, searchParams).catch(() => {});
   }
 
-  const schools = await resolveScopeSchools(adminScope, await isDemoVisible());
+  const schools = await resolveScopeSchools(adminScope, false);
   const districts =
     adminScope.kind === "districts"
       ? [...adminScope.districts]

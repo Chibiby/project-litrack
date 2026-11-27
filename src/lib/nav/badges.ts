@@ -25,7 +25,8 @@ import { countIncomingByKind } from "@/lib/transfers/queries";
  * talking among themselves and never raises this count.
  *
  * Uncached on purpose: the Super Admin sidebar polls it, and the few admins
- * who do so need it current, not up to a minute stale.
+ * who do so need it current, not up to a minute stale. The demo school's
+ * conversations never count (owner decision 2026-11-27: Page Test Lab only).
  */
 async function countWaitingAdminConversations(): Promise<number> {
   const rows = await prisma.$queryRaw<{ n: number }[]>`
@@ -36,6 +37,7 @@ async function countWaitingAdminConversations(): Promise<number> {
       AND c."memberId" IS NOT NULL
       AND c."lastMessageAt" IS NOT NULL
       AND s."deletedAt" IS NULL
+      AND s."isDemo" = false
       AND NOT EXISTS (
         SELECT 1
         FROM "ChatRead" r
@@ -47,10 +49,10 @@ async function countWaitingAdminConversations(): Promise<number> {
   return Number(rows[0]?.n ?? 0);
 }
 
-/** Support tickets still waiting on an answer, from any live school. */
+/** Support tickets still waiting on an answer, from any live school but the demo one. */
 function countOpenTickets(): Promise<number> {
   return prisma.supportTicket.count({
-    where: { status: { in: ["OPEN", "IN_PROGRESS"] }, school: { deletedAt: null } },
+    where: { status: { in: ["OPEN", "IN_PROGRESS"] }, school: { deletedAt: null, isDemo: false } },
   });
 }
 

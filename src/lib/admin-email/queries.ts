@@ -19,7 +19,13 @@ export async function listAdminEmailRecipients(): Promise<AdminEmailRecipientOpt
   }
 
   const people = await prisma.user.findMany({
-    where: { role: { in: ["TEACHER", "SCHOOL_HEAD"] }, isActive: true, deletedAt: null },
+    where: {
+      role: { in: ["TEACHER", "SCHOOL_HEAD"] },
+      isActive: true,
+      deletedAt: null,
+      // Never the demo school (owner decision 2026-11-27: Page Test Lab only).
+      NOT: { school: { isDemo: true } },
+    },
     orderBy: [{ school: { name: "asc" } }, { lastName: "asc" }, { firstName: "asc" }],
     select: {
       id: true,

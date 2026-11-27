@@ -63,7 +63,11 @@ export const globalSearch = action(
     // formality: without it, `schoolId: undefined` would drop the predicate from
     // the `where` entirely and search every tenant.
     if (!isAdmin && !user.schoolId) return { ok: true, data: [] };
-    const schoolScope = isAdmin ? {} : { schoolId: user.schoolId as string };
+    // A Super Admin searches every school except the demo tenant, which belongs
+    // to Page Test Lab (owner decision 2026-11-27).
+    const schoolScope = isAdmin
+      ? { school: { isDemo: false } }
+      : { schoolId: user.schoolId as string };
 
     const contains = { contains: q, mode: "insensitive" as const };
     const hits: GlobalSearchHit[] = [];
@@ -126,7 +130,7 @@ export const globalSearch = action(
     // not need to search for it.
     const schoolsQuery = isAdmin
       ? prisma.school.findMany({
-          where: { deletedAt: null, name: contains },
+          where: { deletedAt: null, isDemo: false, name: contains },
           select: { id: true, name: true, division: true, district: true },
           orderBy: { name: "asc" },
           take: PER_GROUP_TAKE,

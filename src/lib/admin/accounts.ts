@@ -14,6 +14,7 @@ import type {
   UserRole,
 } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { DEMO_DISTRICT_NAME } from "@/lib/demo/constants";
 import { defaultSchoolHeadPassword } from "@/lib/auth/school-head-password";
 import { isSyntheticEmail } from "@/lib/auth/synthetic-email";
 import { findSignInSchoolHeadIds } from "@/lib/auth/school-head-sign-in";
@@ -338,9 +339,15 @@ export function accountsWhere(params: {
   facets?: TeacherFacets;
   tab?: TeacherListTab;
 }): Prisma.UserWhereInput {
+  // Never the demo tenant (owner decision 2026-11-27): not its school's
+  // accounts, not the demo district admin. Page Test Lab opens those itself.
   const and: Prisma.UserWhereInput[] = [
-    { OR: [{ schoolId: null }, { school: { deletedAt: null } }] },
+    { OR: [{ schoolId: null }, { school: { deletedAt: null, isDemo: false } }] },
   ];
+  // Only a district admin can hold an assignment, so other roles skip the join.
+  if (!params.role || params.role === "DISTRICT_ADMIN") {
+    and.push({ NOT: { districtAssignments: { some: { district: DEMO_DISTRICT_NAME } } } });
+  }
   const where: Prisma.UserWhereInput = { deletedAt: null, AND: and };
   if (params.role) where.role = params.role;
   if (params.schoolId) where.schoolId = params.schoolId;

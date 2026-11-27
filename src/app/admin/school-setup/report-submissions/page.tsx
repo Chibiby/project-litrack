@@ -20,7 +20,7 @@ export default async function AdminSubmissionsPage({ searchParams }: { searchPar
   const params = await searchParams;
   const [schools, years, active, lockingEnabled, readingLevelUnlockedForAll, mosyLocked] = await Promise.all([
     listUnlockTargets({ kind: "division" }),
-    prisma.schoolYear.findMany({ where: { school: { deletedAt: null } }, include: { school: { select: { id: true, name: true } }, termWindowOverrides: { select: { term: true, startKey: true, endKey: true, deadlineKey: true } } }, orderBy: [{ school: { name: "asc" } }, { isActive: "desc" }, { startDate: "desc" }] }),
+    prisma.schoolYear.findMany({ where: { school: { deletedAt: null, isDemo: false } }, include: { school: { select: { id: true, name: true } }, termWindowOverrides: { select: { term: true, startKey: true, endKey: true, deadlineKey: true } } }, orderBy: [{ school: { name: "asc" } }, { isActive: "desc" }, { startDate: "desc" }] }),
     listActiveUnlocks({ kind: "division" }),
     isSubmissionLockingEnabledForDisplay(),
     isMonthlyReadingLevelUnlockedForAllForDisplay(),

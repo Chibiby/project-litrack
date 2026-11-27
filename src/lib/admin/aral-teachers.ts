@@ -1,7 +1,6 @@
 import "server-only";
 import type { GradeLevelType, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { isDemoVisible } from "@/lib/demo/session";
 import { demoSchoolFilter } from "@/lib/settings/system-settings";
 import { GRADE_LEVEL_LABELS, EMPLOYMENT_TYPE_LABELS } from "@/lib/constants/enum-labels";
 import { formatListingNameFromRecord } from "@/lib/names";
@@ -56,10 +55,12 @@ export { ARAL_TEACHER_SORTS, type AralTeacherSort };
  * demo-session cookie must not narrow it further. The division follows the
  * demo session, as everywhere else.
  */
-async function aralDemoVisible(scope: AralTeachersScope): Promise<boolean> {
+function aralDemoVisible(scope: AralTeachersScope): boolean {
   if (scope.kind === "school") return true;
   if (scope.scope?.kind === "districts") return true;
-  return isDemoVisible();
+  // The division never shows the demo tenant, demo session or not (owner
+  // decision 2026-11-27): it belongs to Page Test Lab and the demo accounts.
+  return false;
 }
 
 export type AralTeachersSearchParams = {
@@ -238,7 +239,7 @@ export async function getAralTeachersSummary(
   if (scope.kind === "school" && !scope.schoolId) {
     throw new Error("getAralTeachersSummary: school scope requires a schoolId");
   }
-  const demoVisible = await aralDemoVisible(scope);
+  const demoVisible = aralDemoVisible(scope);
   const learnerWhere = aralLearnersWhere(scope, demoVisible);
   const [teachers, totalLearners, withoutTeacher] = await Promise.all([
     prisma.user.count({ where: aralTeachersWhere(scope, "", demoVisible) }),
@@ -272,7 +273,7 @@ export async function getAralTeachersPage(
   if (scope.kind === "school" && !scope.schoolId) {
     throw new Error("getAralTeachersPage: school scope requires a schoolId");
   }
-  const demoVisible = await aralDemoVisible(scope);
+  const demoVisible = aralDemoVisible(scope);
   const where = aralTeachersWhere(scope, params.q, demoVisible, params.grade);
   const byName = [{ lastName: "asc" }, { firstName: "asc" }, { id: "asc" }] as const;
 

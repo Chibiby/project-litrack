@@ -40,9 +40,11 @@ export default async function AdminSchoolYearsPage({ searchParams }: PageProps) 
   const status = params.status === "active" || params.status === "inactive" ? params.status : "";
   const page = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1);
 
+  // Never the demo school (owner decision 2026-11-27: Page Test Lab only).
   const where: Prisma.SchoolYearWhereInput = {
     school: {
       deletedAt: null,
+      isDemo: false,
       ...(q ? { name: { contains: q, mode: "insensitive" } } : {}),
       ...(district ? { district } : {}),
     },
@@ -67,12 +69,12 @@ export default async function AdminSchoolYearsPage({ searchParams }: PageProps) 
         },
       }),
       prisma.schoolYear.count({ where }),
-      prisma.schoolYear.count({ where: { isActive: true, school: { deletedAt: null } } }),
-      prisma.school.count({ where: { deletedAt: null } }),
-      prisma.school.count({ where: { deletedAt: null, schoolYears: { some: { isActive: true } } } }),
+      prisma.schoolYear.count({ where: { isActive: true, school: { deletedAt: null, isDemo: false } } }),
+      prisma.school.count({ where: { deletedAt: null, isDemo: false } }),
+      prisma.school.count({ where: { deletedAt: null, isDemo: false, schoolYears: { some: { isActive: true } } } }),
       prisma.schoolYear.groupBy({
         by: ["label"],
-        where: { school: { deletedAt: null } },
+        where: { school: { deletedAt: null, isDemo: false } },
         _count: { _all: true },
       }),
       listDistrictOptions(),

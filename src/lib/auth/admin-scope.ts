@@ -63,15 +63,16 @@ export function adminScopeFor(role: UserRole, assignedDistricts: string[]): Admi
  * Prisma `School` filter for a scope — the only function that turns a scope
  * into a WHERE.
  *
- * The division scope does not filter demo schools here; callers that list
- * schools add `demoSchoolFilter(await isDemoVisible())` themselves, as the
- * admin dashboard does. A district scope always excludes them. Prisma's
- * `in: []` matches no rows, so an admin with no assignments sees nothing.
+ * The division never includes a demo school, demo session or not (owner
+ * decision 2026-11-27): the demo tenant belongs to Page Test Lab and the demo
+ * accounts. A real district scope excludes them too; only the demo district
+ * admin's fence yields demo schools. Prisma's `in: []` matches no rows, so an
+ * admin with no assignments sees nothing.
  */
 export function schoolWhereForScope(scope: AdminScope): Prisma.SchoolWhereInput {
   switch (scope.kind) {
     case "division":
-      return { deletedAt: null };
+      return { deletedAt: null, isDemo: false };
     case "districts": {
       if (!scope.districts.includes(DEMO_DISTRICT_NAME)) {
         return { deletedAt: null, isDemo: false, district: { in: [...scope.districts] } };

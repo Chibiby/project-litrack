@@ -38,7 +38,8 @@ describe("getAdminNavBadges", () => {
     ticketCount.mockResolvedValue(2);
     expect(await badges.getAdminNavBadges()).toEqual({ "admin-support": 5 });
     expect(ticketCount).toHaveBeenCalledWith({
-      where: { status: { in: ["OPEN", "IN_PROGRESS"] }, school: { deletedAt: null } },
+      // Never the demo school's tickets (owner decision 2026-11-27).
+      where: { status: { in: ["OPEN", "IN_PROGRESS"] }, school: { deletedAt: null, isDemo: false } },
     });
   });
 

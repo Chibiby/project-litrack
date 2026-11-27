@@ -63,10 +63,11 @@ describe("resolvePageSummaryScope", () => {
     expect(loadSchoolInScope).not.toHaveBeenCalled();
   });
 
-  it("lets the division open a demo school, as loadSchoolInScope does", async () => {
-    const res = await resolvePageSummaryScope(DIVISION, { schoolId: "sch-demo" }, CTX);
-    expect(res.school).toEqual({ id: "sch-demo", name: "Demo Sample ES" });
-    expect(loadSchoolInScope).not.toHaveBeenCalled();
+  // Owner decision 2026-11-27: the division never opens the demo school.
+  it("sends a demo school requested by the division to loadSchoolInScope, which 404s it", async () => {
+    loadSchoolInScope.mockRejectedValue(resourceNotFound("School", { crossTenant: true }));
+    await expect(resolvePageSummaryScope(DIVISION, { schoolId: "sch-demo" }, CTX)).rejects.toBeInstanceOf(NotFound);
+    expect(loadSchoolInScope).toHaveBeenCalledWith(DIVISION, "sch-demo", { id: true, name: true });
   });
 
   it("sends a school in another district to loadSchoolInScope, 404s and records the cross-tenant request", async () => {

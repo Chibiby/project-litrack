@@ -20,7 +20,12 @@ describe("listAdminEmailRecipients", () => {
       { id: "1", email: "teacher@example.com", name: "Ana Teacher", role: "Teacher", schoolName: "North School" },
     ]);
     expect(findMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { role: { in: ["TEACHER", "SCHOOL_HEAD"] }, isActive: true, deletedAt: null },
+      where: {
+        role: { in: ["TEACHER", "SCHOOL_HEAD"] },
+        isActive: true,
+        deletedAt: null,
+        NOT: { school: { isDemo: true } },
+      },
     }));
   });
 

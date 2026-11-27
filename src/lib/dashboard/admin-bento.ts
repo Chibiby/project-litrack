@@ -4,7 +4,6 @@ import { prisma } from "@/lib/prisma";
 import { cachedQuery } from "@/lib/cache/unstable";
 import { adminDashboard } from "@/lib/cache/tags";
 import { formatLocalDateKey, schoolToday } from "@/lib/date-keys";
-import { isDemoVisible } from "@/lib/demo/session";
 import { ACTIVE_ENROLLED_LEARNER_SQL } from "@/lib/summary/queries/population";
 import { ADMIN_DASHBOARD_TTL } from "@/lib/dashboard/aggregates";
 import {
@@ -189,7 +188,9 @@ export type AdminBento = {
  * or null when there is none. Past years show no chips.
  */
 export async function getAdminBento(requested?: string | null): Promise<AdminBento> {
-  const demoVisible = await isDemoVisible();
+  // Admin views never list or count the demo tenant, demo session or not (owner
+  // decision 2026-11-27): it belongs to Page Test Lab and the demo accounts only.
+  const demoVisible = false;
   return cachedQuery(
     async () => {
       const todayKey = formatLocalDateKey(schoolToday());
@@ -322,7 +323,9 @@ export type AralLoadRow = {
  * least one such learner: the same rule as the dashboard's average.
  */
 export async function getAralLoadBySchool(limit = 5): Promise<AralLoadRow[]> {
-  const demoVisible = await isDemoVisible();
+  // Admin views never list or count the demo tenant, demo session or not (owner
+  // decision 2026-11-27): it belongs to Page Test Lab and the demo accounts only.
+  const demoVisible = false;
   return cachedQuery(
     async () => {
       const rows = await prisma.$queryRaw<
@@ -367,7 +370,9 @@ export async function getReadingLevelTrend(): Promise<{
   schoolYearLabel: string | null;
   points: ReadingTrendPoint[];
 }> {
-  const demoVisible = await isDemoVisible();
+  // Admin views never list or count the demo tenant, demo session or not (owner
+  // decision 2026-11-27): it belongs to Page Test Lab and the demo accounts only.
+  const demoVisible = false;
   const todayKey = formatLocalDateKey(schoolToday());
   return cachedQuery(
     async () => {

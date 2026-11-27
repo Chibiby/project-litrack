@@ -58,7 +58,7 @@ export default async function AdminTermSubjectDefaultsPage({ searchParams }: Pag
     ? sp.type
     : TERM_SHEET_GRADE_TYPES[0];
 
-  const schoolCount = await prisma.school.count({ where: { deletedAt: null } });
+  const schoolCount = await prisma.school.count({ where: { deletedAt: null, isDemo: false } });
 
   const gradeTypeOptions = TERM_SHEET_GRADE_TYPES.map((type) => ({
     id: type,

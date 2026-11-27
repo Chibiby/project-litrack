@@ -5,7 +5,6 @@ import { action } from "@/lib/errors/action";
 import { AppError } from "@/lib/errors/app-error";
 import { parseInput } from "@/lib/errors/validation";
 import { requireUser } from "@/lib/auth/session";
-import { isDemoVisible } from "@/lib/demo/session";
 import { enrolledBySchool } from "@/lib/dashboard/admin-bento";
 
 const schoolYearSchema = z.object({
@@ -24,7 +23,7 @@ export const exportEnrolledBySchool = action(
       throw new AppError("AUTH_FORBIDDEN", { params: { what: "the division export" }, context: { role: user.role } });
     }
     const { schoolYear } = parseInput(schoolYearSchema, input);
-    return { ok: true, rows: await enrolledBySchool(schoolYear, await isDemoVisible()) };
+    return { ok: true, rows: await enrolledBySchool(schoolYear, false) };
   },
   { verb: "export enrolled learners" }
 );

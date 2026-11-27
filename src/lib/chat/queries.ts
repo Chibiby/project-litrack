@@ -45,7 +45,8 @@ export type AdminChatSchool = {
 export async function listAdminChatSchools(adminId: string): Promise<AdminChatSchool[]> {
   const channels = await prisma.chatChannel.findMany({
     where: {
-      school: { deletedAt: null },
+      // Never the demo school (owner decision 2026-11-27: Page Test Lab only).
+      school: { deletedAt: null, isDemo: false },
       OR: [{ kind: "SCHOOL" }, { kind: "ADMIN_DIRECT", memberId: { not: null } }],
     },
     orderBy: [{ lastMessageAt: "desc" }],

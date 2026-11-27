@@ -72,10 +72,10 @@ describe("resolveScopeSchools (T11)", () => {
     expect(ids(got)).toEqual(["sch-alabel-ces", "sch-bagacay", "sch-glan-ces", "sch-gumasa"]);
   });
 
-  it("follows demoSchoolFilter for the division", async () => {
+  it("never yields the demo school for the division, demo session or not", async () => {
     expect(ids(await resolveScopeSchools({ kind: "division" }, false))).not.toContain("sch-demo");
     expect(ids(await resolveScopeSchools({ kind: "all" }, false))).not.toContain("sch-demo");
-    expect(ids(await resolveScopeSchools({ kind: "all" }, true))).toContain("sch-demo");
+    expect(ids(await resolveScopeSchools({ kind: "all" }, true))).not.toContain("sch-demo");
     // Inactive and no-district schools are part of the division.
     expect(ids(await resolveScopeSchools({ kind: "all" }, false))).toEqual([
       "sch-alabel-ces",
@@ -86,13 +86,13 @@ describe("resolveScopeSchools (T11)", () => {
     ]);
   });
 
-  it("pins a school scope to its id, live and demo-filtered", async () => {
-    expect(scopeSchoolWhere({ kind: "school", schoolId: "s-1" }, false)).toEqual({
-      AND: [{ id: "s-1" }, { deletedAt: null, isDemo: false }],
-    });
+  // The caller's scope already decided the demo school (loadSchoolInScope /
+  // findSchoolInAdminScope): only the demo district admin gets this far with it.
+  it("pins a school scope to its live id; the caller's scope decided demo", async () => {
+    expect(scopeSchoolWhere({ kind: "school", schoolId: "s-1" }, false)).toEqual({ id: "s-1", deletedAt: null });
     expect(ids(await resolveScopeSchools({ kind: "school", schoolId: "sch-gumasa" }, false))).toEqual(["sch-gumasa"]);
-    expect(await resolveScopeSchools({ kind: "school", schoolId: "sch-demo" }, false)).toEqual([]);
-    expect(ids(await resolveScopeSchools({ kind: "school", schoolId: "sch-demo" }, true))).toEqual(["sch-demo"]);
+    expect(ids(await resolveScopeSchools({ kind: "school", schoolId: "sch-demo" }, false))).toEqual(["sch-demo"]);
+    expect(await resolveScopeSchools({ kind: "school", schoolId: "sch-gone" }, false)).toEqual([]);
   });
 
   it("fails closed for a district admin with no districts", async () => {

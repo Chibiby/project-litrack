@@ -4,7 +4,6 @@ import { prisma } from "@/lib/prisma";
 import { cachedQuery } from "@/lib/cache/unstable";
 import { adminDashboard, schoolsList } from "@/lib/cache/tags";
 import { ADMIN_DASHBOARD_TTL, adminPopulationScope } from "@/lib/dashboard/aggregates";
-import { isDemoVisible } from "@/lib/demo/session";
 import { ACTIVE_ENROLLED_LEARNER } from "@/lib/learners/population";
 import { IP_ETHNICITIES } from "@/lib/ip/ethnicity";
 import { shapeIpOverview, type IpOverview } from "@/lib/ip/overview";
@@ -37,8 +36,9 @@ const IP_LEARNER: Prisma.LearnerWhereInput = {
 };
 
 export async function getIpLearnersOverview(filter: IpOverviewFilter = {}): Promise<IpOverview> {
-  // A fenced (district admin) view lets the fence decide the demo school.
-  const demoVisible = filter.districts !== undefined || (await isDemoVisible());
+  // A fenced (district admin) view lets the fence decide the demo school; the
+  // division never shows it (owner decision 2026-11-27).
+  const demoVisible = filter.districts !== undefined;
   const f = {
     district: cleanFilterText(filter.district),
     schoolId: cleanFilterId(filter.schoolId),

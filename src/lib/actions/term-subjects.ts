@@ -560,8 +560,9 @@ export const resetAllSchoolsTermSubjects = action(
     }
     parseInput(resetAllSchoolsTermSubjectsSchema, input);
 
+    // Never the demo school (owner decision 2026-11-27): Page Test Lab sets it up.
     const liveSchools = await prisma.school.findMany({
-      where: { deletedAt: null },
+      where: { deletedAt: null, isDemo: false },
       select: { id: true },
       orderBy: { id: "asc" },
     });
