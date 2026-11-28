@@ -39,7 +39,7 @@ export function AdminBentoStats({ bento }: { bento: AdminBento }) {
     `${ADMIN_ROUTES.divisionSummaryFacet("compliance")}?flag=${flag}`;
 
   return (
-    <div className="grid min-w-0 gap-6 lg:grid-cols-2">
+    <div className="grid min-w-0 gap-4 lg:grid-cols-2">
       <Surface as="section" aria-labelledby="bento-enrolled" className="flex min-w-0 flex-col gap-4 p-4 sm:p-5">
         <div className="flex items-start justify-between gap-3">
           <h2 id="bento-enrolled" className="pt-1 text-sm font-medium text-muted-foreground">

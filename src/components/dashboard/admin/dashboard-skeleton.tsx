@@ -63,7 +63,7 @@ function ComplianceTilesSkeleton() {
 /** Learners by grade beside the ARAL load list (`AdminLearnerMixSection`). */
 export function AdminLearnerMixSkeleton() {
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2" aria-hidden>
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2" aria-hidden>
       <ChartCardSkeleton chartHeight={290} className="rounded-lg" />
       <Surface as="section" className="rounded-lg">
         <div className="flex items-center justify-between gap-3 border-b border-border/60 px-5 py-4">
@@ -83,7 +83,7 @@ export function AdminLearnerMixSkeleton() {
 /** Attendance and reading levels, stacked full width (`AdminChartsSection`). */
 export function AdminChartsSkeleton() {
   return (
-    <div className="flex min-w-0 flex-col gap-6" aria-hidden>
+    <div className="flex min-w-0 flex-col gap-4" aria-hidden>
       <ChartCardSkeleton chartHeight={316} className="rounded-lg" />
       <ChartCardSkeleton chartHeight={316} className="rounded-lg" />
     </div>
@@ -92,22 +92,22 @@ export function AdminChartsSkeleton() {
 
 export function AdminDashboardSkeleton() {
   return (
-    <div aria-busy="true" aria-live="polite" className="flex flex-col gap-6">
+    <div aria-busy="true" aria-live="polite" className="flex flex-col gap-4">
       <span className="sr-only">Loading the dashboard</span>
 
       {/* Banner: PageHero's height (15rem, 9.5rem on desktop). */}
       <Skeleton className="mt-2 h-[15rem] w-full rounded-xl lg:h-[9.5rem]" />
 
-      <div className="relative z-10 grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="flex min-w-0 flex-col gap-6">
-          <div className="grid min-w-0 gap-6 lg:grid-cols-2">
+      <div className="relative z-10 grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="flex min-w-0 flex-col gap-4">
+          <div className="grid min-w-0 gap-4 lg:grid-cols-2">
             <EnrolledBoxSkeleton />
             <ComplianceTilesSkeleton />
           </div>
           <AdminLearnerMixSkeleton />
         </div>
 
-        <div className="flex min-w-0 flex-col gap-6 xl:-mt-4">
+        <div className="flex min-w-0 flex-col gap-4 xl:-mt-4">
           <Surface as="section" className="rounded-lg">
             <div className="flex items-center gap-3 px-4 pt-4 sm:px-5">
               <Skeleton className="size-10 rounded-md" />
