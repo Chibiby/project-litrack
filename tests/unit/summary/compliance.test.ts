@@ -7,7 +7,6 @@ import {
   filterComplianceResultForExport,
   isComplianceFlagFilter,
   parseComplianceFlagParam,
-  recentAttendanceFloorKey,
   type SchoolComplianceFacts,
 } from "@/lib/summary/shape/compliance";
 import type { FacetResult } from "@/lib/summary/types";
@@ -27,12 +26,12 @@ function healthy(overrides: Partial<SchoolComplianceFacts> = {}): SchoolComplian
     gradesWithoutAdviser: 0,
     aralLearners: 10,
     lastAttendanceKey: "2026-09-23",
-    readingLearnersThisMonth: 10,
+    reading: { month: "2026-08", roster: 10, recorded: 10 },
     incompleteLearners: 0,
     nonArchivedLearners: 40,
     activeEnrollments: 40,
     pointerDrift: 0,
-    lastWeekMarkedLearners: 10,
+    attendance: { monday: "2026-09-07", friday: "2026-09-11", roster: 10, marked: 10 },
     mosy: { notUpdated: 0, forDecision: 0 },
     ...overrides,
   };
@@ -64,27 +63,44 @@ describe("classifyCompliance", () => {
     expect(r.reasons).toEqual(["grades_without_adviser"]);
   });
 
-  it("Not updated: no attendance in the last 14 days", () => {
-    const floor = recentAttendanceFloorKey(TODAY);
-    expect(floor).toBe("2026-09-11");
-    expect(classifyCompliance(healthy({ lastAttendanceKey: floor }), TODAY).flags).toEqual([]);
-    const r = classifyCompliance(healthy({ lastAttendanceKey: "2026-09-10" }), TODAY);
+  it("Not updated: no attendance for the week due", () => {
+    const r = classifyCompliance(healthy({ attendance: { ...healthy().attendance, marked: 0 } }), TODAY);
     expect(r.flags).toEqual(["NOT_UPDATED"]);
     expect(r.reasons).toEqual(["no_recent_attendance"]);
-    expect(classifyCompliance(healthy({ lastAttendanceKey: null }), TODAY).flags).toEqual([
-      "NOT_UPDATED",
-    ]);
   });
 
-  it("Not updated: no reading level this month", () => {
-    const r = classifyCompliance(healthy({ readingLearnersThisMonth: 0 }), TODAY);
+  it("stays complete while newer weeks are still inside their allowance", () => {
+    // The week due was covered; nothing since then has been encoded yet, and no
+    // recent attendance at all. Newer weeks never count, so nothing is flagged.
+    expect(classifyCompliance(healthy({ lastAttendanceKey: null }), TODAY).flags).toEqual([]);
+  });
+
+  it("expects only learners who were on the roster by the period's end", () => {
+    // Nobody was on the roster yet when the week and month due ended.
+    const r = classifyCompliance(
+      healthy({
+        attendance: { ...healthy().attendance, roster: 0, marked: 0 },
+        reading: { ...healthy().reading, roster: 0, recorded: 0 },
+      }),
+      TODAY
+    );
+    expect(r.flags).toEqual([]);
+  });
+
+  it("Not updated: no reading level for the month due", () => {
+    const r = classifyCompliance(healthy({ reading: { ...healthy().reading, recorded: 0 } }), TODAY);
     expect(r.flags).toEqual(["NOT_UPDATED"]);
     expect(r.reasons).toEqual(["no_reading_this_month"]);
   });
 
   it("Not updated never applies to a school with no ARAL learners", () => {
     const r = classifyCompliance(
-      healthy({ aralLearners: 0, lastAttendanceKey: null, readingLearnersThisMonth: 0, lastWeekMarkedLearners: 0 }),
+      healthy({
+        aralLearners: 0,
+        lastAttendanceKey: null,
+        reading: { month: "2026-08", roster: 0, recorded: 0 },
+        attendance: { monday: "2026-09-07", friday: "2026-09-11", roster: 0, marked: 0 },
+      }),
       TODAY
     );
     expect(r.flags).toEqual([]);
@@ -106,15 +122,17 @@ describe("classifyCompliance", () => {
     expect(r.reasons).toEqual(["grade_pointer_drift"]);
   });
 
-  it("Discrepancies: last week's attendance does not cover the ARAL roster", () => {
-    const r = classifyCompliance(healthy({ lastWeekMarkedLearners: 8 }), TODAY);
+  it("Discrepancies: attendance for the week due does not cover the ARAL roster", () => {
+    const r = classifyCompliance(healthy({ attendance: { ...healthy().attendance, marked: 8 } }), TODAY);
     expect(r.reasons).toEqual(["attendance_roster_mismatch"]);
-    // Nothing recorded last week is "Not updated" territory, not a discrepancy.
-    expect(classifyCompliance(healthy({ lastWeekMarkedLearners: 0 }), TODAY).flags).toEqual([]);
+    // Nothing recorded that week is "Not updated", not a discrepancy.
+    expect(
+      classifyCompliance(healthy({ attendance: { ...healthy().attendance, marked: 0 } }), TODAY).flags
+    ).toEqual(["NOT_UPDATED"]);
   });
 
-  it("Discrepancies: this month's reading records do not cover the ARAL roster", () => {
-    const r = classifyCompliance(healthy({ readingLearnersThisMonth: 7 }), TODAY);
+  it("Discrepancies: reading levels for the month due do not cover the ARAL roster", () => {
+    const r = classifyCompliance(healthy({ reading: { ...healthy().reading, recorded: 7 } }), TODAY);
     expect(r.flags).toEqual(["DISCREPANCIES"]);
     expect(r.reasons).toEqual(["reading_roster_mismatch"]);
   });
@@ -158,15 +176,21 @@ describe("describeComplianceReason", () => {
     expect(
       describeComplianceReason("mosy_for_decision", healthy({ mosy: { notUpdated: 0, forDecision: 1 } }))
     ).toBe("1 ARAL learner waits for a MOSY stay or move-out decision");
-    expect(describeComplianceReason("no_recent_attendance", healthy({ lastAttendanceKey: "2026-09-01" }))).toBe(
-      "No ARAL attendance since 2026-09-01"
+    expect(describeComplianceReason("no_recent_attendance", healthy())).toBe(
+      "No ARAL attendance for the week of 2026-09-07 to 2026-09-11"
+    );
+    expect(describeComplianceReason("no_reading_this_month", healthy())).toBe(
+      "No reading level recorded for August 2026 for 10 ARAL learners"
     );
     expect(describeComplianceReason("enrollment_count_mismatch", healthy({ activeEnrollments: 39 }))).toBe(
       "40 learners but 39 active enrollments"
     );
-    expect(describeComplianceReason("attendance_roster_mismatch", healthy({ lastWeekMarkedLearners: 8 }))).toBe(
-      "Last week's attendance covers 8 of 10 ARAL learners"
-    );
+    expect(
+      describeComplianceReason("attendance_roster_mismatch", healthy({ attendance: { ...healthy().attendance, marked: 8 } }))
+    ).toBe("Attendance for the week of 2026-09-07 covers 8 of 10 ARAL learners");
+    expect(
+      describeComplianceReason("reading_roster_mismatch", healthy({ reading: { ...healthy().reading, recorded: 7 } }))
+    ).toBe("August 2026 reading levels cover 7 of 10 ARAL learners");
   });
 });
 

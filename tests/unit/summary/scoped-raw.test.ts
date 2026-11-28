@@ -420,7 +420,7 @@ describe("(4) every scope and level of a period runs the SQL once", () => {
     expect(rawCacheKeyParts("attendance", { from: "2026-09", to: "2026-09", todayKey: "2026-10-04" })).toEqual([
       "summary-raw",
       "attendance",
-      "v5",
+      "v6",
       JSON.stringify({ from: "2026-09", to: "2026-09", todayKey: "2026-10-04" }),
     ]);
   });

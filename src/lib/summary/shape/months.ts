@@ -89,6 +89,34 @@ export function mondaysInMonths(from: string, to: string, untilKey: string): str
   return out;
 }
 
+/**
+ * Days a school has to encode a week's attendance or a month's reading levels
+ * after the week or month ends (owner rule 2026-11-28). The last of these days
+ * is still inside the allowance.
+ */
+export const COMPLIANCE_ALLOWANCE_DAYS = 14;
+
+/** The day `COMPLIANCE_ALLOWANCE_DAYS` before `todayKey`. */
+function allowanceCutoff(todayKey: string): string {
+  return formatLocalDateKey(addDays(parseLocalDateKey(todayKey), -COMPLIANCE_ALLOWANCE_DAYS));
+}
+
+/**
+ * The Mon–Fri week compliance checks today: the latest one whose Friday plus
+ * the allowance is already behind `todayKey`. Newer weeks are still being encoded.
+ */
+export function dueWeek(todayKey: string): { monday: string; friday: string } {
+  return lastFullWeek(allowanceCutoff(todayKey));
+}
+
+/**
+ * The `YYYY-MM` month compliance checks today: the latest one whose last day
+ * plus the allowance is already behind `todayKey`. Never the current month.
+ */
+export function dueMonth(todayKey: string): string {
+  return shiftMonth(monthKeyOf(allowanceCutoff(todayKey)), -1);
+}
+
 /** Monday and Friday keys of the last full Mon–Fri week that ended before `todayKey`. */
 export function lastFullWeek(todayKey: string): { monday: string; friday: string } {
   const today = parseLocalDateKey(todayKey);

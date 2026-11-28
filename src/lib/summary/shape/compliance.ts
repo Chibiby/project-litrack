@@ -1,4 +1,5 @@
 import { addDays, formatLocalDateKey, parseLocalDateKey } from "@/lib/date-keys";
+import { monthLabel } from "@/lib/summary/shape/months";
 import type { FacetResult } from "@/lib/summary/types";
 
 /**
@@ -23,8 +24,12 @@ export type SchoolComplianceFacts = {
    * "nothing recent".
    */
   lastAttendanceKey: string | null;
-  /** Distinct ARAL learners with a reading-level record anchored in the current month. */
-  readingLearnersThisMonth: number;
+  /**
+   * Reading levels for the month due today (`dueMonth`): the newest month whose
+   * 2-week allowance has run out. `roster` is the ARAL learners already on the
+   * roster when that month ended; `recorded` is how many have a level for it.
+   */
+  reading: { month: string; roster: number; recorded: number };
   /** Active-enrolled learners missing nutritional status, or English profile in a grade that collects English. */
   incompleteLearners: number;
   /** Live, non-archived learners. */
@@ -33,8 +38,12 @@ export type SchoolComplianceFacts = {
   activeEnrollments: number;
   /** Learners whose `gradeLevelId` differs from their ACTIVE enrollment's. */
   pointerDrift: number;
-  /** Distinct ARAL learners marked in the last full Mon–Fri week (0 = nothing recorded that week). */
-  lastWeekMarkedLearners: number;
+  /**
+   * Attendance for the week due today (`dueWeek`): the newest Mon–Fri week whose
+   * 2-week allowance has run out. `roster` is the ARAL learners already on the
+   * roster that Friday; `marked` is how many were marked that week.
+   */
+  attendance: { monday: string; friday: string; roster: number; marked: number };
   /**
    * MOSY facts for the active school year, or null when MOSY is not due yet:
    * the school has no active year, or today is before the MOSY (Second Term)
@@ -77,11 +86,11 @@ export const COMPLIANCE_FLAG_DEFINITIONS: Record<ComplianceFlag, string> = {
   PENDING:
     "A teacher is waiting for approval, a grade (other than Floating) has no section with an active adviser, or an ARAL learner's MOSY level is saved but the stay or move-out decision is not.",
   NOT_UPDATED:
-    "The school has ARAL learners, and no attendance was recorded in the last 14 days, no reading level was recorded this month, or (once the MOSY window has started) an ARAL learner has no MOSY update.",
+    "The school has ARAL learners, and no attendance was recorded for the latest week whose 2-week allowance has ended, no reading level was recorded for the latest month whose 2-week allowance has ended, or (once the MOSY window has started) an ARAL learner has no MOSY update. Weeks and months still inside their allowance are not counted.",
   INCOMPLETE:
     "An enrolled learner is missing nutritional status, or an English reading level in a grade that records English.",
   DISCREPANCIES:
-    "Learner and enrollment counts differ, a learner's grade differs from their enrollment, or last week's attendance or this month's reading records do not cover the whole ARAL roster.",
+    "Learner and enrollment counts differ, a learner's grade differs from their enrollment, or the attendance or reading records for the latest week or month past its 2-week allowance do not cover the whole ARAL roster.",
 };
 
 export type ComplianceReason =
@@ -113,7 +122,8 @@ export function recentAttendanceFloorKey(todayKey: string): string {
 
 export function classifyCompliance(
   facts: SchoolComplianceFacts,
-  todayKey: string
+  // The week and month due are already resolved into `facts` for this day.
+  _todayKey: string
 ): ComplianceFlags {
   const reasons: ComplianceReason[] = [];
   const flags = new Set<ComplianceFlag>();
@@ -136,13 +146,16 @@ export function classifyCompliance(
     reasons.push("mosy_for_decision");
   }
 
+  // Only the week and month whose 2-week allowance has ended are checked (owner
+  // rule 2026-11-28): anything newer is still being encoded and never counts, so
+  // a complete school stays complete while it fills the current weeks. Learners
+  // who joined the roster after that week or month are not expected in it.
   if (facts.aralLearners > 0) {
-    const floor = recentAttendanceFloorKey(todayKey);
-    if (facts.lastAttendanceKey === null || facts.lastAttendanceKey < floor) {
+    if (facts.attendance.roster > 0 && facts.attendance.marked === 0) {
       flags.add("NOT_UPDATED");
       reasons.push("no_recent_attendance");
     }
-    if (facts.readingLearnersThisMonth === 0) {
+    if (facts.reading.roster > 0 && facts.reading.recorded === 0) {
       flags.add("NOT_UPDATED");
       reasons.push("no_reading_this_month");
     }
@@ -165,11 +178,11 @@ export function classifyCompliance(
     flags.add("DISCREPANCIES");
     reasons.push("grade_pointer_drift");
   }
-  if (facts.lastWeekMarkedLearners > 0 && facts.lastWeekMarkedLearners !== facts.aralLearners) {
+  if (facts.attendance.marked > 0 && facts.attendance.marked < facts.attendance.roster) {
     flags.add("DISCREPANCIES");
     reasons.push("attendance_roster_mismatch");
   }
-  if (facts.readingLearnersThisMonth > 0 && facts.readingLearnersThisMonth !== facts.aralLearners) {
+  if (facts.reading.recorded > 0 && facts.reading.recorded < facts.reading.roster) {
     flags.add("DISCREPANCIES");
     reasons.push("reading_roster_mismatch");
   }
@@ -234,14 +247,14 @@ export const COMPLIANCE_REASON_LABELS: Record<ComplianceReason, string> = {
   pending_teachers: "Teacher awaiting approval",
   grades_without_adviser: "Grade with no active adviser",
   mosy_for_decision: "MOSY decision not made",
-  no_recent_attendance: "No attendance in the last 14 days",
-  no_reading_this_month: "No reading level this month",
+  no_recent_attendance: "No attendance for the week due",
+  no_reading_this_month: "No reading level for the month due",
   mosy_not_updated: "MOSY not updated",
   incomplete_learners: "Learner profile incomplete",
   enrollment_count_mismatch: "Learner and enrollment counts differ",
   grade_pointer_drift: "Learner grade differs from enrollment",
-  attendance_roster_mismatch: "Last week's attendance does not cover the ARAL roster",
-  reading_roster_mismatch: "This month's reading records do not cover the ARAL roster",
+  attendance_roster_mismatch: "Attendance for the week due does not cover the ARAL roster",
+  reading_roster_mismatch: "Reading levels for the month due do not cover the ARAL roster",
 };
 
 function plural(n: number, one: string, many: string): string {
@@ -267,11 +280,9 @@ export function describeComplianceReason(
     case "mosy_for_decision":
       return `${plural(facts.mosy?.forDecision ?? 0, "ARAL learner waits", "ARAL learners wait")} for a MOSY stay or move-out decision`;
     case "no_recent_attendance":
-      return facts.lastAttendanceKey
-        ? `No ARAL attendance since ${facts.lastAttendanceKey}`
-        : `No ARAL attendance in the last ${NOT_UPDATED_ATTENDANCE_DAYS} days`;
+      return `No ARAL attendance for the week of ${facts.attendance.monday} to ${facts.attendance.friday}`;
     case "no_reading_this_month":
-      return `No reading level recorded this month for ${plural(facts.aralLearners, "ARAL learner", "ARAL learners")}`;
+      return `No reading level recorded for ${monthLabel(facts.reading.month)} for ${plural(facts.reading.roster, "ARAL learner", "ARAL learners")}`;
     case "mosy_not_updated":
       return `${plural(facts.mosy?.notUpdated ?? 0, "ARAL learner has", "ARAL learners have")} no MOSY update`;
     case "incomplete_learners":
@@ -281,9 +292,9 @@ export function describeComplianceReason(
     case "grade_pointer_drift":
       return `${plural(facts.pointerDrift, "learner's grade differs", "learners' grades differ")} from their enrollment`;
     case "attendance_roster_mismatch":
-      return `Last week's attendance covers ${facts.lastWeekMarkedLearners} of ${plural(facts.aralLearners, "ARAL learner", "ARAL learners")}`;
+      return `Attendance for the week of ${facts.attendance.monday} covers ${facts.attendance.marked} of ${plural(facts.attendance.roster, "ARAL learner", "ARAL learners")}`;
     case "reading_roster_mismatch":
-      return `This month's reading levels cover ${facts.readingLearnersThisMonth} of ${plural(facts.aralLearners, "ARAL learner", "ARAL learners")}`;
+      return `${monthLabel(facts.reading.month)} reading levels cover ${facts.reading.recorded} of ${plural(facts.reading.roster, "ARAL learner", "ARAL learners")}`;
   }
 }
 

@@ -114,9 +114,10 @@ export type SummaryFacet = {
  * facet entry (no per-scope shaped entry). v4: `aral` is learners only, with
  * the teacher rows moved to `aral-teachers` (no old combined blob is read).
  * v5: the ARAL tutors facet renamed to `aral-teachers` (raw fields `teacher` /
- * `teacherGrade`), and facet `advisory` added.
+ * `teacherGrade`), and facet `advisory` added. v6: compliance rows carry the
+ * week and month due (2-week allowance) and their rosters.
  */
-export const SUMMARY_CACHE_VERSION = "v5";
+export const SUMMARY_CACHE_VERSION = "v6";
 
 /** A facet's division raw entry: the rows and when the SQL read them ("Figures as of"). */
 export type DivisionRaw<T> = { computedAt: string; rows: T[] };

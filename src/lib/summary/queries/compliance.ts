@@ -5,7 +5,8 @@ import { languagesForGrade } from "@/lib/reading/policy";
 import { resolveMosyWindow } from "@/lib/reports/mosy-window";
 import { populationCte, runSummaryQuery } from "@/lib/summary/queries/population";
 import type { ScopedRaw } from "@/lib/summary/scoped-raw";
-import { lastFullWeek, monthKeyOf, monthStartKey, shiftMonth } from "@/lib/summary/shape/months";
+import { SCHOOL_TIME_ZONE } from "@/lib/date-keys";
+import { dueMonth, dueWeek, monthEndKey, monthStartKey, shiftMonth } from "@/lib/summary/shape/months";
 import {
   COMPLIANCE_FLAGS,
   COMPLIANCE_FLAG_DEFINITIONS,
@@ -44,8 +45,13 @@ export type RawComplianceRow = {
   enrollments: number;
   drift: number;
   last_attendance: string | null;
+  /** ARAL learners with a reading level in the month due (`dueMonth`). */
   reading: number;
+  /** ARAL learners marked in the week due (`dueWeek`). */
   last_week: number;
+  /** ARAL learners on the roster by that week's Friday / that month's last day. */
+  week_roster: number;
+  month_roster: number;
   has_admin: boolean;
   mosy_not_updated: number;
   mosy_for_decision: number;
@@ -68,9 +74,12 @@ function gradesWithoutEnglish(): string[] {
  */
 export async function queryComplianceRows(todayKey: string): Promise<RawComplianceRow[]> {
   const floor = recentAttendanceFloorKey(todayKey);
-  const monthStart = monthStartKey(monthKeyOf(todayKey));
-  const nextMonth = monthStartKey(shiftMonth(monthKeyOf(todayKey), 1));
-  const week = lastFullWeek(todayKey);
+  // The week and month past their 2-week allowance; newer ones never count.
+  const month = dueMonth(todayKey);
+  const monthStart = monthStartKey(month);
+  const monthEnd = monthEndKey(month);
+  const nextMonth = monthStartKey(shiftMonth(month, 1));
+  const week = dueWeek(todayKey);
   const noEnglish = gradesWithoutEnglish();
   const sql = Prisma.sql`
     WITH pop AS (${populationCte({
@@ -78,9 +87,18 @@ export async function queryComplianceRows(todayKey: string): Promise<RawComplian
       columns: Prisma.sql`
         l."isAralLearner" AS aral,
         (l."nutritionalStatus" IS NULL) AS no_nutrition,
-        (l."englishReadingProfile" IS NULL) AS no_english`,
+        (l."englishReadingProfile" IS NULL) AS no_english,
+        (l."createdAt" AT TIME ZONE 'UTC' AT TIME ZONE ${SCHOOL_TIME_ZONE})::date AS created_on`,
     })}),
-    aral_pop AS (SELECT "id", "schoolId" FROM pop WHERE aral),
+    aral_pop AS (SELECT "id", "schoolId", created_on FROM pop WHERE aral),
+    -- Who each check expects: ARAL learners already encoded by the end of
+    -- the week or month being checked. Someone added later is not missing.
+    ros AS (
+      SELECT "schoolId",
+             (COUNT(*) FILTER (WHERE created_on <= ${week.friday}::date))::int AS wk,
+             (COUNT(*) FILTER (WHERE created_on <= ${monthEnd}::date))::int AS rd
+      FROM aral_pop GROUP BY 1
+    ),
     lrn AS (
       SELECT l."schoolId",
              COUNT(*)::int AS live,
@@ -183,6 +201,8 @@ export async function queryComplianceRows(todayKey: string): Promise<RawComplian
            att.last_key AS last_attendance,
            COALESCE(rd.n, 0) AS reading,
            COALESCE(wk.n, 0) AS last_week,
+           COALESCE(ros.wk, 0) AS week_roster,
+           COALESCE(ros.rd, 0) AS month_roster,
            COALESCE(mosy.not_updated, 0) AS mosy_not_updated,
            COALESCE(mosy.for_decision, 0) AS mosy_for_decision,
            sy.start_iso AS sy_start,
@@ -205,6 +225,7 @@ export async function queryComplianceRows(todayKey: string): Promise<RawComplian
     LEFT JOIN att ON att."schoolId" = s."id"
     LEFT JOIN rd ON rd."schoolId" = s."id"
     LEFT JOIN wk ON wk."schoolId" = s."id"
+    LEFT JOIN ros ON ros."schoolId" = s."id"
     LEFT JOIN mosy ON mosy."schoolId" = s."id"
     LEFT JOIN sy ON sy."schoolId" = s."id"
     WHERE s."deletedAt" IS NULL
@@ -239,12 +260,12 @@ export function complianceFacts(r: RawComplianceRow, todayKey: string): SchoolCo
     gradesWithoutAdviser: Number(r.grades_no_adviser),
     aralLearners: Number(r.aral),
     lastAttendanceKey: r.last_attendance,
-    readingLearnersThisMonth: Number(r.reading),
+    reading: { month: dueMonth(todayKey), roster: Number(r.month_roster), recorded: Number(r.reading) },
     incompleteLearners: Number(r.incomplete),
     nonArchivedLearners: Number(r.non_archived),
     activeEnrollments: Number(r.enrollments),
     pointerDrift: Number(r.drift),
-    lastWeekMarkedLearners: Number(r.last_week),
+    attendance: { ...dueWeek(todayKey), roster: Number(r.week_roster), marked: Number(r.last_week) },
     mosy: isMosyDue(r, todayKey)
       ? { notUpdated: Number(r.mosy_not_updated), forDecision: Number(r.mosy_for_decision) }
       : null,
