@@ -5,6 +5,14 @@ import styles from "./book-loader.module.css";
 /** Books on the shelf. Must match the `nth-child` fill rules in the CSS module. */
 const BOOK_COUNT = 5;
 
+/**
+ * The book-shelf animation is switched off for now (owner request 2026-11-28).
+ * With it off, every BookLoader still announces the wait to screen readers but
+ * draws nothing, and `RouteLoadingOverlay` never lays its blur over a slow
+ * route's skeleton. Set to true to bring the shelf back everywhere.
+ */
+export const BOOK_SHELF_ENABLED = false;
+
 export type BookLoaderProps = {
   /**
    * `sm` for a content slot rendered beside an already-mounted RoleShell, `md`
@@ -19,6 +27,8 @@ export type BookLoaderProps = {
   decorative?: boolean;
   /** Announced text. Ignored when `decorative` is set. */
   label?: string;
+  /** Draw the shelf; defaults to `BOOK_SHELF_ENABLED`. */
+  shelf?: boolean;
   className?: string;
 };
 
@@ -33,6 +43,7 @@ export function BookLoader({
   size = "md",
   decorative = false,
   label = "Loading page",
+  shelf = BOOK_SHELF_ENABLED,
   className,
 }: BookLoaderProps) {
   return (
@@ -43,15 +54,17 @@ export function BookLoader({
       aria-live={decorative ? undefined : "polite"}
       aria-hidden={decorative || undefined}
     >
-      <div
-        className={cn(styles.shelf, size === "sm" && styles.shelfSm)}
-        data-slot="book-loader-shelf"
-        aria-hidden="true"
-      >
-        {Array.from({ length: BOOK_COUNT }, (_, i) => (
-          <div key={i} className={styles.book} />
-        ))}
-      </div>
+      {shelf ? (
+        <div
+          className={cn(styles.shelf, size === "sm" && styles.shelfSm)}
+          data-slot="book-loader-shelf"
+          aria-hidden="true"
+        >
+          {Array.from({ length: BOOK_COUNT }, (_, i) => (
+            <div key={i} className={styles.book} />
+          ))}
+        </div>
+      ) : null}
       {decorative ? null : <span className="sr-only">{label}</span>}
     </div>
   );

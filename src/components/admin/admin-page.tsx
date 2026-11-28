@@ -31,7 +31,7 @@ export interface AdminPageProps {
   contentClassName?: string;
   /**
    * Puts the header and the content in one shared container (`PageFrame`).
-   * On by default; the dashboard turns it off, its greeting has its own layout.
+   * On by default.
    */
   framed?: boolean;
   children: React.ReactNode;

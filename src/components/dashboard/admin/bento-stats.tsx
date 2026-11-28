@@ -7,10 +7,10 @@ import {
   Clock,
   Minus,
   Scale,
+  School,
   Settings2,
   Sparkles,
   UserRoundCheck,
-  Users,
   type LucideIcon,
 } from "lucide-react";
 import { Surface } from "@/components/ui/surface";
@@ -110,14 +110,13 @@ export function AdminBentoStats({ bento }: { bento: AdminBento }) {
           href={ADMIN_ROUTES.divisionSummaryFacet("full-compliance")}
         />
         <ComplianceRow
-          title="No data"
-          icon={Users}
-          tone="danger"
-          value={counts.noDataSchools}
-          total={bento.checkedSchools}
-          chip={chips.noDataSchools}
-          fallback={noChip}
-          href={complianceHref("NO_ENCODED_DATA")}
+          title="Active schools"
+          icon={School}
+          tone="success"
+          value={bento.schools.active}
+          total={bento.schools.live}
+          fallback={inactiveLine(bento.schools.live - bento.schools.active)}
+          href={ADMIN_ROUTES.schools}
         />
         <ComplianceRow
           title="Not updated"
@@ -274,13 +273,22 @@ function MiniCard({
   );
 }
 
-type RowTone = "primary" | "danger" | "warning";
+type RowTone = "primary" | "success" | "warning";
 
 const ROW_TONE: Record<RowTone, { icon: string; bar: string }> = {
   primary: { icon: "bg-primary text-white dark:bg-blue-600", bar: "bg-primary dark:bg-blue-500" },
-  danger: { icon: "bg-danger-500/12 text-danger-strong", bar: "bg-danger-500" },
+  success: { icon: "bg-success-500/15 text-success-strong", bar: "bg-success-500" },
   warning: { icon: "bg-warning-500/15 text-warning-strong", bar: "bg-warning-500" },
 };
+
+/**
+ * The Active schools row's second line: the 30-day window and how many live
+ * schools miss the rule (or are switched off).
+ */
+function inactiveLine(inactive: number): string {
+  if (inactive <= 0) return "Last 30 days · all active";
+  return `Last 30 days · ${inactive.toLocaleString("en-US")} not active`;
+}
 
 /** Share of `total`, as a whole percent clamped to 0–100; null when there is no whole. */
 function sharePercent(value: number | null, total: number | null): number | null {
@@ -318,7 +326,8 @@ function ComplianceRow({
     <Link
       href={href}
       className={cn(
-        "glass-card group flex min-w-0 flex-1 flex-col justify-center gap-2 rounded-xl border px-3.5 py-3 text-foreground sm:px-4",
+        // Same frame as the ARAL mini cards: glass, hairline border, small shadow.
+        "glass-card group flex min-w-0 flex-1 flex-col justify-center gap-2 rounded-xl border px-3.5 py-3 text-foreground shadow-sm sm:px-4",
         "transition-[transform,box-shadow] duration-base ease-out hover:-translate-y-0.5 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       )}

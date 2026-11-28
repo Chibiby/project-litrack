@@ -25,7 +25,6 @@ export default async function AdminDashboard({
       userName={user.fullName || user.email}
       hero={hero}
       contentClassName="min-w-0"
-      framed={false}
     >
       {body}
     </AdminPage>

@@ -4,7 +4,6 @@ import { getAdminBento, type AdminBento } from "@/lib/dashboard/admin-bento";
 import { formatLocalDateKey, schoolToday } from "@/lib/date-keys";
 import { teacherBannerSrc } from "@/lib/dashboard/banner";
 import { Callout } from "@/components/ui/callout";
-import { DashboardGlass } from "@/components/dashboard/dashboard-glass";
 import { CalendarCard } from "@/components/dashboard/teacher/calendar-card";
 import { SchoolHeadGreetingHero } from "@/components/dashboard/school-head/greeting-hero";
 import { SchoolAttentionPanel } from "@/components/dashboard/school-head/attention-panel";
@@ -59,7 +58,9 @@ export async function loadAdminDashboard({
   );
 
   const body = (
-    <DashboardGlass className="flex min-w-0 flex-col gap-4">
+    // The page frame (`AdminPage` framed) supplies the glass and its light;
+    // this is only the column of sections inside it.
+    <div className="flex min-w-0 flex-col gap-4">
       {!metrics || !bento ? (
         <Callout title="Some figures could not be loaded">
           The connection to the records database failed. Your data is safe — reload the
@@ -76,7 +77,7 @@ export async function loadAdminDashboard({
           </Suspense>
         </div>
 
-        <aside className="flex min-w-0 flex-col gap-4 xl:relative xl:z-10 xl:-mt-4">
+        <aside className="flex min-w-0 flex-col gap-4">
           <div className="hidden xl:block">
             <CalendarCard todayKey={todayKey} todayTone="primary" showSky={false} />
           </div>
@@ -88,7 +89,7 @@ export async function loadAdminDashboard({
       <Suspense fallback={<AdminChartsSkeleton />}>
         <AdminChartsSection />
       </Suspense>
-    </DashboardGlass>
+    </div>
   );
 
   return { hero, body };

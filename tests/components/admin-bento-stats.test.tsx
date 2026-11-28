@@ -25,6 +25,7 @@ const bento = (over: Partial<AdminBento> = {}): AdminBento => ({
   chips: {},
   learnersPerTutor: 10.7,
   checkedSchools: 544,
+  schools: { live: 340, active: 333 },
   ...over,
 });
 
@@ -44,7 +45,7 @@ describe("AdminBentoStats", () => {
     render(<AdminBentoStats bento={bento()} />);
     expect(screen.getByRole("link", { name: /Not updated/ }).getAttribute("href")).toContain("flag=NOT_UPDATED");
     expect(screen.getByRole("link", { name: /Discrepancies/ }).getAttribute("href")).toContain("flag=DISCREPANCIES");
-    expect(screen.getByRole("link", { name: /No data/ }).getAttribute("href")).toContain("flag=NO_ENCODED_DATA");
+    expect(screen.getByRole("link", { name: /Active schools/ }).getAttribute("href")).toBe("/admin/management/schools");
   });
 
   it("shows each compliance figure's share of the schools checked", () => {
@@ -53,9 +54,18 @@ describe("AdminBentoStats", () => {
     expect(within(notUpdated).getByText(/52% of 544/)).toBeTruthy();
   });
 
-  it("leaves the share out when the schools checked are unknown", () => {
+  it("leaves the compliance shares out when the schools checked are unknown", () => {
     render(<AdminBentoStats bento={bento({ checkedSchools: null })} />);
-    expect(screen.queryByText(/% of/)).toBeNull();
+    // Only the Active schools row keeps its share (of live schools).
+    expect(screen.getAllByText(/% of/)).toHaveLength(1);
+  });
+
+  it("shows active schools against live schools, with the inactive count", () => {
+    render(<AdminBentoStats bento={bento()} />);
+    const active = screen.getByRole("link", { name: /Active schools/ });
+    expect(within(active).getByText("333")).toBeTruthy();
+    expect(within(active).getByText(/98% of 340/)).toBeTruthy();
+    expect(within(active).getByText("Last 30 days · 7 not active")).toBeTruthy();
   });
 
   it("draws a chip with its direction for screen readers", () => {
@@ -64,14 +74,14 @@ describe("AdminBentoStats", () => {
         bento={bento({
           chips: {
             enrolledLearners: { direction: "up", amount: "5%", tone: "good" },
-            noDataSchools: { direction: "down", amount: "3", tone: "good" },
+            notUpdatedSchools: { direction: "down", amount: "3", tone: "good" },
           },
         })}
       />
     );
-    const noData = screen.getByRole("link", { name: /No data/ });
-    expect(within(noData).getByText(/Down/)).toBeTruthy();
-    expect(within(noData).getByText("vs last week")).toBeTruthy();
+    const notUpdated = screen.getByRole("link", { name: /Not updated/ });
+    expect(within(notUpdated).getByText(/Down/)).toBeTruthy();
+    expect(within(notUpdated).getByText("vs last week")).toBeTruthy();
     expect(screen.getAllByText("No trend yet").length).toBeGreaterThan(0);
   });
 
@@ -96,6 +106,6 @@ describe("AdminBentoStats", () => {
       />
     );
     expect(screen.getByText("End of S.Y. 2025-2026")).toBeTruthy();
-    expect(screen.getAllByText("Not recorded").length).toBe(7);
+    expect(screen.getAllByText("Not recorded").length).toBe(6);
   });
 });

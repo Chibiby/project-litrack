@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 
-import { BookLoader } from "./book-loader";
+import { BOOK_SHELF_ENABLED, BookLoader } from "./book-loader";
 
 /**
  * How long a navigation may stay pending before the book animation appears.
@@ -19,6 +19,8 @@ export type RouteLoadingOverlayProps = {
   /** The route's shape-matched skeleton. Rendered immediately, and kept. */
   children: ReactNode;
   delayMs?: number;
+  /** Show the blur and shelf on a slow load; defaults to `BOOK_SHELF_ENABLED`. */
+  enabled?: boolean;
 };
 
 /**
@@ -43,13 +45,16 @@ export type RouteLoadingOverlayProps = {
 export function RouteLoadingOverlay({
   children,
   delayMs = SLOW_LOAD_DELAY_MS,
+  enabled = BOOK_SHELF_ENABLED,
 }: RouteLoadingOverlayProps) {
   const [slow, setSlow] = useState(false);
 
   useEffect(() => {
+    // Off: the skeleton alone, with no blur and no shelf over it.
+    if (!enabled) return;
     const timer = setTimeout(() => setSlow(true), delayMs);
     return () => clearTimeout(timer);
-  }, [delayMs]);
+  }, [delayMs, enabled]);
 
   return (
     // The slot is load-bearing, not decoration: this element displaces the
@@ -71,7 +76,7 @@ export function RouteLoadingOverlay({
         >
           <div className="sticky top-0 flex h-[min(100svh,100%)] min-h-64 items-center justify-center">
             <div className="rounded-2xl border border-white/40 bg-glass/[0.08] px-6 py-5 shadow-glass-lit backdrop-blur-md dark:border-white/10 dark:bg-glass/[0.06]">
-              <BookLoader decorative />
+              <BookLoader decorative shelf />
             </div>
           </div>
         </div>

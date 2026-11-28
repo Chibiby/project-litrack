@@ -42,7 +42,7 @@ beforeEach(() => {
 
 describe("BookLoader", () => {
   it("draws the whole shelf", () => {
-    const { container } = render(<BookLoader />);
+    const { container } = render(<BookLoader shelf />);
 
     const shelf = container.querySelector(SHELF);
     expect(shelf).not.toBeNull();
@@ -52,7 +52,7 @@ describe("BookLoader", () => {
   });
 
   it("announces the wait once by default", () => {
-    const { container } = render(<BookLoader />);
+    const { container } = render(<BookLoader shelf />);
     const root = container.querySelector(BOOK)!;
 
     expect(root.getAttribute("role")).toBe("status");
@@ -86,8 +86,8 @@ describe("BookLoader", () => {
   });
 
   it("scales down for a content slot", () => {
-    const md = render(<BookLoader />).container.querySelector(SHELF)!;
-    const sm = render(<BookLoader size="sm" />).container.querySelector(SHELF)!;
+    const md = render(<BookLoader shelf />).container.querySelector(SHELF)!;
+    const sm = render(<BookLoader size="sm" shelf />).container.querySelector(SHELF)!;
 
     expect(md.className).not.toContain("shelfSm");
     expect(sm.className).toContain("shelfSm");
@@ -104,7 +104,7 @@ describe("RouteLoadingOverlay", () => {
 
   it("draws the skeleton immediately and no book", () => {
     const { container } = render(
-      <RouteLoadingOverlay>
+      <RouteLoadingOverlay enabled>
         <p data-slot="test-skeleton">skeleton</p>
       </RouteLoadingOverlay>
     );
@@ -115,7 +115,7 @@ describe("RouteLoadingOverlay", () => {
 
   it("still shows no book one tick before the threshold", () => {
     const { container } = render(
-      <RouteLoadingOverlay>
+      <RouteLoadingOverlay enabled>
         <p>skeleton</p>
       </RouteLoadingOverlay>
     );
@@ -130,7 +130,7 @@ describe("RouteLoadingOverlay", () => {
 
   it("fades the book in once the threshold passes", () => {
     const { container } = render(
-      <RouteLoadingOverlay>
+      <RouteLoadingOverlay enabled>
         <p data-slot="test-skeleton">skeleton</p>
       </RouteLoadingOverlay>
     );
@@ -147,7 +147,7 @@ describe("RouteLoadingOverlay", () => {
 
   it("adds no second live region when it appears", () => {
     const { container } = render(
-      <RouteLoadingOverlay>
+      <RouteLoadingOverlay enabled>
         <div role="status" aria-live="polite">
           <span className="sr-only">Loading learners</span>
         </div>
@@ -166,7 +166,7 @@ describe("RouteLoadingOverlay", () => {
 
   it("honours a caller's delay", () => {
     const { container } = render(
-      <RouteLoadingOverlay delayMs={2000}>
+      <RouteLoadingOverlay enabled delayMs={2000}>
         <p>skeleton</p>
       </RouteLoadingOverlay>
     );
@@ -184,7 +184,7 @@ describe("RouteLoadingOverlay", () => {
 
   it("drops its timer when the navigation lands first", () => {
     const { unmount } = render(
-      <RouteLoadingOverlay>
+      <RouteLoadingOverlay enabled>
         <p>skeleton</p>
       </RouteLoadingOverlay>
     );
@@ -234,23 +234,16 @@ describe("the boundaries that draw the shelf", () => {
     );
   });
 
-  it("a wrapped route boundary shows its skeleton first, then the shelf", () => {
+  it("a wrapped route boundary keeps only its skeleton while the shelf is switched off", () => {
     vi.useFakeTimers();
     try {
       const { container } = render(<TeacherLearnersLoading />);
-
-      // End to end through a real boundary, not the overlay in isolation.
-      expect(container.querySelector(OVERLAY)).not.toBeNull();
-      expect(
-        container.querySelector('[data-slot="roster-header-skeleton"]')
-      ).not.toBeNull();
-      expect(container.querySelector(BOOK)).toBeNull();
-
       act(() => {
-        vi.advanceTimersByTime(SLOW_LOAD_DELAY_MS);
+        vi.advanceTimersByTime(SLOW_LOAD_DELAY_MS * 4);
       });
-
-      expect(container.querySelector(BOOK)).not.toBeNull();
+      // BOOK_SHELF_ENABLED is false: no blur, no shelf, skeleton untouched.
+      expect(container.querySelector(OVERLAY)).not.toBeNull();
+      expect(container.querySelector(BOOK)).toBeNull();
       expect(
         container.querySelector('[data-slot="roster-header-skeleton"]')
       ).not.toBeNull();

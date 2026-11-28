@@ -6,6 +6,8 @@ import { adminDashboard } from "@/lib/cache/tags";
 import { formatLocalDateKey, schoolToday } from "@/lib/date-keys";
 import { ACTIVE_ENROLLED_LEARNER_SQL } from "@/lib/summary/queries/population";
 import { ADMIN_DASHBOARD_TTL } from "@/lib/dashboard/aggregates";
+import { countLiveSchools, getSchoolActivityRows } from "@/lib/admin/school-activity";
+import { isSchoolActive } from "@/lib/admin/school-activity-shape";
 import {
   growthBaselineKey,
   growthChips,
@@ -132,6 +134,17 @@ async function countCheckedSchools(demoVisible: boolean): Promise<number> {
   return Number(row?.n ?? 0);
 }
 
+/**
+ * Live schools today, and how many are active over the last 30 days by the
+ * Schools page's rule (`isSchoolActive`): at least half of the school's
+ * accounts signed in, and at least half of its learners have complete data.
+ * Same loaders as that page, so the two numbers always agree. Never the demo tenant.
+ */
+async function countSchools(): Promise<{ live: number; active: number }> {
+  const [rows, live] = await Promise.all([getSchoolActivityRows(), countLiveSchools()]);
+  return { live, active: rows.filter((r) => isSchoolActive(r, "30d")).length };
+}
+
 /** A learner's ARAL tutor counts only when approved, active and not deleted (alias `u`). */
 const COUNTED_TUTOR_SQL = Prisma.sql`
   u."role" = 'TEACHER' AND u."deletedAt" IS NULL AND u."isActive" = true
@@ -191,6 +204,11 @@ export type AdminBento = {
    * Current year only; null for a past year (the snapshot does not keep it).
    */
   checkedSchools: number | null;
+  /**
+   * Live schools today and how many are active over the last 30 days (the
+   * Schools page's rule); today's figures whatever the year shown.
+   */
+  schools: { live: number; active: number };
 };
 
 /**
@@ -209,9 +227,10 @@ export async function getAdminBento(requested?: string | null): Promise<AdminBen
   return cachedQuery(
     async () => {
       const todayKey = formatLocalDateKey(schoolToday());
-      const [active, known] = await Promise.all([
+      const [active, known, schools] = await Promise.all([
         activeSchoolYearLabels(demoVisible),
         knownSchoolYearLabels(demoVisible),
+        countSchools(),
       ]);
       const current = pickCurrentSchoolYear(active);
       const options = schoolYearOptions(known, current);
@@ -220,7 +239,7 @@ export async function getAdminBento(requested?: string | null): Promise<AdminBen
       const isCurrent = schoolYear !== null && schoolYear === current;
 
       if (!schoolYear) {
-        return { schoolYear, schoolYearOptions: options, isCurrent, counts: emptyCounts(), chips: {}, learnersPerTutor: null, checkedSchools: null };
+        return { schoolYear, schoolYearOptions: options, isCurrent, counts: emptyCounts(), chips: {}, learnersPerTutor: null, checkedSchools: null, schools };
       }
 
       if (isCurrent) {
@@ -244,6 +263,7 @@ export async function getAdminBento(requested?: string | null): Promise<AdminBen
           chips,
           learnersPerTutor: learnersPerTutor(assigned, counts.aralTutors),
           checkedSchools,
+          schools,
         };
       }
 
@@ -258,10 +278,10 @@ export async function getAdminBento(requested?: string | null): Promise<AdminBen
         counts.aralLearners !== null && counts.aralTutors !== null
           ? learnersPerTutor(counts.aralLearners, counts.aralTutors)
           : null;
-      return { schoolYear, schoolYearOptions: options, isCurrent, counts, chips: {}, learnersPerTutor: perTutor, checkedSchools: null };
+      return { schoolYear, schoolYearOptions: options, isCurrent, counts, chips: {}, learnersPerTutor: perTutor, checkedSchools: null, schools };
     },
     {
-      keyParts: ["admin-bento-v2", `sy:${requested ?? ""}`, `demo:${demoVisible}`],
+      keyParts: ["admin-bento-v3", `sy:${requested ?? ""}`, `demo:${demoVisible}`],
       tags: [adminDashboard],
       revalidate: ADMIN_DASHBOARD_TTL,
     }
