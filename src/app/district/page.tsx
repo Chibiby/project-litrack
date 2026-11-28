@@ -191,6 +191,7 @@ export default async function DistrictOverviewPage() {
       role={user.role}
       userName={user.fullName || user.email}
       hideTitle
+      framed
     >
       <div className="mb-6">
         {/* District admins have no profile gender, so they get the same

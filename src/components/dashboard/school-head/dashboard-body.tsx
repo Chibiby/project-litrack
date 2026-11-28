@@ -1,5 +1,4 @@
 import { Suspense, type ReactNode } from "react";
-import { DashboardGlass } from "@/components/dashboard/dashboard-glass";
 import { Surface } from "@/components/ui/surface";
 import { Callout } from "@/components/ui/callout";
 import { PrefetchLink } from "@/components/nav/prefetch-link";
@@ -238,7 +237,7 @@ export async function loadSchoolHeadDashboard({
   );
 
   const body = (
-    <DashboardGlass className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4">
       {!view.isSuperAdminView ? (
         <SchoolAttentionModal
           schoolId={view.schoolId}
@@ -389,7 +388,7 @@ export async function loadSchoolHeadDashboard({
           isSuperAdminView={view.isSuperAdminView}
         />
       </Suspense>
-    </DashboardGlass>
+    </div>
   );
 
   return { hero, body };

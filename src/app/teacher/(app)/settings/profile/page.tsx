@@ -74,6 +74,7 @@ export default async function TeacherSettingsProfilePage() {
       role={user.role}
       userName={user.fullName || `${user.firstName} ${user.lastName}`}
       hideTitle
+      framed
     >
       <TeacherSettingsShell active="profile" bannerSrc={teacherBannerSrc(profile?.gender)}>
         <ProfilePhotoCard

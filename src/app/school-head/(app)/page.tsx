@@ -55,7 +55,6 @@ export default async function SchoolHeadDashboard({
       hero={hero ?? undefined}
       title={view.isSuperAdminView ? `Dashboard - ${displayName}` : `Welcome, ${user.firstName}`}
       view={view}
-      framed={false}
     >
       {body}
     </SchoolHeadPage>

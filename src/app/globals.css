@@ -431,6 +431,16 @@
 .dashboard-glass .shadow-card .border-border\/60:not(tr) {
   border-color: hsl(var(--glass-edge));
 }
+/* The page frame (`PageFrame`, the outer panel around a whole page) is
+   clearer than the cards inside it: a thinner fill, and no saturation boost,
+   so the light ray behind reads less tinted through it (owner 2026-11-28). */
+.dashboard-glass .page-frame {
+  background-color: hsl(var(--card) / 0.3);
+  @apply backdrop-saturate-100;
+}
+.dark .dashboard-glass .page-frame {
+  background-color: hsl(var(--card) / 0.22);
+}
 /* One light ray behind the whole dashboard. Fixed to the viewport so every
    card blurs the same light as it scrolls past — no seams between panels. */
 .dashboard-glass-ray {
@@ -708,6 +718,10 @@ html {
   .dashboard-glass .shadow-card,
   :is([class^="bg-card/"], [class*=" bg-card/"]):is([class^="backdrop-blur"], [class*=" backdrop-blur"]) {
     background-color: hsl(var(--card) / 0.96) !important;
+  }
+  /* No blur here, so the frame keeps enough fill to read as a panel. */
+  .dashboard-glass .page-frame {
+    background-color: hsl(var(--card) / 0.6) !important;
   }
   .icon-glass {
     background-color: hsl(var(--card));

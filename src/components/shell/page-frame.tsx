@@ -14,7 +14,7 @@ import { Surface } from "@/components/ui/surface";
 export function PageFrame({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
     <DashboardGlass>
-      <Surface className={cn("min-w-0 rounded-lg p-3 sm:p-4", className)}>{children}</Surface>
+      <Surface className={cn("page-frame min-w-0 rounded-lg p-3 sm:p-4", className)}>{children}</Surface>
     </DashboardGlass>
   );
 }

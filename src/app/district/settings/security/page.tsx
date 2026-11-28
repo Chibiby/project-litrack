@@ -10,7 +10,7 @@ export default async function DistrictSettingsSecurityPage() {
   const { user } = await requireAdminScope();
 
   return (
-    <AppShell title="Security" role={user.role} userName={user.fullName || user.email} hideTitle>
+    <AppShell title="Security" role={user.role} userName={user.fullName || user.email} hideTitle framed>
       <DistrictSettingsShell active="security">
         <div className="min-w-0 max-w-xl">
           <PasswordForm mode="change" className="rounded-lg" />

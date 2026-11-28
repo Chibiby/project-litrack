@@ -13,7 +13,7 @@ export default async function DistrictSettingsProfilePage() {
   const name = user.fullName || `${user.firstName} ${user.lastName}`;
 
   return (
-    <AppShell title="Profile" role={user.role} userName={user.fullName || user.email} hideTitle>
+    <AppShell title="Profile" role={user.role} userName={user.fullName || user.email} hideTitle framed>
       <DistrictSettingsShell active="profile">
         <ProfilePhotoCard name={name} avatarPath={user.avatarPath} />
         <Surface as="section" aria-labelledby="district-account-title" className="min-w-0 rounded-lg">

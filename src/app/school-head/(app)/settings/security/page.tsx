@@ -28,6 +28,7 @@ export default async function SchoolHeadSettingsSecurityPage() {
       role={user.role}
       userName={user.fullName || `${user.firstName} ${user.lastName}`}
       hideTitle
+      framed
     >
       <SchoolHeadSettingsShell active="security" bannerSrc={teacherBannerSrc(gender)}>
         <div className="grid items-start gap-4 lg:gap-6 xl:grid-cols-2">
