@@ -245,7 +245,6 @@ const TOOLBAR_LISTS = {
       { key: "school", label: "School" },
       { key: "designation", label: "Designation" },
     ] as readonly ListColumn[],
-    onExport: exportAdminTeachersList,
   },
   SCHOOL_HEAD: {
     list: "admin-school-heads",
@@ -255,7 +254,6 @@ const TOOLBAR_LISTS = {
       { key: "status", label: "Status" },
       { key: "designation", label: "Password" },
     ] as readonly ListColumn[],
-    onExport: exportAdminSchoolHeadsList,
   },
   DISTRICT_ADMIN: {
     list: "admin-district-admins",
@@ -265,7 +263,6 @@ const TOOLBAR_LISTS = {
       { key: "status", label: "Status" },
       { key: "designation", label: "Password" },
     ] as readonly ListColumn[],
-    onExport: exportAdminDistrictAdminsList,
   },
 } as const;
 
@@ -344,7 +341,15 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
                     columns={toolbar.columns}
                     defaultPageSize={list.defaultPageSize ?? list.pageSize}
                     noun={plural}
-                    onExport={toolbar.onExport}
+                    // Passed straight to the prop: ListToolbarControls runs it
+                    // through callAction, and the call-site check reads it here.
+                    onExport={
+                      role === "TEACHER"
+                        ? exportAdminTeachersList
+                        : role === "SCHOOL_HEAD"
+                          ? exportAdminSchoolHeadsList
+                          : exportAdminDistrictAdminsList
+                    }
                   />
                 ) : undefined
               }
