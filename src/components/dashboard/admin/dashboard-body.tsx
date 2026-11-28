@@ -4,7 +4,6 @@ import { getAdminBento, type AdminBento } from "@/lib/dashboard/admin-bento";
 import { formatLocalDateKey, schoolToday } from "@/lib/date-keys";
 import { teacherBannerSrc } from "@/lib/dashboard/banner";
 import { Callout } from "@/components/ui/callout";
-import { CalendarCard } from "@/components/dashboard/teacher/calendar-card";
 import { SchoolHeadGreetingHero } from "@/components/dashboard/school-head/greeting-hero";
 import { SchoolAttentionPanel } from "@/components/dashboard/school-head/attention-panel";
 import {
@@ -19,8 +18,8 @@ import { AdminBentoStats } from "./bento-stats";
 /**
  * Loads the Super Admin dashboard's headline figures once and returns the hero
  * and body separately, the way `loadSchoolHeadDashboard` does. Composes the
- * School Head dashboard's own pieces (greeting hero, attention panel,
- * calendar) rather than forking them; the stat area is its own bento
+ * School Head dashboard's own pieces (greeting hero, attention panel)
+ * rather than forking them; the stat area is its own bento
  * (`AdminBentoStats`).
  */
 export async function loadAdminDashboard({
@@ -78,11 +77,15 @@ export async function loadAdminDashboard({
         </div>
 
         <aside className="flex min-w-0 flex-col gap-4">
-          <div className="hidden xl:block">
-            <CalendarCard todayKey={todayKey} todayTone="primary" showSky={false} />
-          </div>
-          <SchoolAttentionPanel items={buildAdminAttention(metrics)} iconClassName="border-transparent bg-warning-400 text-warning-950 shadow-sm dark:border-transparent dark:bg-warning-400" />
+          {/* No calendar (owner 2026-11-29): Quick Actions take the top, and
+              Needs your attention grows to the bottom of the row on desktop,
+              so the rail leaves no empty space beside the stats. */}
           <AdminQuickActionsPanel isDeveloperAdmin={isDeveloperAdmin} />
+          <SchoolAttentionPanel
+            items={buildAdminAttention(metrics)}
+            iconClassName="border-transparent bg-warning-400 text-warning-950 shadow-sm dark:border-transparent dark:bg-warning-400"
+            className="xl:flex-1"
+          />
         </aside>
       </div>
 

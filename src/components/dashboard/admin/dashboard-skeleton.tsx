@@ -108,15 +108,6 @@ export function AdminDashboardSkeleton() {
         </div>
 
         <div className="flex min-w-0 flex-col gap-4 xl:-mt-4">
-          {/* Calendar: desktop rail only. */}
-          <Skeleton className="hidden h-[17.5rem] w-full rounded-lg xl:block" />
-          <Surface as="section" className="rounded-lg p-4 sm:p-5">
-            <div className="flex items-center gap-3">
-              <Skeleton className="size-10 rounded-md" />
-              <Skeleton className="h-5 w-40" />
-            </div>
-            <Skeleton className="mt-4 h-12 w-full" />
-          </Surface>
           <Surface as="section" className="rounded-lg">
             <div className="flex items-center gap-3 px-4 pt-4 sm:px-5">
               <Skeleton className="size-10 rounded-md" />
@@ -127,6 +118,13 @@ export function AdminDashboardSkeleton() {
                 <Skeleton key={i} className="h-12 rounded-lg" />
               ))}
             </div>
+          </Surface>
+          <Surface as="section" className="rounded-lg p-4 sm:p-5 xl:flex-1">
+            <div className="flex items-center gap-3">
+              <Skeleton className="size-10 rounded-md" />
+              <Skeleton className="h-5 w-40" />
+            </div>
+            <Skeleton className="mt-4 h-12 w-full" />
           </Surface>
         </div>
       </div>

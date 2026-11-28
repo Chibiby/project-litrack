@@ -30,13 +30,16 @@ const BADGE: Record<AttentionItem["tone"], string> = {
 export function SchoolAttentionPanel({
   items,
   iconClassName = "text-aral-strong",
+  className,
 }: {
   items: AttentionItem[];
   /** The header icon's colour. */
   iconClassName?: string;
+  /** Extra classes for the panel, e.g. to let it fill a column. */
+  className?: string;
 }) {
   return (
-    <Surface as="section" className="flex flex-col rounded-lg">
+    <Surface as="section" className={cn("flex flex-col rounded-lg", className)}>
       <div className="flex items-center gap-3 px-4 pt-4 sm:px-5">
         <span
           aria-hidden
