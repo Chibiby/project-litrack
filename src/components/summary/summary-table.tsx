@@ -171,7 +171,7 @@ export type SummaryTableProps = {
   paging?: SchoolPaging;
 };
 
-const TH_BASE = "border-b border-border/60 bg-card text-xs font-semibold text-muted-foreground";
+const TH_BASE = "border-b border-border/60 bg-card text-xs font-normal text-muted-foreground";
 
 /** A header cell that is a plain sort link when the table is paged. */
 function HeaderCell({

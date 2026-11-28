@@ -51,11 +51,11 @@ export function ListTabs<T extends string>({
             if (current !== tab) go(tab);
           }}
           className={cn(
-            "-mb-px flex h-11 shrink-0 items-center rounded-none border-b-2 px-2 text-sm font-medium transition-colors sm:px-3",
+            "-mb-px flex h-11 shrink-0 items-center rounded-none border-b-2 px-2 text-sm transition-colors sm:px-3",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
             current === tab
-              ? "border-primary text-foreground"
-              : "border-transparent text-muted-foreground hover:border-border hover:text-foreground"
+              ? "border-primary font-medium text-foreground"
+              : "border-transparent font-normal text-muted-foreground hover:border-border hover:text-foreground"
           )}
         >
           {labels[tab]}
