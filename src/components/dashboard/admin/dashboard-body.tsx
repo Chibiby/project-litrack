@@ -59,7 +59,7 @@ export async function loadAdminDashboard({
   const body = (
     // The page frame (`AdminPage` framed) supplies the glass and its light;
     // this is only the column of sections inside it.
-    <div className="flex min-w-0 flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-6">
       {!metrics || !bento ? (
         <Callout title="Some figures could not be loaded">
           The connection to the records database failed. Your data is safe — reload the
@@ -67,8 +67,8 @@ export async function loadAdminDashboard({
         </Callout>
       ) : null}
 
-      <div className="relative z-10 grid grid-cols-1 min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="flex min-w-0 flex-col gap-4">
+      <div className="relative z-10 grid grid-cols-1 min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="flex min-w-0 flex-col gap-6">
           {bento ? <AdminBentoStats bento={bento} /> : null}
 
           <Suspense fallback={<AdminLearnerMixSkeleton />}>
@@ -76,7 +76,7 @@ export async function loadAdminDashboard({
           </Suspense>
         </div>
 
-        <aside className="flex min-w-0 flex-col gap-4">
+        <aside className="flex min-w-0 flex-col gap-6">
           {/* No calendar (owner 2026-11-29): Quick Actions take the top, and
               Needs your attention grows to the bottom of the row on desktop,
               so the rail leaves no empty space beside the stats. */}

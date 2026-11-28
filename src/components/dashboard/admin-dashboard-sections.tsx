@@ -47,7 +47,7 @@ export async function AdminChartsSection() {
   const trend = activity?.attendance ?? { week: [], month: [], schoolYear: [] };
 
   return (
-    <div className="flex min-w-0 flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-6">
       <AttendanceTrendCard trend={trend} />
       <ChartCard
         title={`Reading levels by month${reading?.schoolYearLabel ? ` (S.Y. ${reading.schoolYearLabel})` : ""}`}
@@ -120,11 +120,11 @@ export async function AdminLearnerMixSection() {
     .map((g) => ({ name: shortGradeLabel(g.label), aral: g.aral, other: g.count - g.aral }));
 
   return (
-    <div className="flex min-w-0 flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-6">
 
       {/* One-up at xl, where the attention rail narrows this column; two-up
           again at 2xl once it is wide enough for a table beside a chart. */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
         <ChartCard
           title="Learners by grade"
           action={
