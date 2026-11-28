@@ -98,36 +98,43 @@ export function AdminBentoStats({ bento }: { bento: AdminBento }) {
         </div>
       </Surface>
 
-      <Surface as="section" aria-label="Data compliance" className="grid min-w-0 grid-cols-2 gap-2.5 p-2.5 sm:gap-3 sm:p-3">
-        <Tile
-          accent
+      <Surface as="section" aria-label="Data compliance" className="flex min-w-0 flex-col gap-2 p-2.5 sm:p-3">
+        <ComplianceRow
           title="Complete data"
           icon={CircleCheck}
+          tone="primary"
           value={counts.completeDataSchools}
+          total={bento.checkedSchools}
           chip={chips.completeDataSchools}
           fallback={noChip}
           href={ADMIN_ROUTES.divisionSummaryFacet("full-compliance")}
         />
-        <Tile
+        <ComplianceRow
           title="No data"
           icon={Users}
+          tone="danger"
           value={counts.noDataSchools}
+          total={bento.checkedSchools}
           chip={chips.noDataSchools}
           fallback={noChip}
           href={complianceHref("NO_ENCODED_DATA")}
         />
-        <Tile
+        <ComplianceRow
           title="Not updated"
           icon={Clock}
+          tone="warning"
           value={counts.notUpdatedSchools}
+          total={bento.checkedSchools}
           chip={chips.notUpdatedSchools}
           fallback={noChip}
           href={complianceHref("NOT_UPDATED")}
         />
-        <Tile
+        <ComplianceRow
           title="Discrepancies"
           icon={FileWarning}
+          tone="warning"
           value={counts.discrepancySchools}
+          total={bento.checkedSchools}
           chip={chips.discrepancySchools}
           fallback={noChip}
           href={complianceHref("DISCREPANCIES")}
@@ -267,52 +274,81 @@ function MiniCard({
   );
 }
 
-function Tile({
+type RowTone = "primary" | "danger" | "warning";
+
+const ROW_TONE: Record<RowTone, { icon: string; bar: string }> = {
+  primary: { icon: "bg-primary text-white dark:bg-blue-600", bar: "bg-primary dark:bg-blue-500" },
+  danger: { icon: "bg-danger-500/12 text-danger-strong", bar: "bg-danger-500" },
+  warning: { icon: "bg-warning-500/15 text-warning-strong", bar: "bg-warning-500" },
+};
+
+/** Share of `total`, as a whole percent clamped to 0–100; null when there is no whole. */
+function sharePercent(value: number | null, total: number | null): number | null {
+  if (value === null || total === null || total <= 0) return null;
+  return Math.min(100, Math.max(0, Math.round((value / total) * 100)));
+}
+
+/**
+ * One compliance figure as a row: icon and title, the count on the right, the
+ * growth chip, and a progress line showing its share of the schools checked.
+ */
+function ComplianceRow({
   title,
   icon: Icon,
+  tone,
   value,
+  total,
   chip,
   fallback,
   href,
-  accent = false,
 }: {
   title: string;
   icon: LucideIcon;
+  tone: RowTone;
   value: number | null;
+  /** Schools checked; null hides the share and leaves the line empty. */
+  total: number | null;
   chip?: GrowthChip;
   fallback: string;
   href: string;
-  accent?: boolean;
 }) {
+  const percent = sharePercent(value, total);
+  const colors = ROW_TONE[tone];
   return (
     <Link
       href={href}
       className={cn(
-        "group flex min-h-[9.5rem] min-w-0 flex-col gap-3 rounded-xl p-3.5 sm:p-4",
+        "glass-card group flex min-w-0 flex-1 flex-col justify-center gap-2 rounded-xl border px-3.5 py-3 text-foreground sm:px-4",
         "transition-[transform,box-shadow] duration-base ease-out hover:-translate-y-0.5 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-        accent
-          ? "bg-primary text-white shadow-md dark:bg-blue-600"
-          : "glass-card border text-foreground"
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       )}
     >
-      <div className="flex items-start justify-between gap-2">
-        <span className={cn("text-xs font-medium sm:text-sm", accent ? "text-white/90" : "text-muted-foreground")}>
-          {title}
-        </span>
+      <div className="flex min-w-0 items-center gap-3">
         <span
           aria-hidden
-          className={cn(
-            "flex size-8 shrink-0 items-center justify-center rounded-full",
-            accent ? "bg-glass/20 text-white" : "bg-card text-muted-foreground shadow-sm"
-          )}
+          className={cn("flex size-8 shrink-0 items-center justify-center rounded-full", colors.icon)}
         >
           <Icon className="size-4" />
         </span>
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="truncate text-sm font-medium">{title}</span>
+          <ChipLine chip={chip} fallback={value === null ? "Not recorded" : fallback} compact />
+        </div>
+        <div className="flex shrink-0 flex-col items-end">
+          <Figure value={value} className="text-2xl leading-none" />
+          {percent !== null ? (
+            <span className="mt-1 text-2xs tabular-nums text-muted-foreground">
+              {percent}% of {total!.toLocaleString("en-US")}
+              <span className="sr-only"> schools</span>
+            </span>
+          ) : null}
+        </div>
       </div>
-      <Figure value={value} className="text-3xl sm:text-4xl" />
-      <div className="mt-auto">
-        <ChipLine chip={chip} fallback={value === null ? "Not recorded" : fallback} onAccent={accent} />
+      <div aria-hidden className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+        <div
+          className={cn("h-full rounded-full transition-[width] duration-slow ease-out motion-reduce:transition-none", colors.bar)}
+          style={{ width: `${percent ?? 0}%` }}
+        />
       </div>
     </Link>
   );

@@ -24,6 +24,7 @@ const bento = (over: Partial<AdminBento> = {}): AdminBento => ({
   },
   chips: {},
   learnersPerTutor: 10.7,
+  checkedSchools: 544,
   ...over,
 });
 
@@ -44,6 +45,17 @@ describe("AdminBentoStats", () => {
     expect(screen.getByRole("link", { name: /Not updated/ }).getAttribute("href")).toContain("flag=NOT_UPDATED");
     expect(screen.getByRole("link", { name: /Discrepancies/ }).getAttribute("href")).toContain("flag=DISCREPANCIES");
     expect(screen.getByRole("link", { name: /No data/ }).getAttribute("href")).toContain("flag=NO_ENCODED_DATA");
+  });
+
+  it("shows each compliance figure's share of the schools checked", () => {
+    render(<AdminBentoStats bento={bento()} />);
+    const notUpdated = screen.getByRole("link", { name: /Not updated/ });
+    expect(within(notUpdated).getByText(/52% of 544/)).toBeTruthy();
+  });
+
+  it("leaves the share out when the schools checked are unknown", () => {
+    render(<AdminBentoStats bento={bento({ checkedSchools: null })} />);
+    expect(screen.queryByText(/% of/)).toBeNull();
   });
 
   it("draws a chip with its direction for screen readers", () => {
@@ -70,6 +82,7 @@ describe("AdminBentoStats", () => {
           schoolYear: "2025-2026",
           isCurrent: false,
           learnersPerTutor: null,
+          checkedSchools: null,
           counts: {
             enrolledLearners: 900,
             aralLearners: null,

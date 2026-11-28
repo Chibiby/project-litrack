@@ -122,6 +122,16 @@ async function countCurrent(
   };
 }
 
+/** Live, active schools that have a compliance state: the whole the compliance counts are part of. */
+async function countCheckedSchools(demoVisible: boolean): Promise<number> {
+  const [row] = await prisma.$queryRaw<{ n: number }[]>(Prisma.sql`
+    SELECT COUNT(*)::int AS n
+      FROM "SchoolComplianceState" cs
+      JOIN "School" s ON s."id" = cs."schoolId"
+     WHERE s."deletedAt" IS NULL AND s."isActive" = true ${demoSql(demoVisible)}`);
+  return Number(row?.n ?? 0);
+}
+
 /** A learner's ARAL tutor counts only when approved, active and not deleted (alias `u`). */
 const COUNTED_TUTOR_SQL = Prisma.sql`
   u."role" = 'TEACHER' AND u."deletedAt" IS NULL AND u."isActive" = true
@@ -176,6 +186,11 @@ export type AdminBento = {
    * tutor over tutors with at least one learner. Past year: the snapshot's ratio.
    */
   learnersPerTutor: number | null;
+  /**
+   * Schools the compliance figures are counted from, for their progress bars.
+   * Current year only; null for a past year (the snapshot does not keep it).
+   */
+  checkedSchools: number | null;
 };
 
 /**
@@ -205,14 +220,15 @@ export async function getAdminBento(requested?: string | null): Promise<AdminBen
       const isCurrent = schoolYear !== null && schoolYear === current;
 
       if (!schoolYear) {
-        return { schoolYear, schoolYearOptions: options, isCurrent, counts: emptyCounts(), chips: {}, learnersPerTutor: null };
+        return { schoolYear, schoolYearOptions: options, isCurrent, counts: emptyCounts(), chips: {}, learnersPerTutor: null, checkedSchools: null };
       }
 
       if (isCurrent) {
-        const [enrolledLearners, rest, assigned, baseline] = await Promise.all([
+        const [enrolledLearners, rest, assigned, checkedSchools, baseline] = await Promise.all([
           countEnrolled(schoolYear, demoVisible),
           countCurrent(demoVisible),
           countAssignedAralLearners(demoVisible),
+          countCheckedSchools(demoVisible),
           demoVisible
             ? Promise.resolve(null)
             : findSnapshot({ onOrBefore: growthBaselineKey(todayKey) }),
@@ -227,6 +243,7 @@ export async function getAdminBento(requested?: string | null): Promise<AdminBen
           counts,
           chips,
           learnersPerTutor: learnersPerTutor(assigned, counts.aralTutors),
+          checkedSchools,
         };
       }
 
@@ -241,10 +258,10 @@ export async function getAdminBento(requested?: string | null): Promise<AdminBen
         counts.aralLearners !== null && counts.aralTutors !== null
           ? learnersPerTutor(counts.aralLearners, counts.aralTutors)
           : null;
-      return { schoolYear, schoolYearOptions: options, isCurrent, counts, chips: {}, learnersPerTutor: perTutor };
+      return { schoolYear, schoolYearOptions: options, isCurrent, counts, chips: {}, learnersPerTutor: perTutor, checkedSchools: null };
     },
     {
-      keyParts: ["admin-bento", `sy:${requested ?? ""}`, `demo:${demoVisible}`],
+      keyParts: ["admin-bento-v2", `sy:${requested ?? ""}`, `demo:${demoVisible}`],
       tags: [adminDashboard],
       revalidate: ADMIN_DASHBOARD_TTL,
     }
