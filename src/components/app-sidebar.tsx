@@ -531,7 +531,7 @@ export function AppSidebar({
           collapsed ? SIDEBAR_WIDTH_CLASS.collapsed : SIDEBAR_WIDTH_CLASS.expanded
         )}
       >
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border glass-panel">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border liquid-glass">
           {renderSidebarContent(undefined, { collapsed })}
         </div>
       </aside>
@@ -555,7 +555,7 @@ export function AppSidebar({
           // (not 80% black, which turned translucent glass a murky grey), and
           // the drawer keeps enough tint for its links to read over any page.
           overlayClassName="bg-black/30 backdrop-blur-md dark:bg-black/50"
-          className="w-72 max-w-[85vw] border-r border-white/40 bg-[hsl(var(--surface)/0.8)] p-0 shadow-2xl backdrop-blur-xl backdrop-saturate-150 data-[state=closed]:duration-fast data-[state=open]:duration-base dark:border-white/10 dark:bg-[hsl(var(--surface)/0.75)]"
+          className="liquid-glass w-72 max-w-[85vw] border-r border-white/40 bg-[hsl(var(--surface)/0.8)] p-0 shadow-2xl backdrop-blur-xl backdrop-saturate-150 data-[state=closed]:duration-fast data-[state=open]:duration-base dark:border-white/10 dark:bg-[hsl(var(--surface)/0.75)]"
           // Start focus on the current page's link rather than the close
           // button, so opening the menu doesn't ring the X in the corner.
           onOpenAutoFocus={(event) => {

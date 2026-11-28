@@ -37,6 +37,37 @@
     border-color: rgb(255 255 255 / 0.1);
     background-color: rgb(255 255 255 / 0.06);
   }
+  /* Liquid Glass, Apple style, for the app chrome: the floating header, the
+     sidebar and the page frame (owner 2026-11-28). Clear glass rather than
+     frost: a thin fill, a top-lit sheen, an inner glow, and a rim whose
+     brightness follows one light from the top left (the ::after stroke).
+     CSS only, on purpose: the SVG lens the sign-in card uses re-runs on
+     every frame anything moves, which a scrolling page cannot afford. The
+     blur is md (12px), the cheaper of the two strengths. */
+  .liquid-glass {
+    position: relative;
+    border-color: var(--lg-edge);
+    background-color: var(--lg-fill);
+    background-image: var(--lg-sheen);
+    box-shadow: var(--lg-shadow);
+    @apply backdrop-blur-md backdrop-saturate-150;
+  }
+  .liquid-glass::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    pointer-events: none;
+    background: var(--lg-rim);
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+  }
   .icon-glass {
     border: 1px solid rgb(255 255 255 / 0.6);
     background-color: rgb(255 255 255 / 0.4);
@@ -435,11 +466,68 @@
    clearer than the cards inside it: a thinner fill, and no saturation boost,
    so the light ray behind reads less tinted through it (owner 2026-11-28). */
 .dashboard-glass .page-frame {
-  background-color: hsl(var(--card) / 0.3);
-  @apply backdrop-saturate-100;
+  border-color: var(--lg-edge);
+  background-color: var(--lg-fill);
+  background-image: var(--lg-sheen);
+  box-shadow: var(--lg-shadow);
+  @apply backdrop-blur-md backdrop-saturate-100;
 }
-.dark .dashboard-glass .page-frame {
-  background-color: hsl(var(--card) / 0.22);
+/* Liquid Glass tokens (.liquid-glass and the page frame). */
+:root {
+  --lg-fill: hsl(var(--card) / 0.1);
+  --lg-sheen: linear-gradient(
+    160deg,
+    rgb(255 255 255 / 0.38),
+    rgb(255 255 255 / 0.1) 45%,
+    rgb(255 255 255 / 0.2)
+  );
+  --lg-edge: rgb(255 255 255 / 0.22);
+  --lg-rim: linear-gradient(
+    135deg,
+    rgb(255 255 255 / 0.95),
+    rgb(255 255 255 / 0.25) 30%,
+    rgb(255 255 255 / 0.06) 55%,
+    rgb(255 255 255 / 0.25) 80%,
+    rgb(255 255 255 / 0.7)
+  );
+  --lg-shadow: inset 0 1px 1px rgb(255 255 255 / 0.75), inset 0 0 14px rgb(255 255 255 / 0.22),
+    var(--shadow-3);
+}
+.dark {
+  --lg-fill: hsl(var(--card) / 0.12);
+  --lg-sheen: linear-gradient(
+    160deg,
+    rgb(255 255 255 / 0.09),
+    rgb(255 255 255 / 0.02) 45%,
+    rgb(255 255 255 / 0.05)
+  );
+  --lg-edge: rgb(255 255 255 / 0.06);
+  --lg-rim: linear-gradient(
+    135deg,
+    rgb(255 255 255 / 0.4),
+    rgb(255 255 255 / 0.08) 30%,
+    rgb(255 255 255 / 0.02) 55%,
+    rgb(255 255 255 / 0.08) 80%,
+    rgb(255 255 255 / 0.28)
+  );
+  --lg-shadow: inset 0 1px 1px rgb(255 255 255 / 0.12), inset 0 0 14px rgb(255 255 255 / 0.04),
+    var(--shadow-3);
+}
+/* Reduce Transparency (Windows "Transparency effects" off, common on school
+   PCs): the glass stays, as on the sign-in card (operator's call), with a
+   little more fill so text keeps its contrast. No backdrop blur at all:
+   near solid. */
+@media (prefers-reduced-transparency: reduce) {
+  :root,
+  .dark {
+    --lg-fill: hsl(var(--card) / 0.25);
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root,
+  .dark {
+    --lg-fill: hsl(var(--card) / 0.9);
+  }
 }
 /* One light ray behind the whole dashboard. Fixed to the viewport so every
    card blurs the same light as it scrolls past — no seams between panels. */

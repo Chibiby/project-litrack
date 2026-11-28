@@ -181,7 +181,7 @@ export function AppHeader({
           // read as lag.
           "flex min-w-0 flex-1 items-center gap-3 border px-4 transition-[margin,height,border-radius,background-color,border-color,box-shadow] duration-base ease-in-out lg:gap-4 lg:px-6",
           scrolled
-            ? "mx-4 mt-2 h-[calc(100%-0.75rem)] rounded-2xl border-white/40 bg-glass/25 shadow-glass backdrop-blur-md lg:mx-6 dark:border-white/10 dark:bg-glass/[0.06]"
+            ? "liquid-glass mx-4 mt-2 h-[calc(100%-0.75rem)] rounded-2xl lg:mx-6"
             : "h-full rounded-none border-transparent bg-transparent"
         )}
       >
