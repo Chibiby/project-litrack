@@ -52,6 +52,13 @@
     box-shadow: var(--lg-shadow);
     @apply backdrop-blur-md backdrop-saturate-150;
   }
+  /* Dark: neutral smoked glass with no colour boost. The sidebar sits over
+     the blue light ray; a navy fill plus 1.5x saturation turned it blue
+     while the header (over dark cards) read grey (owner 2026-11-29). */
+  .dark .liquid-glass {
+    background-color: var(--lg-chrome-fill-dark);
+    @apply backdrop-saturate-100;
+  }
   .liquid-glass::after {
     content: "";
     position: absolute;
@@ -495,6 +502,7 @@
 }
 .dark {
   --lg-fill: hsl(var(--card) / 0.12);
+  --lg-chrome-fill-dark: rgb(24 26 32 / 0.6);
   --lg-sheen: linear-gradient(
     160deg,
     rgb(255 255 255 / 0.09),
