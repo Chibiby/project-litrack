@@ -3,10 +3,10 @@
 import * as React from "react";
 import { playPageIntro } from "@/components/ui/count-up";
 
-/** One row's rise and fade. */
-const REVEAL_MS = 450;
+/** One row's rise and fade (slowed on owner request 2026-11-29). */
+const REVEAL_MS = 900;
 /** Gap between the starts of neighbouring rows. */
-const REVEAL_STAGGER_MS = 70;
+const REVEAL_STAGGER_MS = 180;
 /** Rows past this many start together, so a long list does not trail on. */
 const REVEAL_MAX_STEPS = 6;
 const EASE_OUT = "cubic-bezier(0.22, 1, 0.36, 1)";
@@ -29,7 +29,7 @@ export function useRevealChildren(ref: React.RefObject<HTMLElement | null>) {
         anims.push(
           row.animate(
             [
-              { opacity: 0, transform: "translateY(12px)" },
+              { opacity: 0, transform: "translateY(16px)" },
               { opacity: 1, transform: "none" },
             ],
             {
