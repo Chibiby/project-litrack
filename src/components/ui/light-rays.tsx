@@ -27,6 +27,11 @@ interface LightRaysProps {
   speed?: number;
   /** Ray length (any CSS length). */
   length?: string;
+  /**
+   * Optional ray colours, handed out in turn so neighbouring rays differ.
+   * Without it every ray takes `color`.
+   */
+  palette?: readonly string[];
 }
 
 type Ray = {
@@ -38,6 +43,7 @@ type Ray = {
   delay: number;
   duration: number;
   intensity: number;
+  color?: string;
 };
 
 /** mulberry32: a tiny seeded PRNG, so every render yields the same rays. */
@@ -52,10 +58,11 @@ function seededRandom(seed: number): () => number {
   };
 }
 
-function createRays(count: number, cycle: number): Ray[] {
+function createRays(count: number, cycle: number, palette?: readonly string[]): Ray[] {
   const random = seededRandom(0x11a7);
   return Array.from({ length: Math.max(0, count) }, (_, index) => {
-    const left = 8 + random() * 84;
+    // Across the whole width, a little past each edge, so no side is left dark.
+    const left = -4 + random() * 108;
     return {
       id: `${index}-${Math.round(left * 10)}`,
       left,
@@ -65,9 +72,27 @@ function createRays(count: number, cycle: number): Ray[] {
       delay: random() * cycle,
       duration: cycle * (0.75 + random() * 0.5),
       intensity: 0.6 + random() * 0.5,
+      color: palette && palette.length > 0 ? palette[index % palette.length] : undefined,
     };
   });
 }
+
+/**
+ * The app background: many shades of blue, from pale sky to deep cobalt
+ * and a touch of indigo, so the glass panels over it pick up varied light
+ * (owner 2026-11-29). Light enough alpha that text on glass stays readable.
+ */
+export const APP_RAY_PALETTE = [
+  "rgba(147, 197, 253, 0.42)",
+  "rgba(59, 130, 246, 0.3)",
+  "rgba(125, 211, 252, 0.38)",
+  "rgba(37, 99, 235, 0.26)",
+  "rgba(96, 165, 250, 0.38)",
+  "rgba(56, 189, 248, 0.3)",
+  "rgba(99, 102, 241, 0.22)",
+  "rgba(191, 219, 254, 0.45)",
+  "rgba(29, 78, 216, 0.22)",
+] as const;
 
 export function LightRays({
   className,
@@ -76,9 +101,10 @@ export function LightRays({
   blur = 36,
   speed = 14,
   length = "70vh",
+  palette,
 }: LightRaysProps) {
   const cycle = Math.max(speed, 0.1);
-  const rays = useMemo(() => createRays(count, cycle), [count, cycle]);
+  const rays = useMemo(() => createRays(count, cycle, palette), [count, cycle, palette]);
 
   return (
     <div
@@ -118,7 +144,8 @@ export function LightRays({
               width: `${ray.width}px`,
               height: "var(--light-rays-length)",
               background:
-                "linear-gradient(to bottom, color-mix(in srgb, var(--light-rays-color) 70%, transparent), transparent)",
+                "linear-gradient(to bottom, color-mix(in srgb, var(--ray-color, var(--light-rays-color)) 70%, transparent), transparent)",
+              "--ray-color": ray.color,
               filter: "blur(var(--light-rays-blur))",
               "--ray-rotate-from": `${ray.rotate - ray.swing}deg`,
               "--ray-rotate-to": `${ray.rotate + ray.swing}deg`,

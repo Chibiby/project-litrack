@@ -12,7 +12,7 @@ import { useSidebarExpanded } from "@/hooks/use-sidebar-expanded";
 import { useNavBadges } from "@/components/nav/use-nav-badges";
 import type { NavBadges } from "@/lib/nav/nav-config";
 import { CONTENT_OFFSET_CLASS } from "@/lib/sidebar-layout";
-import { LightRays } from "@/components/ui/light-rays";
+import { APP_RAY_PALETTE, LightRays } from "@/components/ui/light-rays";
 import { cn } from "@/lib/utils";
 import type { UserRole } from "@prisma/client";
 import { TeacherPresenceHeartbeat } from "@/components/presence/teacher-presence-heartbeat";
@@ -190,7 +190,13 @@ export function RoleShell({
                 paint above its background but under every page. Fixed, so they
                 stay put while the page scrolls. */}
             <div className="relative isolate min-h-[calc(100dvh-var(--app-chrome-header-height))] bg-background">
-              <LightRays className="fixed inset-0 -z-10" color="rgba(120, 175, 255, 0.35)" />
+              <LightRays
+                className="fixed inset-0 -z-10"
+                color="rgba(120, 175, 255, 0.35)"
+                palette={APP_RAY_PALETTE}
+                count={16}
+                length="135vh"
+              />
               {children}
             </div>
           </div>

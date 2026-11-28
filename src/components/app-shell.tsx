@@ -6,7 +6,7 @@ import { NavPathProvider } from "@/components/nav/nav-path";
 import { AppHeader } from "@/components/shell/app-header";
 import { useSidebarExpanded } from "@/hooks/use-sidebar-expanded";
 import { CONTENT_OFFSET_CLASS } from "@/lib/sidebar-layout";
-import { LightRays } from "@/components/ui/light-rays";
+import { APP_RAY_PALETTE, LightRays } from "@/components/ui/light-rays";
 import { cn } from "@/lib/utils";
 import { PageFrame } from "@/components/shell/page-frame";
 import type { UserRole } from "@prisma/client";
@@ -131,7 +131,13 @@ function AppShellFallback({
     <NavPathProvider>
       <div className="relative isolate min-h-screen bg-background">
         {/* Same light-rays ground as RoleShell, under every page. */}
-        <LightRays className="fixed inset-0 -z-10" color="rgba(120, 175, 255, 0.35)" />
+        <LightRays
+          className="fixed inset-0 -z-10"
+          color="rgba(120, 175, 255, 0.35)"
+          palette={APP_RAY_PALETTE}
+          count={16}
+          length="135vh"
+        />
         <AppSidebar
           role={role}
           userName={userName}
