@@ -56,17 +56,6 @@ export function useRevealChildren(ref: React.RefObject<HTMLElement | null>) {
   }, [ref]);
 }
 
-/** A `<div>` whose children reveal one after another; see `useRevealChildren`. */
-export function RevealGroup({ children, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  const ref = React.useRef<HTMLDivElement>(null);
-  useRevealChildren(ref);
-  return (
-    <div ref={ref} {...props}>
-      {children}
-    </div>
-  );
-}
-
 /** A `<ul>` whose rows reveal one after another; see `useRevealChildren`. */
 export function RevealList({ children, ...props }: React.HTMLAttributes<HTMLUListElement>) {
   const ref = React.useRef<HTMLUListElement>(null);

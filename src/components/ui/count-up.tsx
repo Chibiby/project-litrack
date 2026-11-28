@@ -59,6 +59,46 @@ function startInOrder(el: Element, run: () => void): () => void {
   };
 }
 
+/**
+ * The greeting goes first (owner 2026-11-29): while it plays, every other
+ * intro on the page (counts, lines, list reveals, charts) waits. `holdIntros`
+ * starts the wait and returns its release; a hold always ends, so a dropped
+ * greeting cannot freeze the page.
+ */
+let introHold: Promise<void> | null = null;
+const HOLD_MAX_MS = 8000;
+
+export function holdIntros(): () => void {
+  let release = () => undefined as void;
+  const hold: Promise<void> = new Promise((resolve) => {
+    const timer = window.setTimeout(resolve, HOLD_MAX_MS);
+    release = () => {
+      window.clearTimeout(timer);
+      resolve();
+    };
+  });
+  introHold = hold;
+  void hold.then(() => {
+    if (introHold === hold) introHold = null;
+  });
+  return release;
+}
+
+/** Runs `run` now, or once the greeting's hold ends. Returns a cancel. */
+export function afterIntroHold(run: () => void): () => void {
+  if (!introHold) {
+    run();
+    return () => undefined;
+  }
+  let cancelled = false;
+  void introHold.then(() => {
+    if (!cancelled) run();
+  });
+  return () => {
+    cancelled = true;
+  };
+}
+
 /** Call on a fresh sign-in, so every page counts once again. */
 export function resetCountUpForSignIn(): void {
   gate.reset();
@@ -97,11 +137,15 @@ export function playWithCountUp(el: Element, run: () => void): (() => void) | nu
   if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return null;
   if (!gate.shouldCount(window.location.pathname)) return null;
   let cancelStart = () => undefined as void;
+  let cancelHold = () => undefined as void;
   const cancelSeen = whenOnScreen(el, () => {
-    cancelStart = startInOrder(el, run);
+    cancelHold = afterIntroHold(() => {
+      cancelStart = startInOrder(el, run);
+    });
   });
   return () => {
     cancelSeen();
+    cancelHold();
     cancelStart();
   };
 }
@@ -114,7 +158,14 @@ export function playWithCountUp(el: Element, run: () => void): (() => void) | nu
  */
 export function playPageIntro(el: Element, run: () => void): (() => void) | null {
   if (!shouldPlayChartIntro()) return null;
-  return whenOnScreen(el, run);
+  let cancelHold = () => undefined as void;
+  const cancelSeen = whenOnScreen(el, () => {
+    cancelHold = afterIntroHold(run);
+  });
+  return () => {
+    cancelSeen();
+    cancelHold();
+  };
 }
 
 /**
@@ -145,6 +196,7 @@ export function CountUp({ value }: { value: number | string }) {
     const end = format(target);
     let frame = 0;
     let cancelSeen = () => undefined as void;
+    let cancelHold = () => undefined as void;
     let cancelStart = () => undefined as void;
     el.textContent = format(0);
     const run = () => {
@@ -157,10 +209,13 @@ export function CountUp({ value }: { value: number | string }) {
       frame = requestAnimationFrame(tick);
     };
     cancelSeen = whenOnScreen(el, () => {
-      cancelStart = startInOrder(el, run);
+      cancelHold = afterIntroHold(() => {
+        cancelStart = startInOrder(el, run);
+      });
     });
     return () => {
       cancelSeen();
+      cancelHold();
       cancelStart();
       cancelAnimationFrame(frame);
       el.textContent = end;

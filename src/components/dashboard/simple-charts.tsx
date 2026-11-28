@@ -19,7 +19,7 @@ import {
   Rectangle,
   type BarShapeProps,
 } from "recharts";
-import { shouldPlayChartIntro } from "@/components/ui/count-up";
+import { afterIntroHold, shouldPlayChartIntro } from "@/components/ui/count-up";
 
 type Point = { name?: string; date?: string; value: number };
 
@@ -53,17 +53,22 @@ function useChartIntro(): ChartIntro {
       setSeen(true);
       return;
     }
+    // The greeting plays first; the chart waits for its hold (`holdIntros`).
+    let cancelHold = () => undefined as void;
     const io = new IntersectionObserver(
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) {
           io.disconnect();
-          setSeen(true);
+          cancelHold = afterIntroHold(() => setSeen(true));
         }
       },
       { threshold: 0.35 },
     );
     io.observe(node);
-    return () => io.disconnect();
+    return () => {
+      io.disconnect();
+      cancelHold();
+    };
   }, [intro, seen, node]);
   return { attach: setNode, intro, ready: !intro || seen };
 }

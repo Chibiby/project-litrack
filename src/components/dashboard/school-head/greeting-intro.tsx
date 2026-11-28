@@ -1,0 +1,105 @@
+"use client";
+
+import * as React from "react";
+import { holdIntros, shouldPlayChartIntro } from "@/components/ui/count-up";
+
+const EASE_OUT = "cubic-bezier(0.22, 1, 0.36, 1)";
+const EASE_IN_OUT = "cubic-bezier(0.65, 0, 0.35, 1)";
+
+/** The greeting, big: fades in, holds, then shrinks into its place. */
+const GREETING_MS = 2200;
+/** Each following line's rise. */
+const LINE_MS = 900;
+/** When the name starts, then each line after it. */
+const NAME_AT_MS = 2000;
+const LINE_GAP_MS = 700;
+/** The largest the greeting is drawn before it shrinks. */
+const GREETING_MAX_SCALE = 3;
+
+/**
+ * The dashboard greeting's intro (owner 2026-11-29), on the first view after
+ * a refresh or sign-in: "Good morning" appears large where the name will be,
+ * shrinks up into its own place, then the name, the subtitle and any further
+ * lines rise in one by one. Every other intro on the page waits for it
+ * (`holdIntros`). Reduced motion and later visits show the greeting at once.
+ *
+ * The first visible child is the greeting, the second the name, the third the
+ * subtitle; children hidden at this width (display: none) are skipped.
+ */
+export function GreetingIntro({ children, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+  const ref = React.useRef<HTMLDivElement>(null);
+
+  React.useLayoutEffect(() => {
+    const group = ref.current;
+    if (!group || !shouldPlayChartIntro()) return;
+    const lines = (Array.from(group.children) as HTMLElement[]).filter(
+      (el) => el.getClientRects().length > 0
+    );
+    const [greeting, name, ...rest] = lines;
+    if (!greeting || !name) return;
+
+    const release = holdIntros();
+    const anims: Animation[] = [];
+    const timers: number[] = [];
+    for (const el of lines) el.style.opacity = "0";
+
+    // Draw the greeting large on the name's line, as wide as its column allows.
+    const range = document.createRange();
+    range.selectNodeContents(greeting);
+    const textWidth = range.getBoundingClientRect().width || greeting.offsetWidth;
+    // The name's column: on phones it stops short of the hero art.
+    const room = name.getBoundingClientRect().width * 0.95;
+    const scale = Math.max(1.1, Math.min(GREETING_MAX_SCALE, room / Math.max(1, textWidth)));
+    const dy =
+      name.offsetTop + name.offsetHeight / 2 - (greeting.offsetTop + greeting.offsetHeight / 2);
+    const big = `translateY(${dy}px) scale(${scale})`;
+
+    greeting.style.transformOrigin = "left center";
+    anims.push(
+      greeting.animate(
+        [
+          { opacity: 0, transform: `translateY(${dy + 12}px) scale(${scale * 0.94})`, easing: EASE_OUT },
+          { opacity: 1, transform: big, offset: 0.3 },
+          { opacity: 1, transform: big, offset: 0.5, easing: EASE_IN_OUT },
+          { opacity: 1, transform: "none" },
+        ],
+        { duration: GREETING_MS, fill: "backwards" }
+      )
+    );
+    greeting.style.opacity = "";
+
+    [name, ...rest].forEach((line, i) => {
+      timers.push(
+        window.setTimeout(() => {
+          anims.push(
+            line.animate(
+              [
+                { opacity: 0, transform: "translateY(16px)" },
+                { opacity: 1, transform: "none" },
+              ],
+              { duration: LINE_MS, easing: EASE_OUT, fill: "backwards" }
+            )
+          );
+          line.style.opacity = "";
+        }, NAME_AT_MS + i * LINE_GAP_MS)
+      );
+    });
+
+    // The rest of the page follows once the subtitle is mostly in.
+    timers.push(window.setTimeout(release, NAME_AT_MS + LINE_GAP_MS + LINE_MS * 0.6));
+
+    return () => {
+      for (const t of timers) window.clearTimeout(t);
+      for (const a of anims) a.cancel();
+      for (const el of lines) el.style.opacity = "";
+      greeting.style.transformOrigin = "";
+      release();
+    };
+  }, []);
+
+  return (
+    <div ref={ref} {...props}>
+      {children}
+    </div>
+  );
+}
