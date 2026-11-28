@@ -478,6 +478,20 @@
   box-shadow: var(--lg-shadow);
   @apply backdrop-blur-md backdrop-saturate-100;
 }
+/* Dark-mode colour glows behind the glass (LightRays). Glass over flat navy
+   reads as a plain panel; three faint, still glows (blue, violet, teal) give
+   it colour to show through. Plain gradients, no filter and no animation, so
+   they cost nothing while the page scrolls (owner 2026-11-29). */
+.light-rays-glow {
+  display: none;
+}
+.dark .light-rays-glow {
+  display: block;
+  background:
+    radial-gradient(ellipse 45% 40% at 12% 78%, rgb(139 92 246 / 0.2), transparent 70%),
+    radial-gradient(ellipse 50% 45% at 62% 35%, rgb(59 130 246 / 0.16), transparent 70%),
+    radial-gradient(ellipse 40% 40% at 92% 88%, rgb(20 184 166 / 0.14), transparent 70%);
+}
 /* Liquid Glass tokens (.liquid-glass and the page frame). */
 :root {
   --lg-fill: hsl(var(--card) / 0.1);

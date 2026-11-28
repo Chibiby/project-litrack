@@ -92,6 +92,8 @@ export function LightRays({
         } as CSSProperties
       }
     >
+      {/* Dark mode only: still colour glows for the Liquid Glass to show. */}
+      <div className="light-rays-glow absolute inset-0" />
       <div
         className="absolute inset-0 opacity-60"
         style={{
