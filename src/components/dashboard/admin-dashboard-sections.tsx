@@ -8,7 +8,6 @@ import {
   type AralLoadRow,
 } from "@/lib/dashboard/admin-bento";
 import { READING_TIERS } from "@/lib/dashboard/admin-bento-shape";
-import { cn } from "@/lib/utils";
 import { ADMIN_ROUTES } from "@/lib/routes/admin";
 import { Button } from "@/components/ui/button";
 import { ChartCard } from "@/components/dashboard/chart-card";
@@ -100,15 +99,6 @@ function shortGradeLabel(label: string): string {
  */
 const ARAL_LOAD_ROWS = 30;
 
-/** Rank 1 is solid blue; each lower rank is one even step lighter (darker in dark mode). */
-const RANK_TONES = [
-  { pill: "bg-blue-600 text-white dark:bg-blue-600", meta: "text-white/80" },
-  { pill: "bg-blue-500 text-white dark:bg-blue-700", meta: "text-white/80" },
-  { pill: "bg-blue-400 text-blue-950 dark:bg-blue-800 dark:text-white", meta: "text-blue-950/75 dark:text-white/75" },
-  { pill: "bg-blue-300 text-blue-950 dark:bg-blue-900 dark:text-white", meta: "text-blue-950/75 dark:text-white/70" },
-  { pill: "bg-blue-200 text-blue-950 dark:bg-blue-950 dark:text-white", meta: "text-blue-950/70 dark:text-white/65" },
-] as const;
-
 /**
  * Learners by grade, and the schools carrying the most ARAL learners per
  * tutor. IP figures live on Management → IP Learners.
@@ -184,30 +174,28 @@ export async function AdminLearnerMixSection() {
               aria-label="Most ARAL learners per tutor"
               // Focusable so keyboard users can scroll it.
               tabIndex={0}
-              className="flex max-h-[20.5rem] flex-col gap-2 overflow-y-auto overscroll-contain rounded-xl p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-2"
+              className="flex max-h-[20.5rem] flex-col overflow-y-auto overscroll-contain rounded-lg px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              {aralLoad.map((s, i) => {
-                const tone = RANK_TONES[Math.min(i, RANK_TONES.length - 1)];
+              {aralLoad.map((s) => {
                 return (
+                  // Plain table-style rows: a hairline between them, the school
+                  // name in blue, the figure right-aligned (owner 2026-11-29).
                   <li
                     key={s.schoolId}
-                    className={cn(
-                      "flex min-w-0 shrink-0 items-center gap-3 rounded-xl px-4 py-2.5",
-                      tone.pill
-                    )}
+                    className="flex min-w-0 shrink-0 items-center gap-3 border-b border-foreground/10 px-3 py-2.5 last:border-0"
                   >
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold" title={s.name}>
+                      <p className="truncate text-sm font-semibold text-primary" title={s.name}>
                         {s.name}
                       </p>
-                      <p className={cn("text-xs tabular-nums", tone.meta)}>
+                      <p className="text-xs tabular-nums text-muted-foreground">
                         {s.learners.toLocaleString()} ARAL learners · {s.tutors.toLocaleString()}{" "}
                         {s.tutors === 1 ? "tutor" : "tutors"}
                       </p>
                     </div>
-                    <p className="shrink-0 whitespace-nowrap text-base font-bold tabular-nums">
+                    <p className="shrink-0 whitespace-nowrap text-base font-bold tabular-nums text-foreground">
                       {s.perTutor.toFixed(1)}
-                      <span className={cn("ml-1 text-xs font-normal", tone.meta)}>per tutor</span>
+                      <span className="ml-1 text-xs font-normal text-muted-foreground">per tutor</span>
                     </p>
                   </li>
                 );
