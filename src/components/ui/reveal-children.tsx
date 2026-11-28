@@ -21,7 +21,10 @@ export function useRevealChildren(ref: React.RefObject<HTMLElement | null>) {
   React.useLayoutEffect(() => {
     const list = ref.current;
     if (!list) return;
-    const rows = Array.from(list.children) as HTMLElement[];
+    // Skip children hidden at this width (display: none), so the stagger has no gaps.
+    const rows = (Array.from(list.children) as HTMLElement[]).filter(
+      (row) => row.getClientRects().length > 0
+    );
     if (rows.length === 0) return;
     const anims: Animation[] = [];
     const cancel = playPageIntro(list, () => {
@@ -51,6 +54,17 @@ export function useRevealChildren(ref: React.RefObject<HTMLElement | null>) {
       for (const row of rows) row.style.opacity = "";
     };
   }, [ref]);
+}
+
+/** A `<div>` whose children reveal one after another; see `useRevealChildren`. */
+export function RevealGroup({ children, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+  const ref = React.useRef<HTMLDivElement>(null);
+  useRevealChildren(ref);
+  return (
+    <div ref={ref} {...props}>
+      {children}
+    </div>
+  );
 }
 
 /** A `<ul>` whose rows reveal one after another; see `useRevealChildren`. */

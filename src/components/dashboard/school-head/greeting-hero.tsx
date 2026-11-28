@@ -2,6 +2,7 @@ import { CalendarDays, CalendarRange } from "lucide-react";
 import { SCHOOL_TIME_ZONE, parseLocalDateKey } from "@/lib/date-keys";
 import type { DashboardQuote } from "@/lib/dashboard/quotes";
 import { PageHero } from "@/components/shell/page-hero";
+import { RevealGroup } from "@/components/ui/reveal-children";
 
 function greetingFor(hour: number): string {
   if (hour < 12) return "Good morning";
@@ -88,7 +89,8 @@ export function SchoolHeadGreetingHero({
        * learners, Brighter tomorrows" doodle — so only that range gets a
        * translucent scrim behind the text.
        */}
-      <div className="lg:max-xl:relative lg:max-xl:z-10 lg:max-xl:max-w-[22rem] lg:max-xl:rounded-lg lg:max-xl:bg-card/90 lg:max-xl:p-4 lg:max-xl:shadow-card lg:max-xl:backdrop-blur-md">
+      {/* The lines rise in one after another on the first view after a refresh or sign-in. */}
+      <RevealGroup className="lg:max-xl:relative lg:max-xl:z-10 lg:max-xl:max-w-[22rem] lg:max-xl:rounded-lg lg:max-xl:bg-card/90 lg:max-xl:p-4 lg:max-xl:shadow-card lg:max-xl:backdrop-blur-md">
         <p className="hidden text-xs font-semibold uppercase tracking-[0.14em] text-slate-600 dark:text-slate-300 lg:block">
           {eyebrow}
         </p>
@@ -134,7 +136,7 @@ export function SchoolHeadGreetingHero({
           <CalendarDays aria-hidden className="size-4 text-muted-foreground" />
           {dateLabel}
         </p>
-      </div>
+      </RevealGroup>
     </PageHero>
   );
 }
