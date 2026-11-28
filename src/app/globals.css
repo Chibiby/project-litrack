@@ -52,11 +52,10 @@
     box-shadow: var(--lg-shadow);
     @apply backdrop-blur-md backdrop-saturate-150;
   }
-  /* Dark: neutral smoked glass with no colour boost. The sidebar sits over
-     the blue light ray; a navy fill plus 1.5x saturation turned it blue
-     while the header (over dark cards) read grey (owner 2026-11-29). */
+  /* Dark: the header, the sidebar and the page frame are one recipe, the
+     frame's: the same fill, no colour boost (owner 2026-11-29). A 1.5x boost
+     turned the sidebar blue over the light ray. */
   .dark .liquid-glass {
-    background-color: var(--lg-chrome-fill-dark);
     @apply backdrop-saturate-100;
   }
   .liquid-glass::after {
@@ -501,9 +500,7 @@
     var(--shadow-3);
 }
 .dark {
-  --lg-fill: hsl(var(--card) / 0.12);
-  --lg-chrome-fill-dark: rgb(24 26 32 / 0.6);
-  --lg-sheen: linear-gradient(
+  --lg-fill: hsl(var(--card) / 0.12);  --lg-sheen: linear-gradient(
     160deg,
     rgb(255 255 255 / 0.09),
     rgb(255 255 255 / 0.02) 45%,
