@@ -1,3 +1,4 @@
+import { FadeScrollList } from "@/components/dashboard/admin/fade-scroll-list";
 import { PrefetchLink } from "@/components/nav/prefetch-link";
 import { getAdminActivitySeries } from "@/lib/dashboard/aggregates";
 import { getLearnersSummary } from "@/lib/admin/management";
@@ -93,6 +94,12 @@ function shortGradeLabel(label: string): string {
   return m ? `G${m[1]}` : label;
 }
 
+/**
+ * Schools in the ARAL load list. Five show at once; the rest scroll inside the
+ * card (owner 2026-11-29), so the card keeps its height beside the chart.
+ */
+const ARAL_LOAD_ROWS = 30;
+
 /** Rank 1 is solid blue; each lower rank is one even step lighter (darker in dark mode). */
 const RANK_TONES = [
   { pill: "bg-blue-600 text-white dark:bg-blue-600", meta: "text-white/80" },
@@ -108,7 +115,7 @@ const RANK_TONES = [
  */
 export async function AdminLearnerMixSection() {
   const [aralLoad, summary] = await Promise.all([
-    getAralLoadBySchool(5).catch((err) => {
+    getAralLoadBySchool(ARAL_LOAD_ROWS).catch((err) => {
       console.error("[AdminLearnerMixSection] failed to load ARAL load:", err);
       return [] as AralLoadRow[];
     }),
@@ -173,14 +180,19 @@ export async function AdminLearnerMixSection() {
               />
             </div>
           ) : (
-            <ol aria-label="Most ARAL learners per tutor" className="flex flex-col gap-2 p-3 sm:p-2">
+            <FadeScrollList
+              aria-label="Most ARAL learners per tutor"
+              // Focusable so keyboard users can scroll it.
+              tabIndex={0}
+              className="flex max-h-[20.5rem] flex-col gap-2 overflow-y-auto overscroll-contain rounded-xl p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-2"
+            >
               {aralLoad.map((s, i) => {
                 const tone = RANK_TONES[Math.min(i, RANK_TONES.length - 1)];
                 return (
                   <li
                     key={s.schoolId}
                     className={cn(
-                      "flex min-w-0 items-center gap-3 rounded-xl px-4 py-2.5",
+                      "flex min-w-0 shrink-0 items-center gap-3 rounded-xl px-4 py-2.5",
                       tone.pill
                     )}
                   >
@@ -200,7 +212,7 @@ export async function AdminLearnerMixSection() {
                   </li>
                 );
               })}
-            </ol>
+            </FadeScrollList>
           )}
         </ChartCard>
       </div>

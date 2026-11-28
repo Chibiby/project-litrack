@@ -806,3 +806,40 @@ html {
     --tw-gradient-stops: var(--tw-gradient-from), hsl(var(--card) / 0.96) 60%, hsl(var(--card) / 0.96);
   }
 }
+
+/* FadeScrollList (dashboard): rows fade and drift in as they scroll into
+   view and out as they leave, at either edge; the scrollbar shows only while
+   scrolling (owner 2026-11-29). Scroll-driven, so no script runs per frame. */
+.fade-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.fade-scroll[data-scrolling] {
+  scrollbar-color: hsl(var(--muted-foreground) / 0.45) transparent;
+}
+@keyframes fade-scroll-row {
+  entry 0% {
+    opacity: 0;
+    transform: translateY(0.75rem) scale(0.96);
+  }
+  entry 100% {
+    opacity: 1;
+    transform: none;
+  }
+  exit 0% {
+    opacity: 1;
+    transform: none;
+  }
+  exit 100% {
+    opacity: 0;
+    transform: translateY(-0.75rem) scale(0.96);
+  }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .fade-scroll > * {
+      animation: fade-scroll-row linear both;
+      animation-timeline: view();
+    }
+  }
+}
