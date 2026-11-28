@@ -61,8 +61,11 @@ function seededRandom(seed: number): () => number {
 function createRays(count: number, cycle: number, palette?: readonly string[]): Ray[] {
   const random = seededRandom(0x11a7);
   return Array.from({ length: Math.max(0, count) }, (_, index) => {
-    // Across the whole width, a little past each edge, so no side is left dark.
-    const left = -4 + random() * 108;
+    // Evenly spread across the whole width, a little past each edge, with
+    // jitter inside each ray's own slot: pure random clustered most rays on
+    // the right and left the side menu with almost no light behind it.
+    const slot = 108 / Math.max(1, count);
+    const left = -4 + slot * (index + 0.15 + random() * 0.7);
     return {
       id: `${index}-${Math.round(left * 10)}`,
       left,
