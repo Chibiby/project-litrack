@@ -38,8 +38,10 @@ export function AdminBentoStats({ bento }: { bento: AdminBento }) {
   const complianceHref = (flag: string) =>
     `${ADMIN_ROUTES.divisionSummaryFacet("compliance")}?flag=${flag}`;
 
+  // The enrolled box takes the wider share; the compliance rows are compact
+  // enough for a third (owner 2026-11-29).
   return (
-    <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+    <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <Surface as="section" aria-labelledby="bento-enrolled" className="flex min-w-0 flex-col gap-4 p-4 sm:p-5">
         <div className="flex items-start justify-between gap-3">
           <h2 id="bento-enrolled" className="pt-1 text-sm font-medium text-muted-foreground">
@@ -345,10 +347,11 @@ function ComplianceRow({
         </div>
         <div className="flex shrink-0 flex-col items-end">
           <Figure value={value} className="text-2xl leading-none" />
+          {/* The share shows only as the progress line (owner 2026-11-29);
+              screen readers still hear it. */}
           {percent !== null ? (
-            <span className="mt-1 text-2xs tabular-nums text-muted-foreground">
-              {percent}% of {total!.toLocaleString("en-US")}
-              <span className="sr-only"> schools</span>
+            <span className="sr-only">
+              {percent}% of {total!.toLocaleString("en-US")} schools
             </span>
           ) : null}
         </div>

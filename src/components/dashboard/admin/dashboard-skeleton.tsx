@@ -100,7 +100,7 @@ export function AdminDashboardSkeleton() {
 
       <div className="relative z-10 grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col gap-4">
-          <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+          <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <EnrolledBoxSkeleton />
             <ComplianceTilesSkeleton />
           </div>
