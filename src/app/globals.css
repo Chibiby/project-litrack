@@ -817,22 +817,29 @@ html {
 .fade-scroll[data-scrolling] {
   scrollbar-color: hsl(var(--muted-foreground) / 0.45) transparent;
 }
+/* A row changes only while it crosses an edge, so the rows fully in view
+   stay crisp: it rises, grows and sharpens in at the bottom, and drifts up,
+   shrinks and blurs out at the top. */
 @keyframes fade-scroll-row {
   entry 0% {
     opacity: 0;
-    transform: translateY(0.75rem) scale(0.96);
+    transform: translateY(2rem) scale(0.85);
+    filter: blur(4px);
   }
   entry 100% {
     opacity: 1;
     transform: none;
+    filter: none;
   }
   exit 0% {
     opacity: 1;
     transform: none;
+    filter: none;
   }
   exit 100% {
     opacity: 0;
-    transform: translateY(-0.75rem) scale(0.96);
+    transform: translateY(-2rem) scale(0.85);
+    filter: blur(4px);
   }
 }
 @supports (animation-timeline: view()) {
