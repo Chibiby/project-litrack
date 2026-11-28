@@ -43,6 +43,8 @@ function base(schoolId: string, over: Partial<RawComplianceRow> = {}): RawCompli
     mosy_override_start: null,
     mosy_override_end: null,
     mosy_override_deadline: null,
+    week_roster: 0,
+    month_roster: 0,
     ...over,
   };
 }

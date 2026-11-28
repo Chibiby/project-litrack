@@ -216,6 +216,9 @@ function complianceRow(id: string, i: number): RawComplianceRow {
     mosy_override_start: null,
     mosy_override_end: null,
     mosy_override_deadline: null,
+    // Rosters match the marked and recorded counts: coverage is full when present.
+    week_roster: i,
+    month_roster: i === 5 ? 0 : 3,
   };
 }
 

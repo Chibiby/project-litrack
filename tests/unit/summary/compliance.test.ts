@@ -44,7 +44,7 @@ describe("classifyCompliance", () => {
 
   it("No encoded data: zero live learners", () => {
     const r = classifyCompliance(
-      healthy({ liveLearners: 0, nonArchivedLearners: 0, activeEnrollments: 0, aralLearners: 0, readingLearnersThisMonth: 0, lastWeekMarkedLearners: 0 }),
+      healthy({ liveLearners: 0, nonArchivedLearners: 0, activeEnrollments: 0, aralLearners: 0 }),
       TODAY
     );
     expect(r.flags).toEqual(["NO_ENCODED_DATA"]);

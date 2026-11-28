@@ -41,6 +41,8 @@ function rawRow(mosy: { notUpdated: number; forDecision: number }, extra: Partia
     mosy_override_start: null,
     mosy_override_end: null,
     mosy_override_deadline: null,
+    week_roster: 5,
+    month_roster: 5,
     ...extra,
   };
 }
