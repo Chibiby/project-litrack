@@ -1,6 +1,7 @@
 import { PrefetchLink } from "@/components/nav/prefetch-link";
 import { Surface } from "@/components/ui/surface";
 import { cn } from "@/lib/utils";
+import { RevealList } from "@/components/ui/reveal-children";
 import { ADMIN_ROUTES } from "@/lib/routes/admin";
 import { BarChart3, ChevronRight, KeyRound, LifeBuoy, Plus, ScrollText, Zap } from "lucide-react";
 
@@ -62,7 +63,7 @@ export function AdminQuickActionsPanel({ isDeveloperAdmin }: { isDeveloperAdmin:
         </h2>
       </div>
 
-      <ul className="grid grid-cols-2 gap-2.5 px-4 pb-4 pt-3 sm:gap-3 sm:px-5 sm:pb-5 lg:grid-cols-4 xl:grid-cols-1">
+      <RevealList className="grid grid-cols-2 gap-2.5 px-4 pb-4 pt-3 sm:gap-3 sm:px-5 sm:pb-5 lg:grid-cols-4 xl:grid-cols-1">
         {actions.map((a) => (
           <li key={a.id}>
             <PrefetchLink
@@ -79,7 +80,7 @@ export function AdminQuickActionsPanel({ isDeveloperAdmin }: { isDeveloperAdmin:
             </PrefetchLink>
           </li>
         ))}
-      </ul>
+      </RevealList>
     </Surface>
   );
 }

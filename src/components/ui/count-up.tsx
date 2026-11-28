@@ -88,6 +88,36 @@ function whenOnScreen(el: Element, start: () => void): () => void {
 }
 
 /**
+ * Plays `run` beside the stat counts: only when the page counts (first open
+ * after a refresh or sign-in, never under reduced motion), once `el` is on
+ * screen, in the same staggered batch as the figures. Returns a cancel, or
+ * null when the page does not count (the caller then shows the final state).
+ */
+export function playWithCountUp(el: Element, run: () => void): (() => void) | null {
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return null;
+  if (!gate.shouldCount(window.location.pathname)) return null;
+  let cancelStart = () => undefined as void;
+  const cancelSeen = whenOnScreen(el, () => {
+    cancelStart = startInOrder(el, run);
+  });
+  return () => {
+    cancelSeen();
+    cancelStart();
+  };
+}
+
+/**
+ * Plays `run` once `el` is on screen, on the first open of the page after a
+ * refresh or sign-in. Uses the charts' wider window, because panels below the
+ * stats can stream in seconds later. Returns a cancel, or null when the page
+ * does not play its intro.
+ */
+export function playPageIntro(el: Element, run: () => void): (() => void) | null {
+  if (!shouldPlayChartIntro()) return null;
+  return whenOnScreen(el, run);
+}
+
+/**
  * A stat figure that counts up from 0 the first time its page is opened after
  * the app loads (so a refresh counts again), as soon as the card is on screen. Cards that become ready together start
  * COUNT_UP_STAGGER_MS apart. React always renders the final value (server and client); when the

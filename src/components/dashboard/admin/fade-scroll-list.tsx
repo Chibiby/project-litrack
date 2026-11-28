@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import { useRevealChildren } from "@/components/ui/reveal-children";
 
 /** How long the scrollbar stays after the last scroll, in ms. */
 const SCROLLBAR_IDLE_MS = 900;
@@ -12,6 +13,9 @@ const SCROLLBAR_IDLE_MS = 900;
  * scroll-driven animation, so it costs no JavaScript per frame). The
  * scrollbar shows only while the list is being scrolled.
  *
+ * On the first view after a refresh or sign-in the rows also reveal one
+ * after another (`useRevealChildren`).
+ *
  * Browsers without scroll-driven animations get a plain scrolling list.
  */
 export function FadeScrollList({
@@ -21,6 +25,8 @@ export function FadeScrollList({
 }: React.OlHTMLAttributes<HTMLOListElement>) {
   const [scrolling, setScrolling] = React.useState(false);
   const timer = React.useRef<number | undefined>(undefined);
+  const list = React.useRef<HTMLOListElement>(null);
+  useRevealChildren(list);
 
   React.useEffect(() => () => window.clearTimeout(timer.current), []);
 
@@ -33,6 +39,7 @@ export function FadeScrollList({
   return (
     <ol
       {...props}
+      ref={list}
       onScroll={onScroll}
       data-scrolling={scrolling ? "" : undefined}
       className={cn("fade-scroll", className)}

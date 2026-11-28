@@ -16,6 +16,7 @@ import {
 import { Surface } from "@/components/ui/surface";
 import { Button } from "@/components/ui/button";
 import { CountUp } from "@/components/ui/count-up";
+import { IntroBar } from "@/components/ui/intro-bar";
 import { ADMIN_ROUTES } from "@/lib/routes/admin";
 import type { GrowthChip } from "@/lib/dashboard/admin-bento-shape";
 import type { AdminBento } from "@/lib/dashboard/admin-bento";
@@ -357,10 +358,8 @@ function ComplianceRow({
         </div>
       </div>
       <div aria-hidden className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-        <div
-          className={cn("h-full rounded-full transition-[width] duration-slow ease-out motion-reduce:transition-none", colors.bar)}
-          style={{ width: `${percent ?? 0}%` }}
-        />
+        {/* Grows from 0 beside its count on the first view after a refresh or sign-in. */}
+        <IntroBar percent={percent ?? 0} className={colors.bar} />
       </div>
     </Link>
   );

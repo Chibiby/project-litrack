@@ -1,6 +1,7 @@
 import { PrefetchLink } from "@/components/nav/prefetch-link";
 import { Surface } from "@/components/ui/surface";
 import { cn } from "@/lib/utils";
+import { RevealList } from "@/components/ui/reveal-children";
 import {
   ArrowRightLeft,
   ChevronRight,
@@ -52,7 +53,7 @@ export function SchoolAttentionPanel({
         </h2>
       </div>
 
-      <ul className="px-4 pb-2 pt-2 sm:px-5">
+      <RevealList className="px-4 pb-2 pt-2 sm:px-5">
         {items.map((item) => {
           const row = (
             <>
@@ -95,7 +96,7 @@ export function SchoolAttentionPanel({
             </li>
           );
         })}
-      </ul>
+      </RevealList>
     </Surface>
   );
 }

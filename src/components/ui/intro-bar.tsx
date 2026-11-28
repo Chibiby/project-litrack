@@ -1,0 +1,41 @@
+"use client";
+
+import { useLayoutEffect, useRef } from "react";
+import { COUNT_UP_MS } from "@/lib/ui/count-up";
+import { playWithCountUp } from "@/components/ui/count-up";
+import { cn } from "@/lib/utils";
+
+/** easeOutCubic, the curve the figures count on, so line and number land together. */
+const EASE_OUT_CUBIC = "cubic-bezier(0.33, 1, 0.68, 1)";
+
+/**
+ * A progress fill that grows from 0 to `percent` beside the stat count-up
+ * (first open after a refresh or sign-in, once on screen). React renders the
+ * final width; the layout effect starts it at 0 before the first paint, so
+ * reduced motion and later visits show the final width at once.
+ */
+export function IntroBar({ percent, className }: { percent: number; className?: string }) {
+  const fill = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const el = fill.current;
+    if (!el || percent <= 0) return;
+    let anim: Animation | undefined;
+    const cancel = playWithCountUp(el, () => {
+      anim = el.animate([{ width: "0%" }, { width: `${percent}%` }], {
+        duration: COUNT_UP_MS,
+        easing: EASE_OUT_CUBIC,
+      });
+      el.style.width = `${percent}%`;
+    });
+    if (!cancel) return;
+    el.style.width = "0%";
+    return () => {
+      cancel();
+      anim?.cancel();
+      el.style.width = `${percent}%`;
+    };
+  }, [percent]);
+
+  return <div ref={fill} className={cn("h-full rounded-full", className)} style={{ width: `${percent}%` }} />;
+}
