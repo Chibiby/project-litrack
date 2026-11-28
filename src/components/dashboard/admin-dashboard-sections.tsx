@@ -174,7 +174,7 @@ export async function AdminLearnerMixSection() {
               aria-label="Most ARAL learners per tutor"
               // Focusable so keyboard users can scroll it.
               tabIndex={0}
-              className="flex max-h-[20.5rem] flex-col overflow-y-auto overscroll-contain rounded-lg px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex max-h-[23rem] flex-col overflow-y-auto overscroll-contain rounded-lg px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {aralLoad.map((s) => {
                 return (
@@ -182,7 +182,7 @@ export async function AdminLearnerMixSection() {
                   // name in blue, the figure right-aligned (owner 2026-11-29).
                   <li
                     key={s.schoolId}
-                    className="flex min-w-0 shrink-0 items-center gap-3 border-b border-foreground/10 px-3 py-2.5 last:border-0"
+                    className="flex min-w-0 shrink-0 items-center gap-3 border-b border-foreground/10 px-3 py-4 last:border-0"
                   >
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold text-primary" title={s.name}>
