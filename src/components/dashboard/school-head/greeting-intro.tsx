@@ -12,11 +12,14 @@ const EASE_OUT = "cubic-bezier(0.22, 1, 0.36, 1)";
 const EASE_IN_OUT = "cubic-bezier(0.65, 0, 0.35, 1)";
 
 /** The greeting, big: fades in, holds, then shrinks into its place. */
-const GREETING_MS = 2600;
+const GREETING_MS = 2300;
+/** How long the big greeting is on screen (fade-in plus hold) before it shrinks: 1 s (owner 2026-11-29). */
+const GREETING_BIG_MS = 1000;
+const GREETING_FADE_MS = 400;
 /** Each following line's rise. */
 const LINE_MS = 1000;
 /** When the name starts, then each line after it. */
-const NAME_AT_MS = 2400;
+const NAME_AT_MS = 2100;
 const LINE_GAP_MS = 900;
 /** The largest the greeting is drawn before it shrinks. */
 const GREETING_MAX_SCALE = 3;
@@ -82,8 +85,17 @@ export function GreetingIntro({
               transform: `translateY(${dy + 12}px) scale(${scale * 0.94})`,
               easing: EASE_OUT,
             },
-            { opacity: 1, transform: big, offset: 0.3 },
-            { opacity: 1, transform: big, offset: 0.5, easing: EASE_IN_OUT },
+            {
+              opacity: 1,
+              transform: big,
+              offset: GREETING_FADE_MS / GREETING_MS,
+            },
+            {
+              opacity: 1,
+              transform: big,
+              offset: GREETING_BIG_MS / GREETING_MS,
+              easing: EASE_IN_OUT,
+            },
             { opacity: 1, transform: "none" },
           ],
           { duration: GREETING_MS, fill: "backwards" },
