@@ -23,7 +23,8 @@ const chartGate = createCountUpGate(() => performance.now(), 6000);
  */
 export function shouldPlayChartIntro(): boolean {
   if (typeof window === "undefined") return false;
-  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return false;
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
+    return false;
   return chartGate.shouldCount(window.location.pathname);
 }
 const stagger = createStagger();
@@ -44,7 +45,11 @@ function flushBatch() {
   const now = performance.now();
   const ready = batch
     .map((p) => ({ p, r: p.el.getBoundingClientRect() }))
-    .sort((a, b) => Math.round(a.r.top / 8) - Math.round(b.r.top / 8) || a.r.left - b.r.left);
+    .sort(
+      (a, b) =>
+        Math.round(a.r.top / 8) - Math.round(b.r.top / 8) ||
+        a.r.left - b.r.left,
+    );
   batch = [];
   for (const { p } of ready) p.timer = window.setTimeout(p.run, stagger(now));
 }
@@ -86,7 +91,10 @@ export function whenUncovered(run: () => void): () => void {
   }
   const started = performance.now();
   const id = window.setInterval(() => {
-    if (!isPostLoginLoadingCover() || performance.now() - started > COVER_MAX_MS) {
+    if (
+      !isPostLoginLoadingCover() ||
+      performance.now() - started > COVER_MAX_MS
+    ) {
       window.clearInterval(id);
       run();
     }
@@ -123,7 +131,10 @@ export const STAGE_GAP_MS = 500;
  * ended (either may be absent), then `stage` × STAGE_GAP_MS later. Without a
  * greeting on the page there is no stage wait. Returns a cancel.
  */
-export function afterIntroHold(run: () => void, stage: IntroStage = 3): () => void {
+export function afterIntroHold(
+  run: () => void,
+  stage: IntroStage = 3,
+): () => void {
   let cancelled = false;
   let timer = 0;
   const cancelCover = whenUncovered(() => {
@@ -152,7 +163,11 @@ export function resetCountUpForSignIn(): void {
  * Runs `start` once `el` is on screen (at least half visible). Returns a
  * cancel function.
  */
-function whenOnScreen(el: Element, start: () => void): () => void {
+function whenOnScreen(
+  el: Element,
+  start: () => void,
+  threshold = 0.5,
+): () => void {
   if (typeof IntersectionObserver === "undefined") {
     start();
     return () => undefined;
@@ -164,7 +179,7 @@ function whenOnScreen(el: Element, start: () => void): () => void {
         start();
       }
     },
-    { threshold: 0.5 }
+    { threshold },
   );
   io.observe(el);
   return () => io.disconnect();
@@ -179,9 +194,10 @@ function whenOnScreen(el: Element, start: () => void): () => void {
 export function playWithCountUp(
   el: Element,
   run: () => void,
-  stage?: IntroStage
+  stage?: IntroStage,
 ): (() => void) | null {
-  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return null;
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
+    return null;
   if (!gate.shouldCount(window.location.pathname)) return null;
   let cancelStart = () => undefined as void;
   let cancelHold = () => undefined as void;
@@ -198,21 +214,26 @@ export function playWithCountUp(
 }
 
 /**
- * Plays `run` once `el` is on screen, on the first open of the page after a
- * refresh or sign-in. Uses the charts' wider window, because panels below the
+ * Plays `run` once `el` is on screen (`threshold`: the share of it that must
+ * show, default half), on the first open of the page after a refresh or sign-in. Uses the charts' wider window, because panels below the
  * stats can stream in seconds later. Returns a cancel, or null when the page
  * does not play its intro.
  */
 export function playPageIntro(
   el: Element,
   run: () => void,
-  stage?: IntroStage
+  stage?: IntroStage,
+  threshold?: number,
 ): (() => void) | null {
   if (!shouldPlayChartIntro()) return null;
   let cancelHold = () => undefined as void;
-  const cancelSeen = whenOnScreen(el, () => {
-    cancelHold = afterIntroHold(run, stage);
-  });
+  const cancelSeen = whenOnScreen(
+    el,
+    () => {
+      cancelHold = afterIntroHold(run, stage);
+    },
+    threshold,
+  );
   return () => {
     cancelSeen();
     cancelHold();
