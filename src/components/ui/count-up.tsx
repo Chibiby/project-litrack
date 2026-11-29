@@ -116,7 +116,7 @@ export function holdIntros(maxMs = 8000): () => void {
  * rows, 3 Quick Actions, Needs your attention and everything else.
  */
 export type IntroStage = 1 | 2 | 3;
-export const STAGE_GAP_MS = 1000;
+export const STAGE_GAP_MS = 500;
 
 /**
  * Runs `run` once the sign-in splash has lifted and the greeting's hold has
