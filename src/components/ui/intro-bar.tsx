@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useRef } from "react";
 import { COUNT_UP_MS } from "@/lib/ui/count-up";
-import { playWithCountUp } from "@/components/ui/count-up";
+import { playWithCountUp, type IntroStage } from "@/components/ui/count-up";
 import { cn } from "@/lib/utils";
 
 /** easeOutCubic, the curve the figures count on, so line and number land together. */
@@ -14,7 +14,16 @@ const EASE_OUT_CUBIC = "cubic-bezier(0.33, 1, 0.68, 1)";
  * final width; the layout effect starts it at 0 before the first paint, so
  * reduced motion and later visits show the final width at once.
  */
-export function IntroBar({ percent, className }: { percent: number; className?: string }) {
+export function IntroBar({
+  percent,
+  className,
+  stage,
+}: {
+  percent: number;
+  className?: string;
+  /** The intro stage it grows in, beside its count. */
+  stage?: IntroStage;
+}) {
   const fill = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
@@ -27,7 +36,7 @@ export function IntroBar({ percent, className }: { percent: number; className?: 
         easing: EASE_OUT_CUBIC,
       });
       el.style.width = `${percent}%`;
-    });
+    }, stage);
     if (!cancel) return;
     el.style.width = "0%";
     return () => {
@@ -35,7 +44,7 @@ export function IntroBar({ percent, className }: { percent: number; className?: 
       anim?.cancel();
       el.style.width = `${percent}%`;
     };
-  }, [percent]);
+  }, [percent, stage]);
 
   return <div ref={fill} className={cn("h-full rounded-full", className)} style={{ width: `${percent}%` }} />;
 }

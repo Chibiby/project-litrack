@@ -59,7 +59,7 @@ function useChartIntro(): ChartIntro {
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) {
           io.disconnect();
-          cancelHold = afterIntroHold(() => setSeen(true));
+          cancelHold = afterIntroHold(() => setSeen(true), 3);
         }
       },
       { threshold: 0.35 },

@@ -8,6 +8,7 @@ import {
   createStagger,
   parseCountable,
 } from "@/lib/ui/count-up";
+import { isPostLoginLoadingCover } from "@/lib/post-login-flag";
 
 const gate = createCountUpGate(() => performance.now());
 /**
@@ -66,12 +67,37 @@ function startInOrder(el: Element, run: () => void): () => void {
  * greeting cannot freeze the page.
  */
 let introHold: Promise<void> | null = null;
-const HOLD_MAX_MS = 8000;
 
-export function holdIntros(): () => void {
+/**
+ * Longest the sign-in splash can cover the page (its 8 s buildup cap, the
+ * reveal and the fade), so nothing waits on a cover that never lifts.
+ */
+export const COVER_MAX_MS = 11000;
+
+/**
+ * Runs `run` once the post-login splash has lifted, or at once when there is
+ * none. Intros that played behind the splash would be over before anyone saw
+ * them. Returns a cancel.
+ */
+export function whenUncovered(run: () => void): () => void {
+  if (!isPostLoginLoadingCover()) {
+    run();
+    return () => undefined;
+  }
+  const started = performance.now();
+  const id = window.setInterval(() => {
+    if (!isPostLoginLoadingCover() || performance.now() - started > COVER_MAX_MS) {
+      window.clearInterval(id);
+      run();
+    }
+  }, 100);
+  return () => window.clearInterval(id);
+}
+
+export function holdIntros(maxMs = 8000): () => void {
   let release = () => undefined as void;
   const hold: Promise<void> = new Promise((resolve) => {
-    const timer = window.setTimeout(resolve, HOLD_MAX_MS);
+    const timer = window.setTimeout(resolve, maxMs);
     release = () => {
       window.clearTimeout(timer);
       resolve();
@@ -84,18 +110,35 @@ export function holdIntros(): () => void {
   return release;
 }
 
-/** Runs `run` now, or once the greeting's hold ends. Returns a cancel. */
-export function afterIntroHold(run: () => void): () => void {
-  if (!introHold) {
-    run();
-    return () => undefined;
-  }
+/**
+ * The page's intro stages after the greeting (owner 2026-11-29), each
+ * STAGE_GAP_MS after the one before: 1 enrolled learners, 2 the compliance
+ * rows, 3 Quick Actions, Needs your attention and everything else.
+ */
+export type IntroStage = 1 | 2 | 3;
+export const STAGE_GAP_MS = 1000;
+
+/**
+ * Runs `run` once the sign-in splash has lifted and the greeting's hold has
+ * ended (either may be absent), then `stage` × STAGE_GAP_MS later. Without a
+ * greeting on the page there is no stage wait. Returns a cancel.
+ */
+export function afterIntroHold(run: () => void, stage: IntroStage = 3): () => void {
   let cancelled = false;
-  void introHold.then(() => {
-    if (!cancelled) run();
+  let timer = 0;
+  const cancelCover = whenUncovered(() => {
+    if (!introHold) {
+      run();
+      return;
+    }
+    void introHold.then(() => {
+      if (!cancelled) timer = window.setTimeout(run, stage * STAGE_GAP_MS);
+    });
   });
   return () => {
     cancelled = true;
+    window.clearTimeout(timer);
+    cancelCover();
   };
 }
 
@@ -133,7 +176,11 @@ function whenOnScreen(el: Element, start: () => void): () => void {
  * screen, in the same staggered batch as the figures. Returns a cancel, or
  * null when the page does not count (the caller then shows the final state).
  */
-export function playWithCountUp(el: Element, run: () => void): (() => void) | null {
+export function playWithCountUp(
+  el: Element,
+  run: () => void,
+  stage?: IntroStage
+): (() => void) | null {
   if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return null;
   if (!gate.shouldCount(window.location.pathname)) return null;
   let cancelStart = () => undefined as void;
@@ -141,7 +188,7 @@ export function playWithCountUp(el: Element, run: () => void): (() => void) | nu
   const cancelSeen = whenOnScreen(el, () => {
     cancelHold = afterIntroHold(() => {
       cancelStart = startInOrder(el, run);
-    });
+    }, stage);
   });
   return () => {
     cancelSeen();
@@ -156,11 +203,15 @@ export function playWithCountUp(el: Element, run: () => void): (() => void) | nu
  * stats can stream in seconds later. Returns a cancel, or null when the page
  * does not play its intro.
  */
-export function playPageIntro(el: Element, run: () => void): (() => void) | null {
+export function playPageIntro(
+  el: Element,
+  run: () => void,
+  stage?: IntroStage
+): (() => void) | null {
   if (!shouldPlayChartIntro()) return null;
   let cancelHold = () => undefined as void;
   const cancelSeen = whenOnScreen(el, () => {
-    cancelHold = afterIntroHold(run);
+    cancelHold = afterIntroHold(run, stage);
   });
   return () => {
     cancelSeen();
@@ -180,7 +231,14 @@ export function playPageIntro(el: Element, run: () => void): (() => void) | null
  * The visible digits are `aria-hidden` while an sr-only copy always holds the
  * final value, so a screen reader never reads a half-counted number.
  */
-export function CountUp({ value }: { value: number | string }) {
+export function CountUp({
+  value,
+  stage,
+}: {
+  value: number | string;
+  /** Which intro stage after the greeting it counts in; see `afterIntroHold`. */
+  stage?: IntroStage;
+}) {
   const digits = useRef<HTMLSpanElement>(null);
   const countable = parseCountable(value);
   const final = countable ? countable.format(countable.target) : String(value);
@@ -211,7 +269,7 @@ export function CountUp({ value }: { value: number | string }) {
     cancelSeen = whenOnScreen(el, () => {
       cancelHold = afterIntroHold(() => {
         cancelStart = startInOrder(el, run);
-      });
+      }, stage);
     });
     return () => {
       cancelSeen();
@@ -220,7 +278,7 @@ export function CountUp({ value }: { value: number | string }) {
       cancelAnimationFrame(frame);
       el.textContent = end;
     };
-  }, [value]);
+  }, [value, stage]);
 
   if (!countable) return <>{final}</>;
   return (

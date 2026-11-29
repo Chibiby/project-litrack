@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { playPageIntro } from "@/components/ui/count-up";
+import { playPageIntro, type IntroStage } from "@/components/ui/count-up";
 
 /** One row's rise and fade (slowed on owner request 2026-11-29). */
 const REVEAL_MS = 900;
@@ -17,7 +17,7 @@ const EASE_OUT = "cubic-bezier(0.22, 1, 0.36, 1)";
  * screen. Later visits and reduced motion show the rows at once. The rows are
  * hidden in a layout effect, before the first paint, so nothing flashes.
  */
-export function useRevealChildren(ref: React.RefObject<HTMLElement | null>) {
+export function useRevealChildren(ref: React.RefObject<HTMLElement | null>, stage: IntroStage = 3) {
   React.useLayoutEffect(() => {
     const list = ref.current;
     if (!list) return;
@@ -45,7 +45,7 @@ export function useRevealChildren(ref: React.RefObject<HTMLElement | null>) {
         );
         row.style.opacity = "";
       });
-    });
+    }, stage);
     if (!cancel) return;
     for (const row of rows) row.style.opacity = "0";
     return () => {
@@ -53,7 +53,7 @@ export function useRevealChildren(ref: React.RefObject<HTMLElement | null>) {
       for (const a of anims) a.cancel();
       for (const row of rows) row.style.opacity = "";
     };
-  }, [ref]);
+  }, [ref, stage]);
 }
 
 /** A `<ul>` whose rows reveal one after another; see `useRevealChildren`. */

@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { Surface } from "@/components/ui/surface";
 import { Button } from "@/components/ui/button";
-import { CountUp } from "@/components/ui/count-up";
+import { CountUp, type IntroStage } from "@/components/ui/count-up";
 import { IntroBar } from "@/components/ui/intro-bar";
 import { ADMIN_ROUTES } from "@/lib/routes/admin";
 import type { GrowthChip } from "@/lib/dashboard/admin-bento-shape";
@@ -150,10 +150,13 @@ function Figure({
   value,
   decimals = false,
   className,
+  stage = 1,
 }: {
   value: number | null;
   decimals?: boolean;
   className?: string;
+  /** Intro stage after the greeting: 1 the enrolled box, 2 the compliance rows. */
+  stage?: IntroStage;
 }) {
   return (
     <p className={cn("font-bold tabular-nums tracking-tight", className)}>
@@ -163,7 +166,7 @@ function Figure({
           <span className="sr-only">No data</span>
         </>
       ) : (
-        <CountUp value={decimals ? value.toFixed(1) : value} />
+        <CountUp value={decimals ? value.toFixed(1) : value} stage={stage} />
       )}
     </p>
   );
@@ -347,7 +350,7 @@ function ComplianceRow({
           <ChipLine chip={chip} fallback={value === null ? "Not recorded" : fallback} compact />
         </div>
         <div className="flex shrink-0 flex-col items-end">
-          <Figure value={value} className="text-2xl leading-none" />
+          <Figure value={value} stage={2} className="text-2xl leading-none" />
           {/* The share shows only as the progress line (owner 2026-11-29);
               screen readers still hear it. */}
           {percent !== null ? (
@@ -359,7 +362,7 @@ function ComplianceRow({
       </div>
       <div aria-hidden className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
         {/* Grows from 0 beside its count on the first view after a refresh or sign-in. */}
-        <IntroBar percent={percent ?? 0} className={colors.bar} />
+        <IntroBar percent={percent ?? 0} className={colors.bar} stage={2} />
       </div>
     </Link>
   );
