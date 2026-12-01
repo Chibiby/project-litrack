@@ -7,7 +7,7 @@ export { ChartSectionSkeleton, ChartCardSkeleton } from "./chart-section-skeleto
 export { TableSectionSkeleton } from "./table-section-skeleton";
 export { ListBusyRegion } from "./list-busy-region";
 export type { ListBusyRegionProps } from "./list-busy-region";
-export { ListCardSkeleton, DualListCardSkeleton } from "./list-card-skeleton";
+export { ListCardSkeleton } from "./list-card-skeleton";
 export {
   AralGridSkeleton,
   AralAttendanceSkeleton,

@@ -1,4 +1,4 @@
-import { TableSectionSkeleton } from "@/components/loading";
+import { ReportsHubSkeleton } from "@/components/reports/reports-hub-skeleton";
 import { SchoolHeadPageSkeleton } from "@/components/school-head/page-skeleton";
 import { RouteLoadingOverlay } from "@/components/loading/route-loading-overlay";
 
@@ -10,7 +10,7 @@ export default function SchoolHeadReportsLoading() {
   return (
     <RouteLoadingOverlay>
       <SchoolHeadPageSkeleton>
-        <TableSectionSkeleton rows={12} columns={6} />
+        <ReportsHubSkeleton />
       </SchoolHeadPageSkeleton>
     </RouteLoadingOverlay>
   );

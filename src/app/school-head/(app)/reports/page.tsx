@@ -7,7 +7,7 @@ import { SchoolHeadPage } from "@/components/school-head/school-head-page";
 import { ReportsHub } from "@/components/reports/reports-hub";
 import { GRADE_LEVEL_LABELS } from "@/lib/constants/enum-labels";
 import { loadRecentReports } from "@/lib/reports/recent";
-import { TableSectionSkeleton } from "@/components/loading";
+import { ReportsHubSkeleton } from "@/components/reports/reports-hub-skeleton";
 
 export const dynamic = "force-dynamic";
 
@@ -76,7 +76,7 @@ export default async function SchoolHeadReportsPage({ searchParams }: Props) {
       description="Download attendance, reading level and grade reports for the school."
       view={view}
     >
-      <Suspense fallback={<TableSectionSkeleton rows={8} columns={5} />}>
+      <Suspense fallback={<ReportsHubSkeleton />}>
         <SchoolHeadReportBody schoolId={view.schoolId} userId={user.id} />
       </Suspense>
     </SchoolHeadPage>

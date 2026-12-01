@@ -55,13 +55,3 @@ export function ListCardSkeleton({
     </Surface>
   );
 }
-
-/** Two side-by-side list cards (school-head recent notices / activity). */
-export function DualListCardSkeleton({ className }: { className?: string }) {
-  return (
-    <div className={cn("mb-6 grid gap-4 lg:grid-cols-2", className)}>
-      <ListCardSkeleton items={5} />
-      <ListCardSkeleton items={5} />
-    </div>
-  );
-}
