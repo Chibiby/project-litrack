@@ -2,7 +2,7 @@
 
 import { useId, useOptimistic, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Pencil, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,7 +24,9 @@ import {
 import { callAction } from "@/lib/ui/call-action";
 import { ToastedError, toastFailure } from "@/lib/ui/toast-failure";
 import type { SectionPeople } from "@/lib/school-head/section-people";
+import type { TransferDestination } from "@/components/learners/transfer-eligibility";
 import {
+  SectionDetail,
   SectionPeoplePanel,
   type SectionManageContext,
 } from "@/components/school-head/section-people";
@@ -317,23 +319,61 @@ export function GradeSectionsPanel({
       await settleActionResult(res, successMessage);
     });
 
+  const destinationsFor = (sectionId: string) =>
+    optimisticSections
+      .filter((d) => d.id !== sectionId && d.people)
+      .map((d) => ({
+        id: d.id,
+        name: d.name,
+        gradeLevelId,
+        adviser: d.people?.adviser?.usable
+          ? { id: d.people.adviser.id, fullName: d.people.adviser.name }
+          : null,
+      }));
+
+  const removeDialog = (
+    <ConfirmAction
+      open={removeTarget !== null}
+      onOpenChange={(next) => {
+        if (!next) setRemoveTarget(null);
+      }}
+      title="Remove this section?"
+      description={removeDescription(removeTarget?.name ?? "")}
+      confirmLabel="Remove"
+      variant="destructive"
+      onConfirm={() => (removeTarget ? deleteRow(removeTarget.id) : undefined)}
+    />
+  );
+
+  const focused = focusSectionId
+    ? optimisticSections.find((s) => s.id === focusSectionId)
+    : undefined;
+  if (focused) {
+    return (
+      <>
+        {removeDialog}
+        <FocusedSection
+          key={focused.id}
+          section={focused}
+          gradeLabel={manage?.gradeLabel}
+          readOnly={readOnly}
+          pending={pending}
+          onRename={(name) => renameRow(focused.id, name)}
+          onRequestRemove={() => setRemoveTarget({ id: focused.id, name: focused.name })}
+          manage={manage}
+          destinations={destinationsFor(focused.id)}
+        />
+      </>
+    );
+  }
+
   return (
     <div className="space-y-3 border-t border-border/60 pt-3">
       <p className="text-xs font-medium text-muted-foreground">
-        {addOnly ? "New section" : focusSectionId ? "Section" : "Sections"}
+        {addOnly ? "New section" : "Sections"}
       </p>
 
-      <ConfirmAction
-        open={removeTarget !== null}
-        onOpenChange={(next) => {
-          if (!next) setRemoveTarget(null);
-        }}
-        title="Remove this section?"
-        description={removeDescription(removeTarget?.name ?? "")}
-        confirmLabel="Remove"
-        variant="destructive"
-        onConfirm={() => (removeTarget ? deleteRow(removeTarget.id) : undefined)}
-      />
+      {removeDialog}
 
       {addOnly ? null : shownSections.length === 0 ? (
         <p className="text-xs text-muted-foreground">No sections yet</p>
@@ -364,16 +404,7 @@ export function GradeSectionsPanel({
                   name={s.name}
                   people={s.people}
                   manage={manage}
-                  destinations={optimisticSections
-                    .filter((d) => d.id !== s.id && d.people)
-                    .map((d) => ({
-                      id: d.id,
-                      name: d.name,
-                      gradeLevelId,
-                      adviser: d.people?.adviser?.usable
-                        ? { id: d.people.adviser.id, fullName: d.people.adviser.name }
-                        : null,
-                    }))}
+                  destinations={destinationsFor(s.id)}
                 />
               ) : null}
             </li>
@@ -503,5 +534,134 @@ function CollapsibleSectionRow({
         {children}
       </div>
     </div>
+  );
+}
+
+/**
+ * One picked section (Grade and Section's preview): its name as the heading
+ * with Rename and Remove beside it, then who teaches and who is enrolled.
+ */
+function FocusedSection({
+  section,
+  gradeLabel,
+  readOnly,
+  pending,
+  onRename,
+  onRequestRemove,
+  manage,
+  destinations,
+}: {
+  section: SectionItem;
+  gradeLabel?: string;
+  readOnly: boolean;
+  pending: boolean;
+  onRename: (name: string) => Promise<void>;
+  onRequestRemove: () => void;
+  manage?: SectionManageContext;
+  destinations: TransferDestination[];
+}) {
+  const [renaming, setRenaming] = useState(false);
+  const hintId = useId();
+  const inputId = useId();
+  const hasLearners = section.learnerCount > 0;
+  return (
+    <section aria-label={`Section ${section.name}`} className="space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          {gradeLabel ? (
+            <p className="text-xs font-medium text-muted-foreground">{gradeLabel}</p>
+          ) : null}
+          {renaming ? (
+            <form
+              className="mt-1 flex flex-wrap items-center gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const next = String(new FormData(e.currentTarget).get("name") ?? "").trim();
+                void onRename(next)
+                  .then(() => setRenaming(false))
+                  .catch(() => {
+                    /* toast already shown; the typed name stays for a retry */
+                  });
+              }}
+            >
+              <Label htmlFor={inputId} className="sr-only">
+                Section name
+              </Label>
+              <Input
+                id={inputId}
+                name="name"
+                defaultValue={section.name}
+                maxLength={100}
+                autoCapitalize="words"
+                autoFocus
+                disabled={pending}
+                className="w-48 max-sm:h-11 max-sm:w-full lg:h-9"
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") setRenaming(false);
+                }}
+              />
+              <Button type="submit" size="sm" loading={pending} loadingText="Saving…" className="lg:h-9">
+                Save
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="lg:h-9"
+                disabled={pending}
+                onClick={() => setRenaming(false)}
+              >
+                Cancel
+              </Button>
+            </form>
+          ) : (
+            <h3 className="truncate text-lg font-semibold" title={section.name}>
+              Section {section.name}
+            </h3>
+          )}
+        </div>
+        {!readOnly && !renaming ? (
+          <div className="flex shrink-0 items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={pending}
+              onClick={() => setRenaming(true)}
+            >
+              <Pencil aria-hidden className="size-4" />
+              Rename
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="text-destructive"
+              disabled={pending || hasLearners}
+              aria-describedby={hasLearners ? hintId : undefined}
+              onClick={onRequestRemove}
+            >
+              <Trash2 aria-hidden className="size-4" />
+              Remove
+            </Button>
+          </div>
+        ) : null}
+      </div>
+      {!readOnly && hasLearners ? (
+        <p id={hintId} className="-mt-2 text-xs text-muted-foreground">
+          To remove this section, move its {section.learnerCount}{" "}
+          {section.learnerCount === 1 ? "learner" : "learners"} to another section first.
+        </p>
+      ) : null}
+      {section.people ? (
+        <SectionDetail
+          sectionId={section.id}
+          name={section.name}
+          people={section.people}
+          manage={manage}
+          destinations={destinations}
+        />
+      ) : null}
+    </section>
   );
 }

@@ -113,6 +113,44 @@ export function SectionPeoplePanel({
   );
 }
 
+/**
+ * One section on its own (Grade and Section's preview, owner 2026-12-02):
+ * the adviser picker, then its learners. Always open; the collapsed row above
+ * is for lists of many sections.
+ */
+export function SectionDetail({
+  sectionId,
+  name,
+  people,
+  manage,
+  destinations,
+}: {
+  sectionId: string;
+  name: string;
+  people: SectionPeople;
+  manage?: SectionManageContext;
+  /** Other live sections of the same grade, for Move learners. */
+  destinations: TransferDestination[];
+}) {
+  const canManage = Boolean(manage && !manage.readOnly);
+  return (
+    <div className="space-y-4">
+      {canManage && manage ? (
+        <AdviserControl sectionId={sectionId} name={name} people={people} options={manage.adviserOptions} />
+      ) : null}
+      <div className="min-w-0 rounded-lg border border-border/60 p-3">
+        <LearnerList
+          sectionId={sectionId}
+          name={name}
+          people={people}
+          manage={canManage ? manage : undefined}
+          destinations={destinations}
+        />
+      </div>
+    </div>
+  );
+}
+
 function AdviserControl({
   sectionId,
   name,

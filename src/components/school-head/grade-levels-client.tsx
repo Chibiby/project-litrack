@@ -459,9 +459,29 @@ function GradePreview({
 }) {
   const label = GRADE_LEVEL_LABELS[grade.type] ?? grade.type;
   const sectionCount = grade.sections.length;
+  const manage = {
+    gradeLevelId: grade.id,
+    gradeLabel: label,
+    gradeType: grade.type,
+    adviserOptions,
+    readOnly,
+  };
+  if (section) {
+    // The section view carries its own heading (name, grade, Rename, Remove).
+    return (
+      <GradeSectionsPanel
+        key={grade.id}
+        gradeLevelId={grade.id}
+        sections={grade.sections}
+        focusSectionId={section.id}
+        readOnly={readOnly}
+        manage={manage}
+      />
+    );
+  }
   return (
     <section
-      aria-label={section ? `${label}, section ${section.name}` : `${label}, add a section`}
+      aria-label={`${label}, add a section`}
       className="space-y-3"
     >
       <div className="flex items-center justify-between gap-2">
@@ -469,7 +489,7 @@ function GradePreview({
           {label}
           <span className="font-normal text-muted-foreground">
             {" "}
-            · {section ? `Section ${section.name}` : readOnly ? "No sections" : "Add a section"}
+            · {readOnly ? "No sections" : "Add a section"}
           </span>
         </h3>
         <Badge variant="secondary">{grade.pendingCreate ? "Activating…" : "Active"}</Badge>
@@ -483,21 +503,14 @@ function GradePreview({
           key={grade.id}
           gradeLevelId={grade.id}
           sections={grade.sections}
-          focusSectionId={section?.id}
-          addOnly={section === null}
+          addOnly
           readOnly={readOnly}
-          manage={{
-            gradeLevelId: grade.id,
-            gradeLabel: label,
-            gradeType: grade.type,
-            adviserOptions,
-            readOnly,
-          }}
+          manage={manage}
         />
       ) : (
         <p className="text-xs text-muted-foreground">Sections will be available after sync.</p>
       )}
-      {!readOnly && !grade.pendingCreate && section === null ? (
+      {!readOnly && !grade.pendingCreate ? (
         <ConfirmAction
           undo={{ message: "1 grade deactivated" }}
           title={`Deactivate ${label}?`}
