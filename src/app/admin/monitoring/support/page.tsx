@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/auth/session";
 import { LifeBuoy } from "lucide-react";
 import { AdminPage } from "@/components/admin/admin-page";
 import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
-import { TableSectionSkeleton } from "@/components/loading";
+import { SupportHubSkeleton } from "@/components/admin/support-hub-skeleton";
 import { listInboxTickets } from "@/lib/support/queries";
 import { listAdminChatSchools } from "@/lib/chat/queries";
 import { AdminSupportHub } from "@/components/admin/admin-support-hub";
@@ -44,7 +44,7 @@ export default async function AdminSupportPage({
         />
       }
     >
-      <Suspense fallback={<TableSectionSkeleton rows={6} columns={3} />}>
+      <Suspense fallback={<SupportHubSkeleton />}>
         <SupportQueue
           adminId={user.id}
           initialTab={tab === "tickets" || tab === "email" ? tab : "chat"}
