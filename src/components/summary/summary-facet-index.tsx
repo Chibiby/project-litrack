@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { SUMMARY_FACET_LIST } from "@/lib/summary/facet-meta";
 import type { SummaryFacetId } from "@/lib/summary/types";
 
@@ -138,5 +139,39 @@ export function SummaryBackLink({ basePath }: { basePath: string }) {
         Back to summaries
       </PageNavLink>
     </Button>
+  );
+}
+
+/**
+ * The summary index while it loads: one card per facet in the index's own
+ * grid, each with its icon tile and a title over three description lines.
+ * `pt-2` (not a margin, which would collapse into the hero's) makes up the
+ * gap the loaded hero's `mb-6` leaves under it, since the
+ * page skeleton's hero keeps `mb-4`.
+ */
+export function SummaryFacetIndexSkeleton({ gridColsXl = 3 }: { gridColsXl?: 2 | 3 }) {
+  return (
+    <div
+      aria-hidden
+      data-slot="summary-index-skeleton"
+      className={cn(
+        "grid grid-cols-1 gap-3 pt-2 sm:grid-cols-2 sm:gap-4 2xl:grid-cols-3",
+        gridColsXl === 2 ? "xl:grid-cols-2" : "xl:grid-cols-3",
+      )}
+    >
+      {SUMMARY_FACET_LIST.map((facet) => (
+        <div key={facet.id} className="glass-card flex items-start gap-3 rounded-lg border p-4 sm:p-5">
+          <Skeleton className="size-10 shrink-0 rounded-md sm:size-11" />
+          <div className="min-w-0 flex-1">
+            <Skeleton className="h-5 w-32" />
+            <div className="mt-1 space-y-1.5 py-[3px]">
+              <Skeleton className="h-3.5 w-full" />
+              <Skeleton className="h-3.5 w-11/12" />
+              <Skeleton className="h-3.5 w-2/3" />
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }
