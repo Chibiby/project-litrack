@@ -842,6 +842,24 @@ html {
   }
 }
 
+/* Exception to the rule above: the School Head dashboard's clear cards keep
+   their glass on phones (owner 2026-12-01). The light 6px blur is the cheap
+   strength; the fill stays near-clear, as on desktop. */
+@media (hover: none) and (max-width: 767px) {
+  .dashboard-glass.dashboard-glass-clear .shadow-card {
+    background-color: var(--lg-fill) !important;
+    -webkit-backdrop-filter: blur(6px) saturate(1.5) !important;
+    backdrop-filter: blur(6px) saturate(1.5) !important;
+  }
+  .dark .dashboard-glass.dashboard-glass-clear .shadow-card {
+    -webkit-backdrop-filter: blur(6px) !important;
+    backdrop-filter: blur(6px) !important;
+  }
+  .dashboard-glass.dashboard-glass-clear .via-card {
+    --tw-gradient-stops: var(--tw-gradient-from), var(--lg-fill) 60%, var(--lg-fill);
+  }
+}
+
 /* GreetingIntro (dashboard): the server draws the greeting already in place.
    Keep it hidden until the intro script takes over (it sets
    data-greeting-ready), so it plays in instead of showing first and then
