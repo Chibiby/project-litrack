@@ -24,7 +24,7 @@ import {
   type AralLearnerRow,
   type AralTeacherOption,
 } from "@/components/school-head/aral-teacher-table";
-import { TableSectionSkeleton } from "@/components/loading";
+import { AralLearnersSkeleton } from "@/components/school-head/aral-learners-skeleton";
 import { listKey } from "@/lib/nav/list-params";
 
 export const dynamic = "force-dynamic";
@@ -234,7 +234,7 @@ export default async function SchoolHeadAralPage({ searchParams }: PageProps) {
     >
       <Suspense
         key={listKey(raw, ARAL_LEARNERS_LIST_KEYS)}
-        fallback={<TableSectionSkeleton rows={8} columns={5} />}
+        fallback={<AralLearnersSkeleton />}
       >
         <AralLearnersBody view={view} params={params} />
       </Suspense>

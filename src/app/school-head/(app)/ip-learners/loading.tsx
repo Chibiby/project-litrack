@@ -10,7 +10,7 @@ import { RouteLoadingOverlay } from "@/components/loading/route-loading-overlay"
 export default function SchoolHeadIpLearnersLoading() {
   return (
     <RouteLoadingOverlay>
-      <SchoolHeadPageSkeleton hero>
+      <SchoolHeadPageSkeleton heroStats={3}>
         <div className="space-y-6">
           <TableSectionSkeleton rows={6} columns={5} />
           <TableSectionSkeleton rows={4} columns={3} />

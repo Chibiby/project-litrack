@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { PageFrame } from "@/components/shell/page-frame";
 import { Skeleton } from "@/components/ui/skeleton";
+import { STAT_GRID } from "@/components/dashboard/teacher/stat-cards";
 
 /**
  * Busy state matching `SchoolHeadPage`'s chrome.
@@ -17,22 +18,44 @@ import { Skeleton } from "@/components/ui/skeleton";
  * `TeacherDashboardSkeleton` uses for its hero, so a route's `loading.tsx`
  * keeps matching that route's first paint (`docs/school-head-ui-rework.md`
  * section 1.7).
+ *
+ * `heroStats` is for a hero that carries stat tiles in its band
+ * (`SchoolHeadHero`'s `stats`): the band is then about three times as tall,
+ * so the skeleton draws the title lines and the tiles in the same grid.
  */
 export function SchoolHeadPageSkeleton({
   tabs = 0,
   hero = false,
+  heroStats = 0,
   framed = true,
   children,
 }: {
   tabs?: number;
   hero?: boolean;
+  /** Stat tiles inside the hero band (implies `hero`). */
+  heroStats?: number;
   /** Matches the page shells' shared container (`PageFrame`). Settings pages turn it off. */
   framed?: boolean;
   children?: ReactNode;
 }) {
   const body = (
     <>
-      {hero ? (
+      {heroStats > 0 ? (
+        <div
+          aria-hidden
+          data-slot="hero-skeleton"
+          className="mb-4 mt-2 rounded-xl border border-border/60 bg-card/45 px-4 py-4 sm:px-5 sm:py-6 lg:px-8 lg:py-4"
+        >
+          <Skeleton className="h-3.5 w-40" />
+          <Skeleton className="mt-2 h-7 w-56 max-w-[52%] lg:h-10" />
+          <Skeleton className="mt-2 h-4 w-72 max-w-[52%]" />
+          <div className={`${STAT_GRID} mt-3 max-w-full sm:mt-4 lg:max-w-[46rem]`}>
+            {Array.from({ length: heroStats }, (_, i) => (
+              <Skeleton key={i} className="h-[7.625rem] rounded-xl" />
+            ))}
+          </div>
+        </div>
+      ) : hero ? (
         <Skeleton
           className={framed ? "mb-4 h-32 w-full rounded-lg lg:h-[9.5rem]" : "mb-6 mt-2 h-60 w-full rounded-lg lg:h-[19rem]"}
           aria-hidden

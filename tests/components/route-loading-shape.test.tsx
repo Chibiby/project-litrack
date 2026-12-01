@@ -446,6 +446,8 @@ interface SchoolHeadHeroRoute {
   Boundary: ComponentType;
   /** Tabs this route's own tab bar should draw; 0 for the untabbed routes. */
   tabs: number;
+  /** Stat tiles the page's hero band carries (`SchoolHeadHero` `stats`). */
+  heroStats?: number;
 }
 
 /**
@@ -455,9 +457,9 @@ interface SchoolHeadHeroRoute {
  * compact title block on purpose, and are asserted separately below.
  */
 const SCHOOL_HEAD_HERO_ROUTES: SchoolHeadHeroRoute[] = [
-  { label: "aral", Boundary: SchoolHeadAralLoading, tabs: 0 },
+  { label: "aral", Boundary: SchoolHeadAralLoading, tabs: 0, heroStats: 3 },
   { label: "announcements", Boundary: SchoolHeadAnnouncementsLoading, tabs: 0 },
-  { label: "ip-learners", Boundary: SchoolHeadIpLearnersLoading, tabs: 0 },
+  { label: "ip-learners", Boundary: SchoolHeadIpLearnersLoading, tabs: 0, heroStats: 3 },
   // The list card draws its own four list tabs (All, ARAL, IP, Removed).
   { label: "learners", Boundary: SchoolHeadLearnersLoading, tabs: 4 },
   { label: "aral-teachers", Boundary: SchoolHeadAralTeachersLoading, tabs: 0 },
@@ -513,7 +515,15 @@ describe("School Head hero route loading boundaries", () => {
   for (const route of SCHOOL_HEAD_HERO_ROUTES) {
     it(`the ${route.label} boundary draws the banded hero, not the compact title block`, () => {
       const { container } = render(<route.Boundary />);
-      expect(heroOrTitleNodeOf(container).children).toHaveLength(0);
+      const node = heroOrTitleNodeOf(container);
+      // A hero with stat tiles in its band draws them (`heroStats`); a plain
+      // hero is a single leaf.
+      if (route.heroStats) {
+        expect(node.dataset.slot).toBe("hero-skeleton");
+        expect(node.querySelectorAll(".skeleton-shimmer").length).toBeGreaterThanOrEqual(3 + route.heroStats);
+      } else {
+        expect(node.children).toHaveLength(0);
+      }
     });
   }
 

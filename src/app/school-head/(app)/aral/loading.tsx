@@ -1,4 +1,4 @@
-import { TableSectionSkeleton } from "@/components/loading";
+import { AralLearnersSkeleton } from "@/components/school-head/aral-learners-skeleton";
 import { SchoolHeadPageSkeleton } from "@/components/school-head/page-skeleton";
 import { RouteLoadingOverlay } from "@/components/loading/route-loading-overlay";
 
@@ -10,8 +10,8 @@ import { RouteLoadingOverlay } from "@/components/loading/route-loading-overlay"
 export default function SchoolHeadAralLoading() {
   return (
     <RouteLoadingOverlay>
-      <SchoolHeadPageSkeleton hero>
-        <TableSectionSkeleton rows={8} columns={5} />
+      <SchoolHeadPageSkeleton heroStats={3}>
+        <AralLearnersSkeleton />
       </SchoolHeadPageSkeleton>
     </RouteLoadingOverlay>
   );
