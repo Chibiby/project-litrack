@@ -151,11 +151,15 @@ export const globalSearch = action(
         kind: "learner",
         title: l.fullName,
         subtitle: l.section ? `${grade} · ${l.section.name}` : grade,
-        // The learner profile lives under the grade for a teacher and under the
-        // school-head roster otherwise; both routes already exist.
+        // The learner profile lives under the grade for a teacher, on the
+        // admin learner page for a Super Admin (the school-head roster needs a
+        // school and bounced them to the Schools list), and under the
+        // school-head roster otherwise.
         href: isTeacher
           ? `/teacher/grade/${l.gradeLevelId}/learners/${l.id}`
-          : `/school-head/learners?q=${encodeURIComponent(l.fullName)}`,
+          : isAdmin
+            ? `${ADMIN_ROUTES.learners}/${l.id}`
+            : `/school-head/learners?q=${encodeURIComponent(l.fullName)}`,
       });
     }
 
