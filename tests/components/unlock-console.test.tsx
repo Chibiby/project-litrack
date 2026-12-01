@@ -35,6 +35,8 @@ const toastFn = vi.fn() as unknown as typeof import("sonner").toast & {
 toastFn.success = vi.fn();
 toastFn.error = vi.fn();
 vi.mock("sonner", () => ({ toast: toastFn }));
+vi.mock("@/lib/ui/undo-toast", async () => (await import("../helpers/undo-window")).undoToastMock);
+import { endUndoWindow, resetUndoWindow } from "../helpers/undo-window";
 
 const { UnlockConsole } = await import("@/components/admin/unlock-console");
 
@@ -50,6 +52,7 @@ const EMPTY_ACTIVE = { teacher: [] as ActiveTeacherUnlock[], school: [] as Activ
 
 beforeEach(() => {
   vi.clearAllMocks();
+  resetUndoWindow();
   window.HTMLElement.prototype.scrollIntoView = vi.fn();
   window.HTMLElement.prototype.hasPointerCapture = vi.fn();
   window.HTMLElement.prototype.releasePointerCapture = vi.fn();
@@ -167,8 +170,9 @@ describe("UnlockConsole — revoke", () => {
     render(<UnlockConsole schools={SCHOOLS} active={active} />);
 
     fireEvent.click(within(desktopTable()).getByRole("button", { name: "Revoke" }));
-    const dialog = await screen.findByRole("alertdialog");
-    fireEvent.click(within(dialog).getByRole("button", { name: "Confirm revoke" }));
+    // Revoke has a 5-second Undo instead of a dialog (owner 2026-12-01).
+    expect(revokeUnlock).not.toHaveBeenCalled();
+    await endUndoWindow();
 
     await waitFor(() => expect(revokeUnlock).toHaveBeenCalledTimes(1));
     expect(revokeUnlock).toHaveBeenCalledWith({ kind: "teacher", grantId: "grant-t1" });
@@ -242,7 +246,7 @@ describe("UnlockConsole — action failure", () => {
     expect(await screen.findByRole("dialog")).toBeTruthy();
   });
 
-  it("toasts when revokeUnlock rejects outright (dropped connection) and keeps the dialog open", async () => {
+  it("toasts when revokeUnlock rejects outright (dropped connection) and leaves Revoke ready for a retry", async () => {
     revokeUnlock.mockRejectedValueOnce(new Error("network down"));
     const active = {
       teacher: [
@@ -264,11 +268,16 @@ describe("UnlockConsole — action failure", () => {
     render(<UnlockConsole schools={SCHOOLS} active={active} />);
 
     fireEvent.click(within(desktopTable()).getByRole("button", { name: "Revoke" }));
-    const dialog = await screen.findByRole("alertdialog");
-    fireEvent.click(within(dialog).getByRole("button", { name: "Confirm revoke" }));
+    // Revoke has a 5-second Undo instead of a dialog (owner 2026-12-01).
+    expect(revokeUnlock).not.toHaveBeenCalled();
+    await endUndoWindow();
 
     await waitFor(() => expect(toastFn.error).toHaveBeenCalledTimes(1));
     expect(toastFn.success).not.toHaveBeenCalled();
-    expect(await screen.findByRole("alertdialog")).toBeTruthy();
+    await waitFor(() =>
+      expect(
+        (within(desktopTable()).getByRole("button", { name: "Revoke" }) as HTMLButtonElement).disabled
+      ).toBe(false)
+    );
   });
 });

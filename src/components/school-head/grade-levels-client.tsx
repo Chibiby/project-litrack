@@ -222,6 +222,7 @@ export function GradeLevelsClient({
                     )}
                     {!readOnly && !grade.pendingCreate ? (
                       <ConfirmAction
+                        undo={{ message: `Deactivating ${label}…`, undone: `${label} stays active` }}
                         title={`Deactivate ${label}?`}
                         description={`${label} and its sections will be hidden from teachers. Restore brings them back together. A grade that still holds learners cannot be deactivated.`}
                         confirmLabel="Deactivate"

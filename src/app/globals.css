@@ -338,6 +338,26 @@
   }
 }
 
+/* Undo countdown (src/lib/ui/undo-toast.tsx): the bar empties over the undo
+   window. sonner pauses the toast's timer while the stack is hovered
+   (data-expanded) and the bar pauses with it, so the two stay in step. */
+@keyframes undo-countdown {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+.undo-countdown {
+  transform-origin: 0 50%;
+  animation: undo-countdown var(--undo-window, 5000ms) linear forwards;
+}
+[data-sonner-toast][data-expanded="true"] .undo-countdown {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .undo-countdown {
+    display: none;
+  }
+}
+
 /* Native skeleton shimmer (replaces react-loading-skeleton) */
 @keyframes skeleton-shimmer {
   100% {

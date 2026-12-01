@@ -21,6 +21,9 @@ beforeAll(() => {
 });
 
 const push = vi.fn();
+vi.mock("@/lib/ui/undo-toast", async () => (await import("../helpers/undo-window")).undoToastMock);
+import { endUndoWindow, resetUndoWindow } from "../helpers/undo-window";
+
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push, refresh: vi.fn(), prefetch: vi.fn(), replace: vi.fn() }),
   usePathname: () => "/school-head/teachers",
@@ -91,6 +94,7 @@ const ADVISORY_OPTIONS = [
 ];
 
 beforeEach(() => {
+  resetUndoWindow();
   vi.clearAllMocks();
 });
 
@@ -132,8 +136,9 @@ describe("TeachersActiveTable — mobile list view", () => {
     expect(within(list).queryByRole("button", { name: "Remove" })).toBeNull();
     fireEvent.click(within(preview).getByRole("button", { name: "Remove" }));
 
-    const dialog = await screen.findByRole("alertdialog");
-    fireEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
+    // Remove has a 5-second Undo instead of a dialog (owner 2026-12-01).
+    expect(removeTeacher).not.toHaveBeenCalled();
+    await endUndoWindow();
 
     await vi.waitFor(() => {
       expect(removeTeacher).toHaveBeenCalledTimes(1);

@@ -84,6 +84,7 @@ export function LearnerPurgeButton({
 
   return (
       <ConfirmAction
+        undo={{ message: `Deleting ${learner.fullName} permanently…`, undone: `${learner.fullName} was kept`, confirmFirst: true }}
         title={`Delete ${learner.fullName} permanently?`}
         description={purgeDescription}
         confirmLabel="Delete permanently"
@@ -153,6 +154,7 @@ export function TeacherRowActions({
   return (
     <div className={labelled ? "flex flex-wrap gap-2" : "flex justify-end gap-2"}>
       <ConfirmAction
+        undo={{ message: `Restoring ${teacher.fullName}…`, undone: `${teacher.fullName} stays archived` }}
         title="Restore this account?"
         description={`Restore ${teacher.fullName}'s account? The account comes back, but ${TEACHER_RESTORE_NOTICE}`}
         confirmLabel="Restore account"
@@ -174,6 +176,7 @@ export function TeacherRowActions({
         onConfirm={restore}
       />
       <ConfirmAction
+        undo={{ message: `Deleting ${teacher.fullName} permanently…`, undone: `${teacher.fullName} was kept`, confirmFirst: true }}
         title={`Delete ${teacher.fullName} permanently?`}
         description={purgeDescription}
         confirmLabel="Delete permanently"

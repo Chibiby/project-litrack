@@ -13,6 +13,9 @@ beforeAll(() => {
   window.HTMLElement.prototype.releasePointerCapture = vi.fn();
 });
 
+vi.mock("@/lib/ui/undo-toast", async () => (await import("../helpers/undo-window")).undoToastMock);
+import { resetUndoWindow, undoScheduled } from "../helpers/undo-window";
+
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), prefetch: vi.fn(), replace: vi.fn() }),
   usePathname: () => "/teacher/learners",
@@ -110,6 +113,7 @@ async function openEdit(onClose = vi.fn()) {
 }
 
 beforeEach(() => {
+  resetUndoWindow();
   vi.clearAllMocks();
   getLearnerProfile.mockResolvedValue({ ok: true, data: makeLearner() });
 });
@@ -170,8 +174,8 @@ describe("Student Profile dialog — Remove from ARAL wording", () => {
     await screen.findByText("Ana Santos");
     fireEvent.click(screen.getByRole("button", { name: "Remove from ARAL" }));
 
-    const alert = await screen.findByRole("alertdialog");
-    const text = alert.textContent ?? "";
+    // The explanation rides on the 5-second Undo toast (owner 2026-12-01).
+    const text = undoScheduled[0]?.description ?? "";
     expect(text).toContain("Attendance, reading levels, the ARAL profile and MOSY decisions are kept");
     expect(text).toContain("assigned ARAL tutor is cleared");
     expect(text).toContain("mark them as ARAL again later");

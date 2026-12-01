@@ -109,6 +109,7 @@ export function TeachersPendingTable({
 
   const approveControl = (row: PendingTeacherRow, className?: string) => (
     <ConfirmAction
+      undo={{ message: `Approving ${row.fullName}…`, undone: `${row.fullName} is still pending` }}
       title="Approve this teacher?"
       description={`${row.fullName} (${row.email}) will be able to sign in and see this school's learners.`}
       confirmLabel="Approve teacher"
@@ -148,6 +149,7 @@ export function TeachersPendingTable({
       <>
         {approveControl(row, className)}
         <ConfirmAction
+          undo={{ message: `Declining ${row.fullName}…`, undone: `${row.fullName} is still pending` }}
           title="Decline registration?"
           description={`${row.fullName} will not be able to sign in. You can allow them to register again later from the Declined tab.`}
           confirmLabel="Decline"

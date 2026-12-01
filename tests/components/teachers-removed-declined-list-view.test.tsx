@@ -12,6 +12,9 @@ beforeAll(() => {
   window.HTMLElement.prototype.scrollIntoView = vi.fn();
 });
 
+vi.mock("@/lib/ui/undo-toast", async () => (await import("../helpers/undo-window")).undoToastMock);
+import { endUndoWindow, resetUndoWindow } from "../helpers/undo-window";
+
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }));
@@ -39,6 +42,7 @@ const DECLINED_ROWS: DeclinedTeacherRowType[] = [
 
 beforeEach(() => {
   vi.clearAllMocks();
+  resetUndoWindow();
   vi.spyOn(window, "confirm").mockReturnValue(true);
 });
 
@@ -92,6 +96,9 @@ describe("TeachersDeclinedTable — mobile list view", () => {
     fireEvent.click(
       within(dialog).getByRole("button", { name: "Delete permanently" })
     );
+    // A permanent delete keeps the dialog, then gets the 5-second Undo.
+    expect(clearRejectedTeacher).not.toHaveBeenCalled();
+    await endUndoWindow();
 
     await vi.waitFor(() => {
       expect(clearRejectedTeacher).toHaveBeenCalledTimes(1);

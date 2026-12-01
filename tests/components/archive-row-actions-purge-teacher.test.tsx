@@ -26,6 +26,9 @@ vi.mock("@/lib/actions/admin-archive", () => ({
   purgeRemovedTeacher,
 }));
 
+vi.mock("@/lib/ui/undo-toast", async () => (await import("../helpers/undo-window")).undoToastMock);
+import { endUndoWindow, resetUndoWindow } from "../helpers/undo-window";
+
 const { TeacherRowActions } = await import("@/components/admin/archive-row-actions");
 
 const teacher = {
@@ -38,10 +41,14 @@ async function purge() {
   render(<TeacherRowActions teacher={teacher} />);
   fireEvent.click(screen.getByRole("button", { name: "Delete Ana Reyes permanently" }));
   fireEvent.click(await screen.findByRole("button", { name: "Delete permanently" }));
+  // Permanent deletes keep the dialog, then get the 5-second Undo (owner 2026-12-01).
+  expect(purgeRemovedTeacher).not.toHaveBeenCalled();
+  await endUndoWindow();
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
+  resetUndoWindow();
 });
 afterEach(cleanup);
 

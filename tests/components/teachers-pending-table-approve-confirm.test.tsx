@@ -9,6 +9,9 @@ vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }));
 
+vi.mock("@/lib/ui/undo-toast", async () => (await import("../helpers/undo-window")).undoToastMock);
+import { endUndoWindow, pressUndo, resetUndoWindow, undoScheduled } from "../helpers/undo-window";
+
 const approveTeacher = vi.fn();
 vi.mock("@/lib/actions/school-head", () => ({
   approveTeacher: (fd: FormData) => approveTeacher(fd),
@@ -23,23 +26,34 @@ const ROWS = [
 
 beforeEach(() => {
   vi.clearAllMocks();
+  resetUndoWindow();
 });
 afterEach(cleanup);
 
-function openConfirm() {
+/** Approve has a 5-second Undo instead of a dialog (owner 2026-12-01). */
+function clickApprove() {
   render(<TeachersPendingTable rows={ROWS} />);
   const list = screen.getByRole("list", { name: "Pending requests" });
   fireEvent.click(within(list).getByRole("button", { name: "Approve" }));
 }
 
-describe("TeachersPendingTable approve confirm", () => {
-  it("names the person and email and states the consequence before calling the server", async () => {
-    openConfirm();
-    const dialog = await screen.findByRole("alertdialog");
-    expect(dialog.textContent).toContain("Ana Dela Cruz");
-    expect(dialog.textContent).toContain("ana@example.test");
-    expect(dialog.textContent).toContain("see this school's learners");
+describe("TeachersPendingTable approve with undo", () => {
+  it("names the person and states the consequence, and calls the server only after the window", async () => {
+    clickApprove();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(undoScheduled[0].message).toContain("Ana Dela Cruz");
+    expect(undoScheduled[0].description).toContain("ana@example.test");
+    expect(undoScheduled[0].description).toContain("see this school's learners");
     expect(approveTeacher).not.toHaveBeenCalled();
+    await endUndoWindow();
+    expect(approveTeacher).toHaveBeenCalledTimes(1);
+  });
+
+  it("Undo keeps the request and never calls the server", () => {
+    clickApprove();
+    pressUndo();
+    expect(approveTeacher).not.toHaveBeenCalled();
+    expect(screen.getAllByText("Ana Dela Cruz").length).toBeGreaterThan(0);
   });
 
   it("keeps the row when the server fails", async () => {
@@ -48,19 +62,16 @@ describe("TeachersPendingTable approve confirm", () => {
       code: "UNKNOWN",
       error: "Could not approve.",
     });
-    openConfirm();
-    fireEvent.click(await screen.findByRole("button", { name: "Approve teacher" }));
+    clickApprove();
+    await endUndoWindow();
     await vi.waitFor(() => expect(approveTeacher).toHaveBeenCalledTimes(1));
-    await vi.waitFor(() =>
-      expect(screen.getByRole("button", { name: "Approve teacher" })).not.toBeNull()
-    );
     expect(screen.getAllByText("Ana Dela Cruz").length).toBeGreaterThan(0);
   });
 
   it("removes the row only after the server approves", async () => {
     approveTeacher.mockResolvedValue({ ok: true });
-    openConfirm();
-    fireEvent.click(await screen.findByRole("button", { name: "Approve teacher" }));
+    clickApprove();
+    await endUndoWindow();
     await vi.waitFor(() => expect(screen.queryAllByText("Ana Dela Cruz")).toHaveLength(0));
   });
 
@@ -73,7 +84,7 @@ describe("TeachersPendingTable approve confirm", () => {
     render(<TeachersPendingTable rows={rows} />);
     const list = screen.getByRole("list", { name: "Pending requests" });
     fireEvent.click(within(list).getAllByRole("button", { name: "Approve" })[0]);
-    fireEvent.click(await screen.findByRole("button", { name: "Approve teacher" }));
+    await endUndoWindow();
     await vi.waitFor(() => expect(screen.queryAllByText("Ana Dela Cruz")).toHaveLength(0));
     await vi.waitFor(() =>
       expect(document.activeElement?.getAttribute("data-approve-for")).toBe("teacher-2")
@@ -83,8 +94,8 @@ describe("TeachersPendingTable approve confirm", () => {
 
   it("moves focus to the list heading when no rows remain", async () => {
     approveTeacher.mockResolvedValue({ ok: true });
-    openConfirm();
-    fireEvent.click(await screen.findByRole("button", { name: "Approve teacher" }));
+    clickApprove();
+    await endUndoWindow();
     await vi.waitFor(() => expect(screen.queryAllByText("Ana Dela Cruz")).toHaveLength(0));
     const heading = screen.getByRole("heading", { name: /Pending requests/ });
     await vi.waitFor(() => expect(document.activeElement).toBe(heading));

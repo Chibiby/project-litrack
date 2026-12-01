@@ -11,6 +11,9 @@ beforeAll(() => {
   window.HTMLElement.prototype.scrollIntoView = vi.fn();
 });
 
+vi.mock("@/lib/ui/undo-toast", async () => (await import("../helpers/undo-window")).undoToastMock);
+import { endUndoWindow, resetUndoWindow } from "../helpers/undo-window";
+
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }));
@@ -32,6 +35,7 @@ const ROWS: PendingTeacherRowType[] = [
 
 beforeEach(() => {
   vi.clearAllMocks();
+  resetUndoWindow();
 });
 
 afterEach(cleanup);
@@ -64,7 +68,9 @@ describe("TeachersPendingTable — mobile list view", () => {
     fireEvent.click(
       within(listItem as HTMLElement).getByRole("button", { name: "Approve" })
     );
-    fireEvent.click(await screen.findByRole("button", { name: "Approve teacher" }));
+    // Approve has a 5-second Undo instead of a dialog (owner 2026-12-01).
+    expect(approveTeacher).not.toHaveBeenCalled();
+    await endUndoWindow();
 
     await vi.waitFor(() => {
       expect(approveTeacher).toHaveBeenCalledTimes(1);

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 beforeAll(() => {
@@ -27,6 +27,9 @@ toastFn.success = vi.fn();
 toastFn.error = vi.fn();
 vi.mock("sonner", () => ({ toast: toastFn }));
 
+vi.mock("@/lib/ui/undo-toast", async () => (await import("../helpers/undo-window")).undoToastMock);
+import { endUndoWindow, resetUndoWindow, undoScheduled } from "../helpers/undo-window";
+
 const restoreSchool = vi.fn();
 vi.mock("@/lib/actions/school", () => ({
   deleteSchool: vi.fn(),
@@ -53,6 +56,7 @@ const ROW = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  resetUndoWindow();
 });
 
 afterEach(cleanup);
@@ -84,26 +88,25 @@ describe("RemovedSchoolsTable", () => {
     expect(screen.getByText("88")).toBeTruthy();
   });
 
-  it("confirms with the turned-off warning, then restores", async () => {
+  it("shows the turned-off warning on the Undo toast, then restores", async () => {
     restoreSchool.mockResolvedValueOnce(undefined);
     render(<RemovedSchoolsTable schools={[ROW]} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Restore Old Town ES" }));
-    const dialog = await screen.findByRole("alertdialog");
-    expect(within(dialog).getByText("Restore Old Town ES?")).toBeTruthy();
-    expect(dialog.textContent).toContain(
+    expect(undoScheduled[0].message).toBe("Restoring Old Town ES…");
+    expect(undoScheduled[0].description).toContain(
       "It comes back turned off, so no one can sign in until you turn it on."
     );
     expect(restoreSchool).not.toHaveBeenCalled();
 
-    fireEvent.click(within(dialog).getByRole("button", { name: "Restore" }));
+    await endUndoWindow();
     await waitFor(() => expect(restoreSchool).toHaveBeenCalledTimes(1));
     const fd = restoreSchool.mock.calls[0][0] as FormData;
     expect(fd.get("id")).toBe("school-9");
     await waitFor(() => expect(toastFn.success).toHaveBeenCalled());
   });
 
-  it("keeps the dialog open and announces no success when restore fails", async () => {
+  it("announces no success when restore fails, and the button is ready again", async () => {
     restoreSchool.mockResolvedValueOnce({
       ok: false,
       code: "DB_UNAVAILABLE",
@@ -112,8 +115,7 @@ describe("RemovedSchoolsTable", () => {
     render(<RemovedSchoolsTable schools={[ROW]} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Restore Old Town ES" }));
-    const dialog = await screen.findByRole("alertdialog");
-    fireEvent.click(within(dialog).getByRole("button", { name: "Restore" }));
+    await endUndoWindow();
 
     await waitFor(() =>
       expect(toastFn.error).toHaveBeenCalledWith("Couldn't restore the school.", {
@@ -121,11 +123,13 @@ describe("RemovedSchoolsTable", () => {
       })
     );
     expect(toastFn.success).not.toHaveBeenCalled();
-    expect(screen.getByRole("alertdialog")).toBeTruthy();
+    expect(
+      (screen.getByRole("button", { name: "Restore Old Town ES" }) as HTMLButtonElement).disabled
+    ).toBe(false);
   });
 });
 
-describe("SchoolsTable remove dialog", () => {
+describe("SchoolsTable remove", () => {
   it("points to Removed schools instead of support", async () => {
     render(
       <SchoolsTable
@@ -146,8 +150,8 @@ describe("SchoolsTable remove dialog", () => {
       />
     );
     fireEvent.click(screen.getAllByRole("button", { name: "Remove Live ES" })[0]);
-    const dialog = await screen.findByRole("alertdialog");
-    expect(dialog.textContent).toContain("You can restore it from Removed schools, linked under the list.");
-    expect(dialog.textContent).not.toContain("support");
+    const text = undoScheduled[0]?.description ?? "";
+    expect(text).toContain("You can restore it from Removed schools, linked under the list.");
+    expect(text).not.toContain("support");
   });
 });

@@ -50,6 +50,7 @@ export function AralToggleButton({
   if (shownAral) {
     return (
       <ConfirmAction
+        undo={{ message: "Removing from ARAL…", undone: "Kept in ARAL" }}
         title="Remove from ARAL?"
         description="Their records are kept and you can mark them as an ARAL learner again later. Their assigned ARAL tutor is cleared."
         confirmLabel="Remove"

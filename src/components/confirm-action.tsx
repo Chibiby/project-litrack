@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { Slot } from "@radix-ui/react-slot";
 import { Loader2 } from "lucide-react";
 import {
   AlertDialog,
@@ -17,6 +18,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { isActionFailure } from "@/lib/errors/client";
 import type { ActionFailure } from "@/lib/errors/result";
 import { failureForRejection, toastFailure } from "@/lib/ui/toast-failure";
+import { scheduleUndoable } from "@/lib/ui/undo-toast";
 import { cn } from "@/lib/utils";
 
 type ConfirmActionProps = {
@@ -34,6 +36,20 @@ type ConfirmActionProps = {
   trigger?: React.ReactNode;
   /** Resolving to an `ActionFailure` toasts it and keeps the dialog open. */
   onConfirm: () => void | ActionFailure | Promise<void | ActionFailure>;
+  /**
+   * Deferred commit with a 5-second Undo toast (owner 2026-12-01). Without
+   * `confirmFirst` the click (or a controlled `open`) schedules the action
+   * straight away and no dialog shows; with it, the dialog asks first. Either
+   * way `onConfirm` runs only when the window ends.
+   */
+  undo?: {
+    /** What is about to happen, e.g. "Removing Jose Reyes…". */
+    message: string;
+    /** Shown after Undo, e.g. "Jose Reyes was kept". */
+    undone?: string;
+    /** Keep the dialog first (permanent deletes). */
+    confirmFirst?: boolean;
+  };
 };
 
 /**
@@ -51,6 +67,7 @@ export function ConfirmAction({
   onOpenChange,
   trigger,
   onConfirm,
+  undo,
 }: ConfirmActionProps) {
   const [internalOpen, setInternalOpen] = React.useState(false);
   const [pending, setPending] = React.useState(false);
@@ -61,6 +78,68 @@ export function ConfirmAction({
     if (!isControlled) setInternalOpen(next);
     onOpenChange?.(next);
   };
+
+  // True from the click until the deferred action settles or is undone.
+  const [waiting, setWaiting] = React.useState(false);
+  const immediate = undo !== undefined && !undo.confirmFirst;
+
+  const startUndoWindow = () => {
+    if (!undo) return;
+    setWaiting(true);
+    scheduleUndoable({
+      message: undo.message,
+      // The dialog's explanation still reaches the person, under the message.
+      description: undo.confirmFirst ? undefined : description,
+      undone: undo.undone,
+      onUndo: () => setWaiting(false),
+      commit: async () => {
+        try {
+          const result = await onConfirm();
+          if (isActionFailure(result)) toastFailure(result);
+        } catch (err) {
+          const failure = failureForRejection(err);
+          if (failure) toastFailure(failure);
+        } finally {
+          setWaiting(false);
+        }
+      },
+    });
+  };
+
+  // A controlled caller (row menus, bulk bars) opens it by state: in
+  // immediate mode that open is the click, so schedule and report it closed.
+  const scheduledForOpen = React.useRef(false);
+  const startForOpen = React.useEffectEvent(() => {
+    startUndoWindow();
+    onOpenChange?.(false);
+  });
+  React.useEffect(() => {
+    if (!immediate || !isControlled) return;
+    if (!open) {
+      scheduledForOpen.current = false;
+      return;
+    }
+    if (scheduledForOpen.current) return;
+    scheduledForOpen.current = true;
+    startForOpen();
+  }, [immediate, isControlled, open]);
+
+  if (immediate) {
+    if (!trigger) return null;
+    const blocked = waiting || disabled;
+    return (
+      <Slot
+        aria-disabled={blocked || undefined}
+        {...(blocked ? { disabled: true } : {})}
+        onClick={(e: React.MouseEvent) => {
+          if (blocked || e.defaultPrevented) return;
+          startUndoWindow();
+        }}
+      >
+        {trigger}
+      </Slot>
+    );
+  }
 
   return (
     <AlertDialog open={resolvedOpen} onOpenChange={setOpen}>
@@ -85,6 +164,11 @@ export function ConfirmAction({
             aria-busy={pending || undefined}
             onClick={async (e) => {
               e.preventDefault();
+              if (undo?.confirmFirst) {
+                setOpen(false);
+                startUndoWindow();
+                return;
+              }
               setPending(true);
               try {
                 const result = await onConfirm();

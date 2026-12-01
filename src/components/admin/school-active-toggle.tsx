@@ -50,6 +50,7 @@ export function SchoolActiveToggle({
 
   return (
     <ConfirmAction
+      undo={{ message: next ? `Activating ${schoolName}…` : `Deactivating ${schoolName}…`, undone: `${schoolName} was left as it was` }}
       variant={next ? "default" : "destructive"}
       title={next ? `Activate ${schoolName}?` : `Deactivate ${schoolName}?`}
       description={

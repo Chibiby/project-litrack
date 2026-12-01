@@ -1,9 +1,9 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * `deleteSchool` is wrapped by `action()`, so a failure is RETURNED, not thrown.
- * The row must show that failure, keep the dialog open for a retry, and never
+ * The row must show that failure, leave Remove ready for a retry, and never
  * announce "School removed".
  */
 
@@ -32,6 +32,9 @@ const toastFn = vi.fn() as unknown as typeof import("sonner").toast & {
 toastFn.success = vi.fn();
 toastFn.error = vi.fn();
 vi.mock("sonner", () => ({ toast: toastFn }));
+
+vi.mock("@/lib/ui/undo-toast", async () => (await import("../helpers/undo-window")).undoToastMock);
+import { endUndoWindow, resetUndoWindow } from "../helpers/undo-window";
 
 const deleteSchool = vi.fn();
 vi.mock("@/lib/actions/school", () => ({
@@ -70,18 +73,20 @@ const LIST = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  resetUndoWindow();
 });
 
 afterEach(cleanup);
 
 async function confirmRemove() {
   fireEvent.click(screen.getAllByRole("button", { name: `Remove ${SCHOOL.name}` })[0]);
-  const dialog = await screen.findByRole("alertdialog");
-  fireEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
+  // Remove has a 5-second Undo instead of a dialog (owner 2026-12-01).
+  expect(deleteSchool).not.toHaveBeenCalled();
+  await endUndoWindow();
 }
 
 describe("SchoolsTable — deleteSchool failure", () => {
-  it("shows the returned failure, no success toast, and keeps the dialog open", async () => {
+  it("shows the returned failure, no success toast, and leaves Remove ready again", async () => {
     deleteSchool.mockResolvedValueOnce({
       ok: false,
       code: "DB_UNAVAILABLE",
@@ -98,7 +103,11 @@ describe("SchoolsTable — deleteSchool failure", () => {
       )
     );
     expect(toastFn.success).not.toHaveBeenCalled();
-    expect(await screen.findByRole("alertdialog")).toBeTruthy();
+    await waitFor(() =>
+      expect(
+        (screen.getAllByRole("button", { name: `Remove ${SCHOOL.name}` })[0] as HTMLButtonElement).disabled
+      ).toBe(false)
+    );
   });
 
   it("toasts success only when deleteSchool resolves without a failure", async () => {

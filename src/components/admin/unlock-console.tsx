@@ -249,6 +249,7 @@ export function UnlockConsole({ schools, active, scopes = UNLOCK_SCOPES as unkno
 
   const revokeAction = (row: UnlockRow) => (
     <ConfirmAction
+      undo={{ message: "Revoking the revision grant…", undone: "The grant was kept" }}
       title="Revoke this revision grant?"
       description={`${row.who} at ${row.schoolName} will lose access to ${UNLOCK_SCOPE_LABELS[row.scope]} for ${periodLabel(row.scope, row.targetKey)} immediately.`}
       confirmLabel="Confirm revoke"

@@ -26,6 +26,9 @@ beforeAll(() => {
 
 const push = vi.fn();
 const refresh = vi.fn();
+vi.mock("@/lib/ui/undo-toast", async () => (await import("../helpers/undo-window")).undoToastMock);
+import { endUndoWindow, resetUndoWindow, undoScheduled } from "../helpers/undo-window";
+
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push, refresh, prefetch: vi.fn(), replace: vi.fn() }),
   usePathname: () => "/teacher/learners",
@@ -223,6 +226,7 @@ const awaitLoaded = () => screen.findByText("Ana Santos");
 const awaitForm = () => screen.findByText("learner form stub");
 
 beforeEach(() => {
+  resetUndoWindow();
   vi.clearAllMocks();
   formProps = null;
   getLearnerProfile.mockResolvedValue({ ok: true, data: makeLearner() });
@@ -531,12 +535,9 @@ describe("LearnerProfileModal — footer actions", () => {
     expect(screen.getByText("Grace Lim")).not.toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Remove from ARAL" }));
-    const alert = await screen.findByRole("alertdialog");
-    // Confirming is what mutates — opening the sheet must not.
+    // The 5-second window ending is what mutates — the click must not.
     expect(toggleAralLearner).not.toHaveBeenCalled();
-    fireEvent.click(
-      within(alert).getByRole("button", { name: "Remove from ARAL" })
-    );
+    await endUndoWindow();
 
     await waitFor(() => expect(aralActionLabel()).toBe("Enroll as ARAL"));
     expect(toggleAralLearner).toHaveBeenCalledTimes(1);
@@ -549,7 +550,7 @@ describe("LearnerProfileModal — footer actions", () => {
     expect(screen.queryByText("Grace Lim")).toBeNull();
   });
 
-  it("offers removal, destructively, for a learner already in ARAL", async () => {
+  it("offers removal with a 5-second Undo, for a learner already in ARAL", async () => {
     getLearnerProfile.mockResolvedValue({
       ok: true,
       data: makeLearner({ isAralLearner: true, aralEnrolledAt: "2026-07-01" }),
@@ -560,12 +561,9 @@ describe("LearnerProfileModal — footer actions", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Remove from ARAL" }));
 
-    const alert = await screen.findByRole("alertdialog");
-    expect(within(alert).getByText("Remove Ana Santos from ARAL?")).not.toBeNull();
-    expect(
-      within(alert).getByRole("button", { name: "Remove from ARAL" })
-    ).not.toBeNull();
-    expect(within(alert).getByRole("button", { name: "Cancel" })).not.toBeNull();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(undoScheduled).toHaveLength(1);
+    expect(undoScheduled[0].message).toBe("Removing Ana Santos from ARAL…");
   });
 
   it("surfaces a failed removal without claiming success", async () => {
@@ -578,19 +576,18 @@ describe("LearnerProfileModal — footer actions", () => {
     await awaitLoaded();
 
     fireEvent.click(screen.getByRole("button", { name: "Remove from ARAL" }));
-    const alert = await screen.findByRole("alertdialog");
-    fireEvent.click(
-      within(alert).getByRole("button", { name: "Remove from ARAL" })
-    );
+    await endUndoWindow();
 
     await waitFor(() =>
       expect(toastError).toHaveBeenCalledWith("Learner is archived")
     );
     expect(toastSuccess).not.toHaveBeenCalled();
     expect(refresh).not.toHaveBeenCalled();
-    // Nothing flipped, and the confirm sheet stays up for a retry.
+    // Nothing flipped, and the button is ready for a retry.
     expect(aralActionLabel()).toBe("Remove from ARAL");
-    expect(screen.getByRole("alertdialog")).not.toBeNull();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Remove from ARAL" })).toHaveProperty("disabled", false)
+    );
   });
 
   it("disables both writes for an archived learner", async () => {
