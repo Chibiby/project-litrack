@@ -74,7 +74,14 @@ describe("removed teacher roster", () => {
     expect(tabs.at(-1)).toMatchObject({
       label: "Removed",
       href: SCHOOL_HEAD_ROUTES.teachersRemoved,
-      count: 3,
     });
+    // Owner 2026-12-01: only Pending carries a number, and only while someone waits.
+    expect(tabs.at(-1)?.count).toBeUndefined();
+    expect(tabs.find((t) => t.key === TEACHER_TABS.pending)?.count).toBe(1);
+    expect(tabs.filter((t) => t.count !== undefined)).toHaveLength(1);
+    expect(
+      teacherWorkspaceTabs({ active: 5, aral: 2, volunteers: 1, pending: 0, inactive: 2, declined: 0, removed: 3 })
+        .find((t) => t.key === TEACHER_TABS.pending)?.count
+    ).toBeUndefined();
   });
 });

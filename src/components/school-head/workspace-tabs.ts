@@ -44,7 +44,9 @@ export interface TeacherTabCounts {
  * receives `searchParams` — a layout could not tell a Super Admin's drill-down
  * from the head's own school, and would count the wrong one.
  *
- * Only Pending emphasises its count: it is the sole state awaiting an action.
+ * Only Pending shows a number, and only when someone is waiting: it is the
+ * sole state awaiting an action (owner 2026-12-01: no numbers on tabs that
+ * need no attention).
  */
 export function teacherWorkspaceTabs(counts: TeacherTabCounts): SchoolHeadTab[] {
   return [
@@ -52,7 +54,6 @@ export function teacherWorkspaceTabs(counts: TeacherTabCounts): SchoolHeadTab[] 
       key: TEACHER_TABS.active,
       label: "All teachers",
       href: SCHOOL_HEAD_ROUTES.teachers,
-      count: counts.active,
     },
     // The two ARAL tabs narrow the active roster, the way the Super Admin
     // Teachers page tabs do; they replaced the separate ARAL Tutors page.
@@ -60,39 +61,34 @@ export function teacherWorkspaceTabs(counts: TeacherTabCounts): SchoolHeadTab[] 
       key: TEACHER_TABS.aral,
       label: "ARAL tutors",
       href: SCHOOL_HEAD_ROUTES.teachersAral,
-      count: counts.aral,
     },
     {
       key: TEACHER_TABS.volunteers,
       label: "Non-DepEd ARAL volunteers",
       href: SCHOOL_HEAD_ROUTES.teachersVolunteers,
-      count: counts.volunteers,
     },
     {
       key: TEACHER_TABS.pending,
       label: "Pending",
       href: SCHOOL_HEAD_ROUTES.teachersPending,
-      count: counts.pending,
+      count: counts.pending > 0 ? counts.pending : undefined,
       emphasizeCount: true,
     },
     {
       key: TEACHER_TABS.inactive,
       label: "Inactive",
       href: SCHOOL_HEAD_ROUTES.teachersInactive,
-      count: counts.inactive,
     },
     {
       key: TEACHER_TABS.declined,
       label: "Declined",
       href: SCHOOL_HEAD_ROUTES.teachersDeclined,
-      count: counts.declined,
     },
     // Last: the only tab whose rows are not accounts any more.
     {
       key: TEACHER_TABS.removed,
       label: "Removed",
       href: SCHOOL_HEAD_ROUTES.teachersRemoved,
-      count: counts.removed,
     },
   ];
 }
