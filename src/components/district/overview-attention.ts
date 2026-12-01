@@ -85,18 +85,31 @@ export function buildDistrictAttention({
     });
   }
 
-  const items = [...tickets, ...shown];
-  if (items.length > 0) return items;
-
-  return [
-    {
-      id: "all-clear",
-      label: "Nothing needs your attention",
-      detail: "No open support requests and no flagged schools.",
-      // Empty href: the panel renders this row as plain text, not a link.
+  // Finished checks follow with a check mark (owner 2026-12-01); they stand in
+  // for the old "Nothing needs your attention" row.
+  const done: AttentionItem[] = [];
+  if (tickets.length === 0) {
+    done.push({
+      id: "done:support",
+      label: "Support requests answered",
+      detail: "No school is waiting for a reply",
       href: "",
       badge: null,
       tone: "muted",
-    },
-  ];
+      done: true,
+    });
+  }
+  if (flagged.length === 0) {
+    done.push({
+      id: "done:compliance",
+      label: "No flagged schools",
+      detail: "Every school passes the compliance checks",
+      href: complianceHref,
+      badge: null,
+      tone: "muted",
+      done: true,
+    });
+  }
+
+  return [...tickets, ...shown, ...done];
 }

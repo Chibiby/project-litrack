@@ -7,6 +7,7 @@ import {
   BookOpen,
   CalendarCheck,
   ChevronRight,
+  CircleCheck,
   ClipboardCheck,
   ClipboardList,
   FileText,
@@ -68,12 +69,24 @@ export function UpcomingTasksPanel({
               prefetch
               className="-mx-2 flex items-center gap-2.5 rounded-md px-2 py-2 transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <span
-                aria-hidden
-                className="size-5 shrink-0 rounded-full border-2 border-muted-foreground/40"
-              />
+              {t.done ? (
+                <CircleCheck aria-hidden className="size-5 shrink-0 text-success-strong" />
+              ) : (
+                <span
+                  aria-hidden
+                  className="size-5 shrink-0 rounded-full border-2 border-muted-foreground/40"
+                />
+              )}
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-medium leading-snug text-foreground">{t.label}</span>
+                <span
+                  className={cn(
+                    "block text-sm font-medium leading-snug",
+                    t.done ? "text-muted-foreground" : "text-foreground"
+                  )}
+                >
+                  {t.done ? <span className="sr-only">Done: </span> : null}
+                  {t.label}
+                </span>
                 <span className="block text-xs text-muted-foreground">{t.detail}</span>
               </span>
               {t.badge ? (

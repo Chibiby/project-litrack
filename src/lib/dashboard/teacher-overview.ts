@@ -359,7 +359,14 @@ export type DashboardTask = {
   href: string;
   badge: string | null;
   tone: "amber" | "primary" | "muted";
+  /** Finished: shown with a check mark (owner 2026-12-01). */
+  done?: boolean;
 };
+
+/** Marks the "Complete" tasks done; the list keeps its cadence order. */
+function withDone(tasks: DashboardTask[]): DashboardTask[] {
+  return tasks.map((t) => (t.badge === "Complete" ? { ...t, done: true } : t));
+}
 
 /** Friday of the week that `start` (a Monday) opens. */
 export function endOfSchoolWeek(weekStart: Date): Date {
@@ -469,7 +476,7 @@ export function buildDashboardTasks(
             : null,
       tone: data.pendingAralProfiles > 0 ? "amber" : "muted",
     });
-    return tasks;
+    return withDone(tasks);
   }
 
   tasks.push({
@@ -484,5 +491,5 @@ export function buildDashboardTasks(
     tone: "muted",
   });
 
-  return tasks;
+  return withDone(tasks);
 }

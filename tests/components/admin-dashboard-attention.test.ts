@@ -13,14 +13,15 @@ describe("buildAdminAttention", () => {
     expect(items[0].href).toBe("");
   });
 
-  it("reports all clear when nothing needs attention", () => {
+  it("lists every finished check with a check mark when nothing needs attention (owner 2026-12-01)", () => {
     const items = buildAdminAttention({
       schoolsTotal: 4,
       schoolsInactive: 0,
       pendingTeacherApprovals: 0,
     });
-    expect(items.map((i) => i.id)).toEqual(["all-clear"]);
-    expect(items[0].href).toBe("");
+    expect(items.map((i) => i.id)).toEqual(["done:schools", "done:active", "done:approvals"]);
+    expect(items.every((i) => i.done)).toBe(true);
+    expect(items[0].detail).toBe("4 schools are in LITRACK");
   });
 
   it("points at the first school when none exist", () => {
@@ -29,7 +30,8 @@ describe("buildAdminAttention", () => {
       schoolsInactive: 0,
       pendingTeacherApprovals: 0,
     });
-    expect(items.map((i) => i.id)).toEqual(["no-schools"]);
+    expect(items.map((i) => i.id)).toEqual(["no-schools", "done:approvals"]);
+    expect(items[0].done).toBeUndefined();
     expect(items[0].href).toBe(ADMIN_ATTENTION_HREFS.newSchool);
   });
 
@@ -39,7 +41,8 @@ describe("buildAdminAttention", () => {
       schoolsInactive: 2,
       pendingTeacherApprovals: 1,
     });
-    expect(items.map((i) => i.id)).toEqual(["inactive-schools", "pending-teachers"]);
+    // Open rows first; "Schools registered" is the only finished check here.
+    expect(items.map((i) => i.id)).toEqual(["inactive-schools", "pending-teachers", "done:schools"]);
     expect(items[0]).toMatchObject({
       badge: "2",
       tone: "amber",

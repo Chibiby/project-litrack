@@ -5,6 +5,7 @@ import { RevealList } from "@/components/ui/reveal-children";
 import {
   ArrowRightLeft,
   ChevronRight,
+  CircleCheck,
   ClipboardCheck,
   FileBarChart,
   Megaphone,
@@ -57,12 +58,22 @@ export function SchoolAttentionPanel({
         {items.map((item) => {
           const row = (
             <>
-              <span
-                aria-hidden
-                className="size-5 shrink-0 rounded-full border-2 border-muted-foreground/40"
-              />
+              {item.done ? (
+                <CircleCheck aria-hidden className="size-5 shrink-0 text-success-strong" />
+              ) : (
+                <span
+                  aria-hidden
+                  className="size-5 shrink-0 rounded-full border-2 border-muted-foreground/40"
+                />
+              )}
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-medium leading-snug text-foreground">
+                <span
+                  className={cn(
+                    "block text-sm font-medium leading-snug",
+                    item.done ? "text-muted-foreground" : "text-foreground"
+                  )}
+                >
+                  {item.done ? <span className="sr-only">Done: </span> : null}
                   {item.label}
                 </span>
                 <span className="block text-xs text-muted-foreground">{item.detail}</span>
@@ -162,23 +173,21 @@ export function SchoolQuickActionsPanel({
         </h2>
       </div>
 
-      <ul className="grid grid-cols-2 gap-2.5 px-4 pb-4 pt-3 sm:gap-3 sm:px-5 sm:pb-5">
+      {/* One column, four rows (owner 2026-12-01). */}
+      <ul className="grid grid-cols-1 gap-2 px-4 pb-4 pt-3 sm:px-5 sm:pb-5">
         {actions.map((a) => (
           <li key={a.id}>
             <PrefetchLink
               href={a.href}
               prefetch
               className={cn(
-                "flex h-full items-center gap-2.5 rounded-lg px-3 py-3.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:gap-3 sm:px-4",
-                // In the narrow xl rail the icon sits above the label, so a
-                // long word ("announcement") gets the tile's full width.
-                "xl:flex-col xl:items-start xl:gap-2 xl:px-3",
+                "flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-4",
                 a.tone
               )}
             >
               <a.icon aria-hidden className="size-5 shrink-0" />
-              <span className="min-w-0 flex-1 leading-snug [overflow-wrap:anywhere]">{a.label}</span>
-              <ChevronRight aria-hidden className="size-4 shrink-0 xl:hidden" />
+              <span className="min-w-0 flex-1 leading-snug">{a.label}</span>
+              <ChevronRight aria-hidden className="size-4 shrink-0" />
             </PrefetchLink>
           </li>
         ))}

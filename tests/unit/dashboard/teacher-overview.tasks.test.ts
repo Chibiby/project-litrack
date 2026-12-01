@@ -125,6 +125,9 @@ describe("buildDashboardTasks", () => {
     );
     expect(tasks[0].badge).toBe("Complete");
     expect(tasks[0].tone).toBe("muted");
+    // Shown with a check mark (owner 2026-12-01); open tasks carry no flag.
+    expect(tasks[0].done).toBe(true);
+    expect(tasks.filter((t) => t.badge !== "Complete").every((t) => !t.done)).toBe(true);
   });
 
   it("never labels anything locked — the schema has no lock state", () => {

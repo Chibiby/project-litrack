@@ -93,6 +93,8 @@ export type AttentionItem = {
   href: string;
   badge: string | null;
   tone: "amber" | "primary" | "muted";
+  /** A finished task: shown with a check mark, after the open ones (owner 2026-12-01). */
+  done?: boolean;
 };
 
 /**
@@ -210,4 +212,51 @@ export function buildSchoolHeadAttention(
   }
 
   return items;
+}
+
+/** The facts `buildSchoolHeadDoneItems` checks; `monitoring` is null when its read failed. */
+export type SchoolHeadDoneFacts = {
+  data: Pick<
+    SchoolHeadOverview,
+    "activeYear" | "adviserlessSections" | "pendingTeacherCount" | "pendingTransferRequestCount" | "setupTasks"
+  >;
+  monitoring: {
+    teachers: number;
+    teachersWithPending: number;
+    aralTeachers: number;
+    aralTeachersWithPending: number;
+    discrepancyTotal: number;
+  } | null;
+  incomingTransfers: number;
+};
+
+/**
+ * The finished half of "Needs your attention" (owner 2026-12-01): each check
+ * that has nothing open becomes a done row with a check mark, listed after the
+ * open rows. Pure. A check whose figures failed to load is left out, never
+ * reported done.
+ */
+export function buildSchoolHeadDoneItems(
+  { data, monitoring, incomingTransfers }: SchoolHeadDoneFacts,
+  hrefs: SchoolHeadAttentionHrefs & { nonCompliance: string; aral: string; discrepancies: string }
+): AttentionItem[] {
+  const done: AttentionItem[] = [];
+  const row = (id: string, label: string, detail: string, href: string) =>
+    done.push({ id: `done:${id}`, label, detail, href, badge: null, tone: "muted", done: true });
+
+  if (data.activeYear) row("year", "Active school year set", `S.Y. ${data.activeYear.label}`, hrefs.years);
+  if (data.setupTasks.length === 0) row("setup", "School setup complete", "Profile, grades and sections are in place", hrefs.gradeLevels);
+  if (data.adviserlessSections.length === 0) row("advisers", "Every section has an adviser", "No section is waiting for one", hrefs.gradeLevels);
+  if (data.pendingTeacherCount === 0) row("approvals", "Teacher registrations reviewed", "No one is waiting for your decision", hrefs.teachers);
+  if (data.pendingTransferRequestCount === 0 && incomingTransfers === 0)
+    row("transfers", "Transfers reviewed", "No transfer is waiting for you", hrefs.transferRequests);
+  if (monitoring) {
+    if (monitoring.teachers > 0 && monitoring.teachersWithPending === 0)
+      row("teachers", "Teachers up to date", `All ${monitoring.teachers} teachers finished their tasks`, hrefs.nonCompliance);
+    if (monitoring.aralTeachers > 0 && monitoring.aralTeachersWithPending === 0)
+      row("aral", "ARAL tutors up to date", `All ${monitoring.aralTeachers} ARAL tutors are on track`, hrefs.aral);
+    if (monitoring.discrepancyTotal === 0)
+      row("discrepancies", "No record discrepancies", "Learners, sections and advisers agree", hrefs.discrepancies);
+  }
+  return done;
 }

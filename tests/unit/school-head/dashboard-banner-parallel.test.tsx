@@ -4,20 +4,19 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 const overview = vi.fn();
-const mix = vi.fn();
+const bento = vi.fn();
 
 vi.mock("@/lib/dashboard/school-head-overview", () => ({
   getSchoolHeadOverview: (...a: unknown[]) => overview(...a),
   buildSchoolHeadAttention: () => [],
+  buildSchoolHeadDoneItems: () => [],
 }));
-vi.mock("@/lib/dashboard/aggregates", () => ({
-  getSchoolHeadAttendanceMix: (...a: unknown[]) => mix(...a),
+vi.mock("@/lib/dashboard/school-head-bento", () => ({
+  getSchoolHeadBento: (...a: unknown[]) => bento(...a),
 }));
-vi.mock("@/components/dashboard/school-head-dashboard-sections", () => ({
-  SchoolHeadChartsSection: () => null,
-  SchoolHeadIpSection: () => null,
-  SchoolHeadRecentActivitySection: () => null,
-}));
+vi.mock("@/lib/monitoring/load", () => ({ getMonitoringCounts: async () => null }));
+vi.mock("@/lib/transfers/notify", () => ({ countIncomingTransfers: async () => 0 }));
+vi.mock("@/lib/auth/auth-session", () => ({ getAuthSession: async () => null }));
 
 import { loadSchoolHeadDashboard } from "@/components/dashboard/school-head/dashboard-body";
 import type { SchoolHeadView } from "@/components/school-head/school-head-page";
@@ -35,7 +34,7 @@ const data = {
 describe("loadSchoolHeadDashboard bannerSrc", () => {
   it("starts its own queries before a pending banner promise resolves, then uses the resolved value", async () => {
     overview.mockResolvedValue(data);
-    mix.mockResolvedValue({});
+    bento.mockResolvedValue(null);
     let resolveBanner!: (v: string) => void;
     const banner = new Promise<string>((r) => {
       resolveBanner = r;
@@ -44,10 +43,11 @@ describe("loadSchoolHeadDashboard bannerSrc", () => {
     const pending = loadSchoolHeadDashboard({ view, displayName: "Ana", bannerSrc: banner });
     await Promise.resolve();
     expect(overview).toHaveBeenCalledWith("s1");
-    expect(mix).toHaveBeenCalledWith("s1");
 
     resolveBanner("/brand/banner-x.webp");
     const { hero } = await pending;
+    // The figures load for the same school once the overview is in.
+    expect(bento).toHaveBeenCalledWith("s1");
     expect((hero as ReactElement<{ bannerSrc: string }>).props.bannerSrc).toBe(
       "/brand/banner-x.webp"
     );
@@ -55,7 +55,7 @@ describe("loadSchoolHeadDashboard bannerSrc", () => {
 
   it("still accepts a plain string", async () => {
     overview.mockResolvedValue(data);
-    mix.mockResolvedValue({});
+    bento.mockResolvedValue(null);
     const { hero } = await loadSchoolHeadDashboard({
       view,
       displayName: "Ana",

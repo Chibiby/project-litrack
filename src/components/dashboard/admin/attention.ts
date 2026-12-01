@@ -10,6 +10,7 @@ export type AdminAttentionCounts = {
 
 export const ADMIN_ATTENTION_HREFS = {
   newSchool: ADMIN_ROUTES.newSchool,
+  schools: ADMIN_ROUTES.schools,
   inactiveSchools: `${ADMIN_ROUTES.schools}?status=inactive`,
   teacherAccounts: ADMIN_ROUTES.teachers,
 } as const;
@@ -74,15 +75,29 @@ export function buildAdminAttention(
     });
   }
 
-  if (items.length === 0) {
-    items.push({
-      id: "all-clear",
-      label: "All clear",
-      detail: "Nothing needs your attention right now",
-      href: "",
-      badge: null,
-      tone: "muted",
-    });
+  // Finished checks follow with a check mark (owner 2026-12-01); they stand in
+  // for the old "All clear" row.
+  const done = (id: string, label: string, detail: string, href: string): AttentionItem => ({
+    id: `done:${id}`,
+    label,
+    detail,
+    href,
+    badge: null,
+    tone: "muted",
+    done: true,
+  });
+  if (counts.schoolsTotal > 0) {
+    items.push(
+      done("schools", "Schools registered", plural(counts.schoolsTotal, "school is", "schools are") + " in LITRACK", ADMIN_ATTENTION_HREFS.schools)
+    );
+  }
+  if (counts.schoolsTotal > 0 && counts.schoolsInactive === 0) {
+    items.push(done("active", "Every school is switched on", "No inactive schools", ADMIN_ATTENTION_HREFS.schools));
+  }
+  if (counts.pendingTeacherApprovals === 0) {
+    items.push(
+      done("approvals", "No registrations waiting", "Every teacher registration has a decision", ADMIN_ATTENTION_HREFS.teacherAccounts)
+    );
   }
 
   return items;

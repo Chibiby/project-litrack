@@ -87,3 +87,8 @@ export function monitoringDiscrepanciesHref(view: SchoolHeadView): string {
 export function transferHref(view: SchoolHeadView): string {
   return schoolHeadHref(view, SCHOOL_HEAD_ROUTES.transfer);
 }
+
+/** The new dashboard's tutor list: the school's ARAL tutors page. */
+export function aralTeachersHref(view: SchoolHeadView): string {
+  return schoolHeadHref(view, SCHOOL_HEAD_ROUTES.aralTeachers);
+}

@@ -1,42 +1,28 @@
-import { Suspense, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Surface } from "@/components/ui/surface";
 import { Callout } from "@/components/ui/callout";
 import { PrefetchLink } from "@/components/nav/prefetch-link";
 import {
   getSchoolHeadOverview,
   buildSchoolHeadAttention,
+  buildSchoolHeadDoneItems,
   type AttentionItem,
   type SchoolHeadAttentionHrefs,
 } from "@/lib/dashboard/school-head-overview";
-import { getSchoolHeadAttendanceMix } from "@/lib/dashboard/aggregates";
+import { getSchoolHeadBento, type SchoolHeadBento } from "@/lib/dashboard/school-head-bento";
 import { getAuthSession } from "@/lib/auth/auth-session";
 import { countIncomingTransfers } from "@/lib/transfers/notify";
 import { AdviserlessSectionsNotice } from "@/components/school-head/adviserless-sections-notice";
 import type { SchoolHeadView } from "@/components/school-head/school-head-page";
-import { pickQuote } from "@/lib/dashboard/quotes";
-import { CalendarCard } from "@/components/dashboard/teacher/calendar-card";
-import { StatCard } from "@/components/dashboard/teacher/stat-cards";
-import {
-  ListChecks,
-  Users,
-  GraduationCap,
-  Layers,
-  Sparkles,
-  UserPlus,
-} from "lucide-react";
 import { SchoolHeadGreetingHero } from "./greeting-hero";
-import { SchoolHeadStatRow } from "./stat-row";
-import { AralCoveragePanel, IpCoveragePanel, SchoolAttendancePanel } from "./overview-panels";
-import { SchoolAttentionPanel, SchoolQuickActionsPanel } from "./attention-panel";
+import { SchoolQuickActionsPanel } from "./attention-panel";
 import { SchoolHeadNewDashboard } from "./new-dashboard";
-import { SchoolHeadLayoutToggle } from "./layout-toggle";
-import type { SchoolHeadDashboardLayout } from "@/lib/dashboard/school-head-layout";
 import { transferHref,
-  ipLearnersHref,
   teachersHref,
   teachersPendingHref,
   schoolGradeLevelsHref,
   aralHref,
+  aralTeachersHref,
   schoolYearsHref,
   profilingHref,
   announcementsHref,
@@ -51,62 +37,38 @@ import { getMonitoringCounts } from "@/lib/monitoring/load";
 import { buildMonitoringAttention } from "@/lib/monitoring/attention";
 import type { MonitoringCounts } from "@/lib/monitoring/counts";
 import { SchoolAttentionModal, type AttentionFigure } from "./attention-modal";
-import {
-  SchoolHeadChartsSection,
-  SchoolHeadIpSection,
-  SchoolHeadRecentActivitySection,
-} from "@/components/dashboard/school-head-dashboard-sections";
-import { ChartSectionSkeleton, ListCardSkeleton } from "@/components/loading";
 
 /**
- * Awaited directly by the page rather than rendered as a Suspense child: the
- * greeting hero must resolve before `SchoolHeadPage` renders so it can be
- * handed through the `hero` prop — the Super Admin badge row renders between
- * `hero` and `children` (`school-head-page.tsx`), so the hero cannot be
- * folded into `children` without pushing that badge to the bottom of the
- * page (the defect this split fixes). One data pass: `getSchoolHeadOverview`
- * and `getSchoolHeadAttendanceMix` are read once here and shared by both the
- * returned `hero` and `body`, exactly as `loadAralPage`
- * (`src/app/school-head/(app)/aral/page.tsx`) and `loadKinderChecklistView`
- * (`src/app/school-head/(app)/terms-reports/kinder/page.tsx`) share one read
- * between their own `hero`/`body` pair.
- *
- * The three restyled sections (charts, IP, recent notices) keep their own
- * independent `<Suspense>` boundaries in `body` — they already stream
- * separately and already have skeletons, so losing the *outer* in-page
- * Suspense that used to wrap the whole body is an accepted trade: the route's
- * own `src/app/school-head/(app)/loading.tsx` already renders
- * `SchoolHeadDashboardSkeleton` as the boundary for first paint, the same
- * trade `loadAralPage` and `loadKinderChecklistView` make.
+ * Loads the School Head dashboard once and returns the hero and body
+ * separately: the Super Admin badge row renders between them
+ * (`school-head-page.tsx`). One layout since the Classic/New switch was
+ * removed (owner 2026-12-01): the Super Admin dashboard's layout, with this
+ * school's figures (`getSchoolHeadBento`) and teacher compliance from the
+ * Monitoring counts.
  */
 export async function loadSchoolHeadDashboard({
   view,
   displayName,
   bannerSrc,
-  layout = "classic",
 }: {
   view: SchoolHeadView;
-  /** Classic, or the new layout with placeholder figures (owner 2026-12-01). */
-  layout?: SchoolHeadDashboardLayout;
   /** The head's first name — or, for a Super Admin drilling in, the school's name. */
   displayName: string;
   /** A promise lets the page start the banner lookup without blocking these queries. */
   bannerSrc: string | Promise<string>;
 }): Promise<{ hero: ReactNode; body: ReactNode }> {
   let data: Awaited<ReturnType<typeof getSchoolHeadOverview>> | null = null;
-  let attendanceMix: Awaited<ReturnType<typeof getSchoolHeadAttendanceMix>> | null = null;
   let resolvedBannerSrc: string | null = null;
   try {
-    [data, attendanceMix, resolvedBannerSrc] = await Promise.all([
+    [data, resolvedBannerSrc] = await Promise.all([
       getSchoolHeadOverview(view.schoolId),
-      getSchoolHeadAttendanceMix(view.schoolId),
       bannerSrc,
     ]);
   } catch (err) {
     console.error("[loadSchoolHeadDashboard] failed to load:", err);
   }
 
-  if (!data || !attendanceMix || resolvedBannerSrc === null) {
+  if (!data || resolvedBannerSrc === null) {
     return {
       hero: null,
       body: (
@@ -135,12 +97,17 @@ export async function loadSchoolHeadDashboard({
   };
   // Monitoring is extra: if its read fails the dashboard still renders, just
   // without those rows.
-  let monitoring: MonitoringCounts | null = null;
-  try {
-    monitoring = await getMonitoringCounts(view.schoolId, data.todayKey);
-  } catch (err) {
-    console.error("[loadSchoolHeadDashboard] monitoring counts failed:", err);
-  }
+  // The figures are extra too: a failed read shows dashes, not an error page.
+  const [monitoring, bento] = await Promise.all([
+    getMonitoringCounts(view.schoolId, data.todayKey).catch((err): MonitoringCounts | null => {
+      console.error("[loadSchoolHeadDashboard] monitoring counts failed:", err);
+      return null;
+    }),
+    getSchoolHeadBento(view.schoolId).catch((err): SchoolHeadBento | null => {
+      console.error("[loadSchoolHeadDashboard] dashboard figures failed:", err);
+      return null;
+    }),
+  ]);
   // The attention pop-up shows once per sign-in: key it on when this session
   // started. A failed read falls back to the day, the old once-a-day rule.
   let loginKey = data.todayKey;
@@ -181,17 +148,32 @@ export async function loadSchoolHeadDashboard({
           },
         ]
       : [];
-  const attentionItems = [
+  const openItems = [
     ...transferItems,
     ...monitoringItems,
     ...(monitoringItems.length + transferItems.length > 0
       ? setupItems.filter((i) => i.id !== "allclear")
       : setupItems),
   ];
+  // Finished checks follow with a check mark (owner 2026-12-01); they replace
+  // the "Nothing needs you right now" row.
+  const doneItems = buildSchoolHeadDoneItems(
+    { data, monitoring, incomingTransfers },
+    {
+      ...attentionHrefs,
+      nonCompliance: monitoringNonComplianceHref(view),
+      aral: monitoringAralHref(view),
+      discrepancies: monitoringDiscrepanciesHref(view),
+    }
+  );
+  const attentionItems: AttentionItem[] = [
+    ...(doneItems.length > 0 ? openItems.filter((i) => i.id !== "allclear") : openItems),
+    ...doneItems,
+  ];
 
   // The daily pop-up: the same rows, plus three headline figures. Only for the
   // School Head themself — a Super Admin drilling in is not interrupted.
-  const modalItems = attentionItems.filter((i) => i.href !== "");
+  const modalItems = attentionItems.filter((i) => i.href !== "" && !i.done);
   const figures: AttentionFigure[] = monitoring
     ? [
         {
@@ -218,10 +200,6 @@ export async function loadSchoolHeadDashboard({
       ]
     : [];
 
-  // The quote lives on the calendar only: the hero matches the Super Admin
-  // dashboard's (owner 2026-12-01), which shows none.
-  const calendarQuote = pickQuote();
-
   // Same hero as the Super Admin dashboard (owner 2026-12-01): the shared
   // banner art, no waving hand, no quote and no meta chip.
   const hero = (
@@ -246,7 +224,6 @@ export async function loadSchoolHeadDashboard({
 
   const body = (
     <div className="flex flex-col gap-4">
-      <SchoolHeadLayoutToggle value={layout} />
       {!view.isSuperAdminView ? (
         <SchoolAttentionModal
           schoolId={view.schoolId}
@@ -270,133 +247,21 @@ export async function loadSchoolHeadDashboard({
         </Callout>
       ) : null}
 
-      {layout === "new" ? (
-        <SchoolHeadNewDashboard quickActions={quickActions} />
-      ) : (
-      <>
-      <div className="relative z-10 grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="flex min-w-0 flex-col gap-4">
-          <SchoolHeadStatRow>
-            <StatCard
-              title="Learners"
-              value={data.learnerCount}
-              hint="All learners in the school"
-              icon={ListChecks}
-              tone="amber"
-              action={{ label: "View learners", href: ipLearnersHref(view) }}
-            />
-            <StatCard
-              title="Teachers"
-              value={data.teacherCount}
-              hint="Active teaching accounts"
-              icon={Users}
-              tone="primary"
-              action={{ label: "Manage teachers", href: teachersHref(view) }}
-            />
-            <StatCard
-              title="Grade levels"
-              value={data.gradeCount}
-              hint="Grades this school offers"
-              icon={GraduationCap}
-              tone="emerald"
-              action={{ label: "View grade levels", href: schoolGradeLevelsHref(view) }}
-            />
-            <StatCard
-              title="Sections"
-              value={data.sectionCount}
-              hint="Across all grades"
-              icon={Layers}
-              tone="emerald"
-              action={{ label: "View sections", href: schoolGradeLevelsHref(view) }}
-            />
-            <StatCard
-              title="ARAL learners"
-              value={data.aralCount}
-              hint="In the ARAL program"
-              icon={Sparkles}
-              tone="violet"
-              action={{ label: "View ARAL program", href: aralHref(view) }}
-            />
-            <StatCard
-              title="Pending approvals"
-              value={data.pendingTeacherCount}
-              hint="Waiting on your decision"
-              icon={UserPlus}
-              tone={data.pendingTeacherCount > 0 ? "amber" : "neutral"}
-              action={{ label: "Review approvals", href: teachersPendingHref(view) }}
-            />
-          </SchoolHeadStatRow>
-
-          {/* flex-1: the panels absorb any height the rail has over this column.
-              Two-up from sm through lg (this column is full width there, no
-              rail yet). One-up at xl: the rail (`xl:grid-cols-[minmax(0,1fr)_20rem]`
-              above) narrows this column to ~640px, and each panel's header
-              (icon + title + the standalone period pill) and donut+legend row
-              need more like 400px to stay on comfortable lines, so two-up
-              there crushes both to ~290px. Two-up again at 2xl once the column
-              is wide enough. The odd third panel spans both columns from sm
-              so it reads as a full-width summary instead of a half-width
-              orphan. `xl:col-span-1` on the third panel matters, not just
-              decoration: at `xl` the grid itself drops to one explicit
-              column, and a `col-span-2` there would ask Grid for a column
-              the template doesn't have — Grid then fabricates an implicit,
-              content-sized second column for every row to satisfy it,
-              which is what was crushing the first two panels' widths. */}
-          <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-1 2xl:grid-cols-2">
-            <AralCoveragePanel
-              aralCount={data.aralCount}
-              learnerCount={data.learnerCount}
-              href={aralHref(view)}
-            />
-            <IpCoveragePanel
-              ipLearners={data.ipLearners}
-              totalLearners={data.totalLearners}
-              ipPercent={data.ipPercent}
-              href={ipLearnersHref(view)}
-            />
-            <SchoolAttendancePanel
-              mix={attendanceMix}
-              href={aralHref(view)}
-              className="sm:col-span-2 xl:col-span-1 2xl:col-span-2"
-            />
-          </div>
-        </div>
-
-        {/* Phones and tablets: the rail follows the panels. Desktop: it sits a
-            little higher than the cards, like the teacher dashboard's rail. */}
-        <aside className="flex min-w-0 flex-col gap-4 xl:relative xl:z-10 xl:-mt-4">
-          <div className="hidden xl:block">
-            <CalendarCard todayKey={data.todayKey} quote={calendarQuote} />
-          </div>
-          <SchoolAttentionPanel items={attentionItems} />
-        </aside>
-      </div>
-
-      {quickActions}
-
-      <Suspense
-        fallback={
-          <>
-            <ChartSectionSkeleton columns={2} />
-            <ChartSectionSkeleton columns={2} />
-          </>
-        }
-      >
-        <SchoolHeadChartsSection schoolId={view.schoolId} />
-      </Suspense>
-
-      <Suspense fallback={<ChartSectionSkeleton columns={2} />}>
-        <SchoolHeadIpSection schoolId={view.schoolId} isSuperAdminView={view.isSuperAdminView} />
-      </Suspense>
-
-      <Suspense fallback={<ListCardSkeleton items={5} className="mb-6 rounded-lg" />}>
-        <SchoolHeadRecentActivitySection
-          schoolId={view.schoolId}
-          isSuperAdminView={view.isSuperAdminView}
-        />
-      </Suspense>
-      </>
-      )}
+      <SchoolHeadNewDashboard
+        bento={bento}
+        monitoring={monitoring}
+        attention={attentionItems}
+        quickActions={quickActions}
+        hrefs={{
+          learners: learnersHref(view),
+          aral: aralHref(view),
+          aralTeachers: aralTeachersHref(view),
+          teachers: teachersHref(view),
+          nonCompliance: monitoringNonComplianceHref(view),
+          aralMonitoring: monitoringAralHref(view),
+          discrepancies: monitoringDiscrepanciesHref(view),
+        }}
+      />
     </div>
   );
 

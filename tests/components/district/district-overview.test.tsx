@@ -31,15 +31,15 @@ describe("previewSchools", () => {
 describe("buildDistrictAttention", () => {
   const href = "/district/summary/compliance";
 
-  it("shows an all-clear row, not a link, when nothing is open or flagged", () => {
+  it("shows the finished checks with a check mark when nothing is open or flagged (owner 2026-12-01)", () => {
     const items = buildDistrictAttention({
       notifications: [],
       complianceLists: [list("PENDING", "Pending", [])],
       complianceHref: href,
     });
-    expect(items).toHaveLength(1);
-    expect(items[0]!.id).toBe("all-clear");
-    expect(items[0]!.href).toBe("");
+    expect(items.map((i) => i.id)).toEqual(["done:support", "done:compliance"]);
+    expect(items.every((i) => i.done)).toBe(true);
+    expect(items[1]!.href).toBe(href);
   });
 
   it("puts open tickets first, then the biggest flag lists, deep-linked to their anchor", () => {
@@ -82,8 +82,10 @@ describe("buildDistrictAttention", () => {
       complianceHref: href,
       limit: 3,
     });
-    expect(items).toHaveLength(4);
+    // Four open rows, then the one finished check (no open support requests).
+    expect(items).toHaveLength(5);
     expect(items[3]).toMatchObject({ id: "compliance-more", label: "2 more compliance flags", href });
+    expect(items[4]).toMatchObject({ id: "done:support", done: true });
   });
 });
 

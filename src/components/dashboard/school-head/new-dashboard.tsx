@@ -1,95 +1,106 @@
 import type { ReactNode } from "react";
 import {
+  BookOpenCheck,
   CircleCheck,
-  Clock,
   FileWarning,
+  GraduationCap,
   Scale,
-  School,
+  Settings2,
   Sparkles,
   UserRoundCheck,
+  Users,
+  UserX,
 } from "lucide-react";
 import { Surface } from "@/components/ui/surface";
 import { Button } from "@/components/ui/button";
+import { PrefetchLink } from "@/components/nav/prefetch-link";
 import { ChartCard } from "@/components/dashboard/chart-card";
+import { EmptyState } from "@/components/dashboard/empty-state";
 import { AttendanceTrendCard } from "@/components/dashboard/admin/attendance-trend-card";
 import { FadeScrollList } from "@/components/dashboard/admin/fade-scroll-list";
-import { ChipLine, ComplianceRow, Figure, MiniCard } from "@/components/dashboard/admin/bento-stats";
-import { StackedBarChart, SmoothLineChart } from "@/components/dashboard/lazy-charts";
-import { SchoolAttentionPanel } from "./attention-panel";
-import type { AttendancePoint } from "@/lib/dashboard/attendance-trend";
+import {
+  ComplianceRow,
+  Figure,
+  MiniCard,
+} from "@/components/dashboard/admin/bento-stats";
+import {
+  StackedBarChart,
+  SmoothLineChart,
+} from "@/components/dashboard/lazy-charts";
+import { READING_TIERS } from "@/lib/dashboard/admin-bento-shape";
+import type { SchoolHeadBento } from "@/lib/dashboard/school-head-bento";
+import type { MonitoringCounts } from "@/lib/monitoring/counts";
 import type { AttentionItem } from "@/lib/dashboard/school-head-overview";
+import { SchoolAttentionPanel } from "./attention-panel";
 
 /**
- * The School Head dashboard in the Super Admin dashboard's layout (owner
- * 2026-12-01): the enrolled box with its ARAL trio, the four compliance rows,
- * Quick Actions and Needs your attention in the rail, then the grade chart,
- * the per-tutor list and the two trend charts.
- *
- * Every figure and label here is a PLACEHOLDER. The owner will decide which of
- * the classic dashboard's data goes in which slot; until then nothing on this
- * layout is real, so nothing links anywhere and nothing is fetched. Quick
- * Actions is the one real piece: it is the School Head's own panel.
+ * The School Head dashboard, in the Super Admin dashboard's layout (owner
+ * 2026-12-01): the same figures for this school only, and teachers where the
+ * division view lists schools.
  */
 
-const NO_TREND = "Placeholder caption";
-
-const GRADES = ["K", "G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "G9", "G10"];
-const GRADE_BARS = GRADES.map((name, i) => {
-  const total = 40 + ((i * 17) % 35);
-  const aral = 8 + ((i * 7) % 15);
-  return { name, aral, other: total - aral };
-});
-
-const PER_TUTOR_ROWS = Array.from({ length: 6 }, (_, i) => ({
-  id: `row-${i + 1}`,
-  name: `Placeholder row ${i + 1}`,
-  detail: `${(30 - i * 4).toLocaleString()} placeholder · ${i + 1} placeholder`,
-  value: (12.5 - i * 1.5).toFixed(1),
-}));
-
-function attendancePoints(days: number, scale: number): AttendancePoint[] {
-  return Array.from({ length: days }, (_, i) => {
-    const d = new Date(Date.UTC(2026, 10, 1 + i));
-    return {
-      date: d.toISOString().slice(0, 10),
-      present: Math.round(scale * (60 + ((i * 13) % 20))),
-      absent: Math.round(scale * (6 + ((i * 5) % 7))),
-      excused: Math.round(scale * (2 + ((i * 3) % 4))),
-    };
-  });
-}
-
-const ATTENDANCE = {
-  week: attendancePoints(4, 1),
-  month: attendancePoints(18, 1),
-  schoolYear: attendancePoints(20, 4),
+export type SchoolHeadNewDashboardHrefs = {
+  learners: string;
+  aral: string;
+  aralTeachers: string;
+  teachers: string;
+  nonCompliance: string;
+  aralMonitoring: string;
+  discrepancies: string;
 };
 
-const READING_MONTHS = ["Jun", "Jul", "Aug", "Sep", "Oct", "Nov"];
-const READING_POINTS = READING_MONTHS.map((label, i) => ({
-  label,
-  tier1: 30 - i * 3,
-  tier2: 25 - i,
-  tier3: 18 + i * 2,
-  tier4: 10 + i * 3,
-}));
-const READING_SERIES = [
-  { key: "tier1", label: "Placeholder 1", color: "hsl(var(--chart-reading-1))" },
-  { key: "tier2", label: "Placeholder 2", color: "hsl(var(--chart-reading-2))" },
-  { key: "tier3", label: "Placeholder 3", color: "hsl(var(--chart-reading-3))" },
-  { key: "tier4", label: "Placeholder 4", color: "hsl(var(--chart-reading-4))" },
+const READING_TIER_COLORS = [
+  "hsl(var(--chart-reading-1))",
+  "hsl(var(--chart-reading-2))",
+  "hsl(var(--chart-reading-3))",
+  "hsl(var(--chart-reading-4))",
+] as const;
+
+const MONTH_SHORT = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
 ];
 
-const ATTENTION: AttentionItem[] = [1, 2, 3].map((n) => ({
-  id: `placeholder-${n}`,
-  label: `Placeholder item ${n}`,
-  detail: "Placeholder detail text",
-  href: "",
-  badge: String(n * 3),
-  tone: n === 1 ? "amber" : "muted",
-}));
+/** "2026-06" → "Jun 2026". */
+function monthLabel(key: string): string {
+  const [y, m] = key.split("-");
+  return `${MONTH_SHORT[Number(m) - 1] ?? m} ${y}`;
+}
 
-export function SchoolHeadNewDashboard({ quickActions }: { quickActions: ReactNode }) {
+const pillButton =
+  "rounded-full border-transparent bg-card shadow-sm hover:bg-muted lg:h-9";
+
+export function SchoolHeadNewDashboard({
+  bento,
+  monitoring,
+  attention,
+  quickActions,
+  hrefs,
+}: {
+  /** Null when the figures failed to load; the layout still renders with dashes. */
+  bento: SchoolHeadBento | null;
+  monitoring: MonitoringCounts | null;
+  attention: AttentionItem[];
+  quickActions: ReactNode;
+  hrefs: SchoolHeadNewDashboardHrefs;
+}) {
+  const hasReading = (bento?.reading ?? []).some(
+    (p) => p.tier1 + p.tier2 + p.tier3 + p.tier4 > 0,
+  );
+  const yearCaption = bento?.schoolYear
+    ? `S.Y. ${bento.schoolYear}`
+    : "No active school year";
+
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <div className="relative z-10 grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
@@ -97,79 +108,221 @@ export function SchoolHeadNewDashboard({ quickActions }: { quickActions: ReactNo
           <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <Surface
               as="section"
-              aria-labelledby="sh-new-headline"
+              aria-labelledby="sh-enrolled"
               className="flex min-w-0 flex-col gap-4 p-4 sm:p-5"
             >
-              <h2 id="sh-new-headline" className="pt-1 text-sm font-medium text-muted-foreground">
-                Placeholder headline
-              </h2>
+              <div className="flex items-start justify-between gap-3">
+                <h2
+                  id="sh-enrolled"
+                  className="pt-1 text-sm font-medium text-muted-foreground"
+                >
+                  Enrolled learners
+                </h2>
+                <span className="shrink-0 rounded-full bg-card px-3 py-1 text-xs font-medium text-muted-foreground shadow-sm">
+                  {yearCaption}
+                </span>
+              </div>
               <div className="flex flex-col gap-2">
-                <Figure value={1234} className="text-4xl sm:text-[2.75rem]" />
-                <ChipLine fallback={NO_TREND} />
+                <Figure
+                  value={bento?.enrolledLearners ?? null}
+                  className="text-4xl sm:text-[2.75rem]"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Active and completed enrollments this school year
+                </p>
               </div>
               <div className="flex gap-3">
-                <Button disabled className="min-w-28 max-w-44 flex-1 rounded-full shadow-sm">
-                  Placeholder
+                <Button
+                  asChild
+                  className="min-w-28 max-w-44 flex-1 rounded-full shadow-sm"
+                >
+                  <PrefetchLink href={hrefs.learners}>
+                    <Settings2 aria-hidden />
+                    Manage
+                  </PrefetchLink>
                 </Button>
-                <Button disabled variant="secondary" className="min-w-28 max-w-44 flex-1 rounded-full">
-                  Placeholder
+                <Button
+                  asChild
+                  variant="secondary"
+                  className="min-w-28 max-w-44 flex-1 rounded-full"
+                >
+                  <PrefetchLink href={hrefs.aral}>
+                    <Sparkles aria-hidden />
+                    ARAL
+                  </PrefetchLink>
                 </Button>
               </div>
               <div className="glass-card rounded-xl border p-2.5 shadow-card">
-                <p className="px-1 pb-2 text-xs font-medium text-muted-foreground">Placeholder group</p>
+                <p className="px-1 pb-2 text-xs font-medium text-muted-foreground">
+                  ARAL
+                </p>
                 <div className="grid grid-cols-3 gap-2">
-                  <MiniCard accent label="Placeholder A" icon={Sparkles} value={123} fallback={NO_TREND} />
-                  <MiniCard label="Placeholder B" icon={UserRoundCheck} value={45} fallback={NO_TREND} />
-                  <MiniCard label="Placeholder C" icon={Scale} value={6.7} decimals fallback={NO_TREND} />
+                  <MiniCard
+                    accent
+                    label="ARAL learners"
+                    icon={Sparkles}
+                    value={bento?.aralLearners ?? null}
+                    fallback="In the program"
+                  />
+                  <MiniCard
+                    label="ARAL tutors"
+                    icon={UserRoundCheck}
+                    value={bento?.aralTutors ?? null}
+                    fallback="With learners"
+                  />
+                  <MiniCard
+                    label="Learners per tutor"
+                    icon={Scale}
+                    value={bento?.learnersPerTutor ?? null}
+                    decimals
+                    fallback="Average load"
+                  />
                 </div>
               </div>
             </Surface>
 
             <Surface
               as="section"
-              aria-label="Placeholder rows"
+              aria-label="Teacher compliance"
               className="flex min-w-0 flex-col gap-2 p-2.5 sm:p-3"
             >
-              <ComplianceRow title="Placeholder 1" icon={CircleCheck} tone="primary" value={12} total={20} fallback={NO_TREND} unit="placeholder" />
-              <ComplianceRow title="Placeholder 2" icon={School} tone="success" value={15} total={20} fallback={NO_TREND} unit="placeholder" />
-              <ComplianceRow title="Placeholder 3" icon={Clock} tone="warning" value={8} total={20} fallback={NO_TREND} unit="placeholder" />
-              <ComplianceRow title="Placeholder 4" icon={FileWarning} tone="warning" value={4} total={20} fallback={NO_TREND} unit="placeholder" />
+              <ComplianceRow
+                title="Complete data"
+                icon={CircleCheck}
+                tone="primary"
+                value={
+                  monitoring
+                    ? monitoring.teachers - monitoring.teachersWithPending
+                    : null
+                }
+                total={monitoring?.teachers ?? null}
+                fallback="Teachers with no pending task"
+                unit="teachers"
+                href={hrefs.nonCompliance}
+              />
+              <ComplianceRow
+                title="Active teachers"
+                icon={Users}
+                tone="success"
+                value={bento?.teachers.signedIn30d ?? null}
+                total={bento?.teachers.active ?? null}
+                fallback="Signed in, last 30 days"
+                unit="teachers"
+                href={hrefs.teachers}
+              />
+              <ComplianceRow
+                title="Tutors behind"
+                icon={UserX}
+                tone="warning"
+                value={monitoring?.aralTeachersWithPending ?? null}
+                total={monitoring?.aralTeachers ?? null}
+                fallback="Attendance, reading or profiling"
+                unit="ARAL tutors"
+                href={hrefs.aralMonitoring}
+              />
+              <ComplianceRow
+                title="Discrepancies"
+                icon={FileWarning}
+                tone="warning"
+                value={monitoring?.discrepancyTotal ?? null}
+                total={null}
+                fallback="Record issues to fix"
+                unit="issues"
+                href={hrefs.discrepancies}
+              />
             </Surface>
           </div>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
-            <ChartCard title="Placeholder chart" className="min-w-0 rounded-lg">
-              <StackedBarChart
-                data={GRADE_BARS}
-                height={264}
-                series={[
-                  { key: "other", label: "Placeholder", color: "hsl(222 80% 42%)" },
-                  { key: "aral", label: "Placeholder", color: "hsl(var(--primary))" },
-                ]}
-              />
+            <ChartCard
+              title="Learners by grade"
+              action={
+                <Button
+                  asChild
+                  size="sm"
+                  variant="outline"
+                  className={pillButton}
+                >
+                  <PrefetchLink href={hrefs.learners}>View all</PrefetchLink>
+                </Button>
+              }
+              className="min-w-0 rounded-lg"
+            >
+              {!bento || bento.grades.length === 0 ? (
+                <EmptyState
+                  title="No learners yet"
+                  description="Appears once learners are enrolled this school year."
+                  icon={GraduationCap}
+                />
+              ) : (
+                <StackedBarChart
+                  data={bento.grades}
+                  height={264}
+                  series={[
+                    {
+                      key: "other",
+                      label: "Non-ARAL",
+                      color: "hsl(222 80% 42%)",
+                    },
+                    {
+                      key: "aral",
+                      label: "ARAL",
+                      color: "hsl(var(--primary))",
+                    },
+                  ]}
+                />
+              )}
             </ChartCard>
-            <ChartCard title="Placeholder list" className="min-w-0 rounded-lg" contentClassName="p-0 sm:p-2">
-              <FadeScrollList
-                aria-label="Placeholder list"
-                tabIndex={0}
-                className="flex max-h-[23rem] flex-col overflow-y-auto overscroll-contain rounded-lg px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                {PER_TUTOR_ROWS.map((r) => (
-                  <li
-                    key={r.id}
-                    className="flex min-w-0 shrink-0 items-center gap-3 border-b border-foreground/10 px-3 py-4 last:border-0"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-primary">{r.name}</p>
-                      <p className="text-xs tabular-nums text-muted-foreground">{r.detail}</p>
-                    </div>
-                    <p className="shrink-0 whitespace-nowrap text-base font-bold tabular-nums text-foreground">
-                      {r.value}
-                      <span className="ml-1 text-xs font-normal text-muted-foreground">placeholder</span>
-                    </p>
-                  </li>
-                ))}
-              </FadeScrollList>
+            <ChartCard
+              title="ARAL learners per tutor"
+              action={
+                <Button
+                  asChild
+                  size="sm"
+                  variant="outline"
+                  className={pillButton}
+                >
+                  <PrefetchLink href={hrefs.aralTeachers}>Tutors</PrefetchLink>
+                </Button>
+              }
+              className="min-w-0 rounded-lg"
+              contentClassName="p-0 sm:p-2"
+            >
+              {!bento || bento.tutorLoad.length === 0 ? (
+                <div className="p-5">
+                  <EmptyState
+                    title="No tutors yet"
+                    description="Appears once ARAL learners are assigned to approved tutors."
+                    icon={Users}
+                  />
+                </div>
+              ) : (
+                <FadeScrollList
+                  aria-label="ARAL learners per tutor"
+                  tabIndex={0}
+                  className="flex max-h-[23rem] flex-col overflow-y-auto overscroll-contain rounded-lg px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {bento.tutorLoad.map((t) => (
+                    <li
+                      key={t.teacherId}
+                      className="flex min-w-0 shrink-0 items-center gap-3 border-b border-foreground/10 px-3 py-4 last:border-0"
+                    >
+                      <p
+                        className="min-w-0 flex-1 truncate text-sm font-semibold text-primary"
+                        title={t.name}
+                      >
+                        {t.name}
+                      </p>
+                      <p className="shrink-0 whitespace-nowrap text-base font-bold tabular-nums text-foreground">
+                        {t.learners.toLocaleString()}
+                        <span className="ml-1 text-xs font-normal text-muted-foreground">
+                          {t.learners === 1 ? "learner" : "learners"}
+                        </span>
+                      </p>
+                    </li>
+                  ))}
+                </FadeScrollList>
+              )}
             </ChartCard>
           </div>
         </div>
@@ -177,7 +330,7 @@ export function SchoolHeadNewDashboard({ quickActions }: { quickActions: ReactNo
         <aside className="flex min-w-0 flex-col gap-4">
           {quickActions}
           <SchoolAttentionPanel
-            items={ATTENTION}
+            items={attention}
             iconClassName="border-transparent bg-warning-400 text-warning-950 shadow-sm dark:border-transparent dark:bg-warning-400"
             className="xl:flex-1"
           />
@@ -185,9 +338,32 @@ export function SchoolHeadNewDashboard({ quickActions }: { quickActions: ReactNo
       </div>
 
       <div className="flex min-w-0 flex-col gap-4">
-        <AttendanceTrendCard trend={ATTENDANCE} />
-        <ChartCard title="Placeholder trend" className="min-w-0 rounded-lg">
-          <SmoothLineChart data={READING_POINTS} series={READING_SERIES} />
+        <AttendanceTrendCard
+          trend={bento?.attendance ?? { week: [], month: [], schoolYear: [] }}
+        />
+        <ChartCard
+          title={`Reading levels by month${bento?.schoolYear ? ` (S.Y. ${bento.schoolYear})` : ""}`}
+          className="min-w-0 rounded-lg"
+        >
+          {!hasReading ? (
+            <EmptyState
+              title="No reading levels this school year"
+              description="The trend appears once teachers record monthly reading levels."
+              icon={BookOpenCheck}
+            />
+          ) : (
+            <SmoothLineChart
+              data={bento!.reading.map(({ month, ...tiers }) => ({
+                label: monthLabel(month),
+                ...tiers,
+              }))}
+              series={READING_TIERS.map((t, i) => ({
+                key: t.key,
+                label: t.label,
+                color: READING_TIER_COLORS[i],
+              }))}
+            />
+          )}
         </ChartCard>
       </div>
     </div>

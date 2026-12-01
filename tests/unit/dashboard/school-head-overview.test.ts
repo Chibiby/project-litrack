@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   buildSchoolHeadAttention,
+  buildSchoolHeadDoneItems,
   type SchoolHeadOverview,
   type SchoolHeadAttentionHrefs,
 } from "@/lib/dashboard/school-head-overview";
@@ -248,5 +249,58 @@ describe("buildSchoolHeadAttention — severity order", () => {
 
     const ids = items.map((i) => i.id);
     expect(ids).toEqual(["year", "approvals", "setup:profile"]);
+  });
+});
+
+describe("buildSchoolHeadDoneItems (owner 2026-12-01)", () => {
+  const DONE_HREFS = { ...HREFS, nonCompliance: "/nc", aral: "/aral", discrepancies: "/disc" };
+  const monitoring = { teachers: 6, teachersWithPending: 0, aralTeachers: 3, aralTeachersWithPending: 0, discrepancyTotal: 0 };
+
+  it("lists every passing check as a done row with a check mark", () => {
+    const items = buildSchoolHeadDoneItems({ data: overview(), monitoring, incomingTransfers: 0 }, DONE_HREFS);
+    expect(items.map((i) => i.id)).toEqual([
+      "done:year",
+      "done:setup",
+      "done:advisers",
+      "done:approvals",
+      "done:transfers",
+      "done:teachers",
+      "done:aral",
+      "done:discrepancies",
+    ]);
+    expect(items.every((i) => i.done && i.badge === null)).toBe(true);
+    expect(items[0].detail).toBe("S.Y. SY 2026-2027");
+    expect(items[5].detail).toBe("All 6 teachers finished their tasks");
+  });
+
+  it("leaves out a check that still has open work", () => {
+    const items = buildSchoolHeadDoneItems(
+      {
+        data: overview({ activeYear: null, pendingTeacherCount: 2 }),
+        monitoring: { ...monitoring, teachersWithPending: 1, discrepancyTotal: 4 },
+        incomingTransfers: 1,
+      },
+      DONE_HREFS
+    );
+    const ids = items.map((i) => i.id);
+    for (const open of ["done:year", "done:approvals", "done:transfers", "done:teachers", "done:discrepancies"]) {
+      expect(ids).not.toContain(open);
+    }
+    expect(ids).toContain("done:aral");
+  });
+
+  it("never claims monitoring checks done when their figures failed to load", () => {
+    const items = buildSchoolHeadDoneItems({ data: overview(), monitoring: null, incomingTransfers: 0 }, DONE_HREFS);
+    expect(items.map((i) => i.id)).not.toContain("done:teachers");
+    expect(items.map((i) => i.id)).not.toContain("done:discrepancies");
+  });
+
+  it("does not report teachers up to date for a school with no teachers", () => {
+    const items = buildSchoolHeadDoneItems(
+      { data: overview(), monitoring: { ...monitoring, teachers: 0, aralTeachers: 0 }, incomingTransfers: 0 },
+      DONE_HREFS
+    );
+    expect(items.map((i) => i.id)).not.toContain("done:teachers");
+    expect(items.map((i) => i.id)).not.toContain("done:aral");
   });
 });
