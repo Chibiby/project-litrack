@@ -54,6 +54,8 @@ describe("removed teacher roster", () => {
   it("puts a Removed tab last in the teacher workspace", () => {
     const tabs = teacherWorkspaceTabs({
       active: 5,
+      aral: 2,
+      volunteers: 1,
       pending: 1,
       inactive: 2,
       declined: 0,
@@ -62,6 +64,8 @@ describe("removed teacher roster", () => {
 
     expect(tabs.map((t) => t.key)).toEqual([
       TEACHER_TABS.active,
+      TEACHER_TABS.aral,
+      TEACHER_TABS.volunteers,
       TEACHER_TABS.pending,
       TEACHER_TABS.inactive,
       TEACHER_TABS.declined,

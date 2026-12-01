@@ -18,6 +18,8 @@ import type { SchoolHeadTab } from "@/components/school-head/school-head-page";
  */
 export const TEACHER_TABS = {
   active: "active",
+  aral: "aral",
+  volunteers: "volunteers",
   pending: "pending",
   inactive: "inactive",
   declined: "declined",
@@ -26,6 +28,10 @@ export const TEACHER_TABS = {
 
 export interface TeacherTabCounts {
   active: number;
+  /** Active teachers with a live ARAL learner, plus every active Non-DepEd ARAL volunteer. */
+  aral: number;
+  /** Active Non-DepEd ARAL volunteers. */
+  volunteers: number;
   pending: number;
   inactive: number;
   declined: number;
@@ -44,9 +50,23 @@ export function teacherWorkspaceTabs(counts: TeacherTabCounts): SchoolHeadTab[] 
   return [
     {
       key: TEACHER_TABS.active,
-      label: "Active",
+      label: "All teachers",
       href: SCHOOL_HEAD_ROUTES.teachers,
       count: counts.active,
+    },
+    // The two ARAL tabs narrow the active roster, the way the Super Admin
+    // Teachers page tabs do; they replaced the separate ARAL Tutors page.
+    {
+      key: TEACHER_TABS.aral,
+      label: "ARAL tutors",
+      href: SCHOOL_HEAD_ROUTES.teachersAral,
+      count: counts.aral,
+    },
+    {
+      key: TEACHER_TABS.volunteers,
+      label: "Non-DepEd ARAL volunteers",
+      href: SCHOOL_HEAD_ROUTES.teachersVolunteers,
+      count: counts.volunteers,
     },
     {
       key: TEACHER_TABS.pending,

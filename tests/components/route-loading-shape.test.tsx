@@ -523,9 +523,9 @@ describe("School Head hero route loading boundaries", () => {
     });
   }
 
-  it("the teachers boundary draws its own five tabs", () => {
+  it("the teachers boundary draws its own seven tabs", () => {
     const { container } = render(<SchoolHeadTeachersLoading />);
-    expect(tabSkeletonCountOf(container)).toBe(5);
+    expect(tabSkeletonCountOf(container)).toBe(7);
   });
 
   it("the school workspace boundary draws no tab bar: its pages are separate sidebar entries", () => {

@@ -4,6 +4,7 @@ import { GRADE_LEVEL_LABELS } from "@/lib/constants/enum-labels";
 import { formatListingNameFromRecord } from "@/lib/names";
 import type { ActiveTeacherRow } from "@/components/teachers-active-table";
 import type { TeacherTabCounts } from "@/components/school-head/workspace-tabs";
+import { teacherListTabWhere } from "@/lib/teachers/teacher-filters";
 
 /**
  * Shared query shapes for the School Head teacher roster.
@@ -53,7 +54,7 @@ export const TEACHER_ROSTER_STATE = {
   pending: { approvalStatus: "PENDING" },
   inactive: { approvalStatus: "APPROVED", isActive: false },
   declined: { approvalStatus: "REJECTED" },
-} satisfies Record<Exclude<keyof TeacherTabCounts, "removed">, Prisma.UserWhereInput>;
+} satisfies Record<Exclude<keyof TeacherTabCounts, "removed" | "aral" | "volunteers">, Prisma.UserWhereInput>;
 
 /**
  * Teachers removed from this school — the rows every other state filters out.
@@ -165,12 +166,15 @@ export async function teacherTabCounts(
   schoolId: string
 ): Promise<TeacherTabCounts> {
   const scope = teacherRosterScope(schoolId);
-  const [active, pending, inactive, declined, removed] = await Promise.all([
-    prismaFresh.user.count({ where: { ...scope, ...TEACHER_ROSTER_STATE.active } }),
+  const activeScope = { ...scope, ...TEACHER_ROSTER_STATE.active };
+  const [active, aral, volunteers, pending, inactive, declined, removed] = await Promise.all([
+    prismaFresh.user.count({ where: activeScope }),
+    prismaFresh.user.count({ where: { ...activeScope, AND: [teacherListTabWhere("aral")!] } }),
+    prismaFresh.user.count({ where: { ...activeScope, AND: [teacherListTabWhere("volunteers")!] } }),
     prismaFresh.user.count({ where: { ...scope, ...TEACHER_ROSTER_STATE.pending } }),
     prismaFresh.user.count({ where: { ...scope, ...TEACHER_ROSTER_STATE.inactive } }),
     prismaFresh.user.count({ where: { ...scope, ...TEACHER_ROSTER_STATE.declined } }),
     prismaFresh.user.count({ where: removedTeacherScope(schoolId) }),
   ]);
-  return { active, pending, inactive, declined, removed };
+  return { active, aral, volunteers, pending, inactive, declined, removed };
 }

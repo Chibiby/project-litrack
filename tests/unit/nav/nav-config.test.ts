@@ -480,13 +480,11 @@ describe("getNavGroups — school head", () => {
     expect(groups[1].items.map((i) => i.label)).toEqual([
       "Learners",
       "Teachers",
-      "ARAL Tutors",
       "Transfer",
     ]);
     expect(groups[1].items.map((i) => i.href)).toEqual([
       "/school-head/learners",
       "/school-head/teachers",
-      "/school-head/aral-teachers",
       "/school-head/transfer",
     ]);
     expect(groups[2].items.map((i) => i.href)).toEqual([
@@ -520,8 +518,9 @@ describe("getNavGroups — school head", () => {
     expect(getNavGroups("SCHOOL_HEAD")[1].items.find((i) => i.id === "school-head-teachers")?.badge).toBeUndefined();
     const items = flattenNavGroups(groups);
     expect(resolveActiveItemId("/school-head/learners", items)).toBe("school-head-learners");
-    expect(resolveActiveItemId("/school-head/aral-teachers", items)).toBe("school-head-aral-teachers");
-    // The longer /aral-teachers path must not fall to the ARAL Program row.
+    // ARAL Tutors became a Teachers tab (2026-12-01); its route lights Teachers.
+    expect(resolveActiveItemId("/school-head/teachers/aral", items)).toBe("school-head-teachers");
+    expect(resolveActiveItemId("/school-head/teachers/volunteers", items)).toBe("school-head-teachers");
     expect(resolveActiveItemId("/school-head/aral", items)).toBe("school-head-aral");
     // Cross-school transfers have their own Management row (2026-11-23).
     expect(resolveActiveItemId("/school-head/transfer", items)).toBe("school-head-transfer");

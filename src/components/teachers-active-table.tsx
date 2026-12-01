@@ -58,6 +58,7 @@ import {
   ADVISORY_FILTER_LABELS,
   TEACHER_TYPE_FILTERS,
   TEACHER_TYPE_FILTER_LABELS,
+  type TeacherTypeFilter,
 } from "@/lib/teachers/teacher-filters";
 import { SortSelect } from "@/components/ui/sort-select";
 import type { SortOption } from "@/lib/sort/registry";
@@ -135,6 +136,13 @@ export type TeachersListPagination = {
   section?: string;
   /** This school's grades that have sections, for the Grade/Section facets. */
   gradeOptions?: TeacherGradeFacetOption[];
+  /**
+   * The teacher types this tab offers; empty hides the Teacher type filter.
+   * Omitted means every type. A tab never offers a filter it already answers.
+   */
+  typeOptions?: readonly TeacherTypeFilter[];
+  /** False hides the Advisory filter (Non-DepEd ARAL volunteers never advise). */
+  advisoryFacet?: boolean;
   basePath: string;
   searchParams: Record<string, string | undefined>;
   /**
@@ -930,6 +938,7 @@ function TeachersManagedTable({
                 ].filter(Boolean).length
               }
             >
+            {(list.typeOptions ?? TEACHER_TYPE_FILTERS).length > 0 ? (
             <div className="w-full">
               <ToolbarFacet
                 id="teachers-filter"
@@ -942,13 +951,15 @@ function TeachersManagedTable({
                 }}
               >
                 <SelectItem value="all">All types</SelectItem>
-                {TEACHER_TYPE_FILTERS.map((t) => (
+                {(list.typeOptions ?? TEACHER_TYPE_FILTERS).map((t) => (
                   <SelectItem key={t} value={t}>
                     {TEACHER_TYPE_FILTER_LABELS[t]}
                   </SelectItem>
                 ))}
               </ToolbarFacet>
             </div>
+            ) : null}
+            {list.advisoryFacet !== false ? (
             <div className="w-full">
               <ToolbarFacet
                 id="teachers-advisory"
@@ -968,6 +979,7 @@ function TeachersManagedTable({
                 ))}
               </ToolbarFacet>
             </div>
+            ) : null}
             {list.gradeOptions ? (
               <>
                 <div className="w-full">

@@ -394,14 +394,15 @@ describe("AppSidebar — school head", () => {
     ).toBe("/school-head/teachers");
   });
 
-  it("lists Transfer under Management, after ARAL Tutors", () => {
+  it("lists Transfer under Management, right after Teachers (ARAL Tutors is a Teachers tab)", () => {
     pathname.value = "/school-head";
     render(<AppSidebar role="SCHOOL_HEAD" userName="Head" expanded />);
     expect(
       screen.getAllByRole("link", { name: "Transfer" })[0].getAttribute("href")
     ).toBe("/school-head/transfer");
     const links = screen.getAllByRole("link").map((l) => l.getAttribute("href"));
-    expect(links.indexOf("/school-head/transfer")).toBe(links.indexOf("/school-head/aral-teachers") + 1);
+    expect(links.indexOf("/school-head/transfer")).toBe(links.indexOf("/school-head/teachers") + 1);
+    expect(links).not.toContain("/school-head/aral-teachers");
   });
 });
 

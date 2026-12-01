@@ -46,6 +46,10 @@ export const SCHOOL_HEAD_ROUTES = {
    * stacked below the fold.
    */
   teachers: "/school-head/teachers",
+  /** Active teachers who tutor ARAL learners, plus every Non-DepEd ARAL volunteer (owner 2026-12-01). */
+  teachersAral: "/school-head/teachers/aral",
+  /** Active Non-DepEd ARAL volunteers only. */
+  teachersVolunteers: "/school-head/teachers/volunteers",
   teachersPending: "/school-head/teachers/pending",
   teachersInactive: "/school-head/teachers/inactive",
   teachersDeclined: "/school-head/teachers/declined",
@@ -55,7 +59,10 @@ export const SCHOOL_HEAD_ROUTES = {
   learners: "/school-head/learners",
   /** Cross-school transfers of learners, teachers and ARAL volunteers (Management group). */
   transfer: "/school-head/transfer",
-  /** Teachers who are the ARAL tutor of ARAL learners (Management group). */
+  /**
+   * Old ARAL Tutors page. Folded into the Teachers tabs (owner 2026-12-01);
+   * the path now redirects to `teachersAral` so bookmarks keep working.
+   */
   aralTeachers: "/school-head/aral-teachers",
 
   /** Monitoring group: teachers behind on their tasks. */
