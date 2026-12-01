@@ -9,6 +9,16 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import {
+  CellText,
+  NoValue,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { SearchableSelect, type SearchableOption } from "@/components/ui/searchable-select";
 import { TransferLearnersDialog } from "@/components/learners/transfer-learners-dialog";
 import type { TransferCandidate, TransferDestination } from "@/components/learners/transfer-eligibility";
@@ -138,7 +148,7 @@ export function SectionDetail({
       {canManage && manage ? (
         <AdviserControl sectionId={sectionId} name={name} people={people} options={manage.adviserOptions} />
       ) : null}
-      <div className="min-w-0 rounded-lg border border-border/60 p-3">
+      <div className="min-w-0 sm:rounded-lg sm:border sm:border-border/60 sm:p-3">
         <LearnerList
           sectionId={sectionId}
           name={name}
@@ -338,65 +348,103 @@ function LearnerList({
     : [];
 
   return (
-    <section aria-label={`Learners of ${name}`} className="space-y-1.5">
+    <section aria-label={`Learners of ${name}`} className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h4 className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
           <GraduationCap aria-hidden className="size-3.5" /> Learners
+          <span className="font-normal tabular-nums text-muted-foreground">
+            · {learners.length}
+          </span>
         </h4>
         {manage && learners.length > 0 ? (
-          <div className="flex items-center gap-2">
-            <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Checkbox
-                checked={allPicked}
-                onCheckedChange={(v) => setSelected(v === true ? new Set(learners.map((l) => l.id)) : new Set())}
-                aria-label={`Select all learners of ${name}`}
-              />
-              All
-            </label>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={picked.length === 0 || destinations.length === 0}
-              onClick={() => setMoving(true)}
-              title={destinations.length === 0 ? "This grade has no other section to move learners to." : undefined}
-            >
-              <ArrowRightLeft aria-hidden className="size-4" />
-              Move{picked.length > 0 ? ` (${picked.length})` : ""}
-            </Button>
-          </div>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={picked.length === 0 || destinations.length === 0}
+            onClick={() => setMoving(true)}
+            title={destinations.length === 0 ? "This grade has no other section to move learners to." : undefined}
+          >
+            <ArrowRightLeft aria-hidden className="size-4" />
+            Move{picked.length > 0 ? ` (${picked.length})` : ""}
+          </Button>
         ) : null}
       </div>
       {learners.length === 0 ? (
         <p className="text-xs text-muted-foreground">No learners in this section.</p>
       ) : (
-        <ol className="max-h-72 space-y-0.5 overflow-y-auto pr-1">
-          {learners.map((l, i) => (
-            <li key={l.id} className="flex items-center gap-2 text-sm">
+        <Table
+          density="compact"
+          stickyHeader
+          containerClassName="max-h-96 rounded-md border border-border/60"
+          aria-label={`Learners of ${name}`}
+        >
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
               {manage ? (
-                <Checkbox
-                  checked={selected.has(l.id)}
-                  onCheckedChange={(v) => toggle(l.id, v === true)}
-                  aria-label={`Select ${l.name}`}
-                />
+                <TableHead className="w-10 pl-3">
+                  <Checkbox
+                    checked={allPicked ? true : picked.length > 0 ? "indeterminate" : false}
+                    onCheckedChange={(v) =>
+                      setSelected(v === true ? new Set(learners.map((l) => l.id)) : new Set())
+                    }
+                    aria-label={`Select all learners of ${name}`}
+                  />
+                </TableHead>
               ) : null}
-              <span className="w-6 shrink-0 text-right text-xs tabular-nums text-muted-foreground">{i + 1}</span>
-              <span className="min-w-0 truncate" title={l.name}>
-                {l.name}
-              </span>
-              {l.isAral ? (
-                <Badge variant="violet" className="px-1.5 py-0 text-[10px]">
-                  ARAL
-                </Badge>
-              ) : null}
-              {l.pendingRequest ? (
-                <Badge variant="outline" className="px-1.5 py-0 text-[10px]">
-                  Transfer requested
-                </Badge>
-              ) : null}
-            </li>
-          ))}
-        </ol>
+              <TableHead numeric className={cn("w-10 max-sm:hidden", manage ? "px-2" : "pl-3 pr-2")}>
+                #
+              </TableHead>
+              <TableHead className="px-2">Name</TableHead>
+              <TableHead className="w-px pl-2 pr-3">Status</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {learners.map((l, i) => (
+              <TableRow
+                key={l.id}
+                data-state={selected.has(l.id) ? "selected" : undefined}
+              >
+                {manage ? (
+                  <TableCell className="w-10 pl-3">
+                    <Checkbox
+                      checked={selected.has(l.id)}
+                      onCheckedChange={(v) => toggle(l.id, v === true)}
+                      aria-label={`Select ${l.name}`}
+                    />
+                  </TableCell>
+                ) : null}
+                <TableCell
+                  numeric
+                  className={cn("w-10 text-xs text-muted-foreground max-sm:hidden", manage ? "px-2" : "pl-3 pr-2")}
+                >
+                  {i + 1}
+                </TableCell>
+                <TableCell className="max-w-0 px-2">
+                  <CellText>{l.name}</CellText>
+                </TableCell>
+                <TableCell className="w-px pl-2 pr-3">
+                  {l.isAral || l.pendingRequest ? (
+                    <span className="flex flex-wrap gap-1">
+                      {l.isAral ? (
+                        <Badge variant="violet" className="px-1.5 py-0 text-[10px]">
+                          ARAL
+                        </Badge>
+                      ) : null}
+                      {l.pendingRequest ? (
+                        <Badge variant="outline" className="whitespace-nowrap px-1.5 py-0 text-[10px]">
+                          Transfer requested
+                        </Badge>
+                      ) : null}
+                    </span>
+                  ) : (
+                    <NoValue label="No status" />
+                  )}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       )}
       {manage ? (
         <TransferLearnersDialog

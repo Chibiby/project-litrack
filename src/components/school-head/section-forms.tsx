@@ -244,8 +244,15 @@ export function GradeSectionsPanel({
   manage,
   focusSectionId,
   addOnly = false,
+  gradeType,
 }: {
+  /** Empty for a grade the school never set up; `gradeType` then names it. */
   gradeLevelId: string;
+  /**
+   * The grade's type. A new section in a grade that is off turns the grade on
+   * (owner 2026-12-02), and a grade never set up has no id to send.
+   */
+  gradeType?: string;
   sections: SectionItem[];
   readOnly?: boolean;
   /**
@@ -280,7 +287,12 @@ export function GradeSectionsPanel({
       const fd = new FormData();
       fd.set("sectionId", sectionId);
       const res = await deleteSection(fd);
-      await settleActionResult(res, "Section removed");
+      await settleActionResult(
+        res,
+        res.ok && res.gradeDeactivated
+          ? `Section removed. ${manage?.gradeLabel ?? "The grade"} has no section left, so it is now deactivated.`
+          : "Section removed"
+      );
     });
 
   const renameRow = (sectionId: string, name: string) =>
@@ -313,7 +325,8 @@ export function GradeSectionsPanel({
         item: { id: tempOptimisticId("section"), name: trimmed, learnerCount: 0 },
       });
       const fd = new FormData();
-      fd.set("gradeLevelId", gradeLevelId);
+      if (gradeLevelId) fd.set("gradeLevelId", gradeLevelId);
+      if (gradeType) fd.set("gradeType", gradeType);
       fd.set("name", trimmed);
       const res = await action(fd);
       await settleActionResult(res, successMessage);
@@ -338,7 +351,12 @@ export function GradeSectionsPanel({
         if (!next) setRemoveTarget(null);
       }}
       title="Remove this section?"
-      description={removeDescription(removeTarget?.name ?? "")}
+      description={
+        removeDescription(removeTarget?.name ?? "") +
+        (optimisticSections.length === 1
+          ? ` It is the last section of ${manage?.gradeLabel ?? "this grade"}, so the grade is deactivated too unless learners without a section remain in it.`
+          : "")
+      }
       confirmLabel="Remove"
       variant="destructive"
       onConfirm={() => (removeTarget ? deleteRow(removeTarget.id) : undefined)}
@@ -429,11 +447,11 @@ export function GradeSectionsPanel({
           >
             <input type="hidden" name="gradeLevelId" value={gradeLevelId} />
             <div className="min-w-[8rem] flex-1 space-y-1">
-              <Label htmlFor={`section-name-${gradeLevelId}`} className="text-xs">
+              <Label htmlFor={`section-name-${gradeLevelId || gradeType}`} className="text-xs">
                 Custom name
               </Label>
               <Input
-                id={`section-name-${gradeLevelId}`}
+                id={`section-name-${gradeLevelId || gradeType}`}
                 name="name"
                 placeholder="e.g. Mabini"
                 required
@@ -567,7 +585,7 @@ function FocusedSection({
   return (
     <section aria-label={`Section ${section.name}`} className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[10rem] flex-1">
           {gradeLabel ? (
             <p className="text-xs font-medium text-muted-foreground">{gradeLabel}</p>
           ) : null}

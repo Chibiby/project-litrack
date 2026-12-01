@@ -12,6 +12,7 @@ import { writeAudit, AUDIT_ACTIONS } from "@/lib/audit";
 import {
   revalidateSchoolDashboard,
   revalidateSchoolHeadTeachers,
+  revalidateSchoolsList,
   revalidateSchoolTeachers,
   revalidateTeacherCaches,
 } from "@/lib/cache/revalidate";
@@ -20,17 +21,102 @@ import { nextUnusedLetter } from "@/lib/section-letters";
 import { action } from "@/lib/errors/action";
 import { AppError, fieldError, resourceNotFound } from "@/lib/errors/app-error";
 import { parseInput } from "@/lib/errors/validation";
+import { createGradeLevelSchema } from "@/lib/validators/grade-level.schema";
 
 type ActionResult = { ok: true } | { ok: false; error: string };
+type DeleteSectionResult =
+  | { ok: true; /** The grade had no section left and was deactivated with it. */ gradeDeactivated?: boolean }
+  | { ok: false; error: string };
+
+type SchoolHead = { id: string; schoolId: string; profileCompleted?: boolean | null };
+
+/**
+ * The grade a new section goes into, switched on first when it is off (owner
+ * 2026-12-02: Grade and Section lists every grade, and a grade with no section
+ * is deactivated, so adding the first section is how a grade comes back).
+ *
+ * Addressed by id (an existing grade, on or off) or, for a grade the school
+ * never created, by type. A deactivated grade comes back the way
+ * `restoreGradeLevel` brings it back: with the sections deactivated in the
+ * same act, matched on the grade's own `deletedAt`.
+ */
+async function activeGradeFor(
+  user: SchoolHead,
+  formData: FormData
+): Promise<{ id: string }> {
+  const gradeLevelId = String(formData.get("gradeLevelId") ?? "").trim();
+  const gradeType = String(formData.get("gradeType") ?? "").trim();
+
+  let grade: { id: string; type: string; deletedAt: Date | null } | null = null;
+  if (gradeLevelId) {
+    grade = await prisma.gradeLevel.findFirst({
+      where: { id: gradeLevelId, schoolId: user.schoolId },
+      select: { id: true, type: true, deletedAt: true },
+    });
+  } else if (gradeType) {
+    const parsed = createGradeLevelSchema.safeParse({ type: gradeType });
+    if (!parsed.success) throw fieldError("gradeType", "Invalid grade level");
+    grade = await prisma.gradeLevel.findFirst({
+      where: { schoolId: user.schoolId, type: parsed.data.type },
+      select: { id: true, type: true, deletedAt: true },
+    });
+    if (!grade) {
+      if (user.profileCompleted === false) {
+        throw fieldError("profile", "Complete your profile first");
+      }
+      const created = await prisma.gradeLevel.create({
+        data: { schoolId: user.schoolId, type: parsed.data.type },
+        select: { id: true, type: true },
+      });
+      await writeAudit({
+        userId: user.id,
+        schoolId: user.schoolId,
+        action: AUDIT_ACTIONS.GRADE_LEVEL_CREATE,
+        resource: "GradeLevel",
+        resourceId: created.id,
+        metadata: { schoolId: user.schoolId, gradeLevelId: created.id, type: created.type },
+      });
+      revalidateSchoolsList();
+      return { id: created.id };
+    }
+  } else {
+    throw fieldError("gradeLevelId", "Grade level required");
+  }
+  if (!grade) throw resourceNotFound("Grade level");
+  if (!grade.deletedAt) return { id: grade.id };
+
+  const archivedAt = grade.deletedAt;
+  const restoredSections = await prisma.$transaction(async (tx) => {
+    const { count } = await tx.section.updateMany({
+      where: { gradeLevelId: grade.id, deletedAt: archivedAt },
+      data: { deletedAt: null },
+    });
+    await tx.gradeLevel.update({ where: { id: grade.id }, data: { deletedAt: null } });
+    return count;
+  });
+  await writeAudit({
+    userId: user.id,
+    schoolId: user.schoolId,
+    action: AUDIT_ACTIONS.GRADE_LEVEL_RESTORE,
+    resource: "GradeLevel",
+    resourceId: grade.id,
+    metadata: { schoolId: user.schoolId, gradeLevelId: grade.id, type: grade.type, restoredSections },
+  });
+  revalidateSchoolsList();
+  return { id: grade.id };
+}
 
 const SECTION_NAME_TAKEN = "A section with this name already exists in this grade";
 
 export const createSection = action("createSection", async (formData: FormData): Promise<ActionResult> => {
   const user = await requireSchoolUser("SCHOOL_HEAD");
 
+  // The name is checked before any grade is switched on, so a bad name changes nothing.
+  parseInput(createSectionSchema, { gradeLevelId: "pending", name: formData.get("name") });
+  const target = await activeGradeFor(user, formData);
   const parsed = {
     data: parseInput(createSectionSchema, {
-      gradeLevelId: formData.get("gradeLevelId"),
+      gradeLevelId: target.id,
       name: formData.get("name"),
     }),
   };
@@ -168,7 +254,7 @@ export const updateSection = action("updateSection", async (formData: FormData):
   return { ok: true };
 }, { verb: "rename the section" });
 
-export const deleteSection = action("deleteSection", async (formData: FormData): Promise<ActionResult> => {
+export const deleteSection = action("deleteSection", async (formData: FormData): Promise<DeleteSectionResult> => {
   const user = await requireSchoolUser("SCHOOL_HEAD");
 
   const parsed = {
@@ -186,7 +272,7 @@ export const deleteSection = action("deleteSection", async (formData: FormData):
   });
   if (!section) throw resourceNotFound("Section");
 
-  const affectedTeacherIds = await prisma.$transaction(async (tx) => {
+  const { teacherIds: affectedTeacherIds, gradeDeactivated } = await prisma.$transaction(async (tx) => {
     // A section with learners in it cannot be removed: nulling their pointers
     // used to leave them with no section and no warning. Counted inside the
     // transaction so a learner placed a moment ago is not missed. "Placed" is
@@ -272,7 +358,43 @@ export const deleteSection = action("deleteSection", async (formData: FormData):
       }
     }
 
-    return [...new Set([...advisers.map((a) => a.id), ...teacherIds])];
+    // A grade with no section left is deactivated with its last one (owner
+    // 2026-12-02). Not while learners remain in the grade without a section:
+    // a grade that holds learners is never switched off (`archiveGradeLevel`).
+    const sectionsLeft = await tx.section.count({
+      where: { gradeLevelId: section.gradeLevelId, deletedAt: null },
+    });
+    let deactivated = false;
+    const unlinked: string[] = [];
+    if (sectionsLeft === 0) {
+      const learnersInGrade = await tx.learner.count({
+        where: { gradeLevelId: section.gradeLevelId, schoolId: user.schoolId, deletedAt: null },
+      });
+      if (learnersInGrade === 0) {
+        await tx.gradeLevel.update({
+          where: { id: section.gradeLevelId },
+          data: { deletedAt: new Date() },
+        });
+        // The legacy `taughtGrades` mirror, as `archiveGradeLevel` clears it.
+        const linked = await tx.user.findMany({
+          where: { taughtGrades: { some: { id: section.gradeLevelId } } },
+          select: { id: true },
+        });
+        for (const t of linked) {
+          await tx.user.update({
+            where: { id: t.id },
+            data: { taughtGrades: { disconnect: { id: section.gradeLevelId } } },
+          });
+          unlinked.push(t.id);
+        }
+        deactivated = true;
+      }
+    }
+
+    return {
+      teacherIds: [...new Set([...advisers.map((a) => a.id), ...teacherIds, ...unlinked])],
+      gradeDeactivated: deactivated,
+    };
   });
 
   await writeAudit({
@@ -283,6 +405,21 @@ export const deleteSection = action("deleteSection", async (formData: FormData):
     resourceId: section.id,
     metadata: { schoolId: user.schoolId, sectionId: section.id, name: section.name },
   });
+  if (gradeDeactivated) {
+    await writeAudit({
+      userId: user.id,
+      schoolId: user.schoolId,
+      action: AUDIT_ACTIONS.GRADE_LEVEL_ARCHIVE,
+      resource: "GradeLevel",
+      resourceId: section.gradeLevelId,
+      metadata: {
+        schoolId: user.schoolId,
+        gradeLevelId: section.gradeLevelId,
+        reason: "last_section_removed",
+      },
+    });
+    revalidateSchoolsList();
+  }
 
   revalidatePath(SCHOOL_HEAD_ROUTES.schoolGradeLevels);
   revalidateSchoolHeadTeachers(user.schoolId);
@@ -296,23 +433,13 @@ export const deleteSection = action("deleteSection", async (formData: FormData):
   for (const teacherId of affectedTeacherIds) {
     revalidateTeacherCaches(teacherId);
   }
-  return { ok: true };
+  return gradeDeactivated ? { ok: true, gradeDeactivated: true } : { ok: true };
 }, { verb: "remove the section" });
 
 export const createNextLetterSection = action("createNextLetterSection", async (formData: FormData): Promise<ActionResult> => {
   const user = await requireSchoolUser("SCHOOL_HEAD");
 
-  const gradeLevelId = String(formData.get("gradeLevelId") ?? "").trim();
-  if (!gradeLevelId) throw fieldError("gradeLevelId", "Grade level required");
-
-  const grade = await prisma.gradeLevel.findFirst({
-    where: {
-      id: gradeLevelId,
-      schoolId: user.schoolId,
-      deletedAt: null,
-    },
-  });
-  if (!grade) throw resourceNotFound("Grade level");
+  const { id: gradeLevelId } = await activeGradeFor(user, formData);
 
   const active = await prisma.section.findMany({
     where: { gradeLevelId, schoolId: user.schoolId, deletedAt: null },

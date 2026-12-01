@@ -58,6 +58,11 @@ type PlacedLearner = {
 };
 
 let placedLearners: PlacedLearner[];
+/** Learners in GRADE_ID with no section (the count the grade auto-deactivation reads). */
+let unsectionedInGrade: number;
+let gradeDeletedAt: Date | null;
+/** Teachers still linked to GRADE_ID through the legacy `taughtGrades` mirror. */
+let taughtGradeHolders: string[];
 let users: UserRow[];
 let sectionRows: SectionRow[];
 let teacherSections: TeacherSectionRow[];
@@ -72,13 +77,37 @@ function makeTx() {
           return {};
         }
       ),
+      count: vi.fn(
+        async (args: { where: { gradeLevelId: string; deletedAt: null } }) =>
+          sectionRows.filter(
+            (s) => s.gradeLevelId === args.where.gradeLevelId && s.deletedAt === null
+          ).length
+      ),
+    },
+    gradeLevel: {
+      update: vi.fn(async (args: { where: { id: string }; data: { deletedAt: Date } }) => {
+        if (args.where.id === GRADE_ID) gradeDeletedAt = args.data.deletedAt;
+        return {};
+      }),
     },
     learner: {
       count: vi.fn(
         async (args: {
-          where: { schoolId: string; deletedAt: null; archivedAt: null };
+          where: {
+            schoolId: string;
+            deletedAt: null;
+            archivedAt?: null;
+            gradeLevelId?: string;
+          };
         }) =>
-          placedLearners.filter(
+          args.where.gradeLevelId !== undefined
+            ? // The grade-wide count: every live learner of the grade, placed or not.
+              args.where.gradeLevelId === GRADE_ID
+              ? unsectionedInGrade +
+                placedLearners.filter((l) => l.schoolId === args.where.schoolId && l.deletedAt === null)
+                  .length
+              : 0
+            : placedLearners.filter(
             (l) =>
               l.schoolId === args.where.schoolId &&
               l.deletedAt === null &&
@@ -90,10 +119,15 @@ function makeTx() {
     },
     enrollment: { updateMany: vi.fn(async () => ({ count: 0 })) },
     user: {
-      findMany: vi.fn(async (args: { where: { advisorySectionId: string } }) =>
-        users
-          .filter((u) => u.advisorySectionId === args.where.advisorySectionId)
-          .map((u) => ({ id: u.id }))
+      findMany: vi.fn(
+        async (args: {
+          where: { advisorySectionId?: string; taughtGrades?: { some: { id: string } } };
+        }) =>
+          args.where.taughtGrades
+            ? taughtGradeHolders.map((id) => ({ id }))
+            : users
+                .filter((u) => u.advisorySectionId === args.where.advisorySectionId)
+                .map((u) => ({ id: u.id }))
       ),
       // Really nulls the pointer — see the header note. A fake that no-op'd here
       // would make the read-ordering hazard invisible.
@@ -180,7 +214,7 @@ vi.mock("@/lib/auth/session", () => ({
 const writeAudit = vi.fn(async () => {});
 vi.mock("@/lib/audit", () => ({
   writeAudit: (...args: unknown[]) => writeAudit(...(args as [])),
-  AUDIT_ACTIONS: { SECTION_DELETE: "SECTION_DELETE" },
+  AUDIT_ACTIONS: { SECTION_DELETE: "SECTION_DELETE", GRADE_LEVEL_ARCHIVE: "GRADE_LEVEL_ARCHIVE" },
 }));
 
 const revalidatePath = vi.fn();
@@ -191,7 +225,9 @@ vi.mock("next/cache", () => ({
 const revalidateTeacherCaches = vi.fn();
 const revalidateSchoolDashboard = vi.fn();
 const revalidateSchoolHeadTeachers = vi.fn();
+const revalidateSchoolsList = vi.fn();
 vi.mock("@/lib/cache/revalidate", () => ({
+  revalidateSchoolsList: (...args: unknown[]) => revalidateSchoolsList(...(args as [])),
   revalidateTeacherCaches: (...args: unknown[]) =>
     revalidateTeacherCaches(...(args as [])),
   revalidateSchoolDashboard: (...args: unknown[]) =>
@@ -233,6 +269,9 @@ beforeEach(() => {
   ];
   teacherSections = [];
   placedLearners = [];
+  unsectionedInGrade = 0;
+  gradeDeletedAt = null;
+  taughtGradeHolders = [];
   requireSchoolUser.mockResolvedValue({ id: HEAD_ID, schoolId: SCHOOL_ID });
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -362,5 +401,50 @@ describe("deleteSection — teacher cache fan-out", () => {
     expect(transaction).not.toHaveBeenCalled();
     expect(revalidateTeacherCaches).not.toHaveBeenCalled();
     expect(writeAudit).not.toHaveBeenCalled();
+  });
+});
+
+describe("deleteSection — the grade's last section", () => {
+  function onlySection() {
+    sectionRows = sectionRows.filter((s) => s.id === SECTION_ID);
+  }
+
+  it("deactivates the grade with its last section when no learner is left in it", async () => {
+    onlySection();
+    taughtGradeHolders = ["teacher-legacy"];
+
+    const result = await deleteSection(buildFormData(SECTION_ID));
+    expect(result).toEqual({ ok: true, gradeDeactivated: true });
+
+    expect(gradeDeletedAt).toBeInstanceOf(Date);
+    expect(writeAudit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: "GRADE_LEVEL_ARCHIVE",
+        resource: "GradeLevel",
+        resourceId: GRADE_ID,
+      })
+    );
+    expect(revalidateSchoolsList).toHaveBeenCalled();
+    // The legacy link is cleared and that teacher's caches are busted too.
+    expect(revalidateTeacherCaches).toHaveBeenCalledWith("teacher-legacy");
+  });
+
+  it("keeps the grade on while it still has another live section", async () => {
+    const result = await deleteSection(buildFormData(SECTION_ID));
+    expect(result).toEqual({ ok: true });
+    expect(gradeDeletedAt).toBeNull();
+    expect(writeAudit).not.toHaveBeenCalledWith(
+      expect.objectContaining({ action: "GRADE_LEVEL_ARCHIVE" })
+    );
+  });
+
+  it("keeps the grade on while learners without a section remain in it", async () => {
+    onlySection();
+    unsectionedInGrade = 2;
+
+    const result = await deleteSection(buildFormData(SECTION_ID));
+    expect(result).toEqual({ ok: true });
+    expect(gradeDeletedAt).toBeNull();
+    expect(revalidateSchoolsList).not.toHaveBeenCalled();
   });
 });
