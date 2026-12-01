@@ -23,16 +23,16 @@ export function TransferBoardSkeleton({
             <Skeleton className="h-3 w-20" />
           </div>
           <div className="min-w-0 flex-1 rounded-xl border border-foreground/[0.08] p-2.5 dark:border-white/10">
-            <Skeleton className="mb-2 ml-1 h-3 w-16" />
+            <div className="px-1 pb-2 pt-1"><Skeleton className="h-3 w-16" /></div>
             <div className="grid grid-cols-3 gap-2">
               {Array.from({ length: 3 }, (_, i) => (
-                <Skeleton key={i} className="h-[5.5rem]" />
+                <Skeleton key={i} className="h-[6.75rem]" />
               ))}
             </div>
           </div>
         </div>
         <div className="min-w-0 space-y-3 overflow-hidden rounded-lg border border-border/60 bg-card pb-4">
-          <div className="flex h-11 items-center gap-6 border-b border-border/70 px-3 sm:px-4">
+          <div className="flex h-[2.875rem] items-center gap-6 border-b border-border/70 px-3 pt-2 sm:px-4">
             {Array.from({ length: 3 }, (_, i) => (
               <Skeleton key={i} className="h-4 w-20" />
             ))}
