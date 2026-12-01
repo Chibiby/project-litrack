@@ -5,31 +5,15 @@ import { getTeacherTaskSummary } from "@/lib/teacher-tasks/queries";
 import type { TeacherTaskSummary } from "@/lib/teacher-tasks/types";
 import { aralTeacherSummary } from "@/lib/monitoring/counts";
 import { formatLocalDateKey, schoolToday } from "@/lib/date-keys";
-import { SchoolHeadPage } from "@/components/school-head/school-head-page";
-import {
-  COMPLIANCE_TITLE,
-  ComplianceHero,
-  ComplianceStatGroups,
-  complianceTabs,
-} from "@/components/school-head/monitoring/compliance-frame";
+import { SectionPage } from "@/components/school-head/section-frame";
 import { TeacherTasksBoard } from "@/components/school-head/teacher-tasks/teacher-tasks-board";
 import { MetricsGridSkeleton, TableSectionSkeleton } from "@/components/loading";
 
 type Scope = "ALL" | "ARAL";
 
-const COPY: Record<Scope, { title: string; subtitle: string; route: string }> = {
-  ALL: {
-    title: "Non-compliance",
-    subtitle:
-      "Teachers with unfinished tasks.",
-    route: SCHOOL_HEAD_ROUTES.monitoringNonCompliance,
-  },
-  ARAL: {
-    title: "ARAL Monitoring",
-    subtitle:
-      "ARAL tutors who are behind.",
-    route: SCHOOL_HEAD_ROUTES.monitoringAral,
-  },
+const ROUTE: Record<Scope, string> = {
+  ALL: SCHOOL_HEAD_ROUTES.monitoringNonCompliance,
+  ARAL: SCHOOL_HEAD_ROUTES.monitoringAral,
 };
 
 async function Body({ view, scope }: { view: SchoolHeadView; scope: Scope }) {
@@ -56,7 +40,10 @@ async function Body({ view, scope }: { view: SchoolHeadView; scope: Scope }) {
   );
 }
 
-/** Shared page body for the Compliance tabs Non-compliance and ARAL Monitoring. */
+/**
+ * Shared page body for the Compliance tabs Non-compliance and ARAL Monitoring.
+ * The hero, stat groups and tabs live in the Compliance layout.
+ */
 export async function TeacherTasksMonitoringPage({
   scope,
   schoolIdParam,
@@ -64,18 +51,9 @@ export async function TeacherTasksMonitoringPage({
   scope: Scope;
   schoolIdParam: string | undefined;
 }) {
-  const copy = COPY[scope];
-  const { view } = await resolveSchoolHeadView(schoolIdParam, copy.route);
-  const tabs = await complianceTabs(view);
+  const { view } = await resolveSchoolHeadView(schoolIdParam, ROUTE[scope]);
   return (
-    <SchoolHeadPage
-      title={COMPLIANCE_TITLE}
-      view={view}
-      hero={<ComplianceHero />}
-      callout={<ComplianceStatGroups />}
-      tabs={tabs}
-      activeTab={scope === "ARAL" ? "aral" : "non-compliance"}
-    >
+    <SectionPage view={view}>
       <Suspense
         fallback={
           <div className="space-y-4">
@@ -86,6 +64,6 @@ export async function TeacherTasksMonitoringPage({
       >
         <Body view={view} scope={scope} />
       </Suspense>
-    </SchoolHeadPage>
+    </SectionPage>
   );
 }

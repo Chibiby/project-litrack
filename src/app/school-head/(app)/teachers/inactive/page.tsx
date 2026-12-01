@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { UserCheck, Users } from "lucide-react";
+import { UserCheck } from "lucide-react";
 import { prismaFresh } from "@/lib/prisma";
 import { SCHOOL_HEAD_ROUTES } from "@/lib/routes/school-head";
 import { resolveSchoolHeadView, type SchoolHeadView } from "@/lib/school-head/view";
@@ -11,11 +11,7 @@ import {
   toManagedRow,
 } from "@/lib/teachers/roster";
 import { TeachersListFrame, teacherTabsStrip } from "@/components/school-head/teachers-list-frame";
-import {
-  SchoolHeadPage,
-  schoolHeadHref,
-} from "@/components/school-head/school-head-page";
-import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
+import { schoolHeadHref } from "@/components/school-head/school-head-page";
 import {
   TEACHER_TABS,
   type TeacherTabCounts,
@@ -27,6 +23,7 @@ import {
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { TableSectionSkeleton } from "@/components/loading";
 import { SchoolHeadTeachersStatGroup } from "@/components/school-head/teachers-stat-group";
+import { SectionPage } from "@/components/school-head/section-frame";
 
 export const dynamic = "force-dynamic";
 
@@ -91,19 +88,7 @@ export default async function InactiveTeachersPage({
   const counts = await teacherTabCounts(view.schoolId);
 
   return (
-    <SchoolHeadPage
-      title="Teachers"
-      view={view}
-      callout={<SchoolHeadTeachersStatGroup view={view} />}
-      hero={
-        <SchoolHeadHero
-          eyebrow="Staff"
-          eyebrowIcon={Users}
-          title="Teachers"
-          subtitle="Teachers who cannot sign in."
-        />
-      }
-    >
+    <SectionPage view={view} superAdminTop={<SchoolHeadTeachersStatGroup view={view} />}>
       <Suspense
         fallback={
           <TeachersListFrame view={view} counts={counts} active={TEACHER_TABS.inactive}>
@@ -113,6 +98,6 @@ export default async function InactiveTeachersPage({
       >
         <InactiveTeachersBody view={view} counts={counts} />
       </Suspense>
-    </SchoolHeadPage>
+    </SectionPage>
   );
 }

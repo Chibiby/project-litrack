@@ -1,6 +1,5 @@
 import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
-import { Users } from "lucide-react";
 import type { Prisma } from "@prisma/client";
 import { prismaFresh } from "@/lib/prisma";
 import { SCHOOL_HEAD_ROUTES } from "@/lib/routes/school-head";
@@ -23,8 +22,7 @@ import {
   teacherTabCounts,
   toManagedRow,
 } from "@/lib/teachers/roster";
-import { SchoolHeadPage, schoolHeadHref } from "@/components/school-head/school-head-page";
-import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
+import { schoolHeadHref } from "@/components/school-head/school-head-page";
 import { TEACHER_TABS } from "@/components/school-head/workspace-tabs";
 import { TeachersListFrame, teacherTabsStrip } from "@/components/school-head/teachers-list-frame";
 import { Callout } from "@/components/ui/callout";
@@ -43,6 +41,7 @@ import {
   teacherListTabWhere,
 } from "@/lib/teachers/teacher-filters";
 import { SchoolHeadTeachersStatGroup } from "@/components/school-head/teachers-stat-group";
+import { SectionPage } from "@/components/school-head/section-frame";
 
 /**
  * The School Head's active-teacher roster, served by three tabs (owner
@@ -318,19 +317,7 @@ export async function SchoolHeadTeachersRosterPage({
   const counts = await teacherTabCounts(view.schoolId);
 
   return (
-    <SchoolHeadPage
-      title="Teachers"
-      view={view}
-      callout={<SchoolHeadTeachersStatGroup view={view} />}
-      hero={
-        <SchoolHeadHero
-          eyebrow="Staff"
-          eyebrowIcon={Users}
-          title="Teachers"
-          subtitle="Everyone who can sign in here."
-        />
-      }
-    >
+    <SectionPage view={view} superAdminTop={<SchoolHeadTeachersStatGroup view={view} />}>
       <Suspense
         key={listKey({ ...params }, ACTIVE_TEACHERS_LIST_KEYS)}
         fallback={
@@ -347,6 +334,6 @@ export async function SchoolHeadTeachersRosterPage({
           tab={tab}
         />
       </Suspense>
-    </SchoolHeadPage>
+    </SectionPage>
   );
 }

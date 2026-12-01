@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import { Users } from "lucide-react";
 import { prismaFresh } from "@/lib/prisma";
 import { SCHOOL_HEAD_ROUTES } from "@/lib/routes/school-head";
 import { resolveSchoolHeadView, type SchoolHeadView } from "@/lib/school-head/view";
@@ -9,8 +8,6 @@ import {
   teacherTabCounts,
 } from "@/lib/teachers/roster";
 import { TeachersListFrame } from "@/components/school-head/teachers-list-frame";
-import { SchoolHeadPage } from "@/components/school-head/school-head-page";
-import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
 import {
   TEACHER_TABS,
 } from "@/components/school-head/workspace-tabs";
@@ -23,6 +20,7 @@ import { TableSectionSkeleton } from "@/components/loading";
 import { ListPager, PageOutOfRangeState } from "@/components/admin/management/list-pager";
 import { parseListPage } from "@/lib/nav/list-params";
 import { SchoolHeadTeachersStatGroup } from "@/components/school-head/teachers-stat-group";
+import { SectionPage } from "@/components/school-head/section-frame";
 
 const PENDING_PAGE_SIZE = 25;
 
@@ -113,24 +111,12 @@ export default async function PendingTeachersPage({
   const counts = await teacherTabCounts(view.schoolId);
 
   return (
-    <SchoolHeadPage
-      title="Teachers"
-      view={view}
-      callout={<SchoolHeadTeachersStatGroup view={view} />}
-      hero={
-        <SchoolHeadHero
-          eyebrow="Staff"
-          eyebrowIcon={Users}
-          title="Teachers"
-          subtitle="Registrations waiting on you."
-        />
-      }
-    >
+    <SectionPage view={view} superAdminTop={<SchoolHeadTeachersStatGroup view={view} />}>
       <TeachersListFrame view={view} counts={counts} active={TEACHER_TABS.pending}>
       <Suspense fallback={<TableSectionSkeleton rows={4} columns={4} />}>
         <PendingTeachersBody view={view} page={parseListPage(params.page)} />
       </Suspense>
       </TeachersListFrame>
-    </SchoolHeadPage>
+    </SectionPage>
   );
 }

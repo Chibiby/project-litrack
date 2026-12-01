@@ -1,13 +1,11 @@
 import { Suspense } from "react";
-import { UserMinus, Users } from "lucide-react";
+import { UserMinus } from "lucide-react";
 import { prismaFresh } from "@/lib/prisma";
 import { SCHOOL_HEAD_ROUTES } from "@/lib/routes/school-head";
 import { resolveSchoolHeadView, type SchoolHeadView } from "@/lib/school-head/view";
 import { removedTeacherScope, teacherTabCounts } from "@/lib/teachers/roster";
 import { originalTeacherEmail } from "@/lib/teachers/removed-email";
 import { TeachersListFrame } from "@/components/school-head/teachers-list-frame";
-import { SchoolHeadPage } from "@/components/school-head/school-head-page";
-import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
 import {
   TEACHER_TABS,
 } from "@/components/school-head/workspace-tabs";
@@ -18,6 +16,7 @@ import {
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { TableSectionSkeleton } from "@/components/loading";
 import { SchoolHeadTeachersStatGroup } from "@/components/school-head/teachers-stat-group";
+import { SectionPage } from "@/components/school-head/section-frame";
 
 export const dynamic = "force-dynamic";
 
@@ -67,24 +66,12 @@ export default async function RemovedTeachersPage({
   const counts = await teacherTabCounts(view.schoolId);
 
   return (
-    <SchoolHeadPage
-      title="Teachers"
-      view={view}
-      callout={<SchoolHeadTeachersStatGroup view={view} />}
-      hero={
-        <SchoolHeadHero
-          eyebrow="Staff"
-          eyebrowIcon={Users}
-          title="Teachers"
-          subtitle="Teachers removed from this school."
-        />
-      }
-    >
+    <SectionPage view={view} superAdminTop={<SchoolHeadTeachersStatGroup view={view} />}>
       <TeachersListFrame view={view} counts={counts} active={TEACHER_TABS.removed}>
       <Suspense fallback={<TableSectionSkeleton rows={4} columns={3} />}>
         <RemovedTeachersBody view={view} />
       </Suspense>
       </TeachersListFrame>
-    </SchoolHeadPage>
+    </SectionPage>
   );
 }

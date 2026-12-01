@@ -143,7 +143,7 @@ export function CompactPageHeader({
   eyebrowIcon?: LucideIcon;
   title: string;
   /** One line; callers should keep this short, there is no room for wrapping to matter. */
-  subtitle: string;
+  subtitle: React.ReactNode;
   /** Not shown (owner decision 2026-11-27: no extra line under the description). */
   meta?: string;
   /** Page actions and pickers, in a right-aligned row under the header. */

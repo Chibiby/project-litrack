@@ -2,8 +2,7 @@ import { BadgeCheck, ClipboardCheck, FileWarning, Sparkles, Users } from "lucide
 import { SCHOOL_HEAD_ROUTES } from "@/lib/routes/school-head";
 import { getMonitoringCounts } from "@/lib/monitoring/load";
 import { formatLocalDateKey, schoolToday } from "@/lib/date-keys";
-import { schoolHeadHref, type SchoolHeadTab } from "@/components/school-head/school-head-page";
-import type { SchoolHeadView } from "@/lib/school-head/view";
+import type { SchoolHeadTab } from "@/components/school-head/school-head-page";
 import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
 import { Surface } from "@/components/ui/surface";
 import { DonutRing } from "@/components/dashboard/lazy-charts";
@@ -18,19 +17,25 @@ export type ComplianceTabKey = "non-compliance" | "aral" | "discrepancies";
 
 export const COMPLIANCE_TITLE = "Compliance";
 
-/** The tab strip, with a count on each tab that has work waiting. */
-export async function complianceTabs(view: SchoolHeadView): Promise<SchoolHeadTab[]> {
+/**
+ * The tab strip, with a count on each tab that has work waiting. The tabs sit
+ * in the section layout, which cannot see a Super Admin's `?schoolId=`, so
+ * `schoolId` is null there and the tabs show no counts.
+ */
+export async function complianceTabs(schoolId: string | null): Promise<SchoolHeadTab[]> {
   let counts: { nonCompliance?: number; aral?: number; discrepancies?: number } = {};
-  try {
-    const m = await getMonitoringCounts(view.schoolId, formatLocalDateKey(schoolToday()));
-    counts = {
-      nonCompliance: m.teachersWithPending,
-      aral: m.aralTeachersWithPending,
-      discrepancies: m.discrepancyTotal,
-    };
-  } catch (err) {
-    // The tabs still work without their counts.
-    console.error("[Compliance] failed to load tab counts:", err);
+  if (schoolId) {
+    try {
+      const m = await getMonitoringCounts(schoolId, formatLocalDateKey(schoolToday()));
+      counts = {
+        nonCompliance: m.teachersWithPending,
+        aral: m.aralTeachersWithPending,
+        discrepancies: m.discrepancyTotal,
+      };
+    } catch (err) {
+      // The tabs still work without their counts.
+      console.error("[Compliance] failed to load tab counts:", err);
+    }
   }
   const count = (n: number | undefined) => (n && n > 0 ? n : undefined);
   return [
@@ -69,9 +74,6 @@ export function ComplianceHero() {
     />
   );
 }
-
-/** Re-exported so a tab page builds its hrefs from one module. */
-export { schoolHeadHref };
 
 // PLACEHOLDER (owner 2026-12-01): the two stat groups take the Teachers page's
 // shape with stand-in labels and numbers until the real figures are decided.

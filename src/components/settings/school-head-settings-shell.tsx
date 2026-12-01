@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ChevronRight, KeyRound, School, UserCircle, type LucideIcon } from "lucide-react";
 import { PageHero } from "@/components/shell/page-hero";
 import { Surface } from "@/components/ui/surface";
@@ -13,7 +16,20 @@ const ROWS: { key: SchoolHeadSettingsSection; label: string; icon: LucideIcon; h
   { key: "school", label: "School", icon: School, href: SCHOOL_HEAD_ROUTES.settingsSchool },
 ];
 
-function SettingsNavCard({ active }: { active: SchoolHeadSettingsSection }) {
+/**
+ * The settings row the URL is on. The shell is mounted once by the settings
+ * layout (so switching rows keeps the hero and this card on screen), which
+ * means the active row comes from the pathname, not from each page.
+ */
+function useActiveSection(): SchoolHeadSettingsSection | undefined {
+  const pathname = usePathname();
+  return ROWS.find(
+    (r) => r.href !== null && (pathname === r.href || pathname.startsWith(`${r.href}/`))
+  )?.key as SchoolHeadSettingsSection | undefined;
+}
+
+function SettingsNavCard() {
+  const active = useActiveSection();
   return (
     <Surface as="section" className="rounded-lg p-4">
       <h2 className="text-base font-semibold text-foreground">Settings</h2>
@@ -69,11 +85,9 @@ function SettingsNavCard({ active }: { active: SchoolHeadSettingsSection }) {
  * the same single-column grid as the Settings card.
  */
 export function SchoolHeadSettingsShell({
-  active,
   bannerSrc,
   children,
 }: {
-  active: SchoolHeadSettingsSection;
   bannerSrc: string;
   children: React.ReactNode;
 }) {
@@ -94,7 +108,7 @@ export function SchoolHeadSettingsShell({
       </PageHero>
 
       <div className="mt-4 grid gap-4 lg:mt-6 lg:grid-cols-[19rem_minmax(0,1fr)] lg:items-start lg:gap-6">
-        <SettingsNavCard active={active} />
+        <SettingsNavCard />
         <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6">{children}</div>
       </div>
     </>

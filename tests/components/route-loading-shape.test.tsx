@@ -17,11 +17,18 @@
  * *same* prop-less preset. That makes the strongest check available — the two
  * subtrees must be identical HTML — and the last block below does exactly that.
  */
-import { describe, it, expect, afterEach, beforeEach } from "vitest";
+import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { ComponentType } from "react";
 import { render, cleanup } from "@testing-library/react";
+
+// The Teachers tab boundary reads the URL to mark the tab being opened.
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/school-head/teachers/pending",
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 import TeacherLearnersLoading from "@/app/teacher/(app)/learners/loading";
 import TeacherLoading from "@/app/teacher/(app)/loading";
 import TeacherDashboardLoading from "@/app/teacher/(app)/(dashboard)/loading";
@@ -455,11 +462,6 @@ const SCHOOL_HEAD_HERO_ROUTES: SchoolHeadHeroRoute[] = [
     tabs: 0,
   },
   {
-    label: "teachers",
-    Boundary: SchoolHeadTeachersLoading,
-    tabs: Object.keys(TEACHER_TABS).length,
-  },
-  {
     label: "terms-reports/kinder",
     Boundary: SchoolHeadKinderChecklistLoading,
     tabs: 0,
@@ -524,9 +526,16 @@ describe("School Head hero route loading boundaries", () => {
     });
   }
 
-  it("the teachers boundary draws its own seven tabs", () => {
+  it("the teachers boundary draws only the list card, with its seven real tabs", () => {
+    // The Teachers layout keeps the hero and stat group on screen while a tab
+    // loads (owner 2026-12-01), so the boundary draws no hero of its own.
     const { container } = render(<SchoolHeadTeachersLoading />);
-    expect(tabSkeletonCountOf(container)).toBe(7);
+    expect(container.querySelector(".dashboard-glass")).toBeNull();
+    const tabs = container.querySelectorAll('nav[aria-label="Teacher lists"] a');
+    expect(tabs).toHaveLength(Object.keys(TEACHER_TABS).length);
+    const current = container.querySelector('nav[aria-label="Teacher lists"] a[aria-current="page"]');
+    expect(current?.textContent).toBe("Pending");
+    expect(container.querySelector('[data-slot="table-skeleton"]')).not.toBeNull();
   });
 
   it("the school workspace boundary draws no tab bar: its pages are separate sidebar entries", () => {

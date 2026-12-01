@@ -1,13 +1,10 @@
 import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
-import { teacherBannerSrc } from "@/lib/dashboard/banner";
 import { getSchoolStructureDefaults } from "@/lib/school-structure-defaults";
 import { readTestLabSession } from "@/lib/auth/test-lab";
 import { markProfilePhotoRemovalsRead } from "@/lib/notifications";
-import { AppShell } from "@/components/app-shell";
 import { ProfilePhotoCard } from "@/components/profile-photo/profile-photo-card";
 import { SchoolHeadProfileForm } from "@/components/forms/sh-profile-form";
-import { SchoolHeadSettingsShell } from "@/components/settings/school-head-settings-shell";
 
 export const dynamic = "force-dynamic";
 
@@ -67,14 +64,7 @@ export default async function SchoolHeadSettingsProfilePage() {
   ]);
 
   return (
-    <AppShell
-      title="Profile Settings"
-      role={user.role}
-      userName={user.fullName || `${user.firstName} ${user.lastName}`}
-      hideTitle
-      framed
-    >
-      <SchoolHeadSettingsShell active="profile" bannerSrc={teacherBannerSrc(gender)}>
+    <>
         <ProfilePhotoCard
           name={user.fullName || `${user.firstName} ${user.lastName}`}
           avatarPath={user.avatarPath}
@@ -93,7 +83,6 @@ export default async function SchoolHeadSettingsProfilePage() {
             existingGradeStats: structure.existingGradeStats,
           }}
         />
-      </SchoolHeadSettingsShell>
-    </AppShell>
+    </>
   );
 }

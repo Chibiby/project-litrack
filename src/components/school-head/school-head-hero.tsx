@@ -28,7 +28,7 @@ export function SchoolHeadHero({
   eyebrow?: string;
   eyebrowIcon?: LucideIcon;
   title: string;
-  subtitle: string;
+  subtitle: React.ReactNode;
   /** Not shown (owner decision 2026-11-27: no extra line under the description). */
   meta?: string;
   /** Person art for the three personal pages; defaults to learner art. */

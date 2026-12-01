@@ -3,13 +3,8 @@ import { SCHOOL_HEAD_ROUTES } from "@/lib/routes/school-head";
 import { resolveSchoolHeadView, type SchoolHeadView } from "@/lib/school-head/view";
 import { getDiscrepancySummary } from "@/lib/monitoring/discrepancies";
 import type { DiscrepancySummary } from "@/lib/monitoring/discrepancy-kinds";
-import { SchoolHeadPage, schoolHeadHref } from "@/components/school-head/school-head-page";
-import {
-  COMPLIANCE_TITLE,
-  ComplianceHero,
-  ComplianceStatGroups,
-  complianceTabs,
-} from "@/components/school-head/monitoring/compliance-frame";
+import { schoolHeadHref } from "@/components/school-head/school-head-page";
+import { SectionPage } from "@/components/school-head/section-frame";
 import { DiscrepancyList } from "@/components/school-head/monitoring/discrepancy-list";
 import { MetricsGridSkeleton, TableSectionSkeleton } from "@/components/loading";
 
@@ -47,16 +42,8 @@ async function Body({ view }: { view: SchoolHeadView }) {
 export default async function MonitoringDiscrepanciesPage({ searchParams }: PageProps) {
   const { schoolId } = await searchParams;
   const { view } = await resolveSchoolHeadView(schoolId, SCHOOL_HEAD_ROUTES.monitoringDiscrepancies);
-  const tabs = await complianceTabs(view);
   return (
-    <SchoolHeadPage
-      title={COMPLIANCE_TITLE}
-      view={view}
-      hero={<ComplianceHero />}
-      callout={<ComplianceStatGroups />}
-      tabs={tabs}
-      activeTab="discrepancies"
-    >
+    <SectionPage view={view}>
       <Suspense
         fallback={
           <div className="space-y-4">
@@ -67,6 +54,6 @@ export default async function MonitoringDiscrepanciesPage({ searchParams }: Page
       >
         <Body view={view} />
       </Suspense>
-    </SchoolHeadPage>
+    </SectionPage>
   );
 }
