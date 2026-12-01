@@ -444,58 +444,35 @@
   border-left: 4px solid hsl(var(--aral));
 }
 
-/* Dashboard glassmorphism (every role's dashboard). Scoped to .dashboard-glass
-   so the shared cards (Surface, StatCard, ChartCard) stay solid on other pages. */
+/* Page glassmorphism (every page inside PageFrame). Scoped to .dashboard-glass
+   so cards outside a page shell (dialogs, sign-in) keep their own look. Since
+   owner 2026-12-01 there is no outer panel: each card is clear liquid glass
+   (the --lg-* recipe below) over one shared light ray. */
 .dashboard-glass {
-  --glass-fill: hsl(var(--card) / 0.55);
-  --glass-edge: 0 0% 100% / 0.65;
+  --glass-edge: 0 0% 100% / 0.55;
 }
 .dark .dashboard-glass {
-  --glass-fill: hsl(var(--card) / 0.45);
   --glass-edge: 0 0% 100% / 0.1;
 }
 .dashboard-glass .shadow-card {
-  background-color: var(--glass-fill);
-  border-color: hsl(var(--glass-edge));
-  box-shadow:
-    inset 0 1px 0 0 hsl(var(--glass-edge)),
-    var(--shadow-2);
+  border-color: var(--lg-edge);
+  background-color: var(--lg-fill);
+  background-image: var(--lg-sheen);
+  box-shadow: var(--lg-shadow);
   /* Via Tailwind: a raw backdrop-filter here is dropped by the CSS build. */
-  @apply backdrop-blur-xl backdrop-saturate-150;
+  @apply backdrop-blur-[6px] backdrop-saturate-150;
+}
+.dark .dashboard-glass .shadow-card {
+  @apply backdrop-saturate-100;
 }
 /* StatCard paints a tone wash fading into solid --card; fade into glass instead. */
 .dashboard-glass .via-card {
-  --tw-gradient-stops: var(--tw-gradient-from), var(--glass-fill) 60%, var(--glass-fill);
+  --tw-gradient-stops: var(--tw-gradient-from), var(--lg-fill) 60%, var(--lg-fill);
 }
 /* The chart card's header rule reads through the glass. Table rows keep their
    own hairline: a white edge on white glass erases the row dividers. */
 .dashboard-glass .shadow-card .border-border\/60:not(tr) {
   border-color: hsl(var(--glass-edge));
-}
-/* The page frame (`PageFrame`, the outer panel around a whole page) is
-   clearer than the cards inside it: a thinner fill, and no saturation boost,
-   so the light ray behind reads less tinted through it (owner 2026-11-28). */
-.dashboard-glass .page-frame {
-  border-color: var(--lg-edge);
-  background-color: var(--lg-fill);
-  background-image: var(--lg-sheen);
-  box-shadow: var(--lg-shadow);
-  @apply backdrop-blur-[6px] backdrop-saturate-100;
-}
-/* No outer frame, clear cards (School Head dashboard, owner 2026-12-01): each
-   card takes the frame's liquid-glass recipe instead of the frosted fill. */
-.dashboard-glass.dashboard-glass-clear .shadow-card {
-  border-color: var(--lg-edge);
-  background-color: var(--lg-fill);
-  background-image: var(--lg-sheen);
-  box-shadow: var(--lg-shadow);
-  @apply backdrop-blur-[6px] backdrop-saturate-150;
-}
-.dark .dashboard-glass.dashboard-glass-clear .shadow-card {
-  @apply backdrop-saturate-100;
-}
-.dashboard-glass.dashboard-glass-clear .via-card {
-  --tw-gradient-stops: var(--tw-gradient-from), var(--lg-fill) 60%, var(--lg-fill);
 }
 /* Liquid Glass tokens (.liquid-glass and the page frame). Clear glass: a
    near-empty fill and a light 6px blur, so the page reads through.  Owner
@@ -819,44 +796,30 @@ html {
   .glass-card,
   .icon-glass,
   .skeleton-shimmer,
-  .dashboard-glass .shadow-card,
   :is([class^="bg-card/"], [class*=" bg-card/"]):is([class^="backdrop-blur"], [class*=" backdrop-blur"]) {
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
     --tw-backdrop-blur: ;
   }
-  .glass-card,
-  .dashboard-glass .shadow-card,
+  .glass-card:not(.dashboard-glass .glass-card),
   :is([class^="bg-card/"], [class*=" bg-card/"]):is([class^="backdrop-blur"], [class*=" backdrop-blur"]) {
     background-color: hsl(var(--card) / 0.96) !important;
-  }
-  /* No blur here, so the frame keeps enough fill to read as a panel. */
-  .dashboard-glass .page-frame {
-    background-color: hsl(var(--card) / 0.6) !important;
   }
   .icon-glass {
     background-color: hsl(var(--card));
   }
-  .dashboard-glass .via-card {
-    --tw-gradient-stops: var(--tw-gradient-from), hsl(var(--card) / 0.96) 60%, hsl(var(--card) / 0.96);
-  }
 }
 
-/* Exception to the rule above: the School Head dashboard's clear cards keep
-   their glass on phones (owner 2026-12-01). The light 6px blur is the cheap
-   strength; the fill stays near-clear, as on desktop. */
+/* Exception to the rule above: page cards inside PageFrame keep their glass on
+   phones (owner 2026-12-01). The light 6px blur is the cheap strength. */
 @media (hover: none) and (max-width: 767px) {
-  .dashboard-glass.dashboard-glass-clear .shadow-card {
-    background-color: var(--lg-fill) !important;
+  .dashboard-glass .shadow-card {
     -webkit-backdrop-filter: blur(6px) saturate(1.5) !important;
     backdrop-filter: blur(6px) saturate(1.5) !important;
   }
-  .dark .dashboard-glass.dashboard-glass-clear .shadow-card {
+  .dark .dashboard-glass .shadow-card {
     -webkit-backdrop-filter: blur(6px) !important;
     backdrop-filter: blur(6px) !important;
-  }
-  .dashboard-glass.dashboard-glass-clear .via-card {
-    --tw-gradient-stops: var(--tw-gradient-from), var(--lg-fill) 60%, var(--lg-fill);
   }
 }
 
