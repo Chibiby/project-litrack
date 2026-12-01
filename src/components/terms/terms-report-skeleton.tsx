@@ -6,17 +6,17 @@ import { Skeleton } from "@/components/ui/skeleton";
  * second before the content arrives.
  */
 
-/** Under the banner: the four cards, the auto-lock notice, the table panel. */
+/** Under the banner: the four cards (StatCardRow: 2-up until 2xl), the auto-lock notice, the table panel. */
 export function TermsReportBodySkeleton() {
   return (
     <div aria-busy="true" aria-label="Loading end of terms reports">
-      <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <div className="mt-3 grid grid-cols-2 gap-3 sm:mt-4 sm:gap-4 2xl:grid-cols-4">
         {Array.from({ length: 4 }, (_, i) => (
-          <Skeleton key={i} className="h-28 rounded-lg lg:h-36" />
+          <Skeleton key={i} className="h-28 rounded-lg lg:h-[8.625rem]" />
         ))}
       </div>
-      <Skeleton className="mt-4 h-20 rounded-lg" />
-      <Skeleton className="mt-4 h-96 rounded-lg" />
+      <Skeleton className="mt-3 h-[5.2rem] rounded-lg" />
+      <Skeleton className="mt-3 h-96 rounded-lg sm:mt-4" />
     </div>
   );
 }
