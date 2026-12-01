@@ -6,7 +6,8 @@ import { ListLayout } from "@/components/admin/management/list-layout";
 import { ListLinkTabs } from "@/components/admin/management/list-tabs";
 import { TableSectionSkeleton } from "@/components/loading/table-section-skeleton";
 import { RouteLoadingOverlay } from "@/components/loading/route-loading-overlay";
-import { teacherWorkspaceTabs, type TeacherTabCounts } from "@/components/school-head/workspace-tabs";
+import { ListPreviewSkeleton } from "@/components/loading/list-layout-skeleton";
+import { TEACHER_TABS, teacherWorkspaceTabs, type TeacherTabCounts } from "@/components/school-head/workspace-tabs";
 
 /**
  * Client pieces of the Teachers section layout. The layout is not re-rendered
@@ -40,6 +41,8 @@ const NO_COUNTS: TeacherTabCounts = {
  * tab you picked already marked) over a table skeleton. The Pending count
  * comes back with the page.
  */
+const PREVIEW_TABS = new Set<string>([TEACHER_TABS.active, TEACHER_TABS.aral, TEACHER_TABS.volunteers]);
+
 export function TeachersListLoading({ rows = 8, columns = 7 }: { rows?: number; columns?: number }) {
   const pathname = usePathname();
   const schoolId = useSearchParams().get("schoolId");
@@ -48,9 +51,13 @@ export function TeachersListLoading({ rows = 8, columns = 7 }: { rows?: number; 
     tabs
       .filter((t) => pathname === t.href || pathname.startsWith(`${t.href}/`))
       .sort((a, b) => b.href.length - a.href.length)[0]?.key ?? "";
+  // The active-roster tabs carry the Preview panel; the request lists do not.
+  const hasPreview = PREVIEW_TABS.has(current);
   return (
     <RouteLoadingOverlay>
+      <div className={hasPreview ? "grid gap-4 lg:grid-cols-10 lg:items-start" : undefined}>
       <ListLayout
+        className={hasPreview ? "min-w-0 lg:col-span-7" : undefined}
         tabs={
           <ListLinkTabs
             label="Teacher lists"
@@ -63,8 +70,10 @@ export function TeachersListLoading({ rows = 8, columns = 7 }: { rows?: number; 
           />
         }
       >
-        <TableSectionSkeleton rows={rows} columns={columns} showToolbar={false} />
+        <TableSectionSkeleton rows={rows} columns={columns} showToolbar={false} bare />
       </ListLayout>
+      {hasPreview ? <ListPreviewSkeleton /> : null}
+      </div>
     </RouteLoadingOverlay>
   );
 }

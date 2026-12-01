@@ -458,7 +458,8 @@ const SCHOOL_HEAD_HERO_ROUTES: SchoolHeadHeroRoute[] = [
   { label: "aral", Boundary: SchoolHeadAralLoading, tabs: 0 },
   { label: "announcements", Boundary: SchoolHeadAnnouncementsLoading, tabs: 0 },
   { label: "ip-learners", Boundary: SchoolHeadIpLearnersLoading, tabs: 0 },
-  { label: "learners", Boundary: SchoolHeadLearnersLoading, tabs: 0 },
+  // The list card draws its own four list tabs (All, ARAL, IP, Removed).
+  { label: "learners", Boundary: SchoolHeadLearnersLoading, tabs: 4 },
   { label: "aral-teachers", Boundary: SchoolHeadAralTeachersLoading, tabs: 0 },
 ];
 
@@ -544,6 +545,12 @@ describe("School Head hero route loading boundaries", () => {
       expect(container.querySelector(".skeleton-shimmer")).not.toBeNull();
       unmount();
     }
+  });
+
+  it("the learners boundary draws its list card's four tabs and the Preview panel", () => {
+    const { container } = render(<SchoolHeadLearnersLoading />);
+    expect(tabSkeletonCountOf(container)).toBe(4);
+    expect(container.textContent).toContain("Preview");
   });
 
   it("the untabbed hero routes draw no tab bar", () => {

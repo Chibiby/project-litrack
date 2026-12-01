@@ -321,8 +321,8 @@ export async function SchoolHeadTeachersRosterPage({
       <Suspense
         key={listKey({ ...params }, ACTIVE_TEACHERS_LIST_KEYS)}
         fallback={
-          <TeachersListFrame view={view} counts={counts} active={TAB_KEY[tab]}>
-            <TableSectionSkeleton rows={8} columns={7} showToolbar={false} />
+          <TeachersListFrame view={view} counts={counts} active={TAB_KEY[tab]} preview>
+            <TableSectionSkeleton rows={8} columns={7} showToolbar={false} bare />
           </TeachersListFrame>
         }
       >

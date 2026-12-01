@@ -17,7 +17,7 @@ import {
 } from "@/lib/admin/management";
 import { SchoolHeadPage, schoolHeadHref } from "@/components/school-head/school-head-page";
 import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
-import { TableSectionSkeleton } from "@/components/loading";
+import { ListLayoutSkeleton } from "@/components/loading";
 import { prisma } from "@/lib/prisma";
 import { GRADE_LEVEL_LABELS } from "@/lib/constants/enum-labels";
 import {
@@ -232,7 +232,7 @@ export default async function SchoolHeadLearnersPage({ searchParams }: PageProps
 
       <Suspense
         key={listKey(raw, LEARNERS_LIST_KEYS)}
-        fallback={<TableSectionSkeleton rows={20} columns={5} className="border border-border/60 shadow-none" />}
+        fallback={<ListLayoutSkeleton tabs={4} rows={12} columns={4} />}
       >
         <LearnersDirectoryBody view={view} params={params} readOnly={readOnly} />
       </Suspense>

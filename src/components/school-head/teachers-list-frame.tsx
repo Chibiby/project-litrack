@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ListLayout } from "@/components/admin/management/list-layout";
 import { ListLinkTabs } from "@/components/admin/management/list-tabs";
+import { ListPreviewSkeleton } from "@/components/loading/list-layout-skeleton";
 import { schoolHeadHref, type SchoolHeadView } from "@/components/school-head/school-head-page";
 import { teacherWorkspaceTabs, type TeacherTabCounts } from "@/components/school-head/workspace-tabs";
 
@@ -35,12 +36,29 @@ export function TeachersListFrame({
   view,
   counts,
   active,
+  preview = false,
   children,
 }: {
   view: SchoolHeadView;
   counts: TeacherTabCounts;
   active: string;
+  /** Hold the Preview panel's place: a loading state for a tab that has one. */
+  preview?: boolean;
   children: ReactNode;
 }) {
-  return <ListLayout tabs={teacherTabsStrip(view, counts, active)}>{children}</ListLayout>;
+  const list = (
+    <ListLayout
+      className={preview ? "min-w-0 lg:col-span-7" : undefined}
+      tabs={teacherTabsStrip(view, counts, active)}
+    >
+      {children}
+    </ListLayout>
+  );
+  if (!preview) return list;
+  return (
+    <div className="grid gap-4 lg:grid-cols-10 lg:items-start">
+      {list}
+      <ListPreviewSkeleton />
+    </div>
+  );
 }
