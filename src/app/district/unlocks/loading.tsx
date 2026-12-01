@@ -5,7 +5,7 @@ import { SchoolHeadPageSkeleton } from "@/components/school-head/page-skeleton";
 export default function DistrictUnlocksLoading() {
   return (
     <RouteLoadingOverlay>
-      <SchoolHeadPageSkeleton hero>
+      <SchoolHeadPageSkeleton compactHero>
         <ListCardSkeleton items={5} className="max-w-5xl rounded-lg" />
       </SchoolHeadPageSkeleton>
     </RouteLoadingOverlay>

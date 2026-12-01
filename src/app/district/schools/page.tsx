@@ -10,7 +10,7 @@ import { AppShell } from "@/components/app-shell";
 import { Surface } from "@/components/ui/surface";
 import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
 import { EmptyState } from "@/components/dashboard/empty-state";
-import { DistrictSchoolsSkeleton } from "@/components/district/district-schools-skeleton";
+import { DistrictSchoolsSkeleton } from "@/components/district/district-skeletons";
 import { SchoolsTable, type SchoolsTableRow } from "@/components/schools-table";
 import { NoDistrictsState } from "@/components/district/no-districts-state";
 import { describeScope, hasNoDistricts } from "@/components/district/scope-label";

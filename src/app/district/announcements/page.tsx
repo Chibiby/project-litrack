@@ -8,6 +8,7 @@ import { schoolToday } from "@/lib/date-keys";
 import { formatLongDate } from "@/lib/week-range";
 import { AppShell } from "@/components/app-shell";
 import { Surface, SurfaceBody, SurfaceHeader } from "@/components/ui/surface";
+import { ComposeCardSkeleton } from "@/components/district/district-skeletons";
 import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { ListCardSkeleton } from "@/components/loading";
@@ -45,7 +46,7 @@ export default async function DistrictAnnouncementsPage() {
         // Stacked until xl: the composer's district and school pickers need
         // more width than half of a laptop's content column gives them.
         <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
-          <Suspense fallback={<ListCardSkeleton items={4} className="rounded-lg" />}>
+          <Suspense fallback={<ComposeCardSkeleton />}>
             <ComposeCard scope={scope} />
           </Suspense>
           <Suspense fallback={<ListCardSkeleton items={4} className="rounded-lg" />}>
