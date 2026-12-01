@@ -1,13 +1,17 @@
-import { TableSectionSkeleton } from "@/components/loading";
+import { ContentRouteLoading } from "@/components/loading";
 import { RouteLoadingOverlay } from "@/components/loading/route-loading-overlay";
 
-/** Content-slot only — RoleShell sidebar stays mounted during soft nav. */
+/**
+ * Busy state for the whole `/teacher/grade/[id]` tree. The grade page itself
+ * only redirects to the Learners roster, and entering the learner detail,
+ * edit or import pages from outside shows this boundary first, before their
+ * own `loading.tsx`. A table here flashed under each of them, so it stays
+ * shape-neutral.
+ */
 export default function TeacherGradeLoading() {
   return (
     <RouteLoadingOverlay>
-      <div className="w-full space-y-4 p-4 lg:p-6">
-        <TableSectionSkeleton rows={8} columns={6} />
-      </div>
+      <ContentRouteLoading />
     </RouteLoadingOverlay>
   );
 }
