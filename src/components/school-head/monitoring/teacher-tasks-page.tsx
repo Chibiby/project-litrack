@@ -8,7 +8,7 @@ import { formatLocalDateKey, schoolToday } from "@/lib/date-keys";
 import { SectionPage } from "@/components/school-head/section-frame";
 import { ComplianceStatGroups } from "@/components/school-head/monitoring/compliance-frame";
 import { TeacherTasksBoard } from "@/components/school-head/teacher-tasks/teacher-tasks-board";
-import { MetricsGridSkeleton, TableSectionSkeleton } from "@/components/loading";
+import { TeacherTasksBoardSkeleton } from "@/components/school-head/teacher-tasks/teacher-tasks-board-skeleton";
 
 type Scope = "ALL" | "ARAL";
 
@@ -56,12 +56,7 @@ export async function TeacherTasksMonitoringPage({
   return (
     <SectionPage view={view} superAdminTop={<ComplianceStatGroups schoolId={view.schoolId} />}>
       <Suspense
-        fallback={
-          <div className="space-y-4">
-            <MetricsGridSkeleton className="mb-0" count={scope === "ARAL" ? 4 : 6} />
-            <TableSectionSkeleton rows={8} columns={scope === "ARAL" ? 5 : 7} />
-          </div>
-        }
+        fallback={<TeacherTasksBoardSkeleton tasks={scope === "ARAL" ? 3 : 5} />}
       >
         <Body view={view} scope={scope} />
       </Suspense>

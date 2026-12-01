@@ -7,7 +7,7 @@ import { schoolHeadHref } from "@/components/school-head/school-head-page";
 import { SectionPage } from "@/components/school-head/section-frame";
 import { ComplianceStatGroups } from "@/components/school-head/monitoring/compliance-frame";
 import { DiscrepancyList } from "@/components/school-head/monitoring/discrepancy-list";
-import { MetricsGridSkeleton, TableSectionSkeleton } from "@/components/loading";
+import { DiscrepancyListSkeleton } from "@/components/school-head/monitoring/discrepancy-list-skeleton";
 
 export const dynamic = "force-dynamic";
 
@@ -46,12 +46,7 @@ export default async function MonitoringDiscrepanciesPage({ searchParams }: Page
   return (
     <SectionPage view={view} superAdminTop={<ComplianceStatGroups schoolId={view.schoolId} />}>
       <Suspense
-        fallback={
-          <div className="space-y-4">
-            <MetricsGridSkeleton className="mb-0" count={5} />
-            <TableSectionSkeleton rows={8} columns={3} />
-          </div>
-        }
+        fallback={<DiscrepancyListSkeleton />}
       >
         <Body view={view} />
       </Suspense>
