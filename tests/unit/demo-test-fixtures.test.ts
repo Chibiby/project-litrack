@@ -727,6 +727,37 @@ describe("prepareTestLabFixtures — one adviser per grade", () => {
     expect(new Set(users.map((u) => u.fullName)).size).toBe(users.length);
   });
 
+  it("gives the Grade 1-A and Grade 2-A learners reading levels their grade accepts", async () => {
+    seedLiveDemoSchool();
+    const result = await prepareTestLabFixtures(ADMIN_ID);
+    type Read = LearnerRow & { filipinoReadingProfile: string };
+    const inSection = (sectionId: string | null) =>
+      learners.filter((l) => l.sectionId === sectionId) as Read[];
+
+    for (const l of inSection(result.g1SectionId)) {
+      expect(isReadingValueAllowedForGrade(l.filipinoReadingProfile, "G1"), l.fullName).toBe(true);
+    }
+    for (const l of inSection(result.g2SectionId)) {
+      expect(isReadingValueAllowedForGrade(l.filipinoReadingProfile, "G2"), l.fullName).toBe(true);
+    }
+  });
+
+  it("corrects a Kinder-only level left by an earlier release, and keeps a valid level someone picked", async () => {
+    seedLiveDemoSchool();
+    const result = await prepareTestLabFixtures(ADMIN_ID);
+    type Read = LearnerRow & { filipinoReadingProfile: string };
+    const g1 = learners.filter((l) => l.sectionId === result.g1SectionId) as Read[];
+    const stale = g1.find((l) => l.firstName === "Althea Mae")!;
+    const picked = g1.find((l) => l.firstName === "Princess Joy")!;
+    stale.filipinoReadingProfile = "LETTER_LEVEL";
+    picked.filipinoReadingProfile = "INDEPENDENT_GRADE_READY";
+
+    await prepareTestLabFixtures(ADMIN_ID);
+
+    expect(stale.filipinoReadingProfile).toBe("FRUSTRATION_HIGH_EMERGENT");
+    expect(picked.filipinoReadingProfile).toBe("INDEPENDENT_GRADE_READY");
+  });
+
   it("creates no second adviser, section or learner on a second Prepare", async () => {
     seedLiveDemoSchool();
     const first = await prepareTestLabFixtures(ADMIN_ID);

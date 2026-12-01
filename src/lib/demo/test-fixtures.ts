@@ -14,6 +14,7 @@ import {
 } from "@/lib/test-lab/personas";
 import { ARAL_VOLUNTEER_DESIGNATION } from "@/lib/validators/profile.schema";
 import { buildFullName } from "@/lib/names";
+import { allowedReadingValuesForGrade } from "@/lib/reading/policy";
 import { setTeacherAdvisory } from "@/lib/teachers/section-assignment";
 import { generateActivationCredential } from "@/lib/auth/credentials";
 import { writeAudit, AUDIT_ACTIONS } from "@/lib/audit";
@@ -146,21 +147,21 @@ const KINDER_ROSTER: readonly DemoLearnerSpec[] = [
   L("Gabriel", "Tolentino", "Mendoza", "MALE", "CV_BLENDING"),
 ];
 const G1_ROSTER: readonly DemoLearnerSpec[] = [
-  L("Althea Mae", "Domingo", "Ramos", "FEMALE", "LETTER_LEVEL", "multi"),
-  L("Joshua", "Perez", "Bautista", "MALE", "CANNOT_NAME_SOUND_LETTERS", "multi"),
-  L("Princess Joy", "Lim", "Flores", "FEMALE", "CVC_BLENDING"),
-  L("John Paul", "Corpuz", "Villanueva", "MALE", "CV_BLENDING"),
-  L("Angel Grace", "Morales", "Aquino", "FEMALE", "CVC_BLENDING"),
+  L("Althea Mae", "Domingo", "Ramos", "FEMALE", "FRUSTRATION_HIGH_EMERGENT", "multi"),
+  L("Joshua", "Perez", "Bautista", "MALE", "NON_DECODER_LOW_EMERGENT", "multi"),
+  L("Princess Joy", "Lim", "Flores", "FEMALE", "TRANSITIONING"),
+  L("John Paul", "Corpuz", "Villanueva", "MALE", "DEVELOPING"),
+  L("Angel Grace", "Morales", "Aquino", "FEMALE", "TRANSITIONING"),
 ];
 const G2_ROSTER: readonly DemoLearnerSpec[] = [
-  L("Mark Anthony", "Valdez", "Castillo", "MALE", "LETTER_LEVEL", "single"),
-  L("Jasmine", "Espiritu", "Navarro", "FEMALE", "CV_BLENDING", "single"),
-  L("Daniel", "Ocampo", "Fernandez", "MALE", "CANNOT_NAME_SOUND_LETTERS", "floating"),
-  L("Kimberly Anne", "Salazar", "Torres", "FEMALE", "LETTER_LEVEL", "floating"),
-  L("Christian Jay", "Nepomuceno", "Pascual", "MALE", "LETTER_LEVEL", "volunteer"),
-  L("Samantha Nicole", "Gonzales", "Domingo", "FEMALE", "CV_BLENDING", "volunteer"),
-  L("Rafael", "Ignacio", "Soriano", "MALE", "CVC_BLENDING"),
-  L("Bea Katrina", "Manalo", "De Guzman", "FEMALE", "CVC_BLENDING"),
+  L("Mark Anthony", "Valdez", "Castillo", "MALE", "FRUSTRATION_HIGH_EMERGENT", "single"),
+  L("Jasmine", "Espiritu", "Navarro", "FEMALE", "DEVELOPING", "single"),
+  L("Daniel", "Ocampo", "Fernandez", "MALE", "NON_DECODER_LOW_EMERGENT", "floating"),
+  L("Kimberly Anne", "Salazar", "Torres", "FEMALE", "FRUSTRATION_HIGH_EMERGENT", "floating"),
+  L("Christian Jay", "Nepomuceno", "Pascual", "MALE", "FRUSTRATION_HIGH_EMERGENT", "volunteer"),
+  L("Samantha Nicole", "Gonzales", "Domingo", "FEMALE", "DEVELOPING", "volunteer"),
+  L("Rafael", "Ignacio", "Soriano", "MALE", "TRANSITIONING"),
+  L("Bea Katrina", "Manalo", "De Guzman", "FEMALE", "TRANSITIONING"),
 ];
 
 /**
@@ -926,6 +927,37 @@ async function ensureSectionLearners(params: {
 }
 
 /**
+ * Earlier releases gave the Grade 1-A and Grade 2-A demo learners Kinder-only
+ * reading levels, which those grades reject (owner 2026-12-01). Put a roster
+ * learner on its roster level only while the stored level is not one the grade
+ * accepts, so a level somebody has since picked in the app is kept.
+ */
+async function correctRosterReadingLevels(
+  schoolId: string,
+  sectionId: string,
+  gradeType: GradeLevelType,
+  roster: readonly DemoLearnerSpec[]
+): Promise<void> {
+  const allowed = allowedReadingValuesForGrade(gradeType);
+  const levelByName = new Map(
+    roster.map((spec) => [buildFullName(spec.firstName, spec.middleName, spec.lastName), spec.reading])
+  );
+  const learners = await prisma.learner.findMany({
+    where: { schoolId, sectionId, deletedAt: null, fullName: { in: [...levelByName.keys()] } },
+    select: { id: true, fullName: true, filipinoReadingProfile: true },
+  });
+  for (const learner of learners) {
+    const current = learner.filipinoReadingProfile;
+    const level = levelByName.get(learner.fullName);
+    if (!level || allowed.includes(current)) continue;
+    await prisma.learner.update({
+      where: { id: learner.id },
+      data: { filipinoReadingProfile: level },
+    });
+  }
+}
+
+/**
  * Build (or complete) every Test Lab fixture inside the one live demo school.
  *
  * Refuses via `assertTestableSchool` before any write — a school missing or
@@ -998,6 +1030,9 @@ export async function prepareTestLabFixtures(createdById: string): Promise<TestL
     roster: G2_ROSTER,
     teacherIds,
   });
+
+  await correctRosterReadingLevels(school, g1SectionId, "G1", G1_ROSTER);
+  await correctRosterReadingLevels(school, g2SectionId, "G2", G2_ROSTER);
 
   // One adviser per remaining grade, each with one section of five learners.
   // Runs after every step above, so the fixtures that existed before keep
