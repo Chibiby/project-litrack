@@ -15,14 +15,16 @@ async function ComplianceTabNav({ schoolId }: { schoolId: string | null }) {
 /**
  * Compliance keeps its hero, stat groups and tabs here, so switching tabs
  * swaps only the tab's content instead of reloading the whole page. The tab
- * counts stream in, so the frame never waits on them.
+ * counts and stat groups stream in, so the frame never waits on them. A Super
+ * Admin's school comes from `?schoolId=`, which only the page can read, so
+ * the page draws their stat groups (`SectionPage` `superAdminTop`).
  */
 export default async function ComplianceLayout({ children }: { children: ReactNode }) {
   const schoolId = await layoutSchoolId();
   return (
     <SchoolHeadSectionLayout
       hero={<ComplianceHero />}
-      top={<ComplianceStatGroups />}
+      top={schoolId ? <ComplianceStatGroups schoolId={schoolId} /> : null}
       tabs={
         <Suspense fallback={<ComplianceTabNav schoolId={null} />}>
           <ComplianceTabNav schoolId={schoolId} />

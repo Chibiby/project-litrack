@@ -73,3 +73,43 @@ export function buildMonitoringCounts(
     ) as Record<DiscrepancyKind, number>,
   };
 }
+
+export type ComplianceStats = {
+  /** Every task that applies to a teacher (not N/A), across all teachers. */
+  allTasks: number;
+  completed: number;
+  pending: number;
+  /** ARAL tutors behind on an ARAL task — the ARAL Monitoring tab's count. */
+  aralTeachersBehind: number;
+  /** Records that do not add up — the Discrepancies tab's count. */
+  discrepancies: number;
+  /** Teachers not done with each of these three tasks. */
+  pendingByTask: { attendance: number; readingLevel: number; mosy: number };
+};
+
+/** The two stat groups above the Compliance tabs (owner 2026-12-01). Pure. */
+export function buildComplianceStats(
+  tasks: TeacherTaskSummary,
+  discrepancies: DiscrepancySummary
+): ComplianceStats {
+  let completed = 0;
+  let pending = 0;
+  for (const row of tasks.rows) {
+    for (const status of Object.values(row.tasks)) {
+      if (status.state === "DONE") completed += 1;
+      else if (status.state === "PENDING") pending += 1;
+    }
+  }
+  return {
+    allTasks: completed + pending,
+    completed,
+    pending,
+    aralTeachersBehind: tasks.rows.filter(isAralTeacherRow).filter(hasPendingAralTask).length,
+    discrepancies: discrepancies.total,
+    pendingByTask: {
+      attendance: tasks.pendingByKind.ATTENDANCE,
+      readingLevel: tasks.pendingByKind.READING_LEVEL,
+      mosy: tasks.pendingByKind.MOSY,
+    },
+  };
+}

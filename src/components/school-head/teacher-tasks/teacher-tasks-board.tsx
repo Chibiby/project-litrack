@@ -32,7 +32,6 @@ import {
 } from "@/lib/teacher-tasks/types";
 import { callAction } from "@/lib/ui/call-action";
 import { toastFailure } from "@/lib/ui/toast-failure";
-import { cn } from "@/lib/utils";
 
 type KindFilter = TeacherTaskKind | "ALL";
 
@@ -133,58 +132,6 @@ export function TeacherTasksBoard({
       <p className="text-xs text-muted-foreground">
         <span className="font-medium text-foreground">Periods checked.</span> {periodLine}
       </p>
-
-      <ul
-        className={cn(
-          "grid grid-cols-2 gap-3 sm:grid-cols-3",
-          kinds.length > 3 ? "xl:grid-cols-6" : "xl:grid-cols-4"
-        )}
-        aria-label="Pending by task"
-      >
-        <li className="col-span-2 sm:col-span-1">
-          <Button
-            type="button"
-            variant="outline"
-            aria-pressed={kind === "ALL"}
-            onClick={() => chooseKind("ALL")}
-            className={cn(
-              "h-auto w-full flex-col items-start gap-0.5 whitespace-normal rounded-xl px-4 py-3 text-left lg:h-auto",
-              kind === "ALL" && "border-primary ring-1 ring-primary"
-            )}
-          >
-            <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Users aria-hidden /> Any task
-            </span>
-            <span className="text-2xl font-semibold tabular-nums text-foreground">
-              {summary.teachersWithPending}
-              <span className="text-sm font-normal text-muted-foreground"> of {total}</span>
-            </span>
-            <span className="text-xs text-muted-foreground">
-              {plural(summary.teachersWithPending, `${who} has`, `${whoMany} have`)} pending tasks
-            </span>
-          </Button>
-        </li>
-        {kinds.map((k) => (
-          <li key={k}>
-            <Button
-              type="button"
-              variant="outline"
-              aria-pressed={kind === k}
-              onClick={() => chooseKind(kind === k ? "ALL" : k)}
-              className={cn(
-                "h-auto w-full flex-col items-start gap-0.5 whitespace-normal rounded-xl px-4 py-3 text-left lg:h-auto",
-                kind === k && "border-primary ring-1 ring-primary"
-              )}
-            >
-              <span className="text-xs text-muted-foreground">{TEACHER_TASK_LABELS[k]}</span>
-              <span className="text-2xl font-semibold tabular-nums text-foreground">
-                {summary.pendingByKind[k]}
-              </span>
-              <span className="text-xs text-muted-foreground">not done</span>
-            </Button>
-          </li>
-        ))}
-      </ul>
 
       <Card>
         <CardContent className="p-0">

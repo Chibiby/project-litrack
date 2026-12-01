@@ -6,6 +6,7 @@ import type { TeacherTaskSummary } from "@/lib/teacher-tasks/types";
 import { aralTeacherSummary } from "@/lib/monitoring/counts";
 import { formatLocalDateKey, schoolToday } from "@/lib/date-keys";
 import { SectionPage } from "@/components/school-head/section-frame";
+import { ComplianceStatGroups } from "@/components/school-head/monitoring/compliance-frame";
 import { TeacherTasksBoard } from "@/components/school-head/teacher-tasks/teacher-tasks-board";
 import { MetricsGridSkeleton, TableSectionSkeleton } from "@/components/loading";
 
@@ -53,7 +54,7 @@ export async function TeacherTasksMonitoringPage({
 }) {
   const { view } = await resolveSchoolHeadView(schoolIdParam, ROUTE[scope]);
   return (
-    <SectionPage view={view}>
+    <SectionPage view={view} superAdminTop={<ComplianceStatGroups schoolId={view.schoolId} />}>
       <Suspense
         fallback={
           <div className="space-y-4">

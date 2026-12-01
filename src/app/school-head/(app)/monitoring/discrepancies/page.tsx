@@ -5,6 +5,7 @@ import { getDiscrepancySummary } from "@/lib/monitoring/discrepancies";
 import type { DiscrepancySummary } from "@/lib/monitoring/discrepancy-kinds";
 import { schoolHeadHref } from "@/components/school-head/school-head-page";
 import { SectionPage } from "@/components/school-head/section-frame";
+import { ComplianceStatGroups } from "@/components/school-head/monitoring/compliance-frame";
 import { DiscrepancyList } from "@/components/school-head/monitoring/discrepancy-list";
 import { MetricsGridSkeleton, TableSectionSkeleton } from "@/components/loading";
 
@@ -43,7 +44,7 @@ export default async function MonitoringDiscrepanciesPage({ searchParams }: Page
   const { schoolId } = await searchParams;
   const { view } = await resolveSchoolHeadView(schoolId, SCHOOL_HEAD_ROUTES.monitoringDiscrepancies);
   return (
-    <SectionPage view={view}>
+    <SectionPage view={view} superAdminTop={<ComplianceStatGroups schoolId={view.schoolId} />}>
       <Suspense
         fallback={
           <div className="space-y-4">

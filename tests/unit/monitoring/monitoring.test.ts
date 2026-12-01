@@ -4,7 +4,11 @@ import {
   learnerDiscrepancies,
   type LearnerFact,
 } from "@/lib/monitoring/discrepancy-rules";
-import { aralTeacherSummary, buildMonitoringCounts } from "@/lib/monitoring/counts";
+import {
+  aralTeacherSummary,
+  buildComplianceStats,
+  buildMonitoringCounts,
+} from "@/lib/monitoring/counts";
 import { buildMonitoringAttention } from "@/lib/monitoring/attention";
 import { autosaveStatus } from "@/lib/ui/use-autosave";
 import { buildDraftRows, restorableRows } from "@/lib/ui/use-grid-draft";
@@ -134,6 +138,34 @@ describe("aralTeacherSummary", () => {
     expect(s.rows[0]!.pendingKinds).toEqual(["ATTENDANCE"]);
     expect(s.teachersWithPending).toBe(1);
     expect(s.pendingByKind).toMatchObject({ ATTENDANCE: 1, MOSY: 0, END_OF_TERM: 0 });
+  });
+});
+
+describe("buildComplianceStats", () => {
+  const discrepancies = classifyDiscrepancies({
+    hasActiveYear: false,
+    learners: [learner({ id: "l2", teacherId: null, teacher: null, isAralLearner: true })],
+    sections: [],
+    enrollments: [],
+  });
+
+  it("counts every task that applies, split into done and not done", () => {
+    const s = buildComplianceStats(tasks, discrepancies);
+    // adviser-only: 2 apply (1 done); aral-behind: 3 apply (1 done); aral-done: 3 apply (3 done).
+    expect(s.allTasks).toBe(8);
+    expect(s.completed).toBe(5);
+    expect(s.pending).toBe(3);
+  });
+
+  it("uses the tab counts for ARAL and Discrepancies", () => {
+    const s = buildComplianceStats(tasks, discrepancies);
+    expect(s.aralTeachersBehind).toBe(1);
+    expect(s.discrepancies).toBe(discrepancies.total);
+  });
+
+  it("breaks pending down by Attendance, Reading level and MOSY", () => {
+    const s = buildComplianceStats(tasks, discrepancies);
+    expect(s.pendingByTask).toEqual({ attendance: 1, readingLevel: 0, mosy: 1 });
   });
 });
 

@@ -2,7 +2,6 @@ import { CheckCheck, ChevronDown } from "lucide-react";
 import { PrefetchLink } from "@/components/nav/prefetch-link";
 import { Surface } from "@/components/ui/surface";
 import { EmptyState } from "@/components/dashboard/empty-state";
-import { cn } from "@/lib/utils";
 import {
   DISCREPANCY_LIST_LIMIT,
   DISCREPANCY_META,
@@ -32,30 +31,6 @@ export function DiscrepancyList({
 
   return (
     <div className="flex flex-col gap-4">
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5" aria-label="Discrepancies by check">
-        {summary.groups.map((g) => (
-          <li key={g.kind}>
-            <a
-              href={`#${g.kind}`}
-              className={cn(
-                "flex h-full flex-col gap-0.5 rounded-xl border bg-card px-4 py-3 text-left transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                g.count > 0 && "border-warning-300 dark:border-warning-700"
-              )}
-            >
-              <span className="text-xs text-muted-foreground">{DISCREPANCY_META[g.kind].title}</span>
-              <span
-                className={cn(
-                  "text-2xl font-semibold tabular-nums",
-                  g.count > 0 ? "text-warning-800 dark:text-warning-200" : "text-foreground"
-                )}
-              >
-                {g.count}
-              </span>
-            </a>
-          </li>
-        ))}
-      </ul>
-
       {!summary.hasActiveYear ? (
         <p className="rounded-md bg-muted/60 px-3 py-2 text-sm text-muted-foreground">
           There is no active school year, so enrollment checks are skipped.
