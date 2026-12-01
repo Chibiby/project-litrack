@@ -233,7 +233,8 @@ export function StatGroupSkeleton({ variant }: { variant: "teachers" | "learners
     <div
       aria-busy="true"
       aria-label="Loading figures"
-      className={cn("grid min-w-0 gap-4", teachers ? "lg:grid-cols-10" : "lg:grid-cols-5")}
+      // The loaded teachers/schools group stands 327–340px tall at lg; the cards stretch to it.
+      className={cn("grid min-w-0 gap-4", teachers ? "lg:min-h-[20.75rem] lg:grid-cols-10" : "lg:grid-cols-5")}
     >
       <div className={cn("flex min-w-0 flex-col gap-4 rounded-lg border bg-card p-4 sm:p-5", teachers ? "lg:col-span-6" : "lg:col-span-2")}>
         <div className="skeleton-shimmer h-4 w-36 rounded" />
