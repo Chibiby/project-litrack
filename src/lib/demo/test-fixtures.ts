@@ -4,8 +4,8 @@ import { prisma } from "@/lib/prisma";
 import { createIdentity } from "@/lib/auth/identity";
 import { hashPassword } from "@/lib/auth/password-hash";
 import { assertTestableSchool } from "@/lib/auth/test-lab";
-import { findDemoSchools } from "@/lib/demo/provision";
-import { DEMO_DISTRICT_NAME } from "@/lib/demo/constants";
+import { findDemoSchools, provisionDemoTenant } from "@/lib/demo/provision";
+import { DEMO_DISTRICT_NAME, DEMO_SCHOOLS } from "@/lib/demo/constants";
 import {
   GRADE_TEACHERS,
   testLabPersonaEmail,
@@ -449,6 +449,7 @@ export async function findTestLabFixtures(): Promise<TestLabFixtures> {
       unprofiledVolunteer &&
       districtAdmin &&
       allGradeAdvisers &&
+      schools.length >= DEMO_SCHOOLS.length &&
       learners.length > 0
   );
 
@@ -965,6 +966,10 @@ async function correctRosterReadingLevels(
  * this twice creates nothing new.
  */
 export async function prepareTestLabFixtures(createdById: string): Promise<TestLabFixtures> {
+  // Creates any missing demo school (school 2, the transfer destination, on a
+  // tenant prepared before it existed). Idempotent; school 1 is untouched.
+  const provisioned = await provisionDemoTenant(createdById);
+  if (!provisioned.ok) throw new Error(provisioned.error);
   const schools = await findDemoSchools();
   const schoolId = schools[0]?.id;
   await assertTestableSchool(schoolId);

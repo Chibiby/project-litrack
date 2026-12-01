@@ -49,19 +49,24 @@ export type DemoSchoolSpec = {
 };
 
 /**
- * The one demo school, in `DEMO_DISTRICT_NAME`.
+ * The demo schools, in `DEMO_DISTRICT_NAME`.
  *
- * One, not three (project owner, 2026-09-17, docs/test-lab-spec.md): Page Test
- * Lab works inside a single demo school. Schools 2 and 3 from earlier releases
- * are removed only when an admin clicks "Reset test data" — `resetDemoTenant`
- * deletes every `isDemo` school and rebuilds this list. No code path deletes
- * them automatically.
+ * Page Test Lab works inside school 1 (project owner, 2026-09-17,
+ * docs/test-lab-spec.md). School 2 exists only as somewhere for school 1 to
+ * transfer learners and teachers to, and for its own School Head to accept
+ * them (owner 2026-12-01); it holds no fixtures. Keep school 1 first:
+ * `findDemoSchools` sorts by name and Test Lab takes the first.
  */
-export const DEMO_SCHOOLS: readonly [DemoSchoolSpec] = [
+export const DEMO_SCHOOLS: readonly [DemoSchoolSpec, ...DemoSchoolSpec[]] = [
   {
     key: "1",
     name: "[demo school 1]",
     emailCode: `demo-1-${DEMO_SCHOOL_ID_CODE}`,
+  },
+  {
+    key: "2",
+    name: "[demo school 2]",
+    emailCode: `demo-2-${DEMO_SCHOOL_ID_CODE}`,
   },
 ];
 

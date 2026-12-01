@@ -44,11 +44,14 @@ export type PlacementOptions = {
 
 const gradeLabel = (type: string | null | undefined) => (type ? GRADE_LEVEL_LABELS[type] ?? type : "No grade");
 
-/** Active schools in the same division, this school excluded. */
+/**
+ * Active schools in the same division, this school excluded. Demo schools see
+ * only demo schools and real schools only real ones (see `canTransferBetween`).
+ */
 export async function listTransferTargets(schoolId: string): Promise<TransferTarget[]> {
   const me = await prisma.school.findFirst({
     where: { id: schoolId, deletedAt: null },
-    select: { division: true },
+    select: { division: true, isDemo: true },
   });
   const division = me?.division?.trim();
   if (!division || !normalizeDivision(division)) return [];
@@ -57,7 +60,7 @@ export async function listTransferTargets(schoolId: string): Promise<TransferTar
       id: { not: schoolId },
       isActive: true,
       deletedAt: null,
-      isDemo: false,
+      isDemo: me?.isDemo === true,
       division: { equals: division, mode: "insensitive" },
     },
     orderBy: { name: "asc" },

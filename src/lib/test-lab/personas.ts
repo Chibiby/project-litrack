@@ -29,6 +29,7 @@ import {
  */
 export const TEST_LAB_PERSONAS = [
   "head",
+  "head-2",
   "teacher",
   "teacher-single",
   "teacher-floating",
@@ -87,8 +88,14 @@ export const GRADE_TEACHERS: readonly GradeTeacher[] = [
  */
 export const TEST_LAB_SET_PASSWORD_PATH = "/account/set-password";
 
-/** The demo school Test Lab works in. `DEMO_SCHOOLS` holds exactly this one. */
+/** The demo school Test Lab works in. */
 export const TEST_LAB_SCHOOL = DEMO_SCHOOLS[0];
+
+/**
+ * The second demo school: only a transfer destination, with its own School
+ * Head (`head-2`) to accept what school 1 sends (owner 2026-12-01).
+ */
+export const TEST_LAB_TRANSFER_SCHOOL = DEMO_SCHOOLS[1] ?? DEMO_SCHOOLS[0];
 
 /**
  * The fixed synthetic email for each persona.
@@ -103,6 +110,8 @@ export function testLabPersonaEmail(persona: TestLabPersona): string {
   switch (persona) {
     case "head":
       return schoolHeadSyntheticEmail(code);
+    case "head-2":
+      return schoolHeadSyntheticEmail(TEST_LAB_TRANSFER_SCHOOL.emailCode);
     case "teacher":
       return teacherSyntheticEmail(`testlab.teacher.${code}`);
     case "teacher-single":
@@ -137,13 +146,13 @@ export function testLabPersonaEmail(persona: TestLabPersona): string {
 export function testLabPersonaRole(
   persona: TestLabPersona
 ): "SCHOOL_HEAD" | "TEACHER" | "DISTRICT_ADMIN" {
-  if (persona === "head") return "SCHOOL_HEAD";
+  if (persona === "head" || persona === "head-2") return "SCHOOL_HEAD";
   if (persona === "district") return "DISTRICT_ADMIN";
   return "TEACHER";
 }
 
 export function testLabRoleHome(persona: TestLabPersona): "/school-head" | "/teacher" | "/district" {
-  if (persona === "head") return "/school-head";
+  if (persona === "head" || persona === "head-2") return "/school-head";
   if (persona === "district") return "/district";
   return "/teacher";
 }

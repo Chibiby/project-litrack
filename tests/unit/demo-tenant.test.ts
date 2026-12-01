@@ -26,12 +26,13 @@ describe("demo tenant constants", () => {
     expect(DEMO_DISTRICT_NAME).toBe("[demo district]");
   });
 
-  it("provides exactly one school, named exactly as the training script does", () => {
-    // One demo school since Page Test Lab (docs/test-lab-spec.md, decision 2).
-    expect(DEMO_SCHOOLS).toHaveLength(1);
-    expect(DEMO_SCHOOLS.map((s) => s.name)).toEqual(["[demo school 1]"]);
+  it("provides school 1 for Test Lab and school 2 as its transfer destination", () => {
+    // School 1 is where Test Lab works (docs/test-lab-spec.md, decision 2);
+    // school 2 is only somewhere to transfer to (owner 2026-12-01).
+    expect(DEMO_SCHOOLS.map((s) => s.name)).toEqual(["[demo school 1]", "[demo school 2]"]);
     expect(DEMO_SCHOOLS[0].key).toBe("1");
     expect(DEMO_SCHOOLS[0].emailCode).toBe("demo-1-123456");
+    expect(DEMO_SCHOOLS[1]?.emailCode).toBe("demo-2-123456");
   });
 
   it("uses 123456 as the School ID", () => {

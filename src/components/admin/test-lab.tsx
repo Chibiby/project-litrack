@@ -61,6 +61,11 @@ const START_GROUPS: { title: string; buttons: StartButton[] }[] = [
     title: "Working accounts",
     buttons: [
       { persona: "head", label: "School Head", detail: "Runs the demo school." },
+      {
+        persona: "head-2",
+        label: "School Head 2",
+        detail: "Runs [demo school 2], where demo school 1 sends transfers. Accept them here.",
+      },
       { persona: "teacher", label: "Multi-advisory Teacher", detail: "Advises Kinder-A and Grade 1-A, and tutors ARAL." },
       { persona: "teacher-single", label: "Single-advisory Teacher", detail: "Advises Grade 2-A." },
       { persona: "teacher-floating", label: "Floating Teacher", detail: "DepEd teacher with no advisory section, ARAL tutor only." },

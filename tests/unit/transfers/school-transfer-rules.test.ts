@@ -44,6 +44,12 @@ describe("canTransferBetween", () => {
     expect(canTransferBetween(a, b)).toBe(true);
   });
 
+  it("keeps demo and real schools apart, and lets two demo schools trade", () => {
+    expect(canTransferBetween({ ...a, isDemo: true }, b)).toBe(false);
+    expect(canTransferBetween(a, { ...b, isDemo: true })).toBe(false);
+    expect(canTransferBetween({ ...a, isDemo: true }, { ...b, isDemo: true })).toBe(true);
+  });
+
   it("refuses when either division is missing", () => {
     expect(canTransferBetween({ ...a, division: null }, b)).toBe(false);
     expect(canTransferBetween(a, { ...b, division: "  " })).toBe(false);

@@ -266,7 +266,7 @@ vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
 const findDemoSchoolsMock = vi.fn(async (): Promise<{ id: string }[]> => []);
 vi.mock("@/lib/demo/provision", () => ({
   findDemoSchools: () => findDemoSchoolsMock(),
-  provisionDemoTenant: vi.fn(),
+  provisionDemoTenant: vi.fn(async () => ({ ok: true, schools: [], initialPassword: "123456" })),
   resetDemoTenant: vi.fn(),
 }));
 
@@ -337,7 +337,7 @@ const HEAD_EMAIL = testLabPersonaEmail("head");
 
 function seedLiveDemoSchool(): void {
   schools = [{ id: SCHOOL_ID, isDemo: true, deletedAt: null }];
-  findDemoSchoolsMock.mockResolvedValue([{ id: SCHOOL_ID }]);
+  findDemoSchoolsMock.mockResolvedValue([{ id: SCHOOL_ID }, { id: "demo-school-2" }]);
 }
 
 beforeEach(() => {

@@ -66,7 +66,7 @@ export const requestSchoolTransfers = action(
 
     const schools = await prisma.school.findMany({
       where: { id: { in: [schoolId, parsed.toSchoolId] }, deletedAt: null },
-      select: { id: true, division: true, isActive: true },
+      select: { id: true, division: true, isActive: true, isDemo: true },
     });
     const from = schools.find((s) => s.id === schoolId);
     const to = schools.find((s) => s.id === parsed.toSchoolId);

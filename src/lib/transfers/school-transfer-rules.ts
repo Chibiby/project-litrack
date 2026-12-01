@@ -41,11 +41,16 @@ export function normalizeDivision(division: string | null | undefined): string |
   return folded ? folded : null;
 }
 
-type SchoolFacts = { id: string; division: string | null; isActive: boolean };
+type SchoolFacts = { id: string; division: string | null; isActive: boolean; isDemo?: boolean };
 
-/** Both schools active, different, and in the same (set) division. */
+/**
+ * Both schools active, different, and in the same (set) division. A demo
+ * school sends only to demo schools and a real school only to real ones, so
+ * Test Lab transfers never reach a real school (owner 2026-12-01).
+ */
 export function canTransferBetween(from: SchoolFacts, to: SchoolFacts): boolean {
   if (!from.isActive || !to.isActive || from.id === to.id) return false;
+  if (Boolean(from.isDemo) !== Boolean(to.isDemo)) return false;
   const a = normalizeDivision(from.division);
   return a !== null && a === normalizeDivision(to.division);
 }
