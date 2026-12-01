@@ -61,7 +61,7 @@ export function BroadcastList({ broadcasts }: { broadcasts: BroadcastListItem[] 
               </div>
             </div>
             <ConfirmAction
-              undo={{ message: "Retracting the announcement…", undone: "The announcement was kept" }}
+              undo={{ message: "1 announcement retracted" }}
               title="Retract this announcement?"
               description={`"${item.title}" will disappear from ${
                 item.schoolCount === 1 ? "1 school" : `${item.schoolCount} schools`

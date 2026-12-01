@@ -128,7 +128,7 @@ export function AnnouncementActions({
             Save announcement
           </Button>
           <ConfirmAction
-            undo={{ message: "Removing the announcement…", undone: "The announcement was kept" }}
+            undo={{ message: "1 announcement removed" }}
             title="Remove this announcement?"
             description="It will be removed from the school feed."
             confirmLabel="Remove"

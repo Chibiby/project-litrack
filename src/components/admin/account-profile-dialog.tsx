@@ -119,7 +119,7 @@ export function DeleteProfilePhotoButton({ row }: { row: AccountRow }) {
   if (!row.avatarPath) return null;
   return (
     <ConfirmAction
-      undo={{ message: `Deleting ${row.fullName}'s photo…`, undone: "The photo was kept" }}
+      undo={{ message: "1 photo deleted" }}
       title="Delete profile photo permanently?"
       description={`${row.fullName}'s current photo will be deleted and cannot be recovered. They can upload a new one from their Settings → Profile page.`}
       confirmLabel="Delete permanently"

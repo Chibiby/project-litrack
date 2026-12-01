@@ -403,7 +403,7 @@ function TermSubjectDefaultRow({
       </form>
 
       <ConfirmAction
-        undo={{ message: `Archiving "${subject.name}"…`, undone: `"${subject.name}" was kept` }}
+        undo={{ message: "1 subject archived" }}
         title={`Archive "${subject.name}"?`}
         description={`${subject.name} will disappear from this grade type's default template. New schools and resets stop seeding it. Recorded scores on schools that already have it are untouched, and it comes back if you restore it.`}
         confirmLabel="Archive"

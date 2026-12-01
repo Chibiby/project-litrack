@@ -409,7 +409,7 @@ function TeacherManageButtons({
     <>
       {mode === "active" ? (
         <ConfirmAction
-          undo={{ message: `Deactivating ${row.fullName}…`, undone: `${row.fullName} stays active` }}
+          undo={{ message: "1 teacher deactivated" }}
           title="Deactivate teacher?"
           description={deactivateDescription(row)}
           confirmLabel="Deactivate"
@@ -431,7 +431,7 @@ function TeacherManageButtons({
         />
       ) : (
         <ConfirmAction
-          undo={{ message: `Reactivating ${row.fullName}…`, undone: `${row.fullName} stays inactive` }}
+          undo={{ message: "1 teacher reactivated" }}
           title="Reactivate teacher?"
           description={`${row.fullName} will be able to sign in again.`}
           confirmLabel="Reactivate"
@@ -454,7 +454,7 @@ function TeacherManageButtons({
       )}
       {row.avatarPath ? (
         <ConfirmAction
-          undo={{ message: `Deleting ${row.fullName}'s photo…`, undone: "The photo was kept" }}
+          undo={{ message: "1 photo deleted" }}
           title="Delete profile photo permanently?"
           description={`${row.fullName}'s current photo will be deleted and cannot be recovered. They can upload a new one from Settings → Profile.`}
           confirmLabel="Delete permanently"
@@ -476,7 +476,7 @@ function TeacherManageButtons({
         />
       ) : null}
       <ConfirmAction
-        undo={{ message: `Removing ${row.fullName}…`, undone: `${row.fullName} was kept` }}
+        undo={{ message: "1 teacher removed" }}
         title="Remove teacher?"
         description={blockedReason ?? removeDescription}
         confirmLabel="Remove"
@@ -1304,7 +1304,7 @@ export function TeachersDeclinedTable({
 }) {
   const allowReRegister = (row: DeclinedTeacherRow, className?: string) => (
     <ConfirmAction
-      undo={{ message: `Deleting ${row.fullName}'s declined request…`, undone: "The request was kept", confirmFirst: true }}
+      undo={{ message: "1 request deleted", confirmFirst: true }}
       title={`Delete ${row.fullName}'s declined request permanently?`}
       description={`Their declined request and sign-in account are deleted and this cannot be undone. ${row.fullName} will have to register again from the start.`}
       confirmLabel="Delete permanently"

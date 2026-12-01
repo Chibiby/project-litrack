@@ -120,7 +120,7 @@ export function RemovedSchoolsTable({ schools }: { schools: RemovedSchoolTableRo
             </dl>
           </div>
           <ConfirmAction
-            undo={{ message: `Restoring ${school.name}…`, undone: `${school.name} stays removed` }}
+            undo={{ message: "1 school restored" }}
             title={`Restore ${school.name}?`}
             description="It comes back turned off, so no one can sign in until you turn it on."
             confirmLabel="Restore"

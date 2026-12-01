@@ -165,7 +165,7 @@ describe("Student Profile dialog — unsaved edits", () => {
 });
 
 describe("Student Profile dialog — Remove from ARAL wording", () => {
-  it("says what is kept, what is cleared, and that a tutor must be assigned again", async () => {
+  it("says it briefly on the Undo toast: \"1 learner removed from ARAL\"", async () => {
     getLearnerProfile.mockResolvedValue({
       ok: true,
       data: makeLearner({ isAralLearner: true, aralEnrolledAt: "2026-07-01", aralTeacherId: "t-1" }),
@@ -174,11 +174,8 @@ describe("Student Profile dialog — Remove from ARAL wording", () => {
     await screen.findByText("Ana Santos");
     fireEvent.click(screen.getByRole("button", { name: "Remove from ARAL" }));
 
-    // The explanation rides on the 5-second Undo toast (owner 2026-12-01).
-    const text = undoScheduled[0]?.description ?? "";
-    expect(text).toContain("Attendance, reading levels, the ARAL profile and MOSY decisions are kept");
-    expect(text).toContain("assigned ARAL tutor is cleared");
-    expect(text).toContain("mark them as ARAL again later");
-    expect(text).toContain("tutor has to be assigned again");
+    // Owner 2026-12-01: a short toast with Undo, no dialog or explanation.
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(undoScheduled[0]?.message).toBe("1 learner removed from ARAL");
   }, 15_000);
 });

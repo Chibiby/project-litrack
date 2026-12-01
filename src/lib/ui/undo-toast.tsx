@@ -19,8 +19,10 @@ function track(delta: 1 | -1) {
   const before = pending;
   pending += delta;
   if (typeof window === "undefined") return;
-  if (before === 0 && pending === 1) window.addEventListener("beforeunload", blockUnload);
-  if (before > 0 && pending === 0) window.removeEventListener("beforeunload", blockUnload);
+  if (before === 0 && pending === 1)
+    window.addEventListener("beforeunload", blockUnload);
+  if (before > 0 && pending === 0)
+    window.removeEventListener("beforeunload", blockUnload);
 }
 
 /** True while at least one action is waiting out its undo window. */
@@ -29,11 +31,9 @@ export function hasPendingUndo(): boolean {
 }
 
 export type UndoableOptions = {
-  /** What is about to happen, e.g. "Removing Jose Reyes…". */
+  /** Short, past tense, e.g. "1 teacher removed" (owner 2026-12-01). */
   message: string;
-  /** What it means, shown under the message (the old dialog's explanation). */
-  description?: string;
-  /** Shown after Undo, e.g. "Jose Reyes was kept". Defaults to "Undone". */
+  /** Shown after Undo. Defaults to "Undone". */
   undone?: string;
   /** The real action. Runs once, when the window ends. */
   commit: () => unknown;
@@ -50,7 +50,6 @@ export type UndoableOptions = {
  */
 export function scheduleUndoable({
   message,
-  description,
   undone,
   commit,
   onUndo,
@@ -76,28 +75,30 @@ export function scheduleUndoable({
 
   const style = { "--undo-window": `${UNDO_WINDOW_MS}ms` } as CSSProperties;
 
-  toast(
-    <div className="w-full min-w-0" style={style}>
-      <p className="text-sm font-medium">{message}</p>
-      {description ? <p className="mt-0.5 text-xs text-muted-foreground">{description}</p> : null}
-      <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-muted" aria-hidden>
-        <div className="undo-countdown h-full w-full rounded-full bg-primary" />
-      </div>
-    </div>,
-    {
-      duration: UNDO_WINDOW_MS,
-      action: {
-        label: "Undo",
-        onClick: () => {
-          if (settled) return;
-          settled = true;
-          track(-1);
-          onUndo?.();
-          toast.success(undone ?? "Undone");
-        },
+  // A short title with Undo beside it, like "1 teacher removed  [Undo]"; the
+  // countdown bar sits under the title and leaves room for the button.
+  toast(message, {
+    description: (
+      <span
+        className="mt-1 block h-1 w-full overflow-hidden rounded-full bg-muted"
+        style={style}
+        aria-hidden
+      >
+        <span className="undo-countdown block h-full w-full rounded-full bg-primary" />
+      </span>
+    ),
+    duration: UNDO_WINDOW_MS,
+    action: {
+      label: "Undo",
+      onClick: () => {
+        if (settled) return;
+        settled = true;
+        track(-1);
+        onUndo?.();
+        toast.success(undone ?? "Undone");
       },
-      onAutoClose: run,
-      onDismiss: run,
-    }
-  );
+    },
+    onAutoClose: run,
+    onDismiss: run,
+  });
 }

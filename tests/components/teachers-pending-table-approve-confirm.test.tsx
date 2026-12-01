@@ -38,12 +38,10 @@ function clickApprove() {
 }
 
 describe("TeachersPendingTable approve with undo", () => {
-  it("names the person and states the consequence, and calls the server only after the window", async () => {
+  it("says \"1 teacher approved\" and calls the server only after the window", async () => {
     clickApprove();
     expect(screen.queryByRole("alertdialog")).toBeNull();
-    expect(undoScheduled[0].message).toContain("Ana Dela Cruz");
-    expect(undoScheduled[0].description).toContain("ana@example.test");
-    expect(undoScheduled[0].description).toContain("see this school's learners");
+    expect(undoScheduled[0].message).toBe("1 teacher approved");
     expect(approveTeacher).not.toHaveBeenCalled();
     await endUndoWindow();
     expect(approveTeacher).toHaveBeenCalledTimes(1);

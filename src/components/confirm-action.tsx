@@ -43,9 +43,9 @@ type ConfirmActionProps = {
    * way `onConfirm` runs only when the window ends.
    */
   undo?: {
-    /** What is about to happen, e.g. "Removing Jose Reyes…". */
+    /** Short, past tense, e.g. "1 teacher removed". */
     message: string;
-    /** Shown after Undo, e.g. "Jose Reyes was kept". */
+    /** Shown after Undo. Defaults to "Undone". */
     undone?: string;
     /** Keep the dialog first (permanent deletes). */
     confirmFirst?: boolean;
@@ -88,8 +88,6 @@ export function ConfirmAction({
     setWaiting(true);
     scheduleUndoable({
       message: undo.message,
-      // The dialog's explanation still reaches the person, under the message.
-      description: undo.confirmFirst ? undefined : description,
       undone: undo.undone,
       onUndo: () => setWaiting(false),
       commit: async () => {

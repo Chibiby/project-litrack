@@ -563,7 +563,7 @@ describe("LearnerProfileModal — footer actions", () => {
 
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(undoScheduled).toHaveLength(1);
-    expect(undoScheduled[0].message).toBe("Removing Ana Santos from ARAL…");
+    expect(undoScheduled[0].message).toBe("1 learner removed from ARAL");
   });
 
   it("surfaces a failed removal without claiming success", async () => {

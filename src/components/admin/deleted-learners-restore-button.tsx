@@ -41,7 +41,7 @@ export function DeletedLearnerRestoreButton({
 
   return (
     <ConfirmAction
-      undo={{ message: `Restoring ${name}…`, undone: `${name} stays deleted` }}
+      undo={{ message: "1 learner restored" }}
       title={`Restore ${name}?`}
       description={`They return to ${schoolName}'s active learner list and their teacher's roster.`}
       confirmLabel="Yes, restore"

@@ -425,7 +425,7 @@ export function SchoolYearsList({
 
                   {removable ? (
                     <ConfirmAction
-                      undo={{ message: `Deleting ${y.label} permanently…`, undone: `${y.label} was kept`, confirmFirst: true }}
+                      undo={{ message: "1 school year deleted", confirmFirst: true }}
                       title={`Delete ${y.label} permanently?`}
                       description="Nothing is recorded against this year yet, so deleting it loses no data. This cannot be undone."
                       confirmLabel="Delete permanently"

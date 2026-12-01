@@ -527,7 +527,7 @@ function SchoolsTableInner({
       ) : null}
       {caps.delete ? (
         <ConfirmAction
-          undo={{ message: `Removing ${school.name}…`, undone: `${school.name} was kept` }}
+          undo={{ message: "1 school removed" }}
           title="Remove this school?"
           description={`${school.name} will be hidden from active lists. Its data is kept. You can restore it from Removed schools, linked under the list.`}
           confirmLabel="Remove"

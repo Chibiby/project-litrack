@@ -52,7 +52,7 @@ export function ResetTermSubjectsButton({
 
   return (
     <ConfirmAction
-      undo={{ message: "Resetting to the default subjects…", undone: "Your subjects were kept" }}
+      undo={{ message: "Subjects reset to default" }}
       title="Reset to default subjects?"
       description="Every grade's End of Terms sheet resets to that grade level's default subject list. Subjects not on the list are removed from the sheet — recorded scores are kept and come back if the subject is restored. Grades already entered keep their scores."
       confirmLabel="Reset"

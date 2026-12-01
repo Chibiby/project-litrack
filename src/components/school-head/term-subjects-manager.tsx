@@ -397,7 +397,7 @@ function TermSubjectRow({
       </form>
 
       <ConfirmAction
-        undo={{ message: `Archiving "${subject.name}"…`, undone: `"${subject.name}" was kept` }}
+        undo={{ message: "1 subject archived" }}
         title={`Archive "${subject.name}"?`}
         description={`${subject.name} will disappear from this grade's End of Terms sheet, export and reports. Recorded scores are kept and come back if you restore it.`}
         confirmLabel="Archive"

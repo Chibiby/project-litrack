@@ -88,15 +88,12 @@ describe("RemovedSchoolsTable", () => {
     expect(screen.getByText("88")).toBeTruthy();
   });
 
-  it("shows the turned-off warning on the Undo toast, then restores", async () => {
+  it("says \"1 school restored\" with Undo, then restores", async () => {
     restoreSchool.mockResolvedValueOnce(undefined);
     render(<RemovedSchoolsTable schools={[ROW]} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Restore Old Town ES" }));
-    expect(undoScheduled[0].message).toBe("Restoring Old Town ES…");
-    expect(undoScheduled[0].description).toContain(
-      "It comes back turned off, so no one can sign in until you turn it on."
-    );
+    expect(undoScheduled[0].message).toBe("1 school restored");
     expect(restoreSchool).not.toHaveBeenCalled();
 
     await endUndoWindow();
@@ -130,7 +127,7 @@ describe("RemovedSchoolsTable", () => {
 });
 
 describe("SchoolsTable remove", () => {
-  it("points to Removed schools instead of support", async () => {
+  it("says \"1 school removed\" with Undo, without a dialog", async () => {
     render(
       <SchoolsTable
         schools={[
@@ -150,8 +147,7 @@ describe("SchoolsTable remove", () => {
       />
     );
     fireEvent.click(screen.getAllByRole("button", { name: "Remove Live ES" })[0]);
-    const text = undoScheduled[0]?.description ?? "";
-    expect(text).toContain("You can restore it from Removed schools, linked under the list.");
-    expect(text).not.toContain("support");
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(undoScheduled[0]?.message).toBe("1 school removed");
   });
 });

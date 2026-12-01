@@ -140,7 +140,7 @@ export function ProfilePhotoCard({
               </Button>
               {avatarPath ? (
                 <ConfirmAction
-                  undo={{ message: "Deleting your profile photo…", undone: "Your photo was kept" }}
+                  undo={{ message: "Photo deleted" }}
                   title="Delete profile photo permanently?"
                   description="Your current photo will be deleted and cannot be recovered. You can upload a new one any time."
                   confirmLabel="Delete permanently"

@@ -473,7 +473,7 @@ export function LearnerProfileModal({
                       and a confirm sheet has nothing to offer it. */}
                   {learner && aralEnrolled ? (
                     <ConfirmAction
-                      undo={{ message: `Removing ${learner.fullName} from ARAL…`, undone: `${learner.fullName} stays in ARAL` }}
+                      undo={{ message: "1 learner removed from ARAL" }}
                       title={`Remove ${learner.fullName} from ARAL?`}
                       description="Attendance, reading levels, the ARAL profile and MOSY decisions are kept. The learner leaves the ARAL roster and weekly grids, and their assigned ARAL tutor is cleared. You can mark them as ARAL again later, but an ARAL tutor has to be assigned again."
                       confirmLabel="Remove from ARAL"
