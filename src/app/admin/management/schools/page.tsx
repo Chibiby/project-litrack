@@ -17,6 +17,7 @@ import { Surface, SurfaceBody } from "@/components/ui/surface";
 import { SchoolsTable, type SchoolRow } from "@/components/schools-table";
 import { RemovedSchoolsTable, type RemovedSchoolTableRow } from "@/components/removed-schools";
 import { TableSectionSkeleton } from "@/components/loading";
+import { ManagementListSkeleton } from "@/components/admin/management/management-list-skeleton";
 import {
   SchoolsStatGroup,
   StatGroupSkeleton,
@@ -224,7 +225,7 @@ export default async function SchoolsListPage({ searchParams }: PageProps) {
               </Suspense>
               <Suspense
                 key={listKey(params, SCHOOLS_LIST_KEYS)}
-                fallback={<TableSectionSkeleton rows={10} columns={8} className="border border-border/60 shadow-none" />}
+                fallback={<ManagementListSkeleton figures={false} columns={5} />}
               >
                 <SchoolsTableBody searchParams={params} />
               </Suspense>

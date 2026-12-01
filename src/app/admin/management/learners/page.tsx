@@ -19,7 +19,7 @@ import {
 import { AdminPage } from "@/components/admin/admin-page";
 import { PageSlide } from "@/components/ui/page-slide";
 import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
-import { TableSectionSkeleton } from "@/components/loading";
+import { ManagementListSkeleton } from "@/components/admin/management/management-list-skeleton";
 import { AdminLearnersList } from "@/components/admin/management/admin-learners-list";
 import { exportAdminLearnersList } from "@/lib/actions/admin-list-export";
 import type { ListFilterField } from "@/components/admin/management/list-filter-bar";
@@ -159,7 +159,7 @@ export default async function AdminLearnersPage({
             </Suspense>
             <Suspense
               key={listKey(raw, LEARNERS_LIST_KEYS)}
-              fallback={<TableSectionSkeleton rows={20} columns={5} className="border border-border/60 shadow-none" />}
+              fallback={<ManagementListSkeleton figures={false} tabs={4} />}
             >
               <LearnersDirectoryBody params={params} />
             </Suspense>

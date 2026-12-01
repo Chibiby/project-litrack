@@ -17,17 +17,20 @@ export function ManagementListSkeleton({
   rows = 10,
   columns = 4,
   figures = true,
+  variant = "teachers",
   preview = true,
 }: {
   tabs?: number;
   rows?: number;
   columns?: number;
   figures?: boolean;
+  /** Which stat group the page opens with. */
+  variant?: "teachers" | "learners";
   preview?: boolean;
 }) {
   return (
     <div className="min-w-0 space-y-4" data-slot="management-list-skeleton">
-      {figures ? <StatGroupSkeleton variant="teachers" /> : null}
+      {figures ? <StatGroupSkeleton variant={variant} /> : null}
       <div
         aria-hidden
         className={
