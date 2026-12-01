@@ -13,12 +13,12 @@ export function ReportsHubSkeleton({ filters = 2, cards = 5 }: { filters?: numbe
           <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
             {Array.from({ length: filters }, (_, i) => (
               <div key={i} className="space-y-1.5">
-                <Skeleton className="h-3.5 w-14" />
+                <Skeleton className="h-4 w-14" />
                 <Skeleton className="h-11 w-full lg:h-9 lg:w-56" />
               </div>
             ))}
           </div>
-          <Skeleton className="mt-3 h-3 w-64 max-w-full" />
+          <Skeleton className="mt-3 h-4 w-64 max-w-full" />
         </div>
       ) : null}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

@@ -9,7 +9,7 @@ import { GRADE_LEVEL_LABELS } from "@/lib/constants/enum-labels";
 import { advisoryRosterDenial, teacherGradeScope } from "@/lib/teachers/scope";
 import { reportLocksFor } from "@/lib/reports/availability";
 import { loadRecentReports } from "@/lib/reports/recent";
-import { TableSectionSkeleton } from "@/components/loading";
+import { ReportsHubSkeleton } from "@/components/reports/reports-hub-skeleton";
 
 export const dynamic = "force-dynamic";
 
@@ -103,7 +103,7 @@ export default async function TeacherReportsPage() {
       role={user.role}
       userName={user.fullName || `${user.firstName} ${user.lastName}`}
     >
-      <Suspense fallback={<TableSectionSkeleton rows={8} columns={5} />}>
+      <Suspense fallback={<ReportsHubSkeleton />}>
         <TeacherReportBody
           schoolId={schoolId}
           teacherId={user.id}
