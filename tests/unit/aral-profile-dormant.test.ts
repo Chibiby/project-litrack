@@ -111,9 +111,14 @@ describe("ARAL Profile — asked for in one place only", () => {
     expect(read("src/lib/dashboard/teacher-overview.ts")).toContain("aralLearnerScope(teacherId)");
 
     // The School Head dashboard nudge stays removed.
-    const schoolHead = read("src/components/dashboard/school-head-dashboard-sections.tsx");
-    expect(schoolHead).not.toContain("pendingAralProfiles");
-    expect(schoolHead).not.toMatch(/Pending Profiles/);
+    for (const file of [
+      "src/components/dashboard/school-head/dashboard-body.tsx",
+      "src/components/dashboard/school-head/new-dashboard.tsx",
+    ]) {
+      const schoolHead = read(file);
+      expect(schoolHead).not.toContain("pendingAralProfiles");
+      expect(schoolHead).not.toMatch(/Pending Profiles/);
+    }
   });
 
   it("does not ask about absenteeism — Weekly Attendance already records it", () => {

@@ -417,16 +417,16 @@ describe("End of Terms route loading boundaries", () => {
  * fixed; these cases are what would have caught it.
  */
 describe("School Head dashboard loading boundary", () => {
-  it("draws six stat skeletons and no table", () => {
+  it("draws the Super Admin dashboard's skeleton and no table", () => {
     const { container } = render(<SchoolHeadDashboardLoading />);
 
-    // `dashboard-skeleton.tsx` marks each card `data-slot="stat-card-skeleton"`
-    // for exactly this assertion. Six, not the teacher tree's four — and never
-    // a table, because the dashboard's own Suspense fallback draws the same
-    // six cards and nothing tabular.
+    // The dashboard uses the Super Admin layout since 2026-12-01 (no stat-card
+    // row any more), so its boundary draws that layout's skeleton — and never
+    // a table, because the page has nothing tabular.
+    expect(container.textContent).toContain("Loading the dashboard");
     expect(
       container.querySelectorAll('[data-slot="stat-card-skeleton"]')
-    ).toHaveLength(6);
+    ).toHaveLength(0);
     expect(
       container.querySelectorAll('[data-slot="table-skeleton"]')
     ).toHaveLength(0);

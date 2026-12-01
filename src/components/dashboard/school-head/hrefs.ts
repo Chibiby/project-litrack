@@ -9,11 +9,6 @@ import { SCHOOL_HEAD_ROUTES } from "@/lib/routes/school-head";
  * survives the click (`docs/school-head-ui-rework.md` section 3.4).
  */
 
-/** Learners card, and the coverage panel's "View IP learners" pill. */
-export function ipLearnersHref(view: SchoolHeadView): string {
-  return schoolHeadHref(view, SCHOOL_HEAD_ROUTES.ipLearners);
-}
-
 /** Teachers card, and "Manage teachers" quick action. */
 export function teachersHref(view: SchoolHeadView): string {
   return schoolHeadHref(view, SCHOOL_HEAD_ROUTES.teachers);

@@ -63,10 +63,11 @@ vi.mock("@/lib/dashboard/aggregates", () => ({
   getAdminActivitySeries: vi.fn(),
   getAdminMetricCounts: vi.fn(),
   getAdminRecentSchools: vi.fn(),
-  getSchoolHeadCharts: vi.fn(),
   getSchoolHeadMetricCounts: vi.fn(),
-  getSchoolHeadRecentActivity: vi.fn(),
   getTeacherShellGrades: vi.fn(),
+}));
+vi.mock("@/lib/dashboard/school-head-bento", () => ({
+  getSchoolHeadBento: vi.fn(),
 }));
 vi.mock("@/lib/dashboard/teacher-overview", () => ({
   getTeacherOverview: vi.fn(),

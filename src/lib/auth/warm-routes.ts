@@ -4,12 +4,11 @@ import {
   getAdminActivitySeries,
   getAdminMetricCounts,
   getAdminRecentSchools,
-  getSchoolHeadCharts,
   getSchoolHeadMetricCounts,
-  getSchoolHeadRecentActivity,
   getTeacherShellGrades,
 } from "@/lib/dashboard/aggregates";
 import { getTeacherOverview } from "@/lib/dashboard/teacher-overview";
+import { getSchoolHeadBento } from "@/lib/dashboard/school-head-bento";
 import { loadAdminScopeForUser } from "@/lib/auth/district-scope";
 import { resolveSummaryScope } from "@/lib/auth/admin-scope";
 import { formatLocalDateKey, schoolToday } from "@/lib/date-keys";
@@ -105,10 +104,7 @@ export async function warmTeacherRoutes(opts: {
 export async function warmSchoolHeadRoutes(schoolId: string): Promise<void> {
   await warmAll([
     () => getSchoolHeadMetricCounts(schoolId),
-    () => getSchoolHeadCharts(schoolId),
-    // Recent notices only since 2026-09-27 — the uncached audit tail it used to
-    // read is gone, so the whole result now lands in the Data Cache.
-    () => getSchoolHeadRecentActivity(schoolId),
+    () => getSchoolHeadBento(schoolId),
   ]);
 }
 
