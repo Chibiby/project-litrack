@@ -6,7 +6,6 @@ import {
   BookOpen,
   CalendarDays,
   CalendarRange,
-  BookOpenCheck,
   ClipboardCheck,
   ClipboardList,
   Database,
@@ -299,30 +298,10 @@ export function getNavGroups(
               ...(options.pendingTeacherCount ? { badge: options.pendingTeacherCount } : {}),
             },
             { id: "school-head-transfer", label: "Transfer", href: SCHOOL_HEAD_ROUTES.transfer, icon: ArrowRightLeft },
-          ],
-        },
-        {
-          // What the head checks on: who is behind, and records that do not add up.
-          label: "Monitoring",
-          items: [
-            {
-              id: "school-head-monitoring-non-compliance",
-              label: "Non-compliance",
-              href: SCHOOL_HEAD_ROUTES.monitoringNonCompliance,
-              icon: ClipboardCheck,
-            },
-            {
-              id: "school-head-monitoring-aral",
-              label: "ARAL Monitoring",
-              href: SCHOOL_HEAD_ROUTES.monitoringAral,
-              icon: BookOpenCheck,
-            },
-            {
-              id: "school-head-monitoring-discrepancies",
-              label: "Discrepancies",
-              href: SCHOOL_HEAD_ROUTES.monitoringDiscrepancies,
-              icon: TriangleAlert,
-            },
+            // Who is behind, and records that do not add up: one tabbed section
+            // (Non-compliance, ARAL Monitoring, Discrepancies), owner 2026-12-01.
+            // Its href is the shared prefix, so every tab lights this row.
+            { id: "school-head-compliance", label: "Compliance", href: SCHOOL_HEAD_ROUTES.compliance, icon: ClipboardCheck },
           ],
         },
         {

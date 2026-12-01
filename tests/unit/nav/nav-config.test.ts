@@ -464,12 +464,11 @@ describe("getNavGroups — admin", () => {
 });
 
 describe("getNavGroups — school head", () => {
-  it("splits nav into Overview, Management, Monitoring, School and Communication & Records", () => {
+  it("splits nav into Overview, Management, School and Communication & Records", () => {
     const groups = getNavGroups("SCHOOL_HEAD");
     expect(groups.map((g) => g.label)).toEqual([
       "Overview",
       "Management",
-      "Monitoring",
       "School",
       "Communication & records",
     ]);
@@ -481,29 +480,31 @@ describe("getNavGroups — school head", () => {
       "Learners",
       "Teachers",
       "Transfer",
+      "Compliance",
     ]);
     expect(groups[1].items.map((i) => i.href)).toEqual([
       "/school-head/learners",
       "/school-head/teachers",
       "/school-head/transfer",
+      "/school-head/monitoring",
     ]);
-    expect(groups[2].items.map((i) => i.href)).toEqual([
-      "/school-head/monitoring/non-compliance",
-      "/school-head/monitoring/aral",
-      "/school-head/monitoring/discrepancies",
-    ]);
-    expect(groups[3].items.map((i) => i.label)).toEqual([
+    // Compliance is one row over three tabs (owner 2026-12-01); every tab lights it.
+    const flat = flattenNavGroups(groups);
+    for (const tab of ["non-compliance", "aral", "discrepancies"]) {
+      expect(resolveActiveItemId(`/school-head/monitoring/${tab}`, flat)).toBe("school-head-compliance");
+    }
+    expect(groups[2].items.map((i) => i.label)).toEqual([
       "School Year",
       "Grade and Section",
       "End-of-Term Subjects",
       "ARAL program",
       "Kindergarten Checklist",
     ]);
-    expect(groups[3].items.slice(0, 2).map((i) => i.href)).toEqual([
+    expect(groups[2].items.slice(0, 2).map((i) => i.href)).toEqual([
       "/school-head/school/years",
       "/school-head/school",
     ]);
-    expect(groups[4].items.map((i) => i.label)).toEqual([
+    expect(groups[3].items.map((i) => i.label)).toEqual([
       "Announcements",
       "Reports",
       "Audit Log",

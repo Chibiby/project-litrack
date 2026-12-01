@@ -64,7 +64,7 @@ describe("getDistrictNavBadges", () => {
 });
 
 describe("getSchoolHeadNavBadges", () => {
-  it("counts incoming transfers, section-move requests and monitoring rows for that school", async () => {
+  it("counts incoming transfers, section-move requests and Compliance rows for that school", async () => {
     countIncomingByKind.mockResolvedValue({ LEARNER: 2, TEACHER: 1, ARAL_VOLUNTEER: 0 });
     getMonitoringCounts.mockResolvedValue({
       teachers: 10,
@@ -81,9 +81,8 @@ describe("getSchoolHeadNavBadges", () => {
     expect(result).toEqual({
       "school-head-transfer": 3,
       "school-head-learners": 2,
-      "school-head-monitoring-non-compliance": 4,
-      "school-head-monitoring-aral": 1,
-      "school-head-monitoring-discrepancies": 6,
+      // Compliance (owner 2026-12-01): teachers behind on any task plus records to fix.
+      "school-head-compliance": 10,
     });
   });
 

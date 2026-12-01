@@ -87,9 +87,8 @@ export async function getSchoolHeadNavBadges(
   if (metrics) badges["school-head-learners"] = metrics.pendingTransferRequestCount;
   if (monitoring.status === "fulfilled") {
     const m = monitoring.value;
-    badges["school-head-monitoring-non-compliance"] = m.teachersWithPending;
-    badges["school-head-monitoring-aral"] = m.aralTeachersWithPending;
-    badges["school-head-monitoring-discrepancies"] = m.discrepancyTotal;
+    // Teachers behind on any task (ARAL tutors included) plus records to fix.
+    badges["school-head-compliance"] = m.teachersWithPending + m.discrepancyTotal;
   }
   return badges;
 }

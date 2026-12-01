@@ -73,7 +73,7 @@ export function SummaryUnavailable({ what }: { what: string }) {
 const card = { denseOnPhone: true } as const;
 
 /** One small card in the stat group, styled like the dashboard's ARAL cards. */
-function GroupMiniCard({
+export function GroupMiniCard({
   label,
   value,
   icon: Icon,
@@ -117,7 +117,7 @@ function GroupMiniCard({
  * Where the dashboard shows a "vs last week" chip. No daily history of these
  * teacher figures is stored yet, so there is nothing to compare against.
  */
-function NoTrend({ onAccent = false, compact = false }: { onAccent?: boolean; compact?: boolean }) {
+export function NoTrend({ onAccent = false, compact = false }: { onAccent?: boolean; compact?: boolean }) {
   return (
     <p className={cn("text-xs", onAccent ? "text-white/80" : "text-muted-foreground", compact && "text-2xs leading-tight")}>
       No trend yet

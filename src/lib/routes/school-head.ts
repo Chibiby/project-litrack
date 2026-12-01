@@ -66,11 +66,16 @@ export const SCHOOL_HEAD_ROUTES = {
    */
   aralTeachers: "/school-head/aral-teachers",
 
-  /** Monitoring group: teachers behind on their tasks. */
+  /**
+   * Compliance (Management group): the tabbed section over the three pages
+   * below. Opens its first tab.
+   */
+  compliance: "/school-head/monitoring",
+  /** Compliance tab: teachers behind on their tasks. */
   monitoringNonCompliance: "/school-head/monitoring/non-compliance",
-  /** Monitoring group: ARAL tutors behind on attendance, reading level or profiling. */
+  /** Compliance tab: ARAL tutors behind on attendance, reading level or profiling. */
   monitoringAral: "/school-head/monitoring/aral",
-  /** Monitoring group: learner and section records that do not add up. */
+  /** Compliance tab: learner and section records that do not add up. */
   monitoringDiscrepancies: "/school-head/monitoring/discrepancies",
 
   aral: "/school-head/aral",
