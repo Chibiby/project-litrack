@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { testLabPersonaEmail } from "@/lib/test-lab/personas";
+import { GRADE_TEACHERS, testLabPersonaEmail } from "@/lib/test-lab/personas";
+import { isReadingValueAllowedForGrade } from "@/lib/reading/policy";
 
 /**
  * Page Test Lab fixtures (docs/test-lab-spec.md, T2) — `prepareTestLabFixtures`
@@ -178,6 +179,9 @@ const prismaMock = {
           );
         }) ?? null
       );
+    }),
+    findMany: vi.fn(async ({ where }: { where: Record<string, unknown> }) => {
+      return users.filter((u) => matches(u, where));
     }),
     create: vi.fn(async ({ data }: { data: Partial<Usr> & { authId: string; email: string; role: string } }) => {
       const row: Usr = {
@@ -403,13 +407,15 @@ describe("prepareTestLabFixtures — idempotency", () => {
 
     expect(first.prepared).toBe(true);
     expect(years).toHaveLength(1);
-    // Kinder, Grade 1 and Grade 2, one section each.
-    expect(grades).toHaveLength(3);
-    expect(sections).toHaveLength(3);
-    // Eight new auth users: the four kinds of teacher, the pending teacher, the
-    // two approved-but-unprofiled teachers and the demo district admin.
-    expect(users).toHaveLength(9);
-    expect(createUserMock).toHaveBeenCalledTimes(8);
+    // Kinder to Grade 10. Kinder and Grade 1 hold an A (multi-advisory) and a
+    // B (grade adviser) section; every other grade holds one section.
+    expect(grades).toHaveLength(11);
+    expect(sections).toHaveLength(13);
+    // Eighteen new auth users: the four kinds of teacher, the pending teacher,
+    // the two approved-but-unprofiled teachers, the demo district admin and the
+    // ten grade advisers.
+    expect(users).toHaveLength(19);
+    expect(createUserMock).toHaveBeenCalledTimes(18);
     expect(learners.length).toBeGreaterThan(0);
     expect(enrollments).toHaveLength(learners.length);
     // Every learner's Enrollment points at the same grade/section/teacher as
@@ -443,7 +449,7 @@ describe("prepareTestLabFixtures — idempotency", () => {
     expect(users).toHaveLength(counts.users);
     expect(learners).toHaveLength(counts.learners);
     expect(enrollments).toHaveLength(counts.enrollments);
-    expect(createUserMock).toHaveBeenCalledTimes(8); // no new auth users
+    expect(createUserMock).toHaveBeenCalledTimes(18); // no new auth users
     expect(second).toEqual(first);
   });
 });
@@ -494,9 +500,9 @@ describe("prepareTestLabFixtures — partial failure", () => {
     const inputs = createUserMock.mock.calls.map(
       (c) => c[0] as { email: string; password: { hash: string } }
     );
-    expect(inputs).toHaveLength(8);
-    expect(new Set(inputs.map((i) => i.email)).size).toBe(8);
-    expect(new Set(inputs.map((i) => i.password.hash)).size).toBe(8);
+    expect(inputs).toHaveLength(18);
+    expect(new Set(inputs.map((i) => i.email)).size).toBe(18);
+    expect(new Set(inputs.map((i) => i.password.hash)).size).toBe(18);
   });
 });
 
@@ -646,7 +652,131 @@ describe("prepareTestLabFixtures — named people and teacher kinds", () => {
   });
 });
 
+/**
+ * One adviser per grade, Kinder to Grade 10 (owner 2026-12-01). Grade 2 is the
+ * existing single-advisory teacher; every other grade gets its own DepEd
+ * adviser with one section of five non-ARAL learners.
+ */
+describe("prepareTestLabFixtures — one adviser per grade", () => {
+  const newGradeTeachers = GRADE_TEACHERS.filter((g) => g.grade !== "G2");
+
+  it("creates each grade adviser advising the right section, with five learners", async () => {
+    seedLiveDemoSchool();
+    const result = await prepareTestLabFixtures(ADMIN_ID);
+
+    expect(newGradeTeachers).toHaveLength(10);
+    for (const entry of newGradeTeachers) {
+      const adviser = users.find((u) => u.email === testLabPersonaEmail(entry.persona));
+      expect(adviser, entry.persona).toMatchObject({
+        role: "TEACHER",
+        schoolId: SCHOOL_ID,
+        isActive: true,
+        approvalStatus: "APPROVED",
+        profileCompleted: true,
+        registeredAsAralVolunteer: false,
+      });
+      expect(result.gradeTeacherIds[entry.persona]).toBe(adviser!.id);
+      expect(profiles.find((p) => p.userId === adviser!.id)).toMatchObject({
+        advisoryMode: "DEFAULT",
+        employmentType: "DEPED_PLANTILLA",
+      });
+
+      // Advises exactly one section: `sectionName` of its own grade.
+      const advised = sections.filter((s) => s.adviserId === adviser!.id);
+      expect(advised).toHaveLength(1);
+      expect(advised[0].name).toBe(entry.sectionName);
+      expect(grades.find((g) => g.id === advised[0].gradeLevelId)?.type).toBe(entry.grade);
+
+      // Five learners there, rostered to the adviser, none in ARAL, each with a
+      // reading profile the grade accepts.
+      const roster = learners.filter((l) => l.sectionId === advised[0].id) as (LearnerRow & {
+        filipinoReadingProfile: string;
+        gender: string;
+      })[];
+      expect(roster).toHaveLength(5);
+      for (const learner of roster) {
+        expect(learner.teacherId).toBe(adviser!.id);
+        expect(learner.isAralLearner).toBe(false);
+        expect(learner.aralTeacherId).toBeNull();
+        expect(isReadingValueAllowedForGrade(learner.filipinoReadingProfile, entry.grade)).toBe(true);
+      }
+      expect(new Set(roster.map((l) => l.gender)).size).toBe(2);
+    }
+    // Grade 2's adviser is the single-advisory teacher.
+    expect(result.gradeTeacherIds["teacher-single"]).toBe(result.singleTeacherId);
+  });
+
+  it("leaves the multi-advisory and Grade 2 sections as they were", async () => {
+    seedLiveDemoSchool();
+    const result = await prepareTestLabFixtures(ADMIN_ID);
+
+    expect(sections.find((s) => s.id === result.kinderSectionId)).toMatchObject({
+      name: "A",
+      adviserId: result.teacherId,
+    });
+    expect(sections.find((s) => s.id === result.g1SectionId)).toMatchObject({
+      name: "A",
+      adviserId: result.teacherId,
+    });
+    expect(learners.filter((l) => l.sectionId === result.g2SectionId)).toHaveLength(8);
+    // `learnerIds` is still the multi-advisory teacher's roster only.
+    expect(result.learnerIds).toHaveLength(10);
+    expect(learners).toHaveLength(5 + 5 + 8 + 10 * 5);
+    // Unique names across the whole demo school, learners and staff alike.
+    expect(new Set(learners.map((l) => l.fullName)).size).toBe(learners.length);
+    expect(new Set(users.map((u) => u.fullName)).size).toBe(users.length);
+  });
+
+  it("creates no second adviser, section or learner on a second Prepare", async () => {
+    seedLiveDemoSchool();
+    const first = await prepareTestLabFixtures(ADMIN_ID);
+    const counts = [users.length, sections.length, learners.length, enrollments.length];
+    const advisoryCalls = setTeacherAdvisoryMock.mock.calls.length;
+
+    const second = await prepareTestLabFixtures(ADMIN_ID);
+
+    expect([users.length, sections.length, learners.length, enrollments.length]).toEqual(counts);
+    expect(setTeacherAdvisoryMock).toHaveBeenCalledTimes(advisoryCalls);
+    expect(second.gradeTeacherIds).toEqual(first.gradeTeacherIds);
+  });
+
+  it("puts the new advisers' ids and the total learner count in the audit row", async () => {
+    seedLiveDemoSchool();
+    const result = await prepareTestLabFixtures(ADMIN_ID);
+
+    const { metadata } = writeAuditMock.mock.calls[0][0] as { metadata: Record<string, unknown> };
+    for (const entry of newGradeTeachers) {
+      expect(metadata[`gradeTeacherId:${entry.persona}`]).toBe(result.gradeTeacherIds[entry.persona]);
+    }
+    expect(metadata.learnerCount).toBe(learners.length);
+  });
+});
+
 describe("findTestLabFixtures", () => {
+  it("reports not prepared while a grade adviser is missing, so Prepare tops it up", async () => {
+    seedLiveDemoSchool();
+    await prepareTestLabFixtures(ADMIN_ID);
+    const adviser = users.find((u) => u.email === testLabPersonaEmail("grade-7"))!;
+    adviser.deletedAt = new Date();
+
+    const before = await findTestLabFixtures();
+    expect(before.prepared).toBe(false);
+    expect(before.gradeTeacherIds["grade-7"]).toBeUndefined();
+    expect(before.gradeTeacherIds["grade-8"]).toBeDefined();
+
+    await prepareTestLabFixtures(ADMIN_ID);
+    const after = await findTestLabFixtures();
+    expect(after.prepared).toBe(true);
+    expect(after.gradeTeacherIds["grade-7"]).toBeDefined();
+    expect(after.gradeTeacherIds["grade-7"]).not.toBe(adviser.id);
+  });
+
+  it("reports the same grade teacher ids that Prepare returned", async () => {
+    seedLiveDemoSchool();
+    const prepared = await prepareTestLabFixtures(ADMIN_ID);
+    expect((await findTestLabFixtures()).gradeTeacherIds).toEqual(prepared.gradeTeacherIds);
+  });
+
   it("reports not prepared when there is no demo school", async () => {
     findDemoSchoolsMock.mockResolvedValue([]);
     const result = await findTestLabFixtures();

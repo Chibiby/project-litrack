@@ -106,6 +106,42 @@ describe("TestLabClient", () => {
     }
   });
 
+  describe("Grade advisers", () => {
+    const prepared = (): TestLabPageData => ({
+      status: { demoSchoolExists: true, prepared: true, demoSessionExpiresAt: null },
+      checklist: [],
+      districtAdmins: [],
+    });
+
+    it("offers one adviser button for every grade, Kinder to Grade 10", () => {
+      render(<TestLabClient data={prepared()} />);
+
+      for (const grade of ["Kinder", ...Array.from({ length: 10 }, (_, i) => `Grade ${i + 1}`)]) {
+        expect(screen.getByRole("button", { name: `Open as ${grade} Adviser` })).toBeTruthy();
+      }
+      expect(screen.getByText("Advises Kinder-C. 5 learners.")).toBeTruthy();
+      expect(screen.getByText("Single-advisory teacher. Advises Grade 2-A. 8 learners.")).toBeTruthy();
+    });
+
+    it("starts the grade-5 persona for the Grade 5 Adviser", async () => {
+      render(<TestLabClient data={prepared()} />);
+
+      fireEvent.click(screen.getByRole("button", { name: "Open as Grade 5 Adviser" }));
+
+      await waitFor(() => expect(startTestLabSession).toHaveBeenCalledTimes(1));
+      expect((startTestLabSession.mock.calls[0][0] as FormData).get("persona")).toBe("grade-5");
+    });
+
+    it("starts the single-advisory teacher for the Grade 2 Adviser", async () => {
+      render(<TestLabClient data={prepared()} />);
+
+      fireEvent.click(screen.getByRole("button", { name: "Open as Grade 2 Adviser" }));
+
+      await waitFor(() => expect(startTestLabSession).toHaveBeenCalledTimes(1));
+      expect((startTestLabSession.mock.calls[0][0] as FormData).get("persona")).toBe("teacher-single");
+    });
+  });
+
   it("links to demo settings when no demo school exists yet", () => {
     render(<TestLabClient data={baseData({ demoSchoolExists: false })} />);
 

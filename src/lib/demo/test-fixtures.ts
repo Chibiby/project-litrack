@@ -6,7 +6,12 @@ import { hashPassword } from "@/lib/auth/password-hash";
 import { assertTestableSchool } from "@/lib/auth/test-lab";
 import { findDemoSchools } from "@/lib/demo/provision";
 import { DEMO_DISTRICT_NAME } from "@/lib/demo/constants";
-import { testLabPersonaEmail, type TestLabPersona } from "@/lib/test-lab/personas";
+import {
+  GRADE_TEACHERS,
+  testLabPersonaEmail,
+  type GradeTeacher,
+  type TestLabPersona,
+} from "@/lib/test-lab/personas";
 import { ARAL_VOLUNTEER_DESIGNATION } from "@/lib/validators/profile.schema";
 import { buildFullName } from "@/lib/names";
 import { setTeacherAdvisory } from "@/lib/teachers/section-assignment";
@@ -158,6 +163,140 @@ const G2_ROSTER: readonly DemoLearnerSpec[] = [
   L("Bea Katrina", "Manalo", "De Guzman", "FEMALE", "CVC_BLENDING"),
 ];
 
+/**
+ * One adviser per grade, Kinder to Grade 10 (owner 2026-12-01). Grade 2's
+ * adviser is the single-advisory teacher above, so it has no entry here. Each
+ * adviser is a DepEd teacher with one advisory section (`GRADE_TEACHERS` names
+ * it) and five non-ARAL learners. Reading profiles are ones the grade accepts
+ * (`allowedReadingValuesForGrade`): the letter/word rubric for Kinder, the
+ * CRLA five for Grade 1 and 3, the original four from Grade 4 up.
+ */
+type GradeAdviserGrade = Exclude<GradeTeacher["grade"], "G2">;
+
+type GradeAdviserSpec = {
+  teacher: Omit<DemoTeacherSpec, "persona" | "advisoryMode" | "volunteer">;
+  age: number;
+  roster: readonly DemoLearnerSpec[];
+};
+
+const GRADE_ADVISERS: Record<GradeAdviserGrade, GradeAdviserSpec> = {
+  KINDER: {
+    teacher: { firstName: "Cristina", middleName: "Alvarez", lastName: "Mercado", gender: "FEMALE" },
+    age: 5,
+    roster: [
+      L("Andrei", "Salonga", "Macaraeg", "MALE", "CANNOT_NAME_SOUND_LETTERS"),
+      L("Bianca", "Dela Paz", "Umali", "FEMALE", "LETTER_LEVEL"),
+      L("Carlo", "Ilagan", "Tuazon", "MALE", "CV_BLENDING"),
+      L("Denise", "Abad", "Lacsamana", "FEMALE", "LETTER_LEVEL"),
+      L("Elijah", "Roque", "Belmonte", "MALE", "CVC_BLENDING"),
+    ],
+  },
+  G1: {
+    teacher: { firstName: "Rodel", middleName: "Santiago", lastName: "Dizon", gender: "MALE" },
+    age: 6,
+    roster: [
+      L("Faith", "Hernandez", "Saldana", "FEMALE", "NON_DECODER_LOW_EMERGENT"),
+      L("Francis", "Manuel", "Galang", "MALE", "FRUSTRATION_HIGH_EMERGENT"),
+      L("Hannah Mae", "Aguilar", "Dimaculangan", "FEMALE", "DEVELOPING"),
+      L("Ivan", "Rosales", "Tiongson", "MALE", "FRUSTRATION_HIGH_EMERGENT"),
+      L("Janelle", "Sison", "Buenaventura", "FEMALE", "TRANSITIONING"),
+    ],
+  },
+  G3: {
+    teacher: { firstName: "Josefina", middleName: "Manalastas", lastName: "Lacson", gender: "FEMALE" },
+    age: 8,
+    roster: [
+      L("Kenneth", "Abella", "Quiambao", "MALE", "DEVELOPING"),
+      L("Lovely Ann", "Pangilinan", "Sevilla", "FEMALE", "TRANSITIONING"),
+      L("Nathaniel", "Gatchalian", "Medina", "MALE", "NON_DECODER_LOW_EMERGENT"),
+      L("Patricia Mae", "Esguerra", "Agustin", "FEMALE", "INDEPENDENT_GRADE_READY"),
+      L("Renz", "Cayabyab", "Mallari", "MALE", "FRUSTRATION_HIGH_EMERGENT"),
+    ],
+  },
+  G4: {
+    teacher: { firstName: "Eduardo", middleName: "Tan", lastName: "Salvador", gender: "MALE" },
+    age: 9,
+    roster: [
+      L("Shaira", "Lagman", "Bernardino", "FEMALE", "INSTRUCTIONAL_DEVELOPING"),
+      L("Tristan", "Ferrer", "Dalisay", "MALE", "FRUSTRATION_HIGH_EMERGENT"),
+      L("Vanessa", "Ortega", "Manansala", "FEMALE", "INDEPENDENT_GRADE_READY"),
+      L("Warren", "Quinto", "Alcantara", "MALE", "NON_DECODER_LOW_EMERGENT"),
+      L("Ysabel", "Cortez", "Magbanua", "FEMALE", "INSTRUCTIONAL_DEVELOPING"),
+    ],
+  },
+  G5: {
+    teacher: { firstName: "Marites", middleName: "Gutierrez", lastName: "Panganiban", gender: "FEMALE" },
+    age: 10,
+    roster: [
+      L("Adrian", "Velasco", "Bonifacio", "MALE", "INSTRUCTIONAL_DEVELOPING"),
+      L("Bernadette", "Soliman", "Yap", "FEMALE", "INDEPENDENT_GRADE_READY"),
+      L("Cedric", "Matias", "Lorenzo", "MALE", "FRUSTRATION_HIGH_EMERGENT"),
+      L("Diana Rose", "Ventura", "Hilario", "FEMALE", "INSTRUCTIONAL_DEVELOPING"),
+      L("Emmanuel", "Torralba", "Fajardo", "MALE", "NON_DECODER_LOW_EMERGENT"),
+    ],
+  },
+  G6: {
+    teacher: { firstName: "Renato", middleName: "Cabrera", lastName: "Robles", gender: "MALE" },
+    age: 11,
+    roster: [
+      L("Frances Nicole", "Abrenica", "Tamayo", "FEMALE", "INDEPENDENT_GRADE_READY"),
+      L("Gerald", "Mangubat", "Cruzado", "MALE", "INSTRUCTIONAL_DEVELOPING"),
+      L("Hazel Ann", "Dumlao", "Paredes", "FEMALE", "FRUSTRATION_HIGH_EMERGENT"),
+      L("Ian Christopher", "Lumbao", "Jimenez", "MALE", "INSTRUCTIONAL_DEVELOPING"),
+      L("Joanna Marie", "Peralta", "Ylagan", "FEMALE", "INDEPENDENT_GRADE_READY"),
+    ],
+  },
+  G7: {
+    teacher: { firstName: "Lourdes", middleName: "Javier", lastName: "Evangelista", gender: "FEMALE" },
+    age: 12,
+    roster: [
+      L("Kyle", "Bacani", "Estrada", "MALE", "FRUSTRATION_HIGH_EMERGENT"),
+      L("Leah", "Mangahas", "Rosario", "FEMALE", "INSTRUCTIONAL_DEVELOPING"),
+      L("Marvin", "Tablante", "Cayetano", "MALE", "INDEPENDENT_GRADE_READY"),
+      L("Nicole Anne", "Lising", "Villareal", "FEMALE", "INSTRUCTIONAL_DEVELOPING"),
+      L("Oliver", "Dantes", "Rivero", "MALE", "NON_DECODER_LOW_EMERGENT"),
+    ],
+  },
+  G8: {
+    teacher: { firstName: "Arnel", middleName: "Bernal", lastName: "Concepcion", gender: "MALE" },
+    age: 13,
+    roster: [
+      L("Pauline", "Gomez", "Ancheta", "FEMALE", "INDEPENDENT_GRADE_READY"),
+      L("Queenie Rose", "Dumaguing", "Lagdameo", "FEMALE", "INSTRUCTIONAL_DEVELOPING"),
+      L("Ronald", "Ebarle", "Magsino", "MALE", "FRUSTRATION_HIGH_EMERGENT"),
+      L("Stephen", "Calderon", "Abesamis", "MALE", "INSTRUCTIONAL_DEVELOPING"),
+      L("Trixie Mae", "Fabian", "Aranas", "FEMALE", "INDEPENDENT_GRADE_READY"),
+    ],
+  },
+  G9: {
+    teacher: { firstName: "Imelda", middleName: "Vergara", lastName: "Sarmiento", gender: "FEMALE" },
+    age: 14,
+    roster: [
+      L("Ulysses", "Nolasco", "Ramirez", "MALE", "INSTRUCTIONAL_DEVELOPING"),
+      L("Veronica", "Dionisio", "Lualhati", "FEMALE", "INDEPENDENT_GRADE_READY"),
+      L("Wendell", "Fortuna", "Tagle", "MALE", "FRUSTRATION_HIGH_EMERGENT"),
+      L("Xyra Mae", "Balagtas", "Montemayor", "FEMALE", "INSTRUCTIONAL_DEVELOPING"),
+      L("Zandro", "Pacheco", "Villaflor", "MALE", "INSTRUCTIONAL_DEVELOPING"),
+    ],
+  },
+  G10: {
+    teacher: { firstName: "Rogelio", middleName: "Padilla", lastName: "Cordero", gender: "MALE" },
+    age: 15,
+    roster: [
+      L("Aileen", "Bayani", "Malabanan", "FEMALE", "INDEPENDENT_GRADE_READY"),
+      L("Benjamin", "Cuevas", "Dela Rosa", "MALE", "INSTRUCTIONAL_DEVELOPING"),
+      L("Clarissa Mae", "Antonio", "Lorenzana", "FEMALE", "INSTRUCTIONAL_DEVELOPING"),
+      L("Dominic", "Sarabia", "Cunanan", "MALE", "FRUSTRATION_HIGH_EMERGENT"),
+      L("Erika Joy", "Macapagal", "Samonte", "FEMALE", "INDEPENDENT_GRADE_READY"),
+    ],
+  },
+};
+
+/** The `GRADE_TEACHERS` entries this module creates (all but Grade 2). */
+const NEW_GRADE_TEACHERS = GRADE_TEACHERS.filter(
+  (g): g is GradeTeacher & { grade: GradeAdviserGrade } => g.grade !== "G2"
+);
+
 /** A learner or teacher row written by an earlier release, before real names. */
 const PLACEHOLDER_LEARNER = /^Learner \d+$/;
 const PLACEHOLDER_TEACHER_FIRST_NAME = "Test Lab";
@@ -189,6 +328,11 @@ export type TestLabFixtures = {
   learnerIds: string[];
   /** Subset of `learnerIds` enrolled in ARAL, `aralTeacherId` = the demo teacher. */
   aralLearnerIds: string[];
+  /**
+   * Each `GRADE_TEACHERS` persona's user id, Kinder to Grade 10 — including
+   * `teacher-single` for Grade 2. A persona whose account is missing is absent.
+   */
+  gradeTeacherIds: Partial<Record<string, string>>;
 };
 
 const EMPTY_FIXTURES: TestLabFixtures = {
@@ -211,6 +355,7 @@ const EMPTY_FIXTURES: TestLabFixtures = {
   districtAdminId: null,
   learnerIds: [],
   aralLearnerIds: [],
+  gradeTeacherIds: {},
 };
 
 /**
@@ -263,6 +408,22 @@ export async function findTestLabFixtures(): Promise<TestLabFixtures> {
   const unprofiledVolunteer = await findTeacher("volunteer-unprofiled");
   const districtAdmin = await findDemoDistrictAdmin();
 
+  // One query for the grade advisers; Grade 2's is `singleTeacher` above.
+  const emailToPersona = new Map(
+    NEW_GRADE_TEACHERS.map((g) => [testLabPersonaEmail(g.persona), g.persona] as const)
+  );
+  const gradeAdvisers = await prisma.user.findMany({
+    where: { email: { in: [...emailToPersona.keys()] }, role: "TEACHER", schoolId, deletedAt: null },
+    select: { id: true, email: true },
+  });
+  const gradeTeacherIds: Partial<Record<string, string>> = {};
+  if (singleTeacher) gradeTeacherIds["teacher-single"] = singleTeacher.id;
+  for (const adviser of gradeAdvisers) {
+    const persona = emailToPersona.get(adviser.email);
+    if (persona) gradeTeacherIds[persona] = adviser.id;
+  }
+  const allGradeAdvisers = NEW_GRADE_TEACHERS.every((g) => gradeTeacherIds[g.persona]);
+
   const learners = teacher
     ? await prisma.learner.findMany({
         where: { schoolId, teacherId: teacher.id, deletedAt: null },
@@ -286,6 +447,7 @@ export async function findTestLabFixtures(): Promise<TestLabFixtures> {
       unprofiledTeacher &&
       unprofiledVolunteer &&
       districtAdmin &&
+      allGradeAdvisers &&
       learners.length > 0
   );
 
@@ -309,6 +471,7 @@ export async function findTestLabFixtures(): Promise<TestLabFixtures> {
     districtAdminId: districtAdmin?.id ?? null,
     learnerIds: learners.map((l) => l.id),
     aralLearnerIds: learners.filter((l) => l.isAralLearner).map((l) => l.id),
+    gradeTeacherIds,
   };
 }
 
@@ -354,13 +517,17 @@ async function ensureGrade(schoolId: string, type: GradeLevelType): Promise<stri
   return existing.id;
 }
 
-async function ensureSection(schoolId: string, gradeLevelId: string): Promise<string> {
+async function ensureSection(
+  schoolId: string,
+  gradeLevelId: string,
+  name: string = SECTION_NAME
+): Promise<string> {
   const existing = await prisma.section.findFirst({
-    where: { schoolId, gradeLevelId, name: SECTION_NAME },
+    where: { schoolId, gradeLevelId, name },
   });
   if (!existing) {
     const created = await prisma.section.create({
-      data: { schoolId, gradeLevelId, name: SECTION_NAME },
+      data: { schoolId, gradeLevelId, name },
     });
     return created.id;
   }
@@ -832,6 +999,38 @@ export async function prepareTestLabFixtures(createdById: string): Promise<TestL
     teacherIds,
   });
 
+  // One adviser per remaining grade, each with one section of five learners.
+  // Runs after every step above, so the fixtures that existed before keep
+  // their order and their behavior. Kinder-C and Grade 1-C sit beside the
+  // multi-advisory teacher's Kinder-A and Grade 1-A.
+  const gradeTeacherIds: Partial<Record<string, string>> = { "teacher-single": singleTeacherId };
+  const newGradeTeacherIds: Record<string, string> = {};
+  let gradeLearnerCount = 0;
+  for (const entry of NEW_GRADE_TEACHERS) {
+    const spec = GRADE_ADVISERS[entry.grade];
+    const gradeLevelId = await ensureGrade(school, entry.grade);
+    const sectionId = await ensureSection(school, gradeLevelId, entry.sectionName);
+    const adviserId = await ensureDemoTeacher({
+      spec: { ...spec.teacher, persona: entry.persona, advisoryMode: "DEFAULT", volunteer: false },
+      schoolId: school,
+      createdById,
+      sectionIds: [sectionId],
+    });
+    const roster = await ensureSectionLearners({
+      schoolId: school,
+      gradeLevelId,
+      sectionId,
+      teacherId: adviserId,
+      schoolYearId,
+      age: spec.age,
+      roster: spec.roster,
+      teacherIds,
+    });
+    gradeTeacherIds[entry.persona] = adviserId;
+    newGradeTeacherIds[`gradeTeacherId:${entry.persona}`] = adviserId;
+    gradeLearnerCount += roster.learnerIds.length;
+  }
+
   const learnerIds = [...kinder.learnerIds, ...g1.learnerIds];
   const aralLearnerIds = [...kinder.aralLearnerIds, ...g1.aralLearnerIds];
 
@@ -855,7 +1054,9 @@ export async function prepareTestLabFixtures(createdById: string): Promise<TestL
       unprofiledTeacherId,
       unprofiledVolunteerId,
       districtAdminId,
-      learnerCount: learnerIds.length + g2.learnerIds.length,
+      // Flat keys, one id each, so every metadata value stays an id or a count.
+      ...newGradeTeacherIds,
+      learnerCount: learnerIds.length + g2.learnerIds.length + gradeLearnerCount,
       aralLearnerCount: aralLearnerIds.length + g2.aralLearnerIds.length,
     },
   });
@@ -880,5 +1081,6 @@ export async function prepareTestLabFixtures(createdById: string): Promise<TestL
     districtAdminId,
     learnerIds,
     aralLearnerIds,
+    gradeTeacherIds,
   };
 }

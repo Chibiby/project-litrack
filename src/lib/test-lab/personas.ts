@@ -37,8 +37,47 @@ export const TEST_LAB_PERSONAS = [
   "teacher-unprofiled",
   "volunteer-unprofiled",
   "district",
+  "grade-k",
+  "grade-1",
+  "grade-3",
+  "grade-4",
+  "grade-5",
+  "grade-6",
+  "grade-7",
+  "grade-8",
+  "grade-9",
+  "grade-10",
 ] as const;
 export type TestLabPersona = (typeof TEST_LAB_PERSONAS)[number];
+
+/**
+ * One adviser per grade, Kinder to Grade 10 (owner 2026-12-01), each with one
+ * section of five demo learners. Grade 2's adviser is the existing
+ * single-advisory teacher (Grade 2-A keeps its eight learners). Kinder-A and
+ * Grade 1-A stay with the multi-advisory teacher, so the Kinder and Grade 1
+ * advisers get their own section, "C" (an earlier Test Lab session gave Anna Kinder-B, so "B" is not free).
+ */
+export type GradeTeacher = {
+  grade: "KINDER" | "G1" | "G2" | "G3" | "G4" | "G5" | "G6" | "G7" | "G8" | "G9" | "G10";
+  /** Button label, e.g. "Kinder", "Grade 3". */
+  label: string;
+  persona: TestLabPersona;
+  sectionName: "A" | "C";
+};
+
+export const GRADE_TEACHERS: readonly GradeTeacher[] = [
+  { grade: "KINDER", label: "Kinder", persona: "grade-k", sectionName: "C" },
+  { grade: "G1", label: "Grade 1", persona: "grade-1", sectionName: "C" },
+  { grade: "G2", label: "Grade 2", persona: "teacher-single", sectionName: "A" },
+  { grade: "G3", label: "Grade 3", persona: "grade-3", sectionName: "A" },
+  { grade: "G4", label: "Grade 4", persona: "grade-4", sectionName: "A" },
+  { grade: "G5", label: "Grade 5", persona: "grade-5", sectionName: "A" },
+  { grade: "G6", label: "Grade 6", persona: "grade-6", sectionName: "A" },
+  { grade: "G7", label: "Grade 7", persona: "grade-7", sectionName: "A" },
+  { grade: "G8", label: "Grade 8", persona: "grade-8", sectionName: "A" },
+  { grade: "G9", label: "Grade 9", persona: "grade-9", sectionName: "A" },
+  { grade: "G10", label: "Grade 10", persona: "grade-10", sectionName: "A" },
+];
 
 /**
  * The forced first-sign-in password page. It sits outside every role tree, and
@@ -80,6 +119,18 @@ export function testLabPersonaEmail(persona: TestLabPersona): string {
       return teacherSyntheticEmail(`testlab.newvolunteer.${code}`);
     case "district":
       return adminSyntheticEmail(`testlab.district.${code}`);
+    case "grade-k":
+    case "grade-1":
+    case "grade-3":
+    case "grade-4":
+    case "grade-5":
+    case "grade-6":
+    case "grade-7":
+    case "grade-8":
+    case "grade-9":
+    case "grade-10":
+      // e.g. testlab.grade-k.<code>, testlab.grade-10.<code>
+      return teacherSyntheticEmail(`testlab.${persona}.${code}`);
   }
 }
 

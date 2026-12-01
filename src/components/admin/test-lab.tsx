@@ -32,7 +32,7 @@ import { callAction } from "@/lib/ui/call-action";
 import { toastFailure } from "@/lib/ui/toast-failure";
 import { RESET_DEMO_CONFIRMATION } from "@/lib/validators/demo.schema";
 import type { TestLabChecklistItem } from "@/lib/test-lab/checklist";
-import type { TestLabPersona } from "@/lib/test-lab/personas";
+import { GRADE_TEACHERS, type TestLabPersona } from "@/lib/test-lab/personas";
 import { TestLabChecklist } from "@/components/admin/test-lab/checklist";
 
 export type TestLabPageData = {
@@ -77,6 +77,20 @@ const START_GROUPS: { title: string; buttons: StartButton[] }[] = [
     ],
   },
 ];
+
+/** One adviser per grade, Kinder to Grade 10, built from `GRADE_TEACHERS`. */
+const GRADE_ADVISER_BUTTONS: StartButton[] = GRADE_TEACHERS.map((g) => {
+  const section = `${g.label}-${g.sectionName}`;
+  return {
+    persona: g.persona,
+    label: `${g.label} Adviser`,
+    // Grade 2's adviser is the single-advisory teacher, whose roster is the original eight.
+    detail:
+      g.persona === "teacher-single"
+        ? `Single-advisory teacher. Advises ${section}. 8 learners.`
+        : `Advises ${section}. 5 learners.`,
+  };
+});
 
 function StatusBadge({ ok, label }: { ok: boolean; label: string }) {
   return <Badge variant={ok ? "default" : "outline"}>{label}</Badge>;
@@ -344,6 +358,34 @@ export function TestLabClient({ data }: { data: TestLabPageData }) {
                   </ul>
                 </div>
               ))}
+              <div className="space-y-2">
+                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  Grade advisers
+                </p>
+                <ul className="grid gap-2 sm:grid-cols-2">
+                  {GRADE_ADVISER_BUTTONS.map((b) => (
+                    <li
+                      key={b.persona}
+                      className="flex items-center gap-3 rounded-lg border border-border px-3 py-2"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-medium text-foreground">{b.label}</p>
+                        <p className="text-xs text-muted-foreground">{b.detail}</p>
+                      </div>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        loading={startPending}
+                        onClick={() => start(b.persona)}
+                        aria-label={`Open as ${b.label}`}
+                      >
+                        Open
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
           )}
         </CardContent>
