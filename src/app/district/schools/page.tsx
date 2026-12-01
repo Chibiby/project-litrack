@@ -10,7 +10,7 @@ import { AppShell } from "@/components/app-shell";
 import { Surface } from "@/components/ui/surface";
 import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
 import { EmptyState } from "@/components/dashboard/empty-state";
-import { TableSectionSkeleton } from "@/components/loading";
+import { DistrictSchoolsSkeleton } from "@/components/district/district-schools-skeleton";
 import { SchoolsTable, type SchoolsTableRow } from "@/components/schools-table";
 import { NoDistrictsState } from "@/components/district/no-districts-state";
 import { describeScope, hasNoDistricts } from "@/components/district/scope-label";
@@ -136,7 +136,7 @@ export default async function DistrictSchoolsPage({ searchParams }: PageProps) {
       ) : (
         <Suspense
           key={listKey(params, DISTRICT_SCHOOLS_LIST_KEYS)}
-          fallback={<TableSectionSkeleton rows={8} columns={5} className="rounded-lg" />}
+          fallback={<DistrictSchoolsSkeleton />}
         >
           <DistrictSchoolsBody scope={scope} searchParams={params} />
         </Suspense>

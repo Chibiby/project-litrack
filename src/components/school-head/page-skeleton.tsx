@@ -27,6 +27,7 @@ export function SchoolHeadPageSkeleton({
   tabs = 0,
   hero = false,
   heroStats = 0,
+  compactHero = false,
   framed = true,
   children,
 }: {
@@ -34,6 +35,8 @@ export function SchoolHeadPageSkeleton({
   hero?: boolean;
   /** Stat tiles inside the hero band (implies `hero`). */
   heroStats?: number;
+  /** The compact hero (`SchoolHeadHero variant="compact"`) instead of the banded one. */
+  compactHero?: boolean;
   /** Matches the page shells' shared container (`PageFrame`). Settings pages turn it off. */
   framed?: boolean;
   children?: ReactNode;
@@ -54,6 +57,18 @@ export function SchoolHeadPageSkeleton({
               <Skeleton key={i} className="h-[7.625rem] rounded-xl" />
             ))}
           </div>
+        </div>
+      ) : compactHero ? (
+        // SchoolHeadHero variant="compact" (CompactPageHeader): breadcrumb,
+        // title and one line in a plain card, under the page's mb-6.
+        <div
+          aria-hidden
+          data-slot="hero-skeleton"
+          className="mb-6 mt-2 rounded-lg border border-border/70 bg-card px-4 py-4 sm:px-5 sm:py-5"
+        >
+          <Skeleton className="mb-1 h-5 w-48" />
+          <Skeleton className="h-7 w-40 sm:h-8" />
+          <Skeleton className="mt-1 h-[1.1875rem] w-72 max-w-full" />
         </div>
       ) : hero ? (
         <Skeleton
