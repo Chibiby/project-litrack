@@ -60,6 +60,25 @@ describe("SchoolAttentionPanel done rows (owner 2026-12-01)", () => {
     expect(open.textContent).not.toContain("Done:");
     expect(open.querySelector("svg.lucide-circle-check")).toBeNull();
   });
+
+  it("shows only the task title, not its detail line", () => {
+    render(
+      <SchoolAttentionPanel
+        items={[
+          {
+            id: "open",
+            label: "Approve teacher registrations",
+            detail: "They cannot sign in until you decide",
+            href: "/a",
+            badge: "1 waiting",
+            tone: "amber",
+          },
+        ]}
+      />,
+    );
+    expect(screen.getByText("Approve teacher registrations")).toBeTruthy();
+    expect(screen.queryByText("They cannot sign in until you decide")).toBeNull();
+  });
 });
 
 describe("SchoolQuickActionsPanel", () => {

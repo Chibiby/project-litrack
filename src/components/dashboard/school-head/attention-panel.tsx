@@ -91,7 +91,7 @@ export function SchoolAttentionPanel({
                   {item.done ? <span className="sr-only">Done: </span> : null}
                   {item.label}
                 </span>
-                <span className="block text-xs text-muted-foreground">{item.detail}</span>
+                {/* Title only (owner 2026-12-01): the detail line made the list too long. */}
               </span>
               {item.badge ? (
                 <span
