@@ -170,11 +170,14 @@ export function SchoolQuickActionsPanel({
               prefetch
               className={cn(
                 "flex h-full items-center gap-2.5 rounded-lg px-3 py-3.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:gap-3 sm:px-4",
+                // In the narrow xl rail the icon sits above the label, so a
+                // long word ("announcement") gets the tile's full width.
+                "xl:flex-col xl:items-start xl:gap-2 xl:px-3",
                 a.tone
               )}
             >
               <a.icon aria-hidden className="size-5 shrink-0" />
-              <span className="min-w-0 flex-1 leading-snug">{a.label}</span>
+              <span className="min-w-0 flex-1 leading-snug [overflow-wrap:anywhere]">{a.label}</span>
               <ChevronRight aria-hidden className="size-4 shrink-0 xl:hidden" />
             </PrefetchLink>
           </li>
