@@ -60,8 +60,8 @@ function reviewHref(pending: PendingTransfer) {
 /**
  * The School Head's learners in the division Learners page's shape: tabs,
  * filters and toolbar over the table, and a click on a learner opens a panel
- * beside it holding Transfer, Change grade or Review request. Row checkboxes
- * drive "Transfer selected". Selection covers the current page only.
+ * beside it holding Transfer, Change grade or Review request. No row
+ * checkboxes (owner 2026-12-01): a learner is transferred from the panel.
  */
 export function SchoolHeadLearnersDirectory({
   readOnly,
@@ -72,15 +72,8 @@ export function SchoolHeadLearnersDirectory({
   rows,
   ...list
 }: Props) {
-  const [selected, setSelected] = useState<Set<string>>(new Set());
   const [transferIds, setTransferIds] = useState<string[] | null>(null);
   const [gradeTarget, setGradeTarget] = useState<ChangeGradeLearner | null>(null);
-
-  const [prevRows, setPrevRows] = useState(rows);
-  if (rows !== prevRows) {
-    setPrevRows(rows);
-    setSelected(new Set());
-  }
 
   const unavailableLine = transfersUnavailable ? (
     <span role="status" className="text-xs text-destructive">
@@ -170,7 +163,6 @@ export function SchoolHeadLearnersDirectory({
     );
   };
 
-  const pickedOnPage = rows.filter((r) => selected.has(r.id)).map((r) => r.id);
   const candidates = (transferIds ?? []).flatMap((id) => {
     const row = rows.find((r) => r.id === id);
     return row ? [candidateOf(row, pendingByLearner)] : [];
@@ -186,24 +178,7 @@ export function SchoolHeadLearnersDirectory({
         onExport={exportSchoolLearnersList}
         renderPanel={(row) => <LearnerFactsPanel row={row} showSchool={false} actions={panelActions(row)} />}
         rowBadge={rowBadge}
-        selection={transfersUnavailable ? undefined : { selectedIds: selected, onChange: setSelected }}
-        bulkActions={
-          transfersUnavailable ? (
-            unavailableLine
-          ) : (
-            // Always drawn, so ticking the first box does not push the rows down.
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={pickedOnPage.length === 0}
-              onClick={() => setTransferIds(pickedOnPage)}
-            >
-              <ArrowRightLeft className="size-4" aria-hidden />
-              Transfer selected{pickedOnPage.length > 0 ? ` (${pickedOnPage.length})` : ""}
-            </Button>
-          )
-        }
+        bulkActions={unavailableLine ?? undefined}
       />
 
       <TransferLearnersDialog
@@ -212,7 +187,7 @@ export function SchoolHeadLearnersDirectory({
         candidates={candidates}
         destinations={destinations}
         onClose={() => setTransferIds(null)}
-        onDone={() => setSelected(new Set())}
+        onDone={() => setTransferIds(null)}
       />
 
       {changeGrade ? (

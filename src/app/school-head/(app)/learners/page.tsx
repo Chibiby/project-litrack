@@ -21,16 +21,12 @@ import { TableSectionSkeleton } from "@/components/loading";
 import { prisma } from "@/lib/prisma";
 import { GRADE_LEVEL_LABELS } from "@/lib/constants/enum-labels";
 import {
-  countPendingTransferRequests,
-  listPendingTransferRequests,
   listTransferDestinations,
   pendingTransfersByLearner,
   type PendingTransfer,
-  type PendingTransferRequestRow,
   type TransferDestination,
 } from "@/lib/learners/section-transfer-queries";
 import { SchoolHeadLearnersDirectory } from "@/components/school-head/learners/school-head-learners-directory";
-import { TransferRequestsPanel } from "@/components/school-head/learners/transfer-requests-panel";
 import type { ChangeGradeOptions } from "@/components/school-head/learners/change-grade-dialog";
 import type { ListFilterField } from "@/components/admin/management/list-filter-bar";
 import { gradeField, learnerProgramFields, sectionField, sexField } from "@/components/admin/management/filter-fields";
@@ -108,29 +104,6 @@ async function loadChangeGradeOptions(schoolId: string): Promise<ChangeGradeOpti
     })),
     hasActiveYear: activeYear !== null,
   };
-}
-
-async function TransferRequestsBody({ view, readOnly }: { view: SchoolHeadView; readOnly: boolean }) {
-  let requests: PendingTransferRequestRow[] = [];
-  let totalCount = 0;
-  let loadFailed = false;
-  try {
-    [requests, totalCount] = await Promise.all([
-      listPendingTransferRequests(view.schoolId),
-      countPendingTransferRequests(view.schoolId),
-    ]);
-  } catch (err) {
-    console.error("[SchoolHeadLearnersPage] failed to load transfer requests:", err);
-    loadFailed = true;
-  }
-  if (loadFailed) {
-    return (
-      <p role="status" className="text-sm text-destructive">
-        Couldn&apos;t load transfer requests. Refresh the page to try again.
-      </p>
-    );
-  }
-  return <TransferRequestsPanel requests={requests} readOnly={readOnly} totalCount={totalCount} />;
 }
 
 async function LearnersDirectoryBody({
@@ -255,10 +228,6 @@ export default async function SchoolHeadLearnersPage({ searchParams }: PageProps
     >
       <Suspense fallback={<StatGroupSkeleton variant="learners" />}>
         <LearnersCards view={view} />
-      </Suspense>
-
-      <Suspense fallback={<TableSectionSkeleton rows={3} columns={4} showToolbar={false} />}>
-        <TransferRequestsBody view={view} readOnly={readOnly} />
       </Suspense>
 
       <Suspense
