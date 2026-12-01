@@ -43,12 +43,24 @@ export function GreetingIntro({
 
   React.useLayoutEffect(() => {
     const group = ref.current;
-    if (!group || !shouldPlayChartIntro()) return;
+    // The server draws the greeting already in place, and globals.css keeps it
+    // hidden until this attribute is set, so it is not seen before it plays in.
+    // Set it only once the lines carry their own inline opacity, or not at all
+    // when the intro does not play.
+    const markReady = () =>
+      document.documentElement.setAttribute("data-greeting-ready", "");
+    if (!group || !shouldPlayChartIntro()) {
+      markReady();
+      return;
+    }
     const lines = (Array.from(group.children) as HTMLElement[]).filter(
       (el) => el.getClientRects().length > 0,
     );
     const [greeting, name, ...rest] = lines;
-    if (!greeting || !name) return;
+    if (!greeting || !name) {
+      markReady();
+      return;
+    }
 
     // Hold the rest of the page from now; cap covers a slow splash plus the greeting.
     const release = holdIntros(
@@ -57,6 +69,7 @@ export function GreetingIntro({
     const anims: Animation[] = [];
     const timers: number[] = [];
     for (const el of lines) el.style.opacity = "0";
+    markReady();
 
     const cancelWait = whenUncovered(() => {
       // Draw the greeting large on the name's line, as wide as its column allows.
@@ -140,7 +153,7 @@ export function GreetingIntro({
   }, []);
 
   return (
-    <div ref={ref} {...props}>
+    <div ref={ref} data-greeting-intro="" {...props}>
       {children}
     </div>
   );

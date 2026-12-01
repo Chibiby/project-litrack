@@ -807,6 +807,22 @@ html {
   }
 }
 
+/* GreetingIntro (dashboard): the server draws the greeting already in place.
+   Keep it hidden until the intro script takes over (it sets
+   data-greeting-ready), so it plays in instead of showing first and then
+   vanishing. If the script never runs, the greeting shows after 10 s. */
+@keyframes greeting-failsafe {
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-greeting-ready]) [data-greeting-intro] > * {
+    opacity: 0;
+    animation: greeting-failsafe 0s linear 10s forwards;
+  }
+}
+
 /* FadeScrollList (dashboard): rows fade and drift in as they scroll into
    view and out as they leave, at either edge; the scrollbar shows only while
    scrolling (owner 2026-11-29). Scroll-driven, so no script runs per frame. */
