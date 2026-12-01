@@ -1,6 +1,6 @@
 "use client";
 
-import { useOptimistic, useTransition } from "react";
+import { useId, useOptimistic, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -22,7 +22,8 @@ import {
 import { callAction } from "@/lib/ui/call-action";
 import { ToastedError, toastFailure } from "@/lib/ui/toast-failure";
 import { isActionFailure } from "@/lib/errors/client";
-import { RotateCcw } from "lucide-react";
+import { ChevronDown, Plus, RotateCcw } from "lucide-react";
+import { cn } from "@/lib/utils";
 import type { SectionPeople } from "@/lib/school-head/section-people";
 import type { AdviserOption } from "@/components/school-head/section-people";
 
@@ -172,6 +173,30 @@ export function GradeLevelsClient({
       await settleActionResult(await archiveGradeLevel(fd), `${label} deactivated`);
     });
 
+  // Grade and Section is a list beside a preview in one card (owner
+  // 2026-12-02). The list is an accordion of grades, one open at a time; a
+  // grade only opens and closes. What can be picked is a section, or a grade's
+  // "Add section" row, and the preview manages what was picked. Grades are
+  // keyed by type, which is unique per school and survives the temp id an
+  // optimistic create uses.
+  const [openType, setOpenType] = useState<string | null | undefined>(undefined);
+  const [pick, setPick] = useState<Pick | null>(null);
+  const firstGrade = optimistic.active[0] ?? null;
+  // Before any click the first grade is open; after that, what was clicked.
+  const expandedType = openType === undefined ? (firstGrade?.type ?? null) : openType;
+  const picked = resolvePick(optimistic.active, pick);
+  const listId = useId();
+  const previewId = `${listId}-preview`;
+  const choose = (next: Pick) => {
+    setPick(next);
+    // Below lg the preview sits under the whole list, so bring it into view.
+    if (!window.matchMedia("(min-width: 1024px)").matches) {
+      requestAnimationFrame(() =>
+        document.getElementById(previewId)?.scrollIntoView({ behavior: "smooth", block: "start" })
+      );
+    }
+  };
+
   const restore = (gradeId: string, label: string) =>
     runOptimistic(startTransition, async () => {
       dispatchOptimistic({ type: "restore", gradeId });
@@ -185,67 +210,121 @@ export function GradeLevelsClient({
       {optimistic.active.length > 0 ? (
         <div className="space-y-3">
           <h2 className="text-sm font-semibold text-foreground">Active grades</h2>
-          <div className="grid gap-3 md:grid-cols-2">
-            {optimistic.active.map((grade) => {
-              const sectionCount = grade.sections.length;
-              const label = GRADE_LEVEL_LABELS[grade.type] ?? grade.type;
-              return (
-                <Card key={grade.type} className="border-primary/50">
-                  <CardContent className="space-y-3 p-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold">{label}</span>
-                      <Badge variant="secondary">
-                        {grade.pendingCreate ? "Activating…" : "Active"}
-                      </Badge>
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      {grade.teacherCount} teachers · {grade.learnerCount} learners ·{" "}
-                      {sectionCount} {sectionCount === 1 ? "section" : "sections"}
-                    </p>
-                    {!grade.pendingCreate ? (
-                      <GradeSectionsPanel
-                        gradeLevelId={grade.id}
-                        sections={grade.sections}
-                        readOnly={readOnly}
-                        manage={{
-                          gradeLevelId: grade.id,
-                          gradeLabel: label,
-                          gradeType: grade.type,
-                          adviserOptions,
-                          readOnly,
-                        }}
+          <div className="grid min-w-0 overflow-hidden rounded-lg border border-border/60 lg:grid-cols-12">
+            <ul
+              aria-label="Active grades"
+              className="min-w-0 divide-y divide-border/60 border-b border-border/60 lg:col-span-4 lg:border-b-0 lg:border-r"
+            >
+              {optimistic.active.map((grade) => {
+                const sectionCount = grade.sections.length;
+                const label = GRADE_LEVEL_LABELS[grade.type] ?? grade.type;
+                const isOpen = grade.type === expandedType;
+                const sectionsId = `${listId}-${grade.type}`;
+                const isAddPicked = picked?.grade.type === grade.type && picked.section === null;
+                return (
+                  <li key={grade.type}>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      aria-expanded={isOpen}
+                      aria-controls={sectionsId}
+                      onClick={() => setOpenType(isOpen ? null : grade.type)}
+                      className={cn(
+                        "h-auto w-full justify-start gap-3 whitespace-normal rounded-none px-3 py-2.5 text-left font-normal transition-colors hover:bg-muted/50",
+                        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                      )}
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium">{label}</span>
+                        <span className="block truncate text-xs text-muted-foreground">
+                          {grade.pendingCreate
+                            ? "Activating…"
+                            : `${sectionCount} ${sectionCount === 1 ? "section" : "sections"} · ${grade.learnerCount} learners`}
+                        </span>
+                      </span>
+                      <ChevronDown
+                        aria-hidden
+                        className={cn(
+                          "size-4 shrink-0 text-muted-foreground transition-transform duration-base",
+                          isOpen && "rotate-180"
+                        )}
                       />
-                    ) : (
-                      <p className="text-xs text-muted-foreground">
-                        Sections will be available after sync.
-                      </p>
-                    )}
-                    {!readOnly && !grade.pendingCreate ? (
-                      <ConfirmAction
-                        undo={{ message: "1 grade deactivated" }}
-                        title={`Deactivate ${label}?`}
-                        description={`${label} and its sections will be hidden from teachers. Restore brings them back together. A grade that still holds learners cannot be deactivated.`}
-                        confirmLabel="Deactivate"
-                        variant="destructive"
-                        disabled={pending}
-                        trigger={
+                    </Button>
+                    <ul
+                      id={sectionsId}
+                      hidden={!isOpen}
+                      aria-label={`${label} sections`}
+                      className="pb-1.5"
+                    >
+                      {grade.sections.length === 0 ? (
+                        <li className="py-1.5 pl-6 pr-3 text-xs text-muted-foreground">
+                          No sections yet
+                        </li>
+                      ) : null}
+                      {grade.sections.map((sec) => {
+                        const isPicked = picked?.section?.id === sec.id;
+                        return (
+                          <li key={sec.id}>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              aria-pressed={isPicked}
+                              aria-controls={previewId}
+                              onClick={() => choose({ type: grade.type, sectionId: sec.id })}
+                              className={cn(
+                                  "h-auto w-full justify-start gap-2 whitespace-normal rounded-none py-1.5 pl-6 pr-3 text-left text-sm font-normal transition-colors",
+                                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                                isPicked
+                                  ? "bg-primary/10 font-medium text-primary"
+                                  : "text-foreground/90 hover:bg-muted/50"
+                              )}
+                            >
+                              <span className="min-w-0 flex-1 truncate">{sec.name}</span>
+                              <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                                {sec.learnerCount} {sec.learnerCount === 1 ? "learner" : "learners"}
+                              </span>
+                            </Button>
+                          </li>
+                        );
+                      })}
+                      {!readOnly && !grade.pendingCreate ? (
+                        <li>
                           <Button
                             type="button"
-                            size="sm"
                             variant="ghost"
-                            className="text-destructive"
-                            disabled={pending}
+                            aria-pressed={isAddPicked}
+                            aria-controls={previewId}
+                            onClick={() => choose({ type: grade.type, sectionId: null })}
+                            className={cn(
+                                  "h-auto w-full justify-start gap-2 whitespace-normal rounded-none py-1.5 pl-6 pr-3 text-left text-sm font-normal transition-colors",
+                                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                              isAddPicked
+                                ? "bg-primary/10 font-medium text-primary"
+                                : "text-primary hover:bg-muted/50"
+                            )}
                           >
-                            Deactivate
+                            <Plus aria-hidden className="size-4 shrink-0" />
+                            Add section
                           </Button>
-                        }
-                        onConfirm={() => archive(grade.id, label)}
-                      />
-                    ) : null}
-                  </CardContent>
-                </Card>
-              );
-            })}
+                        </li>
+                      ) : null}
+                    </ul>
+                  </li>
+                );
+              })}
+            </ul>
+            <div id={previewId} className="min-w-0 scroll-mt-24 p-4 lg:col-span-8">
+              {picked ? (
+                <GradePreview
+                  grade={picked.grade}
+                  section={picked.section}
+                  readOnly={readOnly}
+                  adviserOptions={adviserOptions}
+                  pending={pending}
+                  onArchive={archive}
+                />
+              ) : null}
+            </div>
           </div>
         </div>
       ) : null}
@@ -330,5 +409,116 @@ export function GradeLevelsClient({
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** What the Grade and Section preview shows: a section, or a grade's "Add section". */
+type Pick = { type: string; sectionId: string | null };
+
+type ResolvedPick = {
+  grade: GradeLevelCard;
+  /** Null means the grade's "Add section" view. */
+  section: GradeLevelCard["sections"][number] | null;
+};
+
+/**
+ * The pick, checked against the current grades: a grade or section that is
+ * gone (deactivated, removed) falls back to the first grade's first section,
+ * or its "Add section" view when it has none.
+ */
+function resolvePick(active: GradeLevelCard[], pick: Pick | null): ResolvedPick | null {
+  const grade = pick ? active.find((g) => g.type === pick.type) : undefined;
+  if (grade && pick) {
+    if (pick.sectionId === null) return { grade, section: null };
+    const section = grade.sections.find((sec) => sec.id === pick.sectionId);
+    if (section) return { grade, section };
+  }
+  const first = active[0];
+  if (!first) return null;
+  return { grade: first, section: first.sections[0] ?? null };
+}
+
+/**
+ * The right side of Grade and Section: one picked section with its controls,
+ * or a grade's "Add section" view, which also holds Deactivate.
+ */
+function GradePreview({
+  grade,
+  section,
+  readOnly,
+  adviserOptions,
+  pending,
+  onArchive,
+}: {
+  grade: GradeLevelCard;
+  section: GradeLevelCard["sections"][number] | null;
+  readOnly: boolean;
+  adviserOptions: AdviserOption[];
+  pending: boolean;
+  onArchive: (gradeId: string, label: string) => Promise<void>;
+}) {
+  const label = GRADE_LEVEL_LABELS[grade.type] ?? grade.type;
+  const sectionCount = grade.sections.length;
+  return (
+    <section
+      aria-label={section ? `${label}, section ${section.name}` : `${label}, add a section`}
+      className="space-y-3"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="min-w-0 truncate font-semibold">
+          {label}
+          <span className="font-normal text-muted-foreground">
+            {" "}
+            · {section ? `Section ${section.name}` : readOnly ? "No sections" : "Add a section"}
+          </span>
+        </h3>
+        <Badge variant="secondary">{grade.pendingCreate ? "Activating…" : "Active"}</Badge>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        {grade.teacherCount} teachers · {grade.learnerCount} learners · {sectionCount}{" "}
+        {sectionCount === 1 ? "section" : "sections"}
+      </p>
+      {!grade.pendingCreate ? (
+        <GradeSectionsPanel
+          key={grade.id}
+          gradeLevelId={grade.id}
+          sections={grade.sections}
+          focusSectionId={section?.id}
+          addOnly={section === null}
+          readOnly={readOnly}
+          manage={{
+            gradeLevelId: grade.id,
+            gradeLabel: label,
+            gradeType: grade.type,
+            adviserOptions,
+            readOnly,
+          }}
+        />
+      ) : (
+        <p className="text-xs text-muted-foreground">Sections will be available after sync.</p>
+      )}
+      {!readOnly && !grade.pendingCreate && section === null ? (
+        <ConfirmAction
+          undo={{ message: "1 grade deactivated" }}
+          title={`Deactivate ${label}?`}
+          description={`${label} and its sections will be hidden from teachers. Restore brings them back together. A grade that still holds learners cannot be deactivated.`}
+          confirmLabel="Deactivate"
+          variant="destructive"
+          disabled={pending}
+          trigger={
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="text-destructive"
+              disabled={pending}
+            >
+              Deactivate {label}
+            </Button>
+          }
+          onConfirm={() => onArchive(grade.id, label)}
+        />
+      ) : null}
+    </section>
   );
 }

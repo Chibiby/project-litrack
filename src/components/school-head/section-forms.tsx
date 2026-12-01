@@ -240,10 +240,19 @@ export function GradeSectionsPanel({
   sections,
   readOnly = false,
   manage,
+  focusSectionId,
+  addOnly = false,
 }: {
   gradeLevelId: string;
   sections: SectionItem[];
   readOnly?: boolean;
+  /**
+   * Show only this section, with no add-section controls (the Grade and
+   * Section preview of one picked section). Moves still offer every section.
+   */
+  focusSectionId?: string;
+  /** Only the add-section controls, with no list (a grade's "Add section" view). */
+  addOnly?: boolean;
   /** Adviser and learner management inside each section's expandable row. */
   manage?: SectionManageContext;
 }) {
@@ -257,6 +266,11 @@ export function GradeSectionsPanel({
       listOptimisticReducer(state, op)
   );
   const nextLetter = nextLetterPreview(optimisticSections.map((s) => s.name));
+  const shownSections = addOnly
+    ? []
+    : focusSectionId
+      ? optimisticSections.filter((s) => s.id === focusSectionId)
+      : optimisticSections;
 
   const deleteRow = (sectionId: string) =>
     runOptimistic(startTransition, async () => {
@@ -305,7 +319,9 @@ export function GradeSectionsPanel({
 
   return (
     <div className="space-y-3 border-t border-border/60 pt-3">
-      <p className="text-xs font-medium text-muted-foreground">Sections</p>
+      <p className="text-xs font-medium text-muted-foreground">
+        {addOnly ? "New section" : focusSectionId ? "Section" : "Sections"}
+      </p>
 
       <ConfirmAction
         open={removeTarget !== null}
@@ -319,11 +335,11 @@ export function GradeSectionsPanel({
         onConfirm={() => (removeTarget ? deleteRow(removeTarget.id) : undefined)}
       />
 
-      {optimisticSections.length === 0 ? (
+      {addOnly ? null : shownSections.length === 0 ? (
         <p className="text-xs text-muted-foreground">No sections yet</p>
       ) : (
         <ul className="space-y-2">
-          {optimisticSections.map((s) => (
+          {shownSections.map((s) => (
             <li
               key={s.id}
               className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/80 px-3 py-2"
@@ -365,7 +381,7 @@ export function GradeSectionsPanel({
         </ul>
       )}
 
-      {!readOnly ? (
+      {!readOnly && !focusSectionId ? (
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
           <form
             className="flex flex-1 flex-wrap items-end gap-2"
