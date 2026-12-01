@@ -141,10 +141,11 @@ export function SchoolHeadNewDashboard({
                     Manage
                   </PrefetchLink>
                 </Button>
+                {/* The "View all" pill (owner 2026-12-01). */}
                 <Button
                   asChild
-                  variant="secondary"
-                  className="min-w-28 max-w-44 flex-1 rounded-full"
+                  variant="outline"
+                  className="min-w-28 max-w-44 flex-1 rounded-full border-transparent bg-card shadow-sm hover:bg-muted"
                 >
                   <PrefetchLink href={hrefs.aral}>
                     <Sparkles aria-hidden />
