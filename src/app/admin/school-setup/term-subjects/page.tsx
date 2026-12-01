@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { BookOpen } from "lucide-react";
 import { AdminPage } from "@/components/admin/admin-page";
 import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
-import { TableSectionSkeleton } from "@/components/loading";
+import { TermSubjectDefaultsSkeleton } from "@/components/admin/term-subject-defaults-skeleton";
 import { GRADE_LEVEL_LABELS } from "@/lib/constants/enum-labels";
 import {
   MAX_ACTIVE_SUBJECTS_PER_GRADE,
@@ -88,7 +88,7 @@ export default async function AdminTermSubjectDefaultsPage({ searchParams }: Pag
           />
           <ResetAllSchoolsTermSubjectsButton schoolCount={schoolCount} />
         </div>
-        <Suspense fallback={<TableSectionSkeleton rows={6} columns={3} />}>
+        <Suspense fallback={<TermSubjectDefaultsSkeleton />}>
           <TermSubjectDefaultsBody gradeType={gradeType} />
         </Suspense>
       </div>

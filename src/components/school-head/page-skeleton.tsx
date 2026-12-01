@@ -57,7 +57,7 @@ export function SchoolHeadPageSkeleton({
         </div>
       ) : hero ? (
         <Skeleton
-          className={framed ? "mb-4 h-32 w-full rounded-lg lg:h-[9.5rem]" : "mb-6 mt-2 h-60 w-full rounded-lg lg:h-[19rem]"}
+          className={framed ? "mb-4 mt-2 h-32 w-full rounded-xl lg:h-[9.625rem]" : "mb-6 mt-2 h-60 w-full rounded-lg lg:h-[19rem]"}
           aria-hidden
         />
       ) : (
