@@ -233,10 +233,10 @@ export default async function DistrictOverviewPage() {
                   <Suspense fallback={<DistrictStatSkeleton />}>
                     <AralLearnersTile scope={summaryScope} month={month} />
                   </Suspense>
-                  <Suspense fallback={<DistrictStatSkeleton />}>
+                  <Suspense fallback={<DistrictStatSkeleton wrapsOnPhone />}>
                     <AttendanceTile scope={summaryScope} month={month} />
                   </Suspense>
-                  <Suspense fallback={<DistrictStatSkeleton />}>
+                  <Suspense fallback={<DistrictStatSkeleton wrapsOnPhone />}>
                     <ComplianceTile scope={summaryScope} />
                   </Suspense>
                 </StatCardRow>

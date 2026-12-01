@@ -149,7 +149,14 @@ export function SummaryBackLink({ basePath }: { basePath: string }) {
  * gap the loaded hero's `mb-6` leaves under it, since the
  * page skeleton's hero keeps `mb-4`.
  */
-export function SummaryFacetIndexSkeleton({ gridColsXl = 3 }: { gridColsXl?: 2 | 3 }) {
+export function SummaryFacetIndexSkeleton({
+  gridColsXl = 3,
+  className,
+}: {
+  gridColsXl?: 2 | 3;
+  /** Overrides, e.g. `pt-0` where no hero margin needs bridging. */
+  className?: string;
+}) {
   return (
     <div
       aria-hidden
@@ -157,6 +164,7 @@ export function SummaryFacetIndexSkeleton({ gridColsXl = 3 }: { gridColsXl?: 2 |
       className={cn(
         "grid grid-cols-1 gap-3 pt-2 sm:grid-cols-2 sm:gap-4 2xl:grid-cols-3",
         gridColsXl === 2 ? "xl:grid-cols-2" : "xl:grid-cols-3",
+        className,
       )}
     >
       {SUMMARY_FACET_LIST.map((facet) => (
