@@ -306,16 +306,17 @@ describe("ARAL grid route loading boundaries", () => {
 });
 
 /**
- * The title block above the grid — the second half of the same handover.
+ * The page header above the grid (hero band, then the cross-link row) — the
+ * second half of the same handover.
  *
  * `loading.tsx` replaces the page whole, `AppShell` included, so it has to draw
- * the title row itself; without it the grid starts ~60px too high and drops the
- * moment the page streams its real `PageTitleBlock`. The page's Suspense
- * fallback sits *below* that real title block, so it must draw none — a second
- * one there would double the header instead.
+ * the header itself; without it the grid starts about 250px too high and drops
+ * the moment the page streams its real hero. The page's Suspense fallback sits
+ * *below* that real header, so it must draw none — a second one there would
+ * double it instead.
  *
  * So the two exports are asymmetric on purpose, exactly like the padding
- * contract above: `*RouteSkeleton` owns the gutter AND the title block, the bare
+ * contract above: `*RouteSkeleton` owns the gutter AND the header, the bare
  * preset owns neither. Both halves are asserted, because either one alone is
  * satisfied by the wrong component.
  *
@@ -323,45 +324,43 @@ describe("ARAL grid route loading boundaries", () => {
  * route by design and the widths are label-length estimates, so pinning them
  * would make this file churn on every copy change.
  */
-describe("ARAL grid route title blocks", () => {
+describe("ARAL grid route headers", () => {
   for (const route of ARAL_GRID_ROUTES) {
-    it(`the ${route.label} boundary draws one title block, above the grid`, () => {
+    it(`the ${route.label} boundary draws one header, above the grid`, () => {
       const { container } = render(<route.Boundary />);
 
       const titles = container.querySelectorAll<HTMLElement>(
-        '[data-slot="aral-title-skeleton"]'
+        '[data-slot="aral-header-skeleton"]'
       );
       expect(titles).toHaveLength(1);
 
-      // Order matters as much as presence: a title block after the grid would
+      // Order matters as much as presence: a header after the grid would
       // satisfy a count-only check while still pushing the grid down on paint.
       expect(precedes(titles[0], gridSkeletonOf(container))).toBe(true);
     });
 
-    it(`the ${route.label} title block keeps the margins that match PageTitleBlock`, () => {
+    it(`the ${route.label} header keeps the margin the page's link row has`, () => {
       const { container } = render(<route.Boundary />);
-      const title = container.querySelector<HTMLElement>(
-        '[data-slot="aral-title-skeleton"]'
+      const header = container.querySelector<HTMLElement>(
+        '[data-slot="aral-header-skeleton"]'
       );
-      expect(title).not.toBeNull();
+      expect(header).not.toBeNull();
 
-      // `mb-4` and `lg:mb-6` are what make this block's total height equal the
-      // real title block's at BOTH breakpoints. Drop either and the grid lands on
-      // a different row than the page will put it on, which is the jump this
-      // whole arrangement exists to prevent — so these two are the exception to
-      // "no Tailwind class assertions".
-      expect(title!.classList.contains("mb-4")).toBe(true);
-      expect(title!.classList.contains("lg:mb-6")).toBe(true);
+      // The page's cross-link row is `mb-4` at every breakpoint. Drop it and the
+      // sheet lands on a different row than the page will put it on, which is
+      // the jump this whole arrangement exists to prevent — so this is the
+      // exception to "no Tailwind class assertions".
+      expect(header!.classList.contains("mb-4")).toBe(true);
     });
 
-    it(`the ${route.label} page's own fallback draws no title block`, () => {
+    it(`the ${route.label} page's own fallback draws no header`, () => {
       const { container } = render(<route.Fallback />);
 
       // The mirror of the padding contract. This fallback renders below the real
-      // `PageTitleBlock` inside `AppShell`, so a title skeleton here would paint
-      // a second header under the first.
+      // hero and link row inside `AppShell`, so a header skeleton here would
+      // paint a second one under the first.
       expect(
-        container.querySelectorAll('[data-slot="aral-title-skeleton"]')
+        container.querySelectorAll('[data-slot="aral-header-skeleton"]')
       ).toHaveLength(0);
     });
 

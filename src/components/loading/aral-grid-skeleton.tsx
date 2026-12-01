@@ -8,19 +8,19 @@ import { cn } from "@/lib/utils";
  * Busy state for the three ARAL weekly/monthly grid sheets.
  *
  * Two entry points, one drawing. `AralGridSkeleton` (via the three presets) is
- * the sheet on its own, handed to each page's `<Suspense fallback>`; the three
- * `*RouteSkeleton` exports wrap that same preset in the gutter and title block
- * and are what each route's `loading.tsx` renders.
+ * the sheet on its own, stat cards included, handed to each page's
+ * `<Suspense fallback>`; the `*RouteSkeleton` exports wrap that same preset in
+ * the gutter and the page header (hero band and cross-link row) and are what
+ * each route's `loading.tsx` renders.
  *
  * The split is the padding contract. `loading.tsx` replaces the page whole,
- * `AppShell` included, so it owns the gutter and has to draw the title block
+ * `AppShell` included, so it owns the gutter and has to draw the header
  * itself. The fallback lands *inside* `AppShell`'s already-padded
- * `<main className="w-full p-4 lg:p-6">`, below a real `PageTitleBlock` — so the
- * bare preset must carry neither. Give padding to the shared piece instead and
- * one of the two paths double-pads; draw no title block in the boundary and the
- * grid sits ~60px too high, then jumps down the moment the page streams. That
- * jump is the regression this file exists to prevent, so the geometry below
- * mirrors `PageTitleBlock` line for line rather than approximating it.
+ * `<main className="w-full p-4 lg:p-6">`, below the real hero and links — so
+ * the bare preset must carry neither. Give padding to the shared piece instead
+ * and one of the two paths double-pads; draw no header in the boundary and the
+ * sheet sits about 250px too high, then jumps down the moment the page
+ * streams. That jump is the regression this file exists to prevent.
  *
  * `TableSectionSkeleton` is deliberately not reused here. It draws every column
  * as an equal `flex-1` bar, and these grids are the opposite shape: a 2.5rem
@@ -78,6 +78,12 @@ export interface AralGridSkeletonProps {
   leadInfoCard?: boolean;
   /** The `LearnerListFooter` pager. Attendance has none — it does not paginate. */
   footer?: boolean;
+  /**
+   * The stat cards the sheet opens with, as each card's loaded height class.
+   * They stream inside the same Suspense boundary as the grid, so the preset
+   * draws them too.
+   */
+  stats?: { grid: string; heights: string[] };
   className?: string;
 }
 
@@ -90,8 +96,9 @@ function InfoCardSkeleton() {
     >
       <Skeleton className="size-9 shrink-0 rounded-lg" />
       <div className="min-w-0 flex-1">
-        <Skeleton className="h-4 w-[45%]" />
-        <Skeleton className="mt-2 h-3.5 w-[85%]" />
+        <Skeleton className="mt-0.5 h-4 w-[45%]" />
+        <Skeleton className="mt-3 h-3.5 w-[85%]" />
+        <Skeleton className="mt-2 h-3.5 w-[60%]" />
       </div>
     </div>
   );
@@ -106,8 +113,9 @@ function BannerItems() {
           <div key={i} className="flex gap-2">
             <Skeleton className="mt-1 size-2.5 shrink-0 rounded-full" />
             <div className="min-w-0 flex-1">
-              <Skeleton className="h-4 w-[60%]" />
-              <Skeleton className="mt-2 h-3.5 w-[90%]" />
+              <Skeleton className="mt-0.5 h-4 w-[60%]" />
+              <Skeleton className="mt-3 h-3.5 w-[90%]" />
+              <Skeleton className="mt-2 h-3.5 w-[70%]" />
             </div>
           </div>
         ))}
@@ -184,6 +192,7 @@ export function AralGridSkeleton({
   infoCards = 0,
   leadInfoCard = false,
   footer = false,
+  stats,
   className,
 }: AralGridSkeletonProps) {
   // Widths come through `style` rather than `min-w-[…]`: Tailwind generates
@@ -194,6 +203,13 @@ export function AralGridSkeleton({
 
   return (
     <div className={className} data-slot="aral-grid-skeleton" aria-hidden>
+      {stats ? (
+        <div className={cn("mb-4", stats.grid)} data-slot="aral-stats-skeleton">
+          {stats.heights.map((h, i) => (
+            <Skeleton key={i} className={cn("rounded-lg", h)} />
+          ))}
+        </div>
+      ) : null}
       {banner === "items" ? <BannerItems /> : null}
       {banner === "progress" ? <BannerProgress /> : null}
       {banner === "chips" ? <BannerChips /> : null}
@@ -356,9 +372,36 @@ export function AralGridSkeleton({
  * Excused/Attendance %, then a wide Remarks column. No pager — the sheet loads
  * the whole ARAL roster for the grade.
  */
+/**
+ * Attendance's four cards in `StatCardRow`'s grid: the two rate cards carry a
+ * progress bar, so the second row stands taller (and so does the single 2xl row).
+ */
+const ATTENDANCE_STATS = {
+  grid: "grid grid-cols-2 gap-3 sm:gap-4 2xl:grid-cols-4",
+  heights: [
+    "h-[7.625rem] 2xl:h-[9.625rem]",
+    "h-[7.625rem] 2xl:h-[9.625rem]",
+    "h-[9.625rem]",
+    "h-[9.625rem]",
+  ],
+};
+
+/** Reading level's five cards in `STAT_GRID`; the last two carry a progress bar. */
+const READING_STATS = {
+  grid: "grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(17rem,1fr))] sm:gap-4",
+  heights: [
+    "h-[8.875rem]",
+    "h-[8.875rem]",
+    "h-[8.875rem]",
+    "h-[9.625rem]",
+    "h-[9.625rem]",
+  ],
+};
+
 export function AralAttendanceSkeleton() {
   return (
     <AralGridSkeleton
+      stats={ATTENDANCE_STATS}
       banner="items"
       header="week-nav"
       nameWidth={180}
@@ -380,7 +423,7 @@ export function AralAttendanceSkeleton() {
 export function AralReadingLevelSkeleton() {
   return (
     <AralGridSkeleton
-      banner="progress"
+      stats={READING_STATS}
       header="month-nav"
       nameWidth={200}
       dataColumns={5}
@@ -392,16 +435,15 @@ export function AralReadingLevelSkeleton() {
   );
 }
 
-/** One header action pill. `tall` marks the default-size trigger (h-10 vs h-9). */
+/** One header action pill: 36px on desktop, 44px touch height below lg. */
 interface AralRouteAction {
   width: number;
-  tall?: boolean;
 }
 
 /** `size="sm"` cross-links, at roughly their rendered label widths. */
-const LINK_ATTENDANCE = 165; // "Weekly attendance"
-const LINK_READING = 190; // "Monthly reading level"
-const LINK_TERMS = 185; // "End of terms reports"
+const LINK_ATTENDANCE = 178; // "Weekly attendance"
+const LINK_READING = 194; // "Monthly reading level"
+const LINK_TERMS = 187; // "End of terms reports"
 
 /**
  * "Enroll to ARAL" — the one default-size button in these headers, and the one
@@ -411,46 +453,24 @@ const LINK_TERMS = 185; // "End of terms reports"
  * for. On the attendance route it is also exactly the pill that page's own inner
  * `<Suspense>` draws while the enroll lists load, so the two agree.
  */
-const ACTION_ENROLL: AralRouteAction = { width: 150, tall: true };
+const ACTION_ENROLL: AralRouteAction = { width: 153 };
 
 /**
- * Mirrors `AppShell`'s `PageTitleBlock`: same wrapper classes, the same three
- * pieces at the same heights and offsets. The grid below it therefore starts on
- * the row the page's grid will, and the handover moves nothing.
+ * The page's header: the hero band (`AttendanceHero` / `AralPageHero`), then
+ * the right-aligned row of cross-links. The page hides `AppShell`'s title
+ * block, so this replaces it, and the sheet below starts on the row the page's
+ * will.
  */
-function AralPageTitleSkeleton({
-  titleWidth,
-  subtitleWidth,
-  actions,
-}: {
-  titleWidth: number;
-  subtitleWidth: number;
-  actions: AralRouteAction[];
-}) {
+function AralPageHeaderSkeleton({ actions }: { actions: AralRouteAction[] }) {
   return (
-    <div
-      className="mb-4 flex flex-wrap items-start justify-between gap-3 lg:mb-6"
-      data-slot="aral-title-skeleton"
-      aria-hidden
-    >
-      <div className="min-w-0 flex-1">
-        {/* The `h1` is `text-xl sm:text-2xl`: a 28px line that grows to 32px. */}
-        <Skeleton
-          className="h-7 max-w-full sm:h-8"
-          style={{ width: titleWidth }}
-        />
-        {/* `mt-0.5` over a 20px `text-sm` line, where the real subtitle sits. */}
-        <Skeleton
-          className="mt-0.5 h-5 max-w-full"
-          style={{ width: subtitleWidth }}
-        />
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="mb-4" data-slot="aral-header-skeleton" aria-hidden>
+      <Skeleton className="mt-2 h-[12.125rem] rounded-xl" />
+      <div className="flex flex-wrap items-center gap-2 sm:justify-end">
         {actions.map((action, i) => (
           <Skeleton
             key={i}
-            className="rounded-lg"
-            style={{ width: action.width, height: action.tall ? 40 : 36 }}
+            className="h-11 max-w-full rounded-lg lg:h-9"
+            style={{ width: action.width }}
           />
         ))}
       </div>
@@ -459,7 +479,7 @@ function AralPageTitleSkeleton({
 }
 
 /**
- * The gutter, the title block, and the sheet — what a route's `loading.tsx`
+ * The gutter, the header, and the sheet — what a route's `loading.tsx`
  * draws.
  *
  * The subtree is `aria-hidden`, so the announcement has to come from here:
@@ -469,25 +489,17 @@ function AralPageTitleSkeleton({
  */
 function AralRouteSkeleton({
   label,
-  titleWidth,
-  subtitleWidth,
   actions,
   children,
 }: {
   label: string;
-  titleWidth: number;
-  subtitleWidth: number;
   actions: AralRouteAction[];
   children: ReactNode;
 }) {
   return (
     <div className="w-full p-4 lg:p-6" aria-busy="true" aria-live="polite">
       <span className="sr-only">{label}</span>
-      <AralPageTitleSkeleton
-        titleWidth={titleWidth}
-        subtitleWidth={subtitleWidth}
-        actions={actions}
-      />
+      <AralPageHeaderSkeleton actions={actions} />
       {children}
     </div>
   );
@@ -498,8 +510,6 @@ export function AralAttendanceRouteSkeleton() {
   return (
     <AralRouteSkeleton
       label="Loading weekly attendance"
-      titleWidth={260}
-      subtitleWidth={200}
       actions={[
         { width: LINK_READING },
         { width: LINK_TERMS },
@@ -516,8 +526,6 @@ export function AralReadingLevelRouteSkeleton() {
   return (
     <AralRouteSkeleton
       label="Loading monthly reading levels"
-      titleWidth={280}
-      subtitleWidth={160}
       actions={[{ width: LINK_ATTENDANCE }, { width: LINK_TERMS }]}
     >
       <AralReadingLevelSkeleton />
