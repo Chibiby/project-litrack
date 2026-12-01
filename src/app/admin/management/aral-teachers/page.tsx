@@ -14,7 +14,10 @@ import {
 import { listDistrictOptions, listGradeOptions, listSchoolOptions } from "@/lib/admin/management";
 import { AdminPage } from "@/components/admin/admin-page";
 import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
-import { MetricsGridSkeleton, TableSectionSkeleton } from "@/components/loading";
+import {
+  AralTeachersBodySkeleton,
+  AralTeachersCardsSkeleton,
+} from "@/components/admin/management/aral-teachers-skeleton";
 import { AralTeachersTable } from "@/components/admin/management/aral-teachers-table";
 import type { ListFilterField } from "@/components/admin/management/list-filter-bar";
 import {
@@ -138,13 +141,13 @@ export default async function AdminAralTeachersPage({
         />
       }
     >
-      <Suspense key={listKey(raw, SUMMARY_KEYS)} fallback={<MetricsGridSkeleton className="mb-0" count={3} />}>
+      <Suspense key={listKey(raw, SUMMARY_KEYS)} fallback={<AralTeachersCardsSkeleton />}>
         <AralTeachersCards params={params} />
       </Suspense>
 
       <Suspense
         key={listKey(raw, ARAL_TEACHERS_LIST_KEYS)}
-        fallback={<TableSectionSkeleton rows={8} columns={6} />}
+        fallback={<AralTeachersBodySkeleton />}
       >
         <AralTeachersBody params={params} />
       </Suspense>

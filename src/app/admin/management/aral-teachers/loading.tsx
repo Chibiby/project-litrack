@@ -1,15 +1,18 @@
-import { MetricsGridSkeleton, TableSectionSkeleton } from "@/components/loading";
 import { RouteLoadingOverlay } from "@/components/loading/route-loading-overlay";
 import { SchoolHeadPageSkeleton } from "@/components/school-head/page-skeleton";
+import {
+  AralTeachersBodySkeleton,
+  AralTeachersCardsSkeleton,
+} from "@/components/admin/management/aral-teachers-skeleton";
 
-/** Content-slot skeleton: the banded hero, the three figure cards, then the filtered six-column ARAL tutor table. RoleShell stays mounted. */
+/** Content-slot skeleton: the banded hero, the three summary cards, the search card, then the tutor list. RoleShell stays mounted. */
 export default function AdminAralTeachersLoading() {
   return (
     <RouteLoadingOverlay>
       <SchoolHeadPageSkeleton hero>
         <div className="space-y-6">
-          <MetricsGridSkeleton className="mb-0" count={3} />
-          <TableSectionSkeleton rows={8} columns={6} />
+          <AralTeachersCardsSkeleton />
+          <AralTeachersBodySkeleton />
         </div>
       </SchoolHeadPageSkeleton>
     </RouteLoadingOverlay>
