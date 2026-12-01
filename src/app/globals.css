@@ -482,6 +482,21 @@
   box-shadow: var(--lg-shadow);
   @apply backdrop-blur-[6px] backdrop-saturate-100;
 }
+/* No outer frame, clear cards (School Head dashboard, owner 2026-12-01): each
+   card takes the frame's liquid-glass recipe instead of the frosted fill. */
+.dashboard-glass.dashboard-glass-clear .shadow-card {
+  border-color: var(--lg-edge);
+  background-color: var(--lg-fill);
+  background-image: var(--lg-sheen);
+  box-shadow: var(--lg-shadow);
+  @apply backdrop-blur-[6px] backdrop-saturate-150;
+}
+.dark .dashboard-glass.dashboard-glass-clear .shadow-card {
+  @apply backdrop-saturate-100;
+}
+.dashboard-glass.dashboard-glass-clear .via-card {
+  --tw-gradient-stops: var(--tw-gradient-from), var(--lg-fill) 60%, var(--lg-fill);
+}
 /* Liquid Glass tokens (.liquid-glass and the page frame). Clear glass: a
    near-empty fill and a light 6px blur, so the page reads through.  Owner
    2026-11-29. */

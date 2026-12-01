@@ -1,5 +1,6 @@
 import * as React from "react";
 import { PageFrame } from "@/components/shell/page-frame";
+import { DashboardGlass } from "@/components/dashboard/dashboard-glass";
 import { Badge } from "@/components/ui/badge";
 import { TabNav, type TabNavItem } from "@/components/school-head/tab-nav";
 import type { SchoolHeadView } from "@/lib/school-head/view";
@@ -69,7 +70,8 @@ export interface SchoolHeadPageProps {
   contentClassName?: string;
   /**
    * Puts the header and the content in one shared container (`PageFrame`).
-   * On by default; the dashboard turns it off, its greeting has its own layout.
+   * On by default. The dashboard turns it off (owner 2026-12-01): no outer
+   * panel, and each card is clear liquid glass instead (`.dashboard-glass-clear`).
    */
   framed?: boolean;
   children: React.ReactNode;
@@ -172,7 +174,11 @@ export function SchoolHeadPage({
   );
   return (
     <main id="main-content" className="w-full p-4 pb-24 lg:p-6 lg:pb-24">
-      {framed ? <PageFrame>{page}</PageFrame> : page}
+      {framed ? (
+        <PageFrame>{page}</PageFrame>
+      ) : (
+        <DashboardGlass className="dashboard-glass-clear">{page}</DashboardGlass>
+      )}
     </main>
   );
 }
