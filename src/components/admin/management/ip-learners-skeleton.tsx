@@ -42,12 +42,15 @@ function PanelSkeleton({ body, footer = false }: { body: string; footer?: boolea
   );
 }
 
-/** The two breakdowns: by IP group (bars) and by grade (rows). */
-export function IpLearnersBreakdownsSkeleton() {
+/**
+ * The two breakdowns: by IP group and by grade. `height` is the loaded card
+ * height: the admin page lists bars, the district page a 260px pie, so shorter.
+ */
+export function IpLearnersBreakdownsSkeleton({ height = "h-[28.6875rem]" }: { height?: string }) {
   return (
     <div aria-hidden className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-2">
       {["IP learners by group", "IP learners by grade"].map((name) => (
-        <Surface key={name} className="h-[28.6875rem] min-w-0 rounded-lg">
+        <Surface key={name} className={`${height} min-w-0 rounded-lg`}>
           <div className="space-y-1.5 border-b border-border/60 px-4 py-3">
             <Skeleton className="h-5 w-44" />
             <Skeleton className="h-3.5 w-56" />
@@ -63,11 +66,14 @@ export function IpLearnersBreakdownsSkeleton() {
   );
 }
 
-/** The district and school tables: stacked, side by side from 2xl. */
-export function IpLearnersPlacesSkeleton() {
+/**
+ * The place tables: by district and by school, stacked and side by side from
+ * 2xl. `schoolsOnly` is the district portal, which has the schools table alone.
+ */
+export function IpLearnersPlacesSkeleton({ schoolsOnly = false }: { schoolsOnly?: boolean }) {
   return (
     <div aria-hidden className="grid min-w-0 grid-cols-1 gap-4 2xl:grid-cols-2">
-      <PanelSkeleton body="h-[30rem]" />
+      {schoolsOnly ? null : <PanelSkeleton body="h-[30rem]" />}
       <PanelSkeleton body="h-[32.5rem]" footer />
     </div>
   );

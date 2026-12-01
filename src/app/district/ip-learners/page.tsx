@@ -26,7 +26,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ResponsiveTable, StackedList, StackedRow } from "@/components/ui/responsive-table";
 import { Surface, SurfaceBody, SurfaceHeader } from "@/components/ui/surface";
 import { EmptyState } from "@/components/dashboard/empty-state";
-import { ChartSectionSkeleton, MetricsGridSkeleton, TableSectionSkeleton } from "@/components/loading";
+import {
+  IpLearnersBreakdownsSkeleton,
+  IpLearnersCardsSkeleton,
+  IpLearnersListSkeleton,
+  IpLearnersPlacesSkeleton,
+} from "@/components/admin/management/ip-learners-skeleton";
 import { LearnersDirectory } from "@/components/admin/management/learners-directory";
 import type { ListFilterField } from "@/components/admin/management/list-filter-bar";
 import {
@@ -339,16 +344,16 @@ export default async function DistrictIpLearnersPage({
           />
         </div>
         <div className="space-y-6">
-          <Suspense key={`cards-${summaryKey}`} fallback={<MetricsGridSkeleton className="mb-0" count={6} />}>
+          <Suspense key={`cards-${summaryKey}`} fallback={<IpLearnersCardsSkeleton />}>
             <IpCards ctx={ctx} />
           </Suspense>
-          <Suspense key={`breakdowns-${summaryKey}`} fallback={<ChartSectionSkeleton columns={2} />}>
+          <Suspense key={`breakdowns-${summaryKey}`} fallback={<IpLearnersBreakdownsSkeleton height="h-[22.0625rem]" />}>
             <IpBreakdowns ctx={ctx} />
           </Suspense>
-          <Suspense key={`places-${summaryKey}`} fallback={<TableSectionSkeleton rows={6} columns={5} />}>
+          <Suspense key={`places-${summaryKey}`} fallback={<IpLearnersPlacesSkeleton schoolsOnly />}>
             <IpPlaces ctx={ctx} />
           </Suspense>
-          <Suspense key={listKey(raw, LIST_KEYS)} fallback={<TableSectionSkeleton rows={10} columns={6} />}>
+          <Suspense key={listKey(raw, LIST_KEYS)} fallback={<IpLearnersListSkeleton />}>
             <IpLearnerList ctx={ctx} params={params} />
           </Suspense>
         </div>
