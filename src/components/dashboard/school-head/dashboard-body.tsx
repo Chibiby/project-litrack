@@ -13,7 +13,7 @@ import { getAuthSession } from "@/lib/auth/auth-session";
 import { countIncomingTransfers } from "@/lib/transfers/notify";
 import { AdviserlessSectionsNotice } from "@/components/school-head/adviserless-sections-notice";
 import type { SchoolHeadView } from "@/components/school-head/school-head-page";
-import { DASHBOARD_QUOTES, pickQuote } from "@/lib/dashboard/quotes";
+import { pickQuote } from "@/lib/dashboard/quotes";
 import { CalendarCard } from "@/components/dashboard/teacher/calendar-card";
 import { StatCard } from "@/components/dashboard/teacher/stat-cards";
 import {
@@ -57,14 +57,6 @@ import {
   SchoolHeadRecentActivitySection,
 } from "@/components/dashboard/school-head-dashboard-sections";
 import { ChartSectionSkeleton, ListCardSkeleton } from "@/components/loading";
-
-/** Active school year, grade count and section count, the way the hero meta chip reads it. */
-function buildMetaLabel(data: { activeYear: { label: string } | null; gradeCount: number; sectionCount: number }): string {
-  if (!data.activeYear) return "No active school year";
-  const grades = `${data.gradeCount} grade level${data.gradeCount === 1 ? "" : "s"}`;
-  const sections = `${data.sectionCount} section${data.sectionCount === 1 ? "" : "s"}`;
-  return `SY ${data.activeYear.label} · ${grades} · ${sections}`;
-}
 
 /**
  * Awaited directly by the page rather than rendered as a Suspense child: the
@@ -226,18 +218,18 @@ export async function loadSchoolHeadDashboard({
       ]
     : [];
 
-  const quote = pickQuote();
-  // The calendar shows the next quote in the list, so it never repeats the hero.
-  const calendarQuote =
-    DASHBOARD_QUOTES[(DASHBOARD_QUOTES.indexOf(quote) + 1) % DASHBOARD_QUOTES.length];
+  // The quote lives on the calendar only: the hero matches the Super Admin
+  // dashboard's (owner 2026-12-01), which shows none.
+  const calendarQuote = pickQuote();
 
+  // Same hero as the Super Admin dashboard (owner 2026-12-01): the shared
+  // banner art, no waving hand, no quote and no meta chip.
   const hero = (
     <SchoolHeadGreetingHero
       firstName={displayName}
       todayKey={data.todayKey}
       bannerSrc={resolvedBannerSrc}
-      quote={quote}
-      meta={buildMetaLabel(data)}
+      wave={false}
       isSuperAdminView={view.isSuperAdminView}
     />
   );

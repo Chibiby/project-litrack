@@ -66,13 +66,15 @@ describe("loadSchoolHeadDashboard bannerSrc", () => {
     );
   });
 
-  it("page passes the banner promise without awaiting it", () => {
+  // Owner 2026-12-01: the hero uses the Super Admin dashboard's banner art, so
+  // the page no longer reads the head's profile before rendering.
+  it("page passes the shared banner art and reads no profile for it", () => {
     const page = readFileSync(
       path.resolve(__dirname, "../../../src/app/school-head/(app)/page.tsx"),
       "utf8"
     );
-    expect(page).toContain("const bannerSrc: Promise<string> =");
+    expect(page).toContain("const bannerSrc = teacherBannerSrc(null);");
     expect(page).toContain("bannerSrc,");
-    expect(page).not.toMatch(/const gender = [\s\S]*?await prisma/);
+    expect(page).not.toMatch(/schoolHeadProfile/);
   });
 });
