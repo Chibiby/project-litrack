@@ -85,6 +85,7 @@ export async function loadAdminDashboard({
             items={buildAdminAttention(metrics)}
             iconClassName="border-transparent bg-warning-400 text-warning-950 shadow-sm dark:border-transparent dark:bg-warning-400"
             className="xl:flex-1"
+            fillColumn
           />
         </aside>
       </div>

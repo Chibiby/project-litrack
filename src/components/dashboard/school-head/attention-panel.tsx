@@ -1,7 +1,7 @@
 import { PrefetchLink } from "@/components/nav/prefetch-link";
 import { Surface } from "@/components/ui/surface";
 import { cn } from "@/lib/utils";
-import { RevealList } from "@/components/ui/reveal-children";
+import { FadeScrollList } from "@/components/dashboard/admin/fade-scroll-list";
 import {
   ArrowRightLeft,
   ChevronRight,
@@ -33,12 +33,18 @@ export function SchoolAttentionPanel({
   items,
   iconClassName = "text-aral-strong",
   className,
+  fillColumn = false,
 }: {
   items: AttentionItem[];
   /** The header icon's colour. */
   iconClassName?: string;
   /** Extra classes for the panel, e.g. to let it fill a column. */
   className?: string;
+  /**
+   * Desktop (xl): the panel grows to the bottom of the dashboard column and the
+   * list scrolls inside that height. Give the panel `xl:flex-1` too.
+   */
+  fillColumn?: boolean;
 }) {
   return (
     <Surface as="section" className={cn("flex flex-col rounded-lg", className)}>
@@ -54,7 +60,16 @@ export function SchoolAttentionPanel({
         </h2>
       </div>
 
-      <RevealList className="px-4 pb-2 pt-2 sm:px-5">
+      {/* Scrolls inside the card once the list is long (owner 2026-12-01),
+          same as the tutor list; focusable so keyboard users can scroll it. */}
+      <FadeScrollList
+        aria-label="Needs your attention"
+        tabIndex={0}
+        className={cn(
+          "mx-2 mb-2 mt-2 max-h-[23rem] overflow-y-auto overscroll-contain rounded-lg px-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:mx-3 sm:px-2",
+          fillColumn && "xl:max-h-none xl:min-h-[12rem] xl:flex-1 xl:basis-0"
+        )}
+      >
         {items.map((item) => {
           const row = (
             <>
@@ -107,7 +122,7 @@ export function SchoolAttentionPanel({
             </li>
           );
         })}
-      </RevealList>
+      </FadeScrollList>
     </Surface>
   );
 }
