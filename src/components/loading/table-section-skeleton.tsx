@@ -6,15 +6,19 @@ export function TableSectionSkeleton({
   rows = 8,
   columns = 5,
   showToolbar = true,
+  bare = false,
   className,
 }: {
   rows?: number;
   columns?: number;
   showToolbar?: boolean;
+  /** No card of its own, for a table that sits inside another card. */
+  bare?: boolean;
   className?: string;
 }) {
+  const Frame = bare ? "div" : Surface;
   return (
-    <Surface className={className} aria-hidden data-slot="table-skeleton">
+    <Frame className={className} aria-hidden data-slot="table-skeleton">
       {showToolbar ? (
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 px-5 py-4">
           <Skeleton className="h-5 w-[180px]" />
@@ -41,6 +45,6 @@ export function TableSectionSkeleton({
           </div>
         ))}
       </div>
-    </Surface>
+    </Frame>
   );
 }

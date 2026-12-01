@@ -1,14 +1,11 @@
-import { MetricsGridSkeleton, TableSectionSkeleton } from "@/components/loading";
+import { TableSectionSkeleton } from "@/components/loading";
 import { RouteLoadingOverlay } from "@/components/loading/route-loading-overlay";
 
 /** Content only: the Compliance layout keeps the hero, stat groups and tabs on screen. */
 export default function MonitoringDiscrepanciesLoading() {
   return (
     <RouteLoadingOverlay>
-      <div className="space-y-4">
-        <MetricsGridSkeleton className="mb-0" count={5} />
-        <TableSectionSkeleton rows={8} columns={3} />
-      </div>
+      <TableSectionSkeleton rows={8} columns={3} />
     </RouteLoadingOverlay>
   );
 }

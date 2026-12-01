@@ -31,18 +31,31 @@ export function TabNav({
   activeKey,
   className,
   label = "Sections",
+  inCard = false,
 }: {
   items: TabNavItem[];
   activeKey?: string;
   className?: string;
+  /**
+   * First row of a card: the rule runs the card's full width and the tabs sit
+   * in from its edge, like `ListLinkTabs`.
+   */
+  inCard?: boolean;
   /** Accessible name for the nav landmark. */
   label?: string;
 }) {
   if (items.length === 0) return null;
 
   return (
-    <nav aria-label={label} className={cn("overflow-x-auto", className)}>
-      <ul className="flex min-w-max items-center gap-1 border-b border-border/70">
+    <nav
+      aria-label={label}
+      className={cn(
+        "overflow-x-auto",
+        inCard && "border-b border-border/70 px-1 [scrollbar-width:none] sm:px-2",
+        className
+      )}
+    >
+      <ul className={cn("flex min-w-max items-center gap-1", !inCard && "border-b border-border/70")}>
         {items.map((item) => {
           const isActive = item.key === activeKey;
           return (

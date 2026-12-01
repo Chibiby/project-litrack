@@ -21,6 +21,7 @@ export function SectionTabNav({ items, label }: { items: TabNavItem[]; label?: s
   return (
     <TabNav
       label={label}
+      inCard
       activeKey={active}
       items={items.map((i) => ({ ...i, href: withSchool(i.href) }))}
     />

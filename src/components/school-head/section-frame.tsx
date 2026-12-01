@@ -40,7 +40,11 @@ export function SchoolHeadSectionLayout({
   hero: ReactNode;
   /** Shown on every tab, between the hero and the tabs. */
   top?: ReactNode;
-  /** Usually a `SectionTabNav`. Tabs that live inside a list card go in the page instead. */
+  /**
+   * Usually a `SectionTabNav`. Drawn as the first row of a card that also
+   * holds the tab's content. Tabs that live inside a list card go in the page
+   * instead.
+   */
   tabs?: ReactNode;
   children: ReactNode;
 }) {
@@ -49,8 +53,16 @@ export function SchoolHeadSectionLayout({
       <PageFrame>
         <div className="mb-4">{hero}</div>
         {top ? <div className="mb-4">{top}</div> : null}
-        {tabs ? <div className="mb-4">{tabs}</div> : null}
-        {children}
+        {tabs ? (
+          // The tabs and what they switch sit in one card (owner 2026-12-02),
+          // like the Teachers list card.
+          <section className="min-w-0 overflow-hidden rounded-lg border border-border/60 bg-card">
+            {tabs}
+            <div className="min-w-0 p-3 sm:p-4">{children}</div>
+          </section>
+        ) : (
+          children
+        )}
       </PageFrame>
     </main>
   );

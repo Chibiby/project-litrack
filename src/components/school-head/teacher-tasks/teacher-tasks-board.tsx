@@ -4,7 +4,6 @@ import { useId, useMemo, useRef, useState } from "react";
 import { CheckCheck, Download, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { FacetSelect } from "@/components/ui/facet-select";
 import { SEARCH_BAR_WIDTH, SearchInput } from "@/components/ui/search-input";
 import { FilterMenu } from "@/components/ui/filter-menu";
@@ -133,168 +132,168 @@ export function TeacherTasksBoard({
         <span className="font-medium text-foreground">Periods checked.</span> {periodLine}
       </p>
 
-      <Card>
-        <CardContent className="p-0">
-          <div className="flex flex-wrap items-end gap-3 border-b px-4 py-3">
-            <SearchInput
-              id={`${uid}-search`}
-              className={SEARCH_BAR_WIDTH}
-              label="Search teachers by name"
-              placeholder="Search by teacher name"
-              value={q}
-              onValueChange={setQ}
-              onClear={() => setQ("")}
-            />
-            {/* Task and Pending only sit behind one Filters button. */}
-            <FilterMenu
-              activeCount={(kind !== "ALL" ? 1 : 0) + (effectivePendingOnly && kind === "ALL" ? 1 : 0)}
+      {/* Bleeds to the edges of the Compliance card that holds the tabs
+          (owner 2026-12-02), so the list is not a card inside a card. */}
+      <div className="-mx-3 -mb-3 border-t border-border/60 sm:-mx-4 sm:-mb-4">
+        <div className="flex flex-wrap items-end gap-3 border-b px-4 py-3">
+          <SearchInput
+            id={`${uid}-search`}
+            className={SEARCH_BAR_WIDTH}
+            label="Search teachers by name"
+            placeholder="Search by teacher name"
+            value={q}
+            onValueChange={setQ}
+            onClear={() => setQ("")}
+          />
+          {/* Task and Pending only sit behind one Filters button. */}
+          <FilterMenu
+            activeCount={(kind !== "ALL" ? 1 : 0) + (effectivePendingOnly && kind === "ALL" ? 1 : 0)}
+          >
+          <div className="w-full">
+            <FacetSelect
+              id={`${uid}-kind`}
+              label="Task"
+              value={kind}
+              onValueChange={(v) => chooseKind(v === "ALL" || isTeacherTaskKind(v) ? v : "ALL")}
             >
-            <div className="w-full">
-              <FacetSelect
-                id={`${uid}-kind`}
-                label="Task"
-                value={kind}
-                onValueChange={(v) => chooseKind(v === "ALL" || isTeacherTaskKind(v) ? v : "ALL")}
-              >
-                <SelectItem value="ALL">All tasks</SelectItem>
-                {kinds.map((k) => (
-                  <SelectItem key={k} value={k}>
-                    {TEACHER_TASK_LABELS[k]}
-                  </SelectItem>
-                ))}
-              </FacetSelect>
-            </div>
-            <div className="flex min-h-11 items-center gap-2">
-              <Switch
-                id={switchId}
-                checked={effectivePendingOnly}
-                disabled={kind !== "ALL"}
-                onCheckedChange={setPendingOnly}
-              />
-              <label htmlFor={switchId} className="text-sm">
-                Pending only
-              </label>
-            </div>
-            </FilterMenu>
-            {filtersActive ? (
-              <Button type="button" size="sm" variant="ghost" onClick={clearFilters}>
-                Clear filters
-              </Button>
-            ) : null}
-            <div className="flex flex-wrap items-center gap-2 lg:ml-auto">
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className="gap-1.5"
-                loading={exporting}
-                loadingText="Preparing…"
-                disabled={total === 0}
-                onClick={() => void runExport()}
-              >
-                <Download aria-hidden />
-                Export to Excel
-              </Button>
-            </div>
+              <SelectItem value="ALL">All tasks</SelectItem>
+              {kinds.map((k) => (
+                <SelectItem key={k} value={k}>
+                  {TEACHER_TASK_LABELS[k]}
+                </SelectItem>
+              ))}
+            </FacetSelect>
           </div>
-          <p className="border-b px-4 py-2 text-xs text-muted-foreground">
-            Export covers {exportScope}
-          </p>
+          <div className="flex min-h-11 items-center gap-2">
+            <Switch
+              id={switchId}
+              checked={effectivePendingOnly}
+              disabled={kind !== "ALL"}
+              onCheckedChange={setPendingOnly}
+            />
+            <label htmlFor={switchId} className="text-sm">
+              Pending only
+            </label>
+          </div>
+          </FilterMenu>
+          {filtersActive ? (
+            <Button type="button" size="sm" variant="ghost" onClick={clearFilters}>
+              Clear filters
+            </Button>
+          ) : null}
+          <div className="flex flex-wrap items-center gap-2 lg:ml-auto">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="gap-1.5"
+              loading={exporting}
+              loadingText="Preparing…"
+              disabled={total === 0}
+              onClick={() => void runExport()}
+            >
+              <Download aria-hidden />
+              Export to Excel
+            </Button>
+          </div>
+        </div>
+        <p className="border-b px-4 py-2 text-xs text-muted-foreground">
+          Export covers {exportScope}
+        </p>
 
-          {total === 0 ? (
+        {total === 0 ? (
+          <EmptyState
+            icon={Users}
+            title={`No ${whoMany} to track yet`}
+            description={
+              scope === "ARAL"
+                ? "Teachers appear here once they are the ARAL tutor of at least one ARAL learner."
+                : "Approved, active teachers appear here once they join this school."
+            }
+            className="m-4"
+          />
+        ) : visibleRows.length === 0 ? (
+          filtersActive ? (
             <EmptyState
               icon={Users}
-              title={`No ${whoMany} to track yet`}
+              title="No teachers match"
               description={
-                scope === "ARAL"
-                  ? "Teachers appear here once they are the ARAL tutor of at least one ARAL learner."
-                  : "Approved, active teachers appear here once they join this school."
+                needle
+                  ? `No teacher in this view has a name containing "${q.trim()}".`
+                  : `No teacher is behind on ${kind === "ALL" ? "any task" : TEACHER_TASK_LABELS[kind]}.`
               }
               className="m-4"
             />
-          ) : visibleRows.length === 0 ? (
-            filtersActive ? (
-              <EmptyState
-                icon={Users}
-                title="No teachers match"
-                description={
-                  needle
-                    ? `No teacher in this view has a name containing "${q.trim()}".`
-                    : `No teacher is behind on ${kind === "ALL" ? "any task" : TEACHER_TASK_LABELS[kind]}.`
-                }
-                className="m-4"
-              />
-            ) : (
-              <EmptyState
-                icon={CheckCheck}
-                title={`All ${whoMany} are up to date`}
-                description="Nobody has a pending task for the periods above."
-                className="m-4"
-              />
-            )
           ) : (
-            <>
-              <div className="hidden xl:block">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Teacher</TableHead>
-                      <TableHead>Advisory</TableHead>
-                      {kinds.map((k) => (
-                        <TableHead key={k}>{TEACHER_TASK_LABELS[k]}</TableHead>
-                      ))}
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {visibleRows.map((row) => (
-                      <TableRow key={row.teacherId} className="align-top">
-                        <TableCell className="font-medium">{row.name}</TableCell>
-                        <TableCell className="text-sm text-muted-foreground">
-                          {row.advisorySections.length > 0
-                            ? row.advisorySections.map((s) => s.label).join(", ")
-                            : "No advisory"}
-                        </TableCell>
-                        {kinds.map((k) => (
-                          <TableCell key={k} className="min-w-36 max-w-56">
-                            <TaskStatusCell status={row.tasks[k]} />
-                          </TableCell>
-                        ))}
-                      </TableRow>
+            <EmptyState
+              icon={CheckCheck}
+              title={`All ${whoMany} are up to date`}
+              description="Nobody has a pending task for the periods above."
+              className="m-4"
+            />
+          )
+        ) : (
+          <>
+            <div className="hidden xl:block">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Teacher</TableHead>
+                    <TableHead>Advisory</TableHead>
+                    {kinds.map((k) => (
+                      <TableHead key={k}>{TEACHER_TASK_LABELS[k]}</TableHead>
                     ))}
-                  </TableBody>
-                </Table>
-              </div>
-
-              <ul className="divide-y divide-border/60 xl:hidden" aria-label="Teachers and their tasks">
-                {visibleRows.map((row) => (
-                  <li key={row.teacherId} className="flex flex-col gap-3 px-3 py-3 sm:px-4">
-                    <div className="min-w-0">
-                      <p className="font-medium text-foreground">{row.name}</p>
-                      <p className="text-sm text-muted-foreground">
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {visibleRows.map((row) => (
+                    <TableRow key={row.teacherId} className="align-top">
+                      <TableCell className="font-medium">{row.name}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground">
                         {row.advisorySections.length > 0
                           ? row.advisorySections.map((s) => s.label).join(", ")
                           : "No advisory"}
-                      </p>
-                    </div>
-                    <dl className="grid gap-3 sm:grid-cols-2">
+                      </TableCell>
                       {kinds.map((k) => (
-                        <div key={k} className="min-w-0">
-                          <dt className="mb-1 text-xs font-medium text-foreground">
-                            {TEACHER_TASK_LABELS[k]}
-                          </dt>
-                          <dd>
-                            <TaskStatusCell status={row.tasks[k]} />
-                          </dd>
-                        </div>
+                        <TableCell key={k} className="min-w-36 max-w-56">
+                          <TaskStatusCell status={row.tasks[k]} />
+                        </TableCell>
                       ))}
-                    </dl>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </CardContent>
-      </Card>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+
+            <ul className="divide-y divide-border/60 xl:hidden" aria-label="Teachers and their tasks">
+              {visibleRows.map((row) => (
+                <li key={row.teacherId} className="flex flex-col gap-3 px-3 py-3 sm:px-4">
+                  <div className="min-w-0">
+                    <p className="font-medium text-foreground">{row.name}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {row.advisorySections.length > 0
+                        ? row.advisorySections.map((s) => s.label).join(", ")
+                        : "No advisory"}
+                    </p>
+                  </div>
+                  <dl className="grid gap-3 sm:grid-cols-2">
+                    {kinds.map((k) => (
+                      <div key={k} className="min-w-0">
+                        <dt className="mb-1 text-xs font-medium text-foreground">
+                          {TEACHER_TASK_LABELS[k]}
+                        </dt>
+                        <dd>
+                          <TaskStatusCell status={row.tasks[k]} />
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
     </div>
   );
 }
