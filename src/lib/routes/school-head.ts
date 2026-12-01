@@ -37,7 +37,8 @@ export const SCHOOL_HEAD_ROUTES = {
    */
   schoolGradeLevels: "/school-head/school",
   schoolYears: "/school-head/school/years",
-  schoolInfo: "/school-head/school/info",
+  /** School details now live in Settings (owner 2026-12-01); the old Overview path redirects here. */
+  settingsSchool: "/school-head/settings/school",
 
   /**
    * Teachers workspace. The path is unchanged and Active remains the default
@@ -100,7 +101,9 @@ export type SchoolHeadRoute =
 export const SCHOOL_HEAD_LEGACY_ROUTES = {
   "/school-head/school-years": SCHOOL_HEAD_ROUTES.schoolYears,
   "/school-head/grade-levels": SCHOOL_HEAD_ROUTES.schoolGradeLevels,
-  "/school-head/school-info": SCHOOL_HEAD_ROUTES.schoolInfo,
+  "/school-head/school-info": SCHOOL_HEAD_ROUTES.settingsSchool,
+  /** The School group's Overview page, folded into Settings (owner 2026-12-01). */
+  "/school-head/school/info": SCHOOL_HEAD_ROUTES.settingsSchool,
   /** Soft-deprecated well before this restructure: sections live under grade levels. */
   "/school-head/sections": SCHOOL_HEAD_ROUTES.schoolGradeLevels,
 } as const;

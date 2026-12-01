@@ -150,7 +150,7 @@ export const updateSchoolInfo = action(
       { userId: user.id }
     );
 
-    revalidatePath(SCHOOL_HEAD_ROUTES.schoolInfo);
+    revalidatePath(SCHOOL_HEAD_ROUTES.settingsSchool);
     revalidateSchoolDashboard(user.schoolId);
     revalidateSchoolName(user.schoolId);
     revalidateSchoolsList();

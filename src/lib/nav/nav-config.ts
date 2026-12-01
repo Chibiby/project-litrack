@@ -327,14 +327,14 @@ export function getNavGroups(
         },
         {
           // Everything about the school itself: its details, its year, its
-          // grades and sections, and the programmes it runs. Overview, School
+          // grades and sections, and the programmes it runs. Its details moved to
+          // Settings > School (owner 2026-12-01). Overview, School
           // Year and Grade and Section were once tabs of one "School Setup"
           // page; each is its own entry now. Longest-prefix matching keeps
           // Grade and Section (`/school-head/school`) from lighting up on the
           // other two, whose paths extend it.
           label: "School",
           items: [
-            { id: "school-head-school-info", label: "Overview", href: SCHOOL_HEAD_ROUTES.schoolInfo, icon: School },
             { id: "school-head-school-years", label: "School Year", href: SCHOOL_HEAD_ROUTES.schoolYears, icon: CalendarRange },
             { id: "school-head-school", label: "Grade and Section", href: SCHOOL_HEAD_ROUTES.school, icon: Layers },
             { id: "school-head-term-subjects", label: "End-of-Term Subjects", href: SCHOOL_HEAD_ROUTES.termSubjects, icon: ListOrdered },

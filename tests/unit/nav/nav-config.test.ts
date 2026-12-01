@@ -493,15 +493,13 @@ describe("getNavGroups — school head", () => {
       "/school-head/monitoring/discrepancies",
     ]);
     expect(groups[3].items.map((i) => i.label)).toEqual([
-      "Overview",
       "School Year",
       "Grade and Section",
       "End-of-Term Subjects",
       "ARAL program",
       "Kindergarten Checklist",
     ]);
-    expect(groups[3].items.slice(0, 3).map((i) => i.href)).toEqual([
-      "/school-head/school/info",
+    expect(groups[3].items.slice(0, 2).map((i) => i.href)).toEqual([
       "/school-head/school/years",
       "/school-head/school",
     ]);

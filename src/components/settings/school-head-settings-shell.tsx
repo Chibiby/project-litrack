@@ -1,22 +1,23 @@
 import Link from "next/link";
-import { ChevronRight, KeyRound, UserCircle, type LucideIcon } from "lucide-react";
+import { ChevronRight, KeyRound, School, UserCircle, type LucideIcon } from "lucide-react";
 import { PageHero } from "@/components/shell/page-hero";
 import { Surface } from "@/components/ui/surface";
 import { SCHOOL_HEAD_ROUTES } from "@/lib/routes/school-head";
 import { cn } from "@/lib/utils";
 
-export type SchoolHeadSettingsSection = "profile" | "security";
+export type SchoolHeadSettingsSection = "profile" | "security" | "school";
 
 const ROWS: { key: SchoolHeadSettingsSection; label: string; icon: LucideIcon; href: string }[] = [
   { key: "profile", label: "Profile", icon: UserCircle, href: SCHOOL_HEAD_ROUTES.settingsProfile },
   { key: "security", label: "Security", icon: KeyRound, href: SCHOOL_HEAD_ROUTES.settingsSecurity },
+  { key: "school", label: "School", icon: School, href: SCHOOL_HEAD_ROUTES.settingsSchool },
 ];
 
 function SettingsNavCard({ active }: { active: SchoolHeadSettingsSection }) {
   return (
     <Surface as="section" className="rounded-lg p-4">
       <h2 className="text-base font-semibold text-foreground">Settings</h2>
-      <p className="mt-0.5 text-sm text-muted-foreground">Manage your account and school head profile.</p>
+      <p className="mt-0.5 text-sm text-muted-foreground">Manage your account, profile and school details.</p>
       <nav aria-label="Settings" className="mt-3">
         <ul className="space-y-1">
           {ROWS.map((row) => {
@@ -61,7 +62,7 @@ function SettingsNavCard({ active }: { active: SchoolHeadSettingsSection }) {
  * v2 chrome for the School Head's Settings pages: the page hero, then the
  * Settings card beside the page content. Mirrors `TeacherSettingsShell`
  * (`src/components/settings/teacher-settings-shell.tsx`) — same hero geometry,
- * same nav-card shape, scoped to the School Head's own two routes. `/admin`
+ * same nav-card shape, scoped to the School Head's own routes. `/admin`
  * keeps the plain `SettingsShell`.
  *
  * Below lg the content column is `display: contents`, so its children sit in
@@ -88,7 +89,7 @@ export function SchoolHeadSettingsShell({
           Profile Settings
         </h1>
         <p className="mt-2 max-w-44 text-sm leading-snug text-slate-600 dark:text-slate-300 sm:max-w-sm sm:text-base lg:max-w-md lg:text-lg lg:text-slate-800">
-          Manage your account and school head profile.
+          Manage your account, profile and school details.
         </p>
       </PageHero>
 

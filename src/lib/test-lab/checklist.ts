@@ -87,7 +87,6 @@ export function buildTestLabChecklist(fixtures: TestLabChecklistFixtures): TestL
     { id: "sh-audit", role: "SCHOOL_HEAD", group: "Dashboard", label: "Audit log", href: "/school-head/audit" },
     { id: "sh-grade-levels", role: "SCHOOL_HEAD", group: "School", label: "Grade and Section", href: "/school-head/school" },
     { id: "sh-school-years", role: "SCHOOL_HEAD", group: "School", label: "School Year", href: "/school-head/school/years" },
-    { id: "sh-school-info", role: "SCHOOL_HEAD", group: "School", label: "Overview", href: "/school-head/school/info" },
     { id: "sh-ip-learners", role: "SCHOOL_HEAD", group: "Reports", label: "IP learners", href: "/school-head/ip-learners" },
     { id: "sh-reports", role: "SCHOOL_HEAD", group: "Reports", label: "Reports", href: "/school-head/reports" },
     { id: "sh-term-subjects", role: "SCHOOL_HEAD", group: "Reports", label: "Term subjects", href: "/school-head/term-subjects" },
@@ -106,6 +105,7 @@ export function buildTestLabChecklist(fixtures: TestLabChecklistFixtures): TestL
     { id: "sh-teachers-removed", role: "SCHOOL_HEAD", group: "Teachers", label: "Teachers (removed)", href: "/school-head/teachers/removed" },
     { id: "sh-settings-profile", role: "SCHOOL_HEAD", group: "Settings", label: "Profile", href: "/school-head/settings/profile" },
     { id: "sh-settings-security", role: "SCHOOL_HEAD", group: "Settings", label: "Security", href: "/school-head/settings/security" },
+    { id: "sh-settings-school", role: "SCHOOL_HEAD", group: "Settings", label: "School", href: "/school-head/settings/school" },
     { id: "sh-profiling", role: "SCHOOL_HEAD", group: "Onboarding", label: "Profiling wizard", href: "/school-head/profiling" },
     { id: "sh-set-password", role: "SCHOOL_HEAD", group: "Onboarding", label: "First sign-in: set a password", href: TEST_LAB_SET_PASSWORD_PATH },
   ];

@@ -11,5 +11,5 @@ export default async function LegacySchoolInfoPage({ searchParams }: PageProps) 
   const qs = params.schoolId
     ? `?schoolId=${encodeURIComponent(params.schoolId)}`
     : "";
-  redirect(`${SCHOOL_HEAD_ROUTES.schoolInfo}${qs}`);
+  redirect(`${SCHOOL_HEAD_ROUTES.settingsSchool}${qs}`);
 }
