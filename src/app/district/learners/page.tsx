@@ -22,7 +22,7 @@ import { exportDistrictLearnersList } from "@/lib/actions/scoped-list-export";
 import { AppShell } from "@/components/app-shell";
 import { PageSlide } from "@/components/ui/page-slide";
 import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
-import { TableSectionSkeleton } from "@/components/loading";
+import { ManagementListSkeleton } from "@/components/admin/management/management-list-skeleton";
 import { AdminLearnersList } from "@/components/admin/management/admin-learners-list";
 import type { ListFilterField } from "@/components/admin/management/list-filter-bar";
 import {
@@ -154,7 +154,7 @@ export default async function DistrictLearnersPage({
             </Suspense>
             <Suspense
               key={listKey(raw, LIST_KEYS)}
-              fallback={<TableSectionSkeleton rows={20} columns={5} className="border border-border/60 shadow-none" />}
+              fallback={<ManagementListSkeleton figures={false} tabs={4} />}
             >
               <DirectoryBody ctx={ctx} params={params} />
             </Suspense>

@@ -19,7 +19,7 @@ import { parsePageSize } from "@/lib/ui/list-view-prefs";
 import { AppShell } from "@/components/app-shell";
 import { PageSlide } from "@/components/ui/page-slide";
 import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
-import { TableSectionSkeleton } from "@/components/loading";
+import { ManagementListSkeleton } from "@/components/admin/management/management-list-skeleton";
 import type { ListFilterField } from "@/components/admin/management/list-filter-bar";
 import {
   districtField,
@@ -149,7 +149,7 @@ export default async function DistrictTeachersPage({
             </Suspense>
             <Suspense
               key={listKey(raw, LIST_KEYS)}
-              fallback={<TableSectionSkeleton rows={20} columns={4} className="border border-border/60 shadow-none" />}
+              fallback={<ManagementListSkeleton figures={false} tabs={4} />}
             >
               <TeacherList ctx={ctx} params={params} />
             </Suspense>
