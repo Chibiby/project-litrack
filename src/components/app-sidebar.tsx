@@ -437,18 +437,6 @@ export function AppSidebar({
                   the absolute pill 1.25rem below the row it measures. */}
               <NavGlassIndicator className="!mt-0 border-transparent bg-primary shadow-md dark:border-transparent dark:bg-blue-600" activeKey={activeItemId ?? ""} />
             </nav>
-            {!isCollapsed && (
-              <div className="mt-5">
-                <Image
-                  src="/brand/sidebar-motto.webp"
-                  alt="Every Learner, Brighter Tomorrows — small progress every day leads to big results."
-                  width={480}
-                  height={525}
-                  loading="lazy"
-                  className="w-full h-auto rounded-lg"
-                />
-              </div>
-            )}
           </div>
         </ScrollArea>
 

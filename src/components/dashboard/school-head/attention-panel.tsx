@@ -149,28 +149,24 @@ export function SchoolQuickActionsPanel({
       label: "Post an announcement",
       icon: Megaphone,
       href: announcementsHref,
-      tone: "bg-aral-50 text-aral-strong hover:bg-aral-100 dark:bg-aral-950/40",
     },
     {
       id: "transfer",
       label: "Transfer learners",
       icon: ArrowRightLeft,
       href: transferHref,
-      tone: "bg-success-50 text-success-strong hover:bg-success-100 dark:bg-success-950/40",
     },
     {
       id: "teachers",
       label: "Manage teachers",
       icon: Users,
       href: teachersHref,
-      tone: "bg-blue-50 text-blue-700 hover:bg-blue-100 dark:bg-blue-950/40 dark:text-blue-200",
     },
     {
       id: "reports",
       label: "Generate a report",
       icon: FileBarChart,
       href: reportsHref,
-      tone: "bg-warning-50 text-warning-strong hover:bg-warning-100 dark:bg-warning-950/40",
     },
   ];
 
@@ -179,7 +175,7 @@ export function SchoolQuickActionsPanel({
       <div className="flex items-center gap-3 px-4 pt-4 sm:px-5">
         <span
           aria-hidden
-          className="flex size-10 shrink-0 items-center justify-center rounded-md icon-glass text-aral-strong"
+          className="flex size-10 shrink-0 items-center justify-center rounded-md icon-glass text-blue-700 dark:text-blue-200"
         >
           <Zap className="size-5" />
         </span>
@@ -188,7 +184,7 @@ export function SchoolQuickActionsPanel({
         </h2>
       </div>
 
-      {/* One column, four rows (owner 2026-12-01). */}
+      {/* One column, four rows, in the admin dashboard's row style (owner 2026-12-01). */}
       <ul className="grid grid-cols-1 gap-2 px-4 pb-4 pt-3 sm:px-5 sm:pb-5">
         {actions.map((a) => (
           <li key={a.id}>
@@ -196,13 +192,13 @@ export function SchoolQuickActionsPanel({
               href={a.href}
               prefetch
               className={cn(
-                "flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-4",
-                a.tone
+                "flex min-h-12 items-center gap-2.5 rounded-lg px-3 py-3.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:gap-3 sm:px-4",
+                "border border-blue-100 bg-glass/80 text-blue-700 hover:bg-blue-50 dark:border-blue-900/60 dark:bg-card/45 dark:text-blue-200 dark:hover:bg-blue-950/40"
               )}
             >
               <a.icon aria-hidden className="size-5 shrink-0" />
               <span className="min-w-0 flex-1 leading-snug">{a.label}</span>
-              <ChevronRight aria-hidden className="size-4 shrink-0" />
+              <ChevronRight aria-hidden className="size-4 shrink-0 opacity-60" />
             </PrefetchLink>
           </li>
         ))}
