@@ -16,7 +16,6 @@ import {
   Feather,
   FlaskConical,
   GraduationCap,
-  Layers,
   LayoutDashboard,
   LifeBuoy,
   ListOrdered,
@@ -302,23 +301,20 @@ export function getNavGroups(
             // (Non-compliance, ARAL Monitoring, Discrepancies), owner 2026-12-01.
             // Its href is the shared prefix, so every tab lights this row.
             { id: "school-head-compliance", label: "Compliance", href: SCHOOL_HEAD_ROUTES.compliance, icon: ClipboardCheck },
-          ],
-        },
-        {
-          // Everything about the school itself: its details, its year, its
-          // grades and sections, and the programmes it runs. Its details moved to
-          // Settings > School (owner 2026-12-01). Overview, School
-          // Year and Grade and Section were once tabs of one "School Setup"
-          // page; each is its own entry now. Longest-prefix matching keeps
-          // Grade and Section (`/school-head/school`) from lighting up on the
-          // other two, whose paths extend it.
-          label: "School",
-          items: [
-            { id: "school-head-school-years", label: "School Year", href: SCHOOL_HEAD_ROUTES.schoolYears, icon: CalendarRange },
-            { id: "school-head-school", label: "Grade and Section", href: SCHOOL_HEAD_ROUTES.school, icon: Layers },
-            { id: "school-head-term-subjects", label: "End-of-Term Subjects", href: SCHOOL_HEAD_ROUTES.termSubjects, icon: ListOrdered },
+            // Grade and Section, School Year, End-of-Term Subjects and
+            // Kindergarten Checklist: one tabbed section (owner 2026-12-01).
+            // The first two share the `/school-head/school` prefix; the other
+            // two keep their old URLs, so `alsoOwns` claims them.
+            {
+              id: "school-head-school",
+              label: "School",
+              href: SCHOOL_HEAD_ROUTES.school,
+              icon: School,
+              alsoOwns: /^\/school-head\/(term-subjects|terms-reports\/kinder)(\/|$)/,
+            },
+            // ARAL program joined Management (owner 2026-12-01); the old
+            // one-row "School" group is gone.
             { id: "school-head-aral", label: "ARAL program", href: SCHOOL_HEAD_ROUTES.aral, icon: Sparkles },
-            { id: "school-head-kinder-checklist", label: "Kindergarten Checklist", href: SCHOOL_HEAD_ROUTES.kinderChecklist, icon: ClipboardList },
           ],
         },
         {

@@ -5,7 +5,7 @@ import {
   resolveSchoolHeadView,
   type SchoolHeadView,
 } from "@/lib/school-head/view";
-import { SchoolHeadPage } from "@/components/school-head/school-head-page";
+import { SectionPage } from "@/components/school-head/section-frame";
 import { Callout } from "@/components/ui/callout";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { KinderChecklistHero } from "@/components/terms/kinder-checklist-hero";
@@ -42,7 +42,7 @@ interface KinderChecklistView {
  * `PrintableKinderChecklist`) via `SchoolHeadKinderChecklistExport`.
  *
  * Returns `{ hero, content }` rather than one JSX tree so the hero can be
- * threaded through `SchoolHeadPage`'s `hero` prop (spec
+ * drawn above the checklist (spec
  * `docs/school-head-ui-rework.md` section 1.3) while `content` stays this
  * page's children — one query pass, no data fetched twice.
  */
@@ -150,6 +150,7 @@ async function loadKinderChecklistView({
     return {
       hero: (
         <KinderChecklistHero
+          bare
           title="End-of-Term Reports"
           subtitle="Kindergarten"
           meta="Read-only view of a learner's competency checklist."
@@ -178,6 +179,7 @@ async function loadKinderChecklistView({
     return {
       hero: (
         <KinderChecklistHero
+          bare
           title="End-of-Term Reports"
           subtitle="Kindergarten"
           meta="Read-only view of a learner's competency checklist."
@@ -206,6 +208,7 @@ async function loadKinderChecklistView({
     return {
       hero: (
         <KinderChecklistHero
+          bare
           title="End-of-Term Reports"
           subtitle="Kindergarten"
           meta="Read-only view of a learner's competency checklist."
@@ -250,6 +253,7 @@ async function loadKinderChecklistView({
   return {
     hero: (
       <KinderChecklistHero
+        bare
         title="End-of-Term Reports"
         subtitle="Kindergarten"
         meta="Read-only view of a learner's competency checklist."
@@ -297,13 +301,13 @@ export default async function SchoolHeadKinderChecklistPage({ searchParams }: Pa
   });
 
   return (
-    <SchoolHeadPage
-      title="Kindergarten Checklist"
-      description="View a Kindergarten learner's End-of-Term competency checklist. Read-only — ratings are entered by the learner's teacher."
-      view={view}
-      hero={hero ?? undefined}
-    >
+    <SectionPage view={view}>
+      <p className="text-sm text-muted-foreground">
+        View a Kindergarten learner&apos;s End-of-Term competency checklist. Read-only — ratings are
+        entered by the learner&apos;s teacher.
+      </p>
+      {hero ? <div>{hero}</div> : null}
       {content}
-    </SchoolHeadPage>
+    </SectionPage>
   );
 }

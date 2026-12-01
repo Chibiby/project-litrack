@@ -3,7 +3,7 @@ import { ListOrdered } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { SCHOOL_HEAD_ROUTES } from "@/lib/routes/school-head";
 import { resolveSchoolHeadView, type SchoolHeadView } from "@/lib/school-head/view";
-import { SchoolHeadPage } from "@/components/school-head/school-head-page";
+import { SectionPage } from "@/components/school-head/section-frame";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { TableSectionSkeleton } from "@/components/loading";
 import { GRADE_LEVEL_LABELS } from "@/lib/constants/enum-labels";
@@ -104,17 +104,14 @@ export default async function TermSubjectsPage({ searchParams }: PageProps) {
   );
 
   return (
-    <SchoolHeadPage
-      title="End-of-Term Subjects"
-      description="Set which subjects appear on each grade's End of Terms sheet. Kindergarten uses the competency checklist instead."
-      view={view}
-      superAdminCaption="editable — every change is audited"
-      actions={
-        <ResetTermSubjectsButton
-          schoolId={view.isSuperAdminView ? view.schoolId : undefined}
-        />
-      }
-    >
+    <SectionPage view={view} superAdminCaption="editable — every change is audited">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <p className="min-w-0 flex-1 text-sm text-muted-foreground">
+          Set which subjects appear on each grade&apos;s End of Terms sheet. Kindergarten uses the
+          competency checklist instead.
+        </p>
+        <ResetTermSubjectsButton schoolId={view.isSuperAdminView ? view.schoolId : undefined} />
+      </div>
       <Suspense fallback={<TableSectionSkeleton rows={6} columns={3} />}>
         <TermSubjectsBody
           view={view}
@@ -122,6 +119,6 @@ export default async function TermSubjectsPage({ searchParams }: PageProps) {
           resetVersion={sp.resetVersion}
         />
       </Suspense>
-    </SchoolHeadPage>
+    </SectionPage>
   );
 }

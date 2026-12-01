@@ -29,6 +29,11 @@ export interface KinderChecklistHeroProps {
    * since there is nothing to switch.
    */
   topRight?: React.ReactNode;
+  /**
+   * No banner, title or art: the switcher and the three stat cards only. For
+   * the School Head's School section, whose shared hero already names the page.
+   */
+  bare?: boolean;
 }
 
 /**
@@ -48,7 +53,55 @@ export function KinderChecklistHero({
   total,
   pct,
   topRight,
+  bare = false,
 }: KinderChecklistHeroProps) {
+  const stats = (className: string) => (
+    <div className={cn(STAT_GRID, className)}>
+      <StatCard
+        title="Advisory"
+        value={advisoryLabel ?? "Not chosen"}
+        hint="Kindergarten section"
+        icon={GraduationCap}
+        tone="violet"
+        denseOnPhone
+        valueClassName="text-xl sm:text-2xl"
+      />
+      <StatCard
+        title="Learner"
+        value={learnerName ?? "None selected"}
+        hint={
+          learnerPosition && learnerCount
+            ? `${learnerPosition} of ${learnerCount}`
+            : "Currently open checklist"
+        }
+        icon={Users}
+        tone="primary"
+        denseOnPhone
+        valueClassName="text-xl sm:text-2xl"
+      />
+      <StatCard
+        title="Progress"
+        value={`${touched} / ${total}`}
+        hint="Competencies rated"
+        icon={FileCheck2}
+        tone="emerald"
+        denseOnPhone
+        progress={pct}
+        progressLabel={`${touched} of ${total} competencies rated`}
+      />
+    </div>
+  );
+
+  if (bare) {
+    return (
+      <>
+        {topRight ? <div className="flex flex-wrap justify-end gap-2">{topRight}</div> : null}
+        {stats("mt-3")}
+        <KinderLanguageNote />
+      </>
+    );
+  }
+
   return (
     <>
       <PageHero
@@ -73,40 +126,7 @@ export function KinderChecklistHero({
           {subtitle}
         </p>
 
-        <div className={cn(STAT_GRID, "mt-3 max-w-full sm:mt-4 lg:max-w-[46rem]")}>
-          <StatCard
-            title="Advisory"
-            value={advisoryLabel ?? "Not chosen"}
-            hint="Kindergarten section"
-            icon={GraduationCap}
-            tone="violet"
-            denseOnPhone
-            valueClassName="text-xl sm:text-2xl"
-          />
-          <StatCard
-            title="Learner"
-            value={learnerName ?? "None selected"}
-            hint={
-              learnerPosition && learnerCount
-                ? `${learnerPosition} of ${learnerCount}`
-                : "Currently open checklist"
-            }
-            icon={Users}
-            tone="primary"
-            denseOnPhone
-            valueClassName="text-xl sm:text-2xl"
-          />
-          <StatCard
-            title="Progress"
-            value={`${touched} / ${total}`}
-            hint="Competencies rated"
-            icon={FileCheck2}
-            tone="emerald"
-            denseOnPhone
-            progress={pct}
-            progressLabel={`${touched} of ${total} competencies rated`}
-          />
-        </div>
+        {stats("mt-3 max-w-full sm:mt-4 lg:max-w-[46rem]")}
       </PageHero>
       <KinderLanguageNote />
     </>

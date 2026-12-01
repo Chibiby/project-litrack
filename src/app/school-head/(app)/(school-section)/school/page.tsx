@@ -1,12 +1,8 @@
 import { Suspense } from "react";
-import { School, GraduationCap, Layers, CalendarRange } from "lucide-react";
 import { prisma } from "@/lib/prisma";
-import { getSchoolHeadMetricCounts } from "@/lib/dashboard/aggregates";
 import { SCHOOL_HEAD_ROUTES } from "@/lib/routes/school-head";
 import { resolveSchoolHeadView } from "@/lib/school-head/view";
-import { SchoolHeadPage } from "@/components/school-head/school-head-page";
-import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
-import { StatCard } from "@/components/dashboard/teacher/stat-cards";
+import { SectionPage } from "@/components/school-head/section-frame";
 import { ListCardSkeleton } from "@/components/loading";
 import { GradeLevelsClient } from "@/components/school-head/grade-levels-client";
 import { buildSectionPeople, personName } from "@/lib/school-head/section-people";
@@ -174,65 +170,14 @@ export default async function SchoolWorkspacePage({ searchParams }: GradeLevelsP
     SCHOOL_HEAD_ROUTES.schoolGradeLevels
   );
 
-  // Hero's stat row reuses the cached dashboard aggregate — same figures, no
-  // ad-hoc counts blocking first paint apart from `GradeLevelsGrid`'s own
-  // (heavier, deactivated-grades-included) read behind its Suspense boundary.
-  const {
-    gradeCount: activeGradeCount,
-    sectionCount: activeSectionCount,
-    activeYear,
-  } = await getSchoolHeadMetricCounts(view.schoolId);
-
   return (
-    <SchoolHeadPage
-      title="Grade and Section"
-      view={view}
-      hero={
-        <SchoolHeadHero
-          eyebrow="School"
-          eyebrowIcon={School}
-          title="Grade and Section"
-          subtitle="Your grades and sections."
-          stats={
-            <>
-              <StatCard
-                title="Active grades"
-                value={activeGradeCount}
-                hint="Grades this school offers"
-                icon={GraduationCap}
-                tone="emerald"
-                denseOnPhone
-                valueClassName="text-xl sm:text-2xl"
-              />
-              <StatCard
-                title="Sections"
-                value={activeSectionCount}
-                hint="Across all active grades"
-                icon={Layers}
-                tone="emerald"
-                denseOnPhone
-                valueClassName="text-xl sm:text-2xl"
-              />
-              <StatCard
-                title="Active school year"
-                value={activeYear?.label ?? "Not set"}
-                hint="Learners enroll against this year"
-                icon={CalendarRange}
-                tone="primary"
-                denseOnPhone
-                valueClassName="text-xl sm:text-2xl"
-              />
-            </>
-          }
-        />
-      }
-    >
+    <SectionPage view={view}>
       <Suspense fallback={<ListCardSkeleton grid items={10} />}>
         <GradeLevelsGrid
           schoolId={view.schoolId}
           isSuperAdminView={view.isSuperAdminView}
         />
       </Suspense>
-    </SchoolHeadPage>
+    </SectionPage>
   );
 }

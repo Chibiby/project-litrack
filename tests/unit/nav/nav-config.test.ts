@@ -464,12 +464,11 @@ describe("getNavGroups — admin", () => {
 });
 
 describe("getNavGroups — school head", () => {
-  it("splits nav into Overview, Management, School and Communication & Records", () => {
+  it("splits nav into Overview, Management and Communication & Records", () => {
     const groups = getNavGroups("SCHOOL_HEAD");
     expect(groups.map((g) => g.label)).toEqual([
       "Overview",
       "Management",
-      "School",
       "Communication & records",
     ]);
     // Dashboard sits above the labelled groups on its own so it reads as the
@@ -481,30 +480,34 @@ describe("getNavGroups — school head", () => {
       "Teachers",
       "Transfer",
       "Compliance",
+      "School",
+      "ARAL program",
     ]);
     expect(groups[1].items.map((i) => i.href)).toEqual([
       "/school-head/learners",
       "/school-head/teachers",
       "/school-head/transfer",
       "/school-head/monitoring",
+      "/school-head/school",
+      "/school-head/aral",
     ]);
     // Compliance is one row over three tabs (owner 2026-12-01); every tab lights it.
     const flat = flattenNavGroups(groups);
     for (const tab of ["non-compliance", "aral", "discrepancies"]) {
       expect(resolveActiveItemId(`/school-head/monitoring/${tab}`, flat)).toBe("school-head-compliance");
     }
-    expect(groups[2].items.map((i) => i.label)).toEqual([
-      "School Year",
-      "Grade and Section",
-      "End-of-Term Subjects",
-      "ARAL program",
-      "Kindergarten Checklist",
-    ]);
-    expect(groups[2].items.slice(0, 2).map((i) => i.href)).toEqual([
-      "/school-head/school/years",
+    // School is one row over four tabs (owner 2026-12-01): two share its
+    // prefix, the other two keep their old URLs and are claimed by `alsoOwns`.
+    for (const path of [
       "/school-head/school",
-    ]);
-    expect(groups[3].items.map((i) => i.label)).toEqual([
+      "/school-head/school/years",
+      "/school-head/term-subjects",
+      "/school-head/terms-reports/kinder",
+    ]) {
+      expect(resolveActiveItemId(path, flat)).toBe("school-head-school");
+    }
+    expect(resolveActiveItemId("/school-head/terms-reports", flat)).not.toBe("school-head-school");
+    expect(groups[2].items.map((i) => i.label)).toEqual([
       "Announcements",
       "Reports",
       "Audit Log",

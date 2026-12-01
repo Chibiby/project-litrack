@@ -39,14 +39,15 @@ import TeacherTermsReportsLoading from "@/app/teacher/(app)/terms-reports/loadin
 import SchoolHeadDashboardLoading from "@/app/school-head/(app)/loading";
 import SchoolHeadAralLoading from "@/app/school-head/(app)/aral/loading";
 import SchoolHeadAnnouncementsLoading from "@/app/school-head/(app)/announcements/loading";
-import SchoolWorkspaceLoading from "@/app/school-head/(app)/school/loading";
+import SchoolWorkspaceLoading from "@/app/school-head/(app)/(school-section)/school/loading";
+import SchoolYearsLoading from "@/app/school-head/(app)/(school-section)/school/years/loading";
 import SchoolHeadTeachersLoading from "@/app/school-head/(app)/teachers/loading";
-import SchoolHeadKinderChecklistLoading from "@/app/school-head/(app)/terms-reports/kinder/loading";
+import SchoolHeadKinderChecklistLoading from "@/app/school-head/(app)/(school-section)/terms-reports/kinder/loading";
 import SchoolHeadIpLearnersLoading from "@/app/school-head/(app)/ip-learners/loading";
 import SchoolHeadLearnersLoading from "@/app/school-head/(app)/learners/loading";
 import SchoolHeadAralTeachersLoading from "@/app/school-head/(app)/aral-teachers/loading";
 import SchoolHeadAuditLoading from "@/app/school-head/(app)/audit/loading";
-import SchoolHeadTermSubjectsLoading from "@/app/school-head/(app)/term-subjects/loading";
+import SchoolHeadTermSubjectsLoading from "@/app/school-head/(app)/(school-section)/term-subjects/loading";
 import SchoolHeadReportsLoading from "@/app/school-head/(app)/reports/loading";
 import {
   TEACHER_TABS,
@@ -456,30 +457,19 @@ interface SchoolHeadHeroRoute {
 const SCHOOL_HEAD_HERO_ROUTES: SchoolHeadHeroRoute[] = [
   { label: "aral", Boundary: SchoolHeadAralLoading, tabs: 0 },
   { label: "announcements", Boundary: SchoolHeadAnnouncementsLoading, tabs: 0 },
-  {
-    label: "school workspace",
-    Boundary: SchoolWorkspaceLoading,
-    tabs: 0,
-  },
-  {
-    label: "terms-reports/kinder",
-    Boundary: SchoolHeadKinderChecklistLoading,
-    tabs: 0,
-  },
   { label: "ip-learners", Boundary: SchoolHeadIpLearnersLoading, tabs: 0 },
   { label: "learners", Boundary: SchoolHeadLearnersLoading, tabs: 0 },
   { label: "aral-teachers", Boundary: SchoolHeadAralTeachersLoading, tabs: 0 },
 ];
 
 /**
- * The three routes that deliberately kept the compact title-and-description
+ * The routes that deliberately kept the compact title-and-description
  * block instead of the hero. Asserted as their own group, not merely left out
  * of the table above, so a hero wrongly added to one of these fails a test
  * too — guarding the operator's decision in both directions.
  */
 const SCHOOL_HEAD_COMPACT_ROUTES: { label: string; Boundary: ComponentType }[] = [
   { label: "audit", Boundary: SchoolHeadAuditLoading },
-  { label: "term-subjects", Boundary: SchoolHeadTermSubjectsLoading },
   { label: "reports", Boundary: SchoolHeadReportsLoading },
 ];
 
@@ -538,9 +528,22 @@ describe("School Head hero route loading boundaries", () => {
     expect(container.querySelector('[data-slot="table-skeleton"]')).not.toBeNull();
   });
 
-  it("the school workspace boundary draws no tab bar: its pages are separate sidebar entries", () => {
-    const { container } = render(<SchoolWorkspaceLoading />);
-    expect(tabSkeletonCountOf(container)).toBe(0);
+  it("the School section tabs draw only their content, under the layout's hero and tabs", () => {
+    // Grade and Section, School Year, End-of-Term Subjects and Kindergarten
+    // Checklist share one layout (owner 2026-12-01) that keeps the hero, stat
+    // groups and tabs on screen, so each boundary draws no frame of its own.
+    for (const Boundary of [
+      SchoolWorkspaceLoading,
+      SchoolYearsLoading,
+      SchoolHeadTermSubjectsLoading,
+      SchoolHeadKinderChecklistLoading,
+    ]) {
+      const { container, unmount } = render(<Boundary />);
+      expect(container.querySelector(".dashboard-glass")).toBeNull();
+      expect(tabSkeletonCountOf(container)).toBe(0);
+      expect(container.querySelector(".skeleton-shimmer")).not.toBeNull();
+      unmount();
+    }
   });
 
   it("the untabbed hero routes draw no tab bar", () => {

@@ -63,6 +63,7 @@ export function SchoolHeadSectionLayout({
 export function SectionPage({
   view,
   superAdminTop,
+  superAdminCaption,
   children,
   className = "space-y-6",
 }: {
@@ -73,12 +74,14 @@ export function SectionPage({
    * can see.
    */
   superAdminTop?: ReactNode;
+  /** Replaces the drill-down badge's default "read-only" note. */
+  superAdminCaption?: string;
   children: ReactNode;
   className?: string;
 }) {
   return (
     <div className={className}>
-      {view.isSuperAdminView ? <SuperAdminViewBadge view={view} /> : null}
+      {view.isSuperAdminView ? <SuperAdminViewBadge view={view} caption={superAdminCaption} /> : null}
       {view.isSuperAdminView ? superAdminTop : null}
       {children}
     </div>
