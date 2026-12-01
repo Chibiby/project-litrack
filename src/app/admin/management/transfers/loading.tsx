@@ -1,4 +1,4 @@
-import { TableSectionSkeleton } from "@/components/loading";
+import { TransferBoardSkeleton } from "@/components/transfers/transfer-board-skeleton";
 import { RouteLoadingOverlay } from "@/components/loading/route-loading-overlay";
 import { SchoolHeadPageSkeleton } from "@/components/school-head/page-skeleton";
 
@@ -8,7 +8,7 @@ export default function AdminTransfersLoading() {
     <RouteLoadingOverlay>
       <SchoolHeadPageSkeleton hero>
         <div className="space-y-6">
-          <TableSectionSkeleton rows={8} columns={4} />
+          <TransferBoardSkeleton picker />
         </div>
       </SchoolHeadPageSkeleton>
     </RouteLoadingOverlay>

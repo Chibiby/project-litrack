@@ -7,7 +7,7 @@ import { DISTRICT_ROUTES } from "@/lib/routes/district";
 import { AppShell } from "@/components/app-shell";
 import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
 import { Callout } from "@/components/ui/callout";
-import { TableSectionSkeleton } from "@/components/loading";
+import { TransferBoardSkeleton } from "@/components/transfers/transfer-board-skeleton";
 import { NoDistrictsState } from "@/components/district/no-districts-state";
 import { hasNoDistricts } from "@/components/district/scope-label";
 import { SchoolTransfersSection } from "@/components/transfers/school-transfers-section";
@@ -70,7 +70,7 @@ export default async function DistrictTransfersPage({ searchParams }: PageProps)
           ) : null}
           <Suspense
             key={`${params.school ?? ""}:${params.kind ?? ""}`}
-            fallback={<TableSectionSkeleton rows={8} columns={4} />}
+            fallback={<TransferBoardSkeleton picker />}
           >
             <DistrictSchoolTransfers
               scope={scope}

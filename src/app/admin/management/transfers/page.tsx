@@ -5,7 +5,7 @@ import { resolveScopeSchools } from "@/lib/summary/scope-schools";
 import { ADMIN_ROUTES } from "@/lib/routes/admin";
 import { AdminPage } from "@/components/admin/admin-page";
 import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
-import { TableSectionSkeleton } from "@/components/loading";
+import { TransferBoardSkeleton } from "@/components/transfers/transfer-board-skeleton";
 import { SchoolTransfersSection } from "@/components/transfers/school-transfers-section";
 
 export const dynamic = "force-dynamic";
@@ -60,7 +60,7 @@ export default async function AdminTransfersPage({ searchParams }: PageProps) {
     >
       <Suspense
         key={`${params.school ?? ""}:${params.kind ?? ""}`}
-        fallback={<TableSectionSkeleton rows={8} columns={4} />}
+        fallback={<TransferBoardSkeleton picker />}
       >
         <DivisionSchoolTransfers schoolParam={params.school?.trim() ?? ""} kindParam={params.kind} />
       </Suspense>

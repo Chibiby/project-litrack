@@ -13,7 +13,7 @@ import {
 import type { SchoolHeadView } from "@/lib/school-head/view";
 import { SchoolHeadPage, schoolHeadHref } from "@/components/school-head/school-head-page";
 import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
-import { TableSectionSkeleton } from "@/components/loading";
+import { TransferBoardSkeleton } from "@/components/transfers/transfer-board-skeleton";
 import { TransferPanel } from "@/components/transfers/transfer-panel";
 import { MarkTransferNoticesRead } from "@/components/transfers/mark-transfer-notices-read";
 
@@ -77,7 +77,7 @@ export default async function SchoolHeadTransferPage({ searchParams }: PageProps
     >
       {/* Opening the page answers the bell, in the browser only; a Super Admin's look leaves it alone. */}
       {view.isSuperAdminView ? null : <MarkTransferNoticesRead />}
-      <Suspense key={param} fallback={<TableSectionSkeleton rows={8} columns={4} />}>
+      <Suspense key={param} fallback={<TransferBoardSkeleton />}>
         <SchoolTransferBoard view={view} kindParam={param} />
       </Suspense>
     </SchoolHeadPage>
