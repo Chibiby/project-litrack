@@ -1,4 +1,6 @@
 import { Suspense } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { AralReportStatsSkeleton } from "@/components/aral/aral-report-skeleton";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ClipboardList, Info } from "lucide-react";
@@ -12,7 +14,6 @@ import { EmptyState } from "@/components/dashboard";
 import { TableSectionSkeleton } from "@/components/loading";
 import { ListNavigationProvider } from "@/components/nav/list-navigation";
 import { Callout } from "@/components/ui/callout";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Surface } from "@/components/ui/surface";
 import { getActiveSchoolYear } from "@/lib/cache/school-year";
 import { listKey } from "@/lib/nav/list-params";
@@ -261,13 +262,7 @@ export default async function AralBosyPage({ searchParams }: PageProps) {
       <div className="mt-4 space-y-4">
         <Suspense
           key={key}
-          fallback={
-            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-5">
-              {Array.from({ length: 5 }, (_, i) => (
-                <Skeleton key={i} className="h-24 rounded-2xl" />
-              ))}
-            </div>
-          }
+          fallback={<AralReportStatsSkeleton />}
         >
           <BosyStats data={data} />
         </Suspense>
@@ -280,11 +275,11 @@ export default async function AralBosyPage({ searchParams }: PageProps) {
 
         <ListNavigationProvider>
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <Suspense key={key} fallback={<div className="h-10" aria-hidden />}>
+            <Suspense key={key} fallback={<Skeleton aria-hidden className="h-10 w-full max-w-md" />}>
               <BosyLevelTabs data={data} level={level} hrefExtra={hrefExtra} />
             </Suspense>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
-              <Suspense fallback={<div className="h-11 lg:h-9" aria-hidden />}>
+              <Suspense fallback={<Skeleton aria-hidden className="h-11 w-full sm:w-64 lg:h-9" />}>
                 <BosyToolbarSlot data={data} q={q} grade={grade} section={sectionFilter} level={level} />
               </Suspense>
             </div>
