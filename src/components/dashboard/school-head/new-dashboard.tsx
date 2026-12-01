@@ -187,7 +187,7 @@ export function SchoolHeadNewDashboard({
               className="flex min-w-0 flex-col gap-2 p-2.5 sm:p-3"
             >
               <ComplianceRow
-                title="Complete data"
+                title="Teachers compliance"
                 icon={CircleCheck}
                 tone="primary"
                 value={
