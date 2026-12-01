@@ -199,7 +199,7 @@ function NavLink({
       aria-current={isActive ? "page" : undefined}
       data-nav-active={isActive ? "true" : undefined}
       className={cn(
-        "relative z-10 flex items-center rounded-xl text-sm font-medium transition-colors",
+        "group/navlink relative z-10 flex items-center rounded-xl text-sm font-medium transition-colors",
         collapsed ? "justify-center px-2 py-3" : "gap-3 px-3.5 py-3",
         isActive
           ? // The active row (the page you are on *or on your way to* —
@@ -229,10 +229,22 @@ function NavLink({
         collapsed ? (
           <span
             aria-hidden
-            className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-aral"
+            className={cn(
+              "absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full",
+              isActive ? "bg-white" : "bg-primary"
+            )}
           />
         ) : (
-          <span className="flex h-5 min-w-5 items-center justify-center rounded-full px-1 bg-aral text-xs font-medium tabular-nums text-aral-foreground">
+          // Blue, and white with a blue number on the hovered or current row
+          // (owner 2026-12-01), so it never sinks into the blue active pill.
+          <span
+            className={cn(
+              "flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-medium tabular-nums transition-colors",
+              isActive
+                ? "bg-white text-primary"
+                : "bg-primary text-primary-foreground group-hover/navlink:bg-white group-hover/navlink:text-primary group-focus-visible/navlink:bg-white group-focus-visible/navlink:text-primary"
+            )}
+          >
             {formatNavBadge(item.badge)}
             <span className="sr-only"> waiting</span>
           </span>
