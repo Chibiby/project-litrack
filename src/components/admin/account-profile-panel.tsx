@@ -8,7 +8,6 @@ import {
   DeleteProfilePhotoButton,
   useAccountProfile,
 } from "@/components/admin/account-profile-dialog";
-import { ListSidePanel } from "@/components/admin/management/list-side-panel";
 import { USER_ROLE_LABELS } from "@/lib/constants/enum-labels";
 import type { AccountRow } from "@/lib/admin/accounts";
 
@@ -31,23 +30,5 @@ export function AccountProfilePanel({ row }: { row: AccountRow }) {
       <Separator />
       <AccountProfileSections {...state} />
     </div>
-  );
-}
-
-/** The account picked in the list: a side panel from `lg` up, a sheet below. */
-export function AccountProfileSidePanel({
-  row,
-  noun,
-  onClose,
-}: {
-  row: AccountRow | null;
-  /** Singular, lower case: "teacher". */
-  noun: string;
-  onClose: () => void;
-}) {
-  return (
-    <ListSidePanel noun={noun} title={row?.fullName ?? null} onClose={onClose}>
-      {row ? <AccountProfilePanel key={row.id} row={row} /> : null}
-    </ListSidePanel>
   );
 }

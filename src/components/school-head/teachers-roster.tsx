@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { Users } from "lucide-react";
 import type { Prisma } from "@prisma/client";
@@ -7,6 +7,7 @@ import { SCHOOL_HEAD_ROUTES } from "@/lib/routes/school-head";
 import { resolveSchoolHeadView, type SchoolHeadView } from "@/lib/school-head/view";
 import {
   TEACHER_LIST_SORTS,
+  TEACHERS_PAGE_SIZE,
   parseTeachersListParams,
   resolveAdvisoryFacet,
   teacherAdvisoryFacetWhere,
@@ -24,7 +25,8 @@ import {
 } from "@/lib/teachers/roster";
 import { SchoolHeadPage, schoolHeadHref } from "@/components/school-head/school-head-page";
 import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
-import { TEACHER_TABS, teacherWorkspaceTabs } from "@/components/school-head/workspace-tabs";
+import { TEACHER_TABS } from "@/components/school-head/workspace-tabs";
+import { TeachersListFrame, teacherTabsStrip } from "@/components/school-head/teachers-list-frame";
 import { Callout } from "@/components/ui/callout";
 import {
   TeachersActiveTable,
@@ -34,6 +36,7 @@ import {
 import { TableSectionSkeleton } from "@/components/loading";
 import { GRADE_LEVEL_LABELS } from "@/lib/constants/enum-labels";
 import { listKey } from "@/lib/nav/list-params";
+import { parsePageSize } from "@/lib/ui/list-view-prefs";
 import {
   teacherFacetWhere,
   teacherFacetsForTab,
@@ -65,6 +68,7 @@ export const ACTIVE_TEACHERS_LIST_KEYS = [
   "advisory",
   "grade",
   "section",
+  "size",
 ] as const;
 
 export interface TeachersRosterSearchParams {
@@ -76,6 +80,8 @@ export interface TeachersRosterSearchParams {
   sort?: string;
   grade?: string;
   section?: string;
+  /** Rows per page from the list toolbar. */
+  size?: string;
 }
 
 const TAB_ROUTE: Record<TeachersRosterTab, string> = {
@@ -101,8 +107,11 @@ async function ActiveTeachersBody({
   list: rawList,
   unfilteredCount,
   tab,
+  tabs,
 }: {
   view: SchoolHeadView;
+  /** The tab strip, shown first inside the list card. */
+  tabs: ReactNode;
   list: ReturnType<typeof parseTeachersListParams>;
   /** The tab badge's number, reused as the row count when nothing is searched. */
   unfilteredCount: number;
@@ -226,13 +235,11 @@ async function ActiveTeachersBody({
 
   const gradeLevelsHref = schoolHeadHref(view, SCHOOL_HEAD_ROUTES.schoolGradeLevels);
 
-  return (
-    <>
-      {/* Both notices are about advisory capacity, so they sit on the All
-          teachers tab only: it is the one panel where the shortage stops you
-          from finishing something. */}
-      {tab !== "all" ? null : gradeLevelCount === 0 ? (
-        <Callout title="No grade levels yet">
+  // Both notices are about advisory capacity, so they sit on the All teachers
+  // tab only: it is the one panel where the shortage stops you from finishing
+  // something. The "N sections have no adviser" list was removed (owner 2026-12-01).
+  const notice =
+    tab !== "all" ? null : gradeLevelCount === 0 ? (        <Callout title="No grade levels yet">
           Teachers cannot finish profiling until this school has grade levels and
           sections to choose from. Add them in{" "}
           <Link href={gradeLevelsHref} className="font-medium underline">
@@ -249,10 +256,12 @@ async function ActiveTeachersBody({
           </Link>
           , or set a sitting adviser to Unassigned to free one up.
         </Callout>
-      ) : null}
-      {/* The "N sections have no adviser" list was removed (owner 2026-12-01). */}
+    ) : null;
 
+  return (
       <TeachersActiveTable
+        tabs={tabs}
+        notice={notice}
         rows={activeRows}
         readOnly={isSuperAdminView}
         // Withheld in the Super Admin view: the table is already read-only there,
@@ -260,6 +269,8 @@ async function ActiveTeachersBody({
         advisoryOptions={isSuperAdminView ? undefined : advisoryOptions}
         list={{
           page: list.page,
+          pageSize: list.pageSize,
+          defaultPageSize: TEACHERS_PAGE_SIZE,
           totalPages: teachersTotalPages(activeCount, list.pageSize),
           totalCount: activeCount,
           q: list.q,
@@ -288,7 +299,6 @@ async function ActiveTeachersBody({
           },
         }}
       />
-    </>
   );
 }
 
@@ -302,7 +312,7 @@ export async function SchoolHeadTeachersRosterPage({
 }) {
   const { view } = await resolveSchoolHeadView(params.schoolId, TAB_ROUTE[tab]);
 
-  const list = parseTeachersListParams(params);
+  const list = parseTeachersListParams(params, parsePageSize(params.size, TEACHERS_PAGE_SIZE));
   // Awaited outside the Suspense boundary because the tab bar renders above it:
   // the badges paint with the frame, and only the roster itself streams.
   const counts = await teacherTabCounts(view.schoolId);
@@ -312,8 +322,6 @@ export async function SchoolHeadTeachersRosterPage({
       title="Teachers"
       view={view}
       callout={<SchoolHeadTeachersStatGroup view={view} />}
-      tabs={teacherWorkspaceTabs(counts)}
-      activeTab={TAB_KEY[tab]}
       hero={
         <SchoolHeadHero
           eyebrow="Staff"
@@ -325,10 +333,15 @@ export async function SchoolHeadTeachersRosterPage({
     >
       <Suspense
         key={listKey({ ...params }, ACTIVE_TEACHERS_LIST_KEYS)}
-        fallback={<TableSectionSkeleton rows={8} columns={7} />}
+        fallback={
+          <TeachersListFrame view={view} counts={counts} active={TAB_KEY[tab]}>
+            <TableSectionSkeleton rows={8} columns={7} showToolbar={false} />
+          </TeachersListFrame>
+        }
       >
         <ActiveTeachersBody
           view={view}
+          tabs={teacherTabsStrip(view, counts, TAB_KEY[tab])}
           list={list}
           unfilteredCount={counts[TAB_COUNT[tab]]}
           tab={tab}

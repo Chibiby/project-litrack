@@ -26,7 +26,7 @@ import {
 } from "@/components/admin/management/list-filter-bar";
 import { ListPager, PageOutOfRangeState } from "@/components/admin/management/list-pager";
 import { ListTabs } from "@/components/admin/management/list-tabs";
-import { ListSidePanel } from "@/components/admin/management/list-side-panel";
+import { ListLayout } from "@/components/admin/management/list-layout";
 import { ProgramBadges } from "@/components/admin/management/learners-directory";
 import { AdminLearnerPanel } from "@/components/admin/management/admin-learner-panel";
 import { LearnerFactsPanel } from "@/components/admin/management/learner-facts-panel";
@@ -145,8 +145,8 @@ function AdminLearnersListInner({
   };
 
   return (
-    <div className="grid gap-4 lg:grid-cols-10 lg:items-start">
-      <section className="min-w-0 space-y-3 overflow-hidden rounded-lg border border-border/60 bg-card lg:col-span-7">
+    <ListLayout
+      tabs={
         <ListTabs
           basePath={basePath}
           tabs={LEARNER_LIST_TABS}
@@ -154,8 +154,9 @@ function AdminLearnersListInner({
           current={tab}
           label="Learner lists"
         />
-        <div className="flex flex-wrap items-start gap-x-4 gap-y-2 px-3 pt-2 sm:px-4">
-          <div role="search" aria-label="Find learners" className="min-w-0 flex-1 basis-full sm:basis-0">
+      }
+      search={
+          <div role="search" aria-label="Find learners">
             <ListFilterBar
               basePath={basePath}
               q={list.q}
@@ -183,21 +184,49 @@ function AdminLearnersListInner({
               }
             />
           </div>
-          {list.totalCount > 0 ? (
-            <div className="ml-auto">
-              <ListPager
-                basePath={basePath}
-                page={list.page}
-                pageSize={list.pageSize}
-                totalPages={list.totalPages}
-                totalCount={list.totalCount}
-                noun="learners"
-                part="nav"
-              />
-            </div>
-          ) : null}
-        </div>
-        {bulkActions ? <div className="flex flex-wrap items-center gap-2 px-3 sm:px-4">{bulkActions}</div> : null}
+      }
+      pager={
+        list.totalCount > 0 ? (
+          <ListPager
+            basePath={basePath}
+            page={list.page}
+            pageSize={list.pageSize}
+            totalPages={list.totalPages}
+            totalCount={list.totalCount}
+            noun="learners"
+            part="nav"
+          />
+        ) : null
+      }
+      bulk={bulkActions}
+      footer={
+        list.totalCount > 0 ? (
+          <ListPager
+            basePath={basePath}
+            page={list.page}
+            pageSize={list.pageSize}
+            totalPages={list.totalPages}
+            totalCount={list.totalCount}
+            noun="learners"
+            part="count"
+          />
+        ) : null
+      }
+      preview={{
+        noun: "learner",
+        title: selected?.fullName ?? null,
+        onClose: () => setSelectedId(null),
+        content: selected ? (
+          renderPanel ? (
+            <div key={selected.id}>{renderPanel(selected)}</div>
+          ) : panel === "facts" ? (
+            <LearnerFactsPanel key={selected.id} row={selected} showSchool={!hideSchool} />
+          ) : (
+            <AdminLearnerPanel key={selected.id} row={selected} />
+          )
+        ) : null,
+      }}
+    >
         <ListBusyRegion
           label="learners"
           skeleton={<TableSectionSkeleton rows={20} columns={5} showToolbar={false} />}
@@ -358,31 +387,6 @@ function AdminLearnersListInner({
             />
           )}
         </ListBusyRegion>
-        {list.totalCount > 0 ? (
-          <ListPager
-            basePath={basePath}
-            page={list.page}
-            pageSize={list.pageSize}
-            totalPages={list.totalPages}
-            totalCount={list.totalCount}
-            noun="learners"
-            part="count"
-          />
-        ) : null}
-      </section>
-      <div className="min-w-0 lg:col-span-3 lg:self-stretch">
-        <ListSidePanel noun="learner" title={selected?.fullName ?? null} onClose={() => setSelectedId(null)}>
-          {selected ? (
-            renderPanel ? (
-              <div key={selected.id}>{renderPanel(selected)}</div>
-            ) : panel === "facts" ? (
-              <LearnerFactsPanel key={selected.id} row={selected} showSchool={!hideSchool} />
-            ) : (
-              <AdminLearnerPanel key={selected.id} row={selected} />
-            )
-          ) : null}
-        </ListSidePanel>
-      </div>
-    </div>
+    </ListLayout>
   );
 }

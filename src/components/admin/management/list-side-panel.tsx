@@ -47,8 +47,10 @@ export function ListSidePanel({
     return (
       <aside
         aria-label={`Selected ${noun}`}
-        className="min-w-0 rounded-lg border border-border/60 bg-card p-4 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:overscroll-contain"
+        className="min-w-0 rounded-lg border border-border/60 bg-card p-4 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto"
       >
+        {/* Names the panel on every list (owner 2026-12-01). */}
+        <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Preview</p>
         {title !== null ? (
           children
         ) : (
@@ -66,6 +68,7 @@ export function ListSidePanel({
     <Sheet open={title !== null} onOpenChange={(open) => (open ? undefined : onClose())}>
       <SheetContent side="right" aria-describedby={undefined} className="w-full overflow-y-auto sm:max-w-md">
         <SheetTitle className="sr-only">{title ?? noun}</SheetTitle>
+        <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Preview</p>
         <div className="pr-8">{title !== null ? children : null}</div>
       </SheetContent>
     </Sheet>

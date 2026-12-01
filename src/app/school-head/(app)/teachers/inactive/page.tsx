@@ -10,6 +10,7 @@ import {
   teacherTabCounts,
   toManagedRow,
 } from "@/lib/teachers/roster";
+import { TeachersListFrame, teacherTabsStrip } from "@/components/school-head/teachers-list-frame";
 import {
   SchoolHeadPage,
   schoolHeadHref,
@@ -17,13 +18,12 @@ import {
 import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
 import {
   TEACHER_TABS,
-  teacherWorkspaceTabs,
+  type TeacherTabCounts,
 } from "@/components/school-head/workspace-tabs";
 import {
   TeachersInactiveTable,
   type ActiveTeacherRow,
 } from "@/components/teachers-active-table";
-import { Surface, SurfaceBody } from "@/components/ui/surface";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { TableSectionSkeleton } from "@/components/loading";
 import { SchoolHeadTeachersStatGroup } from "@/components/school-head/teachers-stat-group";
@@ -34,7 +34,13 @@ interface InactiveTeachersPageProps {
   searchParams: Promise<{ schoolId?: string }>;
 }
 
-async function InactiveTeachersBody({ view }: { view: SchoolHeadView }) {
+async function InactiveTeachersBody({
+  view,
+  counts,
+}: {
+  view: SchoolHeadView;
+  counts: TeacherTabCounts;
+}) {
   const inactiveTeachers = await prismaFresh.user.findMany({
     where: {
       ...teacherRosterScope(view.schoolId),
@@ -48,24 +54,28 @@ async function InactiveTeachersBody({ view }: { view: SchoolHeadView }) {
 
   if (inactiveRows.length === 0) {
     return (
-      <Surface as="section">
-        <SurfaceBody>
+      <TeachersListFrame view={view} counts={counts} active={TEACHER_TABS.inactive}>
+        <div className="px-4 pb-4">
           <EmptyState
             title="No inactive teachers"
-            description="Every approved teacher can currently sign in. Deactivate one from the Active tab to pause their access."
+            description="Every approved teacher can currently sign in. Deactivate one from the All teachers tab to pause their access."
             icon={UserCheck}
             actionHref={schoolHeadHref(view, SCHOOL_HEAD_ROUTES.teachers)}
             actionLabel="View active teachers"
           />
-        </SurfaceBody>
-      </Surface>
+        </div>
+      </TeachersListFrame>
     );
   }
 
   // The table shows each teacher's learner counts, which is the point of this
   // panel: deactivating does not hand their learners to anyone else.
   return (
-    <TeachersInactiveTable rows={inactiveRows} readOnly={view.isSuperAdminView} />
+    <TeachersInactiveTable
+      rows={inactiveRows}
+      readOnly={view.isSuperAdminView}
+      tabs={teacherTabsStrip(view, counts, TEACHER_TABS.inactive)}
+    />
   );
 }
 
@@ -85,8 +95,6 @@ export default async function InactiveTeachersPage({
       title="Teachers"
       view={view}
       callout={<SchoolHeadTeachersStatGroup view={view} />}
-      tabs={teacherWorkspaceTabs(counts)}
-      activeTab={TEACHER_TABS.inactive}
       hero={
         <SchoolHeadHero
           eyebrow="Staff"
@@ -96,8 +104,14 @@ export default async function InactiveTeachersPage({
         />
       }
     >
-      <Suspense fallback={<TableSectionSkeleton rows={4} columns={7} />}>
-        <InactiveTeachersBody view={view} />
+      <Suspense
+        fallback={
+          <TeachersListFrame view={view} counts={counts} active={TEACHER_TABS.inactive}>
+            <TableSectionSkeleton rows={4} columns={7} showToolbar={false} />
+          </TeachersListFrame>
+        }
+      >
+        <InactiveTeachersBody view={view} counts={counts} />
       </Suspense>
     </SchoolHeadPage>
   );

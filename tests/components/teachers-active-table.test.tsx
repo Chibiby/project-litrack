@@ -86,6 +86,8 @@ describe("TeachersActiveTable — Name column", () => {
 describe("TeachersActiveTable — Sort by", () => {
   const list = {
     page: 1,
+    pageSize: 20,
+    defaultPageSize: 20,
     totalPages: 1,
     totalCount: 1,
     q: "",
@@ -96,14 +98,14 @@ describe("TeachersActiveTable — Sort by", () => {
     sortOptions: TEACHER_LIST_SORTS.options,
   };
 
-  it("renders the Sort by control when list carries sort + sortOptions", () => {
+  // The shared list toolbar's Sort button (owner 2026-12-01: same button group as Learners).
+  it("renders the toolbar's Sort button when list carries sort + sortOptions", () => {
     render(<TeachersActiveTable rows={[ROW]} list={list} />);
-    fireEvent.click(screen.getByRole("button", { name: /^Filters/ })); // filters live in the Filters menu
-    expect(screen.getByLabelText("Sort by")).not.toBeNull();
+    expect(screen.getByRole("button", { name: /^Sort/ })).not.toBeNull();
   });
 
   it("omits the Sort by control when list has no sort info (e.g. the inactive table's own list-less usage)", () => {
     render(<TeachersActiveTable rows={[ROW]} />);
-    expect(screen.queryByLabelText("Sort by")).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Sort/ })).toBeNull();
   });
 });

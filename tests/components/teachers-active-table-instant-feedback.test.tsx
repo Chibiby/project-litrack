@@ -84,6 +84,8 @@ const ROW: ActiveTeacherRowType = {
 
 const LIST = {
   page: 1,
+  pageSize: 20,
+  defaultPageSize: 20,
   totalPages: 1,
   totalCount: 1,
   q: "",
@@ -119,7 +121,7 @@ describe("TeachersActiveTable — instant feedback while a list navigation is pe
       within(screen.getByRole("table")).getByText("Cruz, Marivic Santos")
     ).not.toBeNull();
 
-    const search = screen.getByLabelText("Search active teachers");
+    const search = screen.getByRole("searchbox", { name: "Search teachers" });
     fireEvent.change(search, { target: { value: "cruz" } });
     fireEvent.keyDown(search, { key: "Enter" });
 
@@ -140,9 +142,10 @@ describe("TeachersActiveTable — instant feedback while a list navigation is pe
     render(<TeachersActiveTable rows={[ROW]} list={LIST} />);
     const region = document.querySelector('[data-slot="list-busy-region"]');
 
-    fireEvent.click(screen.getByRole("button", { name: /^Filters/ })); // filters live in the Filters menu
-    fireEvent.click(screen.getByRole("combobox", { name: "Advisory" }));
-    fireEvent.click(await screen.findByRole("option", { name: "Floating" }));
+    // The shared toolbar keeps the filters behind its Filter button.
+    fireEvent.click(screen.getByRole("button", { name: /^Filter/ }));
+    fireEvent.click(document.getElementById("filter-advisory") as HTMLElement);
+    fireEvent.click(within(screen.getByRole("listbox")).getByText("Floating"));
 
     expect(region?.getAttribute("aria-busy")).toBe("true");
   });

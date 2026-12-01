@@ -14,7 +14,8 @@ import {
   AccountRowActions,
   PasswordCell,
 } from "@/components/admin/account-row-actions";
-import { AccountProfileSidePanel } from "@/components/admin/account-profile-panel";
+import { AccountProfilePanel } from "@/components/admin/account-profile-panel";
+import { ListLayout } from "@/components/admin/management/list-layout";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { UserAvatar } from "@/components/user-avatar";
 import { Badge } from "@/components/ui/badge";
@@ -301,22 +302,23 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
   const show = (column: string) => !toolbar || !hidden.includes(column);
 
   return (
-    <div className={cn(toolbar && "grid gap-4 lg:grid-cols-10 lg:items-start")}>
-      {/* The page wraps the cards and this table in one container
-          (RoleAccountsPage). Search and filters sit in the table's title row. */}
-      <section className={cn("min-w-0 space-y-3 overflow-hidden rounded-lg border border-border/60 bg-card", toolbar && "lg:col-span-7")}>
-        {teachers ? <TeacherListTabs basePath={basePath} /> : null}
-        <div className={cn("flex flex-wrap items-start gap-x-4 gap-y-2 px-3 sm:px-4", teachers ? "pt-2" : "pt-4")}>
-          {/* Teachers: the tabs above name the list (owner decision 2026-11-26). */}
-          {teachers ? null : (
-            <h2 className="shrink-0 pt-2.5 text-base font-semibold lg:pt-1.5">
-              {copy.plural}{" "}
-              <span className="text-muted-foreground">
-                ({list.totalCount.toLocaleString()})
-              </span>
-            </h2>
-          )}
-          <div role="search" aria-label={`Find ${plural}`} className="min-w-0 flex-1 basis-full sm:basis-0">
+    // The page wraps the cards and this table in one container
+    // (RoleAccountsPage). Search and filters sit in the table's title row.
+    <ListLayout
+      tabs={teachers ? <TeacherListTabs basePath={basePath} /> : undefined}
+      // Teachers: the tabs above name the list (owner decision 2026-11-26).
+      heading={
+        teachers ? undefined : (
+          <h2 className="text-base font-semibold">
+            {copy.plural}{" "}
+            <span className="text-muted-foreground">
+              ({list.totalCount.toLocaleString()})
+            </span>
+          </h2>
+        )
+      }
+      search={
+          <div role="search" aria-label={`Find ${plural}`}>
             <ListFilterBar
               basePath={basePath}
               q={list.q}
@@ -355,20 +357,40 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
               }
             />
           </div>
-          {list.totalCount > 0 ? (
-            <div className="ml-auto">
-              <ListPager
-                basePath={basePath}
-                page={list.page}
-                pageSize={list.pageSize}
-                totalPages={list.totalPages}
-                totalCount={list.totalCount}
-                noun={plural}
-                part="nav"
-              />
-            </div>
-          ) : null}
-        </div>
+      }
+      pager={list.totalCount > 0 ? (
+          <ListPager
+            basePath={basePath}
+            page={list.page}
+            pageSize={list.pageSize}
+            totalPages={list.totalPages}
+            totalCount={list.totalCount}
+            noun={plural}
+            part="nav"
+          />
+      ) : null}
+      footer={list.totalCount > 0 ? (
+          <ListPager
+            basePath={basePath}
+            page={list.page}
+            pageSize={list.pageSize}
+            totalPages={list.totalPages}
+            totalCount={list.totalCount}
+            noun={plural}
+            part="count"
+          />
+      ) : null}
+      preview={
+        toolbar
+          ? {
+              noun: toolbar.noun,
+              title: selected?.fullName ?? null,
+              onClose: () => setSelectedId(null),
+              content: selected ? <AccountProfilePanel key={selected.id} row={selected} /> : null,
+            }
+          : undefined
+      }
+    >
         <ListBusyRegion
           label={plural}
           skeleton={<TableSectionSkeleton rows={20} columns={6} showToolbar={false} />}
@@ -555,23 +577,6 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
             />
           )}
         </ListBusyRegion>
-        {list.totalCount > 0 ? (
-          <ListPager
-            basePath={basePath}
-            page={list.page}
-            pageSize={list.pageSize}
-            totalPages={list.totalPages}
-            totalCount={list.totalCount}
-            noun={plural}
-            part="count"
-          />
-        ) : null}
-      </section>
-      {toolbar ? (
-        <div className="min-w-0 lg:col-span-3 lg:self-stretch">
-          <AccountProfileSidePanel row={selected} noun={toolbar.noun} onClose={() => setSelectedId(null)} />
-        </div>
-      ) : null}
-    </div>
+    </ListLayout>
   );
 }

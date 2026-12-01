@@ -3,7 +3,6 @@
 import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import { isActionFailure } from "@/lib/errors/client";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -173,15 +172,14 @@ export function TeachersPendingTable({
   };
 
   return (
-    <Card ref={rootRef}>
-      <CardContent className="p-0">
+    <div ref={rootRef}>
         <p role="status" aria-live="polite" className="sr-only">
           {announcement}
         </p>
         <h2
           ref={headingRef}
           tabIndex={-1}
-          className="border-b px-4 py-3 text-sm font-medium focus:outline-none"
+          className="px-4 pb-1 text-sm font-medium focus:outline-none"
         >
           Pending requests ({visibleRows.length})
         </h2>
@@ -254,7 +252,6 @@ export function TeachersPendingTable({
             }
           />
         )}
-      </CardContent>
-    </Card>
+    </div>
   );
 }

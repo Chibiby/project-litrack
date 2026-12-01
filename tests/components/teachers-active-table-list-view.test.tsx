@@ -115,23 +115,22 @@ describe("TeachersActiveTable — mobile list view", () => {
     expect(list.querySelectorAll("li")).toHaveLength(ROWS.length);
   });
 
-  it("wires the list's Remove button to the same removeTeacher action the table uses", async () => {
+  // Owner 2026-12-01: a row's controls live in the Preview panel, which a
+  // tap on the phone row opens, like the Super Admin lists.
+  it("opens the Preview from a list row, and its Remove calls removeTeacher", async () => {
     render(<TeachersActiveTable rows={ROWS} advisoryOptions={ADVISORY_OPTIONS} />);
 
     // teacher-2 has no ARAL learners, so Remove is not blocked (teacher-1's
     // `aralLearnerCount: 2` disables the trigger and would never open the
     // dialog — see `blockedReason` in `TeacherManageButtons`).
     const list = screen.getByRole("list", { name: "Active teachers" });
-    const listItem = within(list).getByText("Reyes, Jose").closest("li");
-    expect(listItem).not.toBeNull();
+    fireEvent.click(within(list).getByRole("button", { name: "Reyes, Jose" }));
 
-    // The phone row folds its controls under a chevron.
-    fireEvent.click(
-      within(listItem as HTMLElement).getByRole("button", { name: "Show details for Reyes, Jose" })
-    );
-    fireEvent.click(
-      within(listItem as HTMLElement).getByRole("button", { name: "Remove" })
-    );
+    const preview = screen.getByRole("complementary", { name: "Selected teacher" });
+    expect(within(preview).getByText("Preview")).not.toBeNull();
+    // No row carries a Remove button any more; only the Preview does.
+    expect(within(list).queryByRole("button", { name: "Remove" })).toBeNull();
+    fireEvent.click(within(preview).getByRole("button", { name: "Remove" }));
 
     const dialog = await screen.findByRole("alertdialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
@@ -143,15 +142,15 @@ describe("TeachersActiveTable — mobile list view", () => {
     expect(fd.get("userId")).toBe("teacher-2");
   });
 
-  it("gives the mobile advisory select a unique id, distinct from the desktop one", () => {
+  it("shows the advisory picker once, in the Preview of the picked teacher", () => {
     render(<TeachersActiveTable rows={ROWS} advisoryOptions={ADVISORY_OPTIONS} />);
 
-    const desktopSelect = document.querySelector("#advisory-add-teacher-1");
-    const mobileSelect = document.querySelector("#advisory-add-m-teacher-1");
+    // Nothing picked: no row offers an advisory picker.
+    expect(document.querySelector("[id^='advisory-add']")).toBeNull();
 
-    expect(desktopSelect).not.toBeNull();
-    expect(mobileSelect).not.toBeNull();
-    expect(mobileSelect).not.toBe(desktopSelect);
-    expect(mobileSelect?.id).not.toBe(desktopSelect?.id);
+    const table = screen.getByRole("table");
+    fireEvent.click(within(table).getByRole("button", { name: "Cruz, Marivic Santos" }));
+
+    expect(document.querySelectorAll("#advisory-add-p-teacher-1")).toHaveLength(1);
   });
 });

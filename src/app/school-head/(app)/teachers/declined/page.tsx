@@ -8,17 +8,16 @@ import {
   teacherRosterScope,
   teacherTabCounts,
 } from "@/lib/teachers/roster";
+import { TeachersListFrame } from "@/components/school-head/teachers-list-frame";
 import { SchoolHeadPage } from "@/components/school-head/school-head-page";
 import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
 import {
   TEACHER_TABS,
-  teacherWorkspaceTabs,
 } from "@/components/school-head/workspace-tabs";
 import {
   TeachersDeclinedTable,
   type DeclinedTeacherRow,
 } from "@/components/teachers-active-table";
-import { Surface, SurfaceBody } from "@/components/ui/surface";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { TableSectionSkeleton } from "@/components/loading";
 import { SchoolHeadTeachersStatGroup } from "@/components/school-head/teachers-stat-group";
@@ -56,15 +55,13 @@ async function DeclinedTeachersBody({ view }: { view: SchoolHeadView }) {
   // blank, so the empty case is answered here.
   if (declinedRows.length === 0) {
     return (
-      <Surface as="section">
-        <SurfaceBody>
+      <div className="px-4 pb-4">
           <EmptyState
             title="No declined requests"
             description="Registration requests you decline are kept here so you can let someone try again."
             icon={UserX}
           />
-        </SurfaceBody>
-      </Surface>
+      </div>
     );
   }
 
@@ -89,8 +86,6 @@ export default async function DeclinedTeachersPage({
       title="Teachers"
       view={view}
       callout={<SchoolHeadTeachersStatGroup view={view} />}
-      tabs={teacherWorkspaceTabs(counts)}
-      activeTab={TEACHER_TABS.declined}
       hero={
         <SchoolHeadHero
           eyebrow="Staff"
@@ -100,9 +95,11 @@ export default async function DeclinedTeachersPage({
         />
       }
     >
+      <TeachersListFrame view={view} counts={counts} active={TEACHER_TABS.declined}>
       <Suspense fallback={<TableSectionSkeleton rows={3} columns={4} />}>
         <DeclinedTeachersBody view={view} />
       </Suspense>
+      </TeachersListFrame>
     </SchoolHeadPage>
   );
 }

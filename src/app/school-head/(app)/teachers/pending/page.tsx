@@ -8,11 +8,11 @@ import {
   teacherRosterScope,
   teacherTabCounts,
 } from "@/lib/teachers/roster";
+import { TeachersListFrame } from "@/components/school-head/teachers-list-frame";
 import { SchoolHeadPage } from "@/components/school-head/school-head-page";
 import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
 import {
   TEACHER_TABS,
-  teacherWorkspaceTabs,
 } from "@/components/school-head/workspace-tabs";
 import { Callout } from "@/components/ui/callout";
 import {
@@ -65,12 +65,14 @@ async function PendingTeachersBody({ view, page }: { view: SchoolHeadView; page:
     <>
       {/* The one place the registration flow needs explaining is the tab where
           you act on it. */}
+      <div className="px-3 sm:px-4">
       <Callout variant="info">
         Teachers self-register from the login page and verify their email once.
         Approving one lets them sign in with their email and password and pick
         their own grade and section during profiling — you can change that from
-        the Active tab at any time.
+        the All teachers tab at any time.
       </Callout>
+      </div>
 
       {pendingRows.length === 0 && totalCount > 0 ? (
         <PageOutOfRangeState
@@ -84,6 +86,7 @@ async function PendingTeachersBody({ view, page }: { view: SchoolHeadView; page:
         <TeachersPendingTable rows={pendingRows} readOnly={view.isSuperAdminView} />
       )}
       {totalPages > 1 ? (
+        <div className="px-3 pb-3 sm:px-4">
         <ListPager
           basePath={SCHOOL_HEAD_ROUTES.teachersPending}
           page={page}
@@ -92,6 +95,7 @@ async function PendingTeachersBody({ view, page }: { view: SchoolHeadView; page:
           totalCount={totalCount}
           noun="requests"
         />
+        </div>
       ) : null}
     </>
   );
@@ -113,8 +117,6 @@ export default async function PendingTeachersPage({
       title="Teachers"
       view={view}
       callout={<SchoolHeadTeachersStatGroup view={view} />}
-      tabs={teacherWorkspaceTabs(counts)}
-      activeTab={TEACHER_TABS.pending}
       hero={
         <SchoolHeadHero
           eyebrow="Staff"
@@ -124,9 +126,11 @@ export default async function PendingTeachersPage({
         />
       }
     >
+      <TeachersListFrame view={view} counts={counts} active={TEACHER_TABS.pending}>
       <Suspense fallback={<TableSectionSkeleton rows={4} columns={4} />}>
         <PendingTeachersBody view={view} page={parseListPage(params.page)} />
       </Suspense>
+      </TeachersListFrame>
     </SchoolHeadPage>
   );
 }

@@ -231,7 +231,7 @@ function NavLink({
             aria-hidden
             className={cn(
               "absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full",
-              isActive ? "bg-white" : "bg-primary"
+              isActive ? "bg-primary-foreground" : "bg-primary"
             )}
           />
         ) : (
@@ -242,7 +242,7 @@ function NavLink({
             className={cn(
               "flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-medium tabular-nums transition-colors",
               isActive
-                ? "bg-white text-primary"
+                ? "bg-primary-foreground text-primary"
                 : "bg-primary text-primary-foreground"
             )}
           >

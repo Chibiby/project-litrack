@@ -5,17 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { SEARCH_BAR_WIDTH, SearchInput } from "@/components/ui/search-input";
-import { FilterMenu } from "@/components/ui/filter-menu";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -27,9 +17,8 @@ import {
   NoValue,
   RowActions,
 } from "@/components/ui/table";
-import { ExpandableStackedItem, ResponsiveTable, StackedList, StackedRow } from "@/components/ui/responsive-table";
+import { ResponsiveTable, StackedList, StackedRow } from "@/components/ui/responsive-table";
 import { ConfirmAction } from "@/components/confirm-action";
-import { LearnerPagination } from "@/components/learners/learner-pagination";
 import { UserAvatar } from "@/components/user-avatar";
 import {
   clearRejectedTeacher,
@@ -60,19 +49,24 @@ import {
   TEACHER_TYPE_FILTER_LABELS,
   type TeacherTypeFilter,
 } from "@/lib/teachers/teacher-filters";
-import { SortSelect } from "@/components/ui/sort-select";
 import type { SortOption } from "@/lib/sort/registry";
-import { RefreshCw, X } from "lucide-react";
+import { X } from "lucide-react";
 import { formatDate } from "@/lib/utils";
 import { designationLabel } from "@/lib/validators/profile.schema";
 import { runOptimistic, settleActionResult } from "@/lib/ui/optimistic";
 import { callAction } from "@/lib/ui/call-action";
 import { ToastedError, toastFailure } from "@/lib/ui/toast-failure";
-import {
-  ListNavigationProvider,
-  useListNavigate,
-} from "@/components/nav/list-navigation";
+import { ListNavigationProvider } from "@/components/nav/list-navigation";
 import { ListBusyRegion, TableSectionSkeleton } from "@/components/loading";
+import { ListLayout } from "@/components/admin/management/list-layout";
+import { ListFilterBar, type ListFilterField } from "@/components/admin/management/list-filter-bar";
+import { ListPager } from "@/components/admin/management/list-pager";
+import {
+  ListTable,
+  ListToolbarControls,
+  useListHiddenColumns,
+  type ListColumn,
+} from "@/components/admin/management/list-toolbar";
 
 export type TeacherGradeFacetOption = {
   id: string;
@@ -80,50 +74,12 @@ export type TeacherGradeFacetOption = {
   sections: { id: string; name: string }[];
 };
 
-const ALL_VALUE = "all";
-
-/**
- * `FacetSelect`'s look (caption over value) plus `disabled`, which the shared
- * one does not take. Kept local so the toolbar matches `SortSelect` beside it.
- */
-function ToolbarFacet({
-  id,
-  label,
-  value,
-  onValueChange,
-  disabled,
-  children,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  onValueChange: (value: string) => void;
-  disabled?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <Select value={value} onValueChange={onValueChange} disabled={disabled}>
-      <SelectTrigger
-        id={id}
-        aria-label={label}
-        className="h-auto w-full gap-2 rounded-xl py-1.5 [&>span]:line-clamp-none"
-      >
-        <span className="min-w-0 text-left">
-          <span className="block text-xs font-normal leading-tight text-muted-foreground">
-            {label}
-          </span>
-          <span className="block truncate text-sm font-medium leading-tight text-foreground">
-            <SelectValue />
-          </span>
-        </span>
-      </SelectTrigger>
-      <SelectContent>{children}</SelectContent>
-    </Select>
-  );
-}
-
 export type TeachersListPagination = {
   page: number;
+  /** Rows per page this load used (the toolbar's rows-per-page choice). */
+  pageSize: number;
+  /** The list's default rows per page, so the toolbar knows when to drop `size`. */
+  defaultPageSize: number;
   totalPages: number;
   totalCount: number;
   q: string;
@@ -385,26 +341,6 @@ function AdvisoryPicker({
   );
 }
 
-/** The desktop table's advisory cell — same picker, wrapped in a `<TableCell>`. */
-function AdvisoryCell(props: {
-  row: ActiveTeacherRow;
-  held: string[];
-  options: AdvisoryGradeOption[];
-  saving: boolean;
-  disabled: boolean;
-  onChange: (
-    row: ActiveTeacherRow,
-    sectionId: string,
-    op: "add" | "remove"
-  ) => void;
-}) {
-  return (
-    <TableCell>
-      <AdvisoryPicker {...props} />
-    </TableCell>
-  );
-}
-
 type TeacherManageActionsProps = {
   row: ActiveTeacherRow;
   mode: "active" | "inactive";
@@ -427,12 +363,12 @@ function TeacherStatusBadges({ row }: { row: ActiveTeacherRow }) {
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       {row.aralLearnerCount > 0 ? (
-        <Badge variant="outline" className="border-aral-200 text-aral-800 dark:text-aral-200">
+        <Badge variant="outline" className={BLUE_BADGE}>
           {row.aralLearnerCount} ARAL learner{row.aralLearnerCount === 1 ? "" : "s"}
         </Badge>
       ) : null}
       {row.profileCompleted ? (
-        <Badge variant="secondary">Profiled</Badge>
+        <Badge variant="outline" className={BLUE_BADGE}>Profiled</Badge>
       ) : (
         <Badge variant="outline" className="border-warning-300 text-warning-800 dark:text-warning-300">
           Awaiting profiling
@@ -558,7 +494,7 @@ function TeacherManageButtons({
         onConfirm={() => onRemove(row)}
       />
       {blockedReason ? (
-        <p className="block w-full basis-full text-xs text-muted-foreground lg:text-right">
+        <p className="block w-full basis-full text-xs text-muted-foreground">
           {blockedReason}
         </p>
       ) : null}
@@ -566,12 +502,202 @@ function TeacherManageButtons({
   );
 }
 
-/** The desktop table's action cell — same buttons, wrapped in a `<TableCell>`. */
-function TeacherManageActions(props: TeacherManageActionsProps) {
+/** The teacher's advisory sections as text, or the Floating/Unassigned chip label. */
+function AdvisoryText({ row }: { row: ActiveTeacherRow }) {
+  if (row.assignments.length > 0) {
+    return (
+      <CellText>
+        {row.assignments.map((a) => `${a.gradeName} · ${a.sectionName}`).join(", ")}
+      </CellText>
+    );
+  }
   return (
-    <TableCell className="space-x-1 text-right">
-      <TeacherManageButtons {...props} />
-    </TableCell>
+    <span className="text-muted-foreground">
+      {row.advisoryMode === "FLOATING" ? FLOATING_CHIP_LABEL : UNASSIGNED_CHIP_LABEL}
+    </span>
+  );
+}
+
+function ProfileBadge({ row }: { row: ActiveTeacherRow }) {
+  return row.profileCompleted ? (
+    <Badge variant="outline" className={BLUE_BADGE}>Profiled</Badge>
+  ) : (
+    <Badge variant="outline" className="border-warning-300 text-warning-800 dark:text-warning-300">
+      Awaiting profiling
+    </Badge>
+  );
+}
+
+/** One labelled fact in the Preview panel. */
+function PreviewFact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="space-y-1">
+      <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</dt>
+      <dd className="text-sm text-foreground">{children}</dd>
+    </div>
+  );
+}
+
+/**
+ * The picked teacher in the Preview panel: who they are, then the controls
+ * that used to sit on the row (role, grade & section, deactivate, delete photo,
+ * remove), the way the Super Admin lists show a person beside the table.
+ */
+function TeacherPreview({
+  row,
+  mode,
+  readOnly,
+  busy,
+  onSetActive,
+  onRemove,
+  onRemovePhoto,
+  onRoleSaved,
+  advisory,
+}: TeacherManageActionsProps & {
+  readOnly: boolean;
+  onRoleSaved: () => void;
+  /** The grade & section picker; null when advisory editing is off. */
+  advisory: ReactNode;
+}) {
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center gap-3">
+        <UserAvatar name={row.fullName} avatarPath={row.avatarPath} size={56} variant="full" eager />
+        <div className="min-w-0 space-y-0.5">
+          <h2 className="truncate text-base font-semibold" title={row.fullName}>
+            {row.listingName}
+          </h2>
+          <p className="truncate text-sm text-muted-foreground" title={row.email}>
+            {row.email}
+          </p>
+        </div>
+      </div>
+      <TeacherStatusBadges row={row} />
+      {!readOnly ? (
+        <div className="flex flex-wrap gap-2">
+          <TeacherManageButtons
+            row={row}
+            mode={mode}
+            busy={busy}
+            onSetActive={onSetActive}
+            onRemove={onRemove}
+            onRemovePhoto={onRemovePhoto}
+          />
+        </div>
+      ) : null}
+      <dl className="space-y-4 border-t border-border/60 pt-4">
+        <PreviewFact label="Role">
+          {row.designation === null ? (
+            <span className="text-muted-foreground">Hasn&apos;t finished profiling</span>
+          ) : readOnly ? (
+            designationLabel(row.designation)
+          ) : (
+            <span className="flex flex-wrap items-center gap-1.5">
+              {designationLabel(row.designation)}
+              <TeacherRoleDialog row={row} onSaved={onRoleSaved} />
+            </span>
+          )}
+        </PreviewFact>
+        <PreviewFact label="Grade & section">
+          {advisory ?? <AdvisoryText row={row} />}
+        </PreviewFact>
+        <PreviewFact label="ARAL learners">
+          {row.aralLearnerCount > 0 ? row.aralLearnerCount : <NoValue />}
+        </PreviewFact>
+        <PreviewFact label="Approved">
+          {row.approvedAt ? formatDate(row.approvedAt) : <NoValue />}
+        </PreviewFact>
+      </dl>
+    </div>
+  );
+}
+
+/** Blue status badges: Profiled and ARAL learners are facts, not warnings (owner 2026-12-01). */
+const BLUE_BADGE =
+  "border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-200";
+
+/** Names this list's remembered rows per page, row spacing and hidden columns. */
+const TEACHERS_LIST_KEY = "school-head-teachers";
+
+const TEACHER_COLUMNS: readonly ListColumn[] = [
+  { key: "role", label: "Role" },
+  { key: "advisory", label: "Grade & section" },
+  { key: "aral", label: "ARAL learners" },
+  { key: "profile", label: "Profile" },
+  { key: "approved", label: "Approved" },
+];
+
+/**
+ * The same search box and button group as every managed list (Filter, sort,
+ * row spacing, columns, more), so Teachers matches Learners. Every value
+ * lives in the URL; the filters a tab already answers are left out.
+ */
+function TeachersListSearch({ list }: { list: TeachersListPagination }) {
+  const types = list.typeOptions ?? TEACHER_TYPE_FILTERS;
+  const advisory = list.advisory ?? "all";
+  const fields: ListFilterField[] = [];
+  if (types.length > 0) {
+    fields.push({
+      key: "filter",
+      label: "Teacher type",
+      allLabel: "All types",
+      value: list.filter === "all" ? "" : list.filter,
+      options: types.map((t) => ({ value: t, label: TEACHER_TYPE_FILTER_LABELS[t] })),
+    });
+  }
+  if (list.advisoryFacet !== false) {
+    fields.push({
+      key: "advisory",
+      label: "Advisory",
+      allLabel: "All advisory kinds",
+      value: advisory === "all" ? "" : advisory,
+      options: ADVISORY_FILTERS.map((a) => ({ value: a, label: ADVISORY_FILTER_LABELS[a] })),
+    });
+  }
+  if (list.gradeOptions) {
+    const sections = list.gradeOptions.find((g) => g.id === list.grade)?.sections ?? [];
+    fields.push(
+      {
+        key: "grade",
+        label: "Grade",
+        allLabel: "All grades",
+        value: list.grade ?? "",
+        clears: ["section"],
+        options: list.gradeOptions.map((g) => ({ value: g.id, label: g.label })),
+      },
+      {
+        key: "section",
+        label: "Section",
+        allLabel: "All sections",
+        value: list.section ?? "",
+        disabledReason: list.grade ? undefined : "Pick a grade first",
+        options: sections.map((sec) => ({ value: sec.id, label: sec.name })),
+      }
+    );
+  }
+  return (
+    <div role="search" aria-label="Find teachers">
+      <ListFilterBar
+        basePath={list.basePath}
+        q={list.q}
+        resultCount={list.totalCount}
+        searchLabel="Search teachers"
+        labelVisible={false}
+        searchPlaceholder="Name or email…"
+        fields={fields}
+        keepParams={["schoolId"]}
+        toolbar={
+          <ListToolbarControls
+            list={TEACHERS_LIST_KEY}
+            basePath={list.basePath}
+            sort={list.sort && list.sortOptions ? { value: list.sort, options: list.sortOptions } : undefined}
+            columns={TEACHER_COLUMNS}
+            defaultPageSize={list.defaultPageSize}
+            noun="teachers"
+          />
+        }
+      />
+    </div>
   );
 }
 
@@ -583,9 +709,15 @@ function TeachersManagedTable({
   readOnly = false,
   list,
   advisoryOptions,
+  tabs,
+  notice,
 }: {
   title: string;
   emptyLabel: string;
+  /** The page's tab strip, shown first inside the list card. */
+  tabs?: ReactNode;
+  /** A notice above the table (the capacity callouts). */
+  notice?: ReactNode;
   rows: ActiveTeacherRow[];
   mode: "active" | "inactive";
   readOnly?: boolean;
@@ -599,22 +731,15 @@ function TeachersManagedTable({
   advisoryOptions?: AdvisoryGradeOption[];
 }) {
   const router = useRouter();
-  const navigate = useListNavigate();
   const [, startRowTransition] = useTransition();
-  const [refreshing, startRefreshTransition] = useTransition();
   /**
    * `rowId:action` for the request in flight. A single table-wide pending flag
    * disabled every row's controls and spun none of them, so a School Head could
    * not tell which teacher was being changed.
    */
   const [actingKey, setActingKey] = useState<string | null>(null);
-  const [searchValue, setSearchValue] = useState(list?.q ?? "");
-  const [filterValue, setFilterValue] = useState<TeacherListFilter>(
-    list?.filter ?? "all"
-  );
-  const [advisoryValue, setAdvisoryValue] = useState<TeacherAdvisoryFilter>(
-    list?.advisory ?? "all"
-  );
+  /** The row shown in the Preview panel. A page, tab or filter change remounts the list and clears it. */
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   /**
    * Rows hidden by an in-flight (or just-confirmed) deactivate/remove.
    *
@@ -655,46 +780,6 @@ function TeachersManagedTable({
    * use site and would not narrow `advisoryOptions` from a boolean flag.
    */
   const editableAdvisory = readOnly ? undefined : advisoryOptions;
-
-  const [prevListQ, setPrevListQ] = useState(list?.q ?? "");
-  // The last term this box sent to the URL. When that same term comes back it
-  // is our own search landing, and adopting it would erase characters typed
-  // while the request was in flight.
-  const [pushedQ, setPushedQ] = useState(list?.q ?? "");
-  if ((list?.q ?? "") !== prevListQ) {
-    setPrevListQ(list?.q ?? "");
-    if ((list?.q ?? "") !== pushedQ) {
-      setSearchValue(list?.q ?? "");
-      setPushedQ(list?.q ?? "");
-    }
-  }
-  const [prevListFilter, setPrevListFilter] = useState<TeacherListFilter>(
-    list?.filter ?? "all"
-  );
-  if ((list?.filter ?? "all") !== prevListFilter) {
-    setPrevListFilter(list?.filter ?? "all");
-    setFilterValue(list?.filter ?? "all");
-  }
-  const [prevListAdvisory, setPrevListAdvisory] = useState<TeacherAdvisoryFilter>(
-    list?.advisory ?? "all"
-  );
-  if ((list?.advisory ?? "all") !== prevListAdvisory) {
-    setPrevListAdvisory(list?.advisory ?? "all");
-    setAdvisoryValue(list?.advisory ?? "all");
-  }
-  const listAdvisory = list?.advisory ?? "all";
-  const [gradeValue, setGradeValue] = useState(list?.grade ?? "");
-  const [sectionValue, setSectionValue] = useState(list?.section ?? "");
-  const [prevListGrade, setPrevListGrade] = useState(list?.grade ?? "");
-  const [prevListSection, setPrevListSection] = useState(list?.section ?? "");
-  if ((list?.grade ?? "") !== prevListGrade) {
-    setPrevListGrade(list?.grade ?? "");
-    setGradeValue(list?.grade ?? "");
-  }
-  if ((list?.section ?? "") !== prevListSection) {
-    setPrevListSection(list?.section ?? "");
-    setSectionValue(list?.section ?? "");
-  }
 
   /**
    * Server data wins once it arrives for a row — but only for *that* row.
@@ -784,47 +869,6 @@ function TeachersManagedTable({
   const optimisticRows = visibleRows(rows, hiddenIds);
   const displayCount = list?.totalCount ?? optimisticRows.length;
 
-  const pushListQuery = (next: {
-    page?: number;
-    q?: string;
-    filter?: TeacherListFilter;
-    advisory?: TeacherAdvisoryFilter;
-    grade?: string;
-    section?: string;
-  }) => {
-    if (!list) return;
-    const params = new URLSearchParams();
-    for (const [k, v] of Object.entries(list.searchParams)) {
-      if (
-        v !== undefined &&
-        v !== "" &&
-        k !== "page" &&
-        k !== "q" &&
-        k !== "filter" &&
-        k !== "advisory" &&
-        k !== "grade" &&
-        k !== "section"
-      ) {
-        params.set(k, v);
-      }
-    }
-    const q = next.q !== undefined ? next.q : list.q;
-    const page = next.page !== undefined ? next.page : list.page;
-    const filter = next.filter !== undefined ? next.filter : list.filter;
-    const advisory = next.advisory !== undefined ? next.advisory : listAdvisory;
-    const grade = next.grade !== undefined ? next.grade : (list.grade ?? "");
-    const section =
-      next.section !== undefined ? next.section : (list.section ?? "");
-    if (q) params.set("q", q);
-    if (filter !== "all") params.set("filter", filter);
-    if (advisory !== "all") params.set("advisory", advisory);
-    if (grade) params.set("grade", grade);
-    if (grade && section) params.set("section", section);
-    if (page > 1) params.set("page", String(page));
-    const qs = params.toString();
-    navigate(qs ? `${list.basePath}?${qs}` : list.basePath);
-  };
-
   const onSetActive = (row: ActiveTeacherRow, isActive: boolean) => {
     setActingKey(`${row.id}:setActive`);
     // Hidden instantly, outside the transition — a plain state update in an
@@ -888,471 +932,226 @@ function TeachersManagedTable({
     }).finally(() => setActingKey(null));
   };
 
-  // Name, Email, Role, Grade & section, ARAL, Profile, Approved (+ Actions when editable).
-  const colSpan = readOnly ? 7 : 8;
+  // Name, Email, Role, Grade & section, ARAL, Profile, Approved. The row's
+  // controls live in the Preview panel (owner 2026-12-01).
+  const hidden = useListHiddenColumns(TEACHERS_LIST_KEY);
+  const show = (column: string) => !hidden.includes(column);
+  const colSpan = 1 + TEACHER_COLUMNS.filter((c) => show(c.key)).length;
+  const selected = optimisticRows.find((r) => r.id === selectedId) ?? null;
+  const busyFor = (row: ActiveTeacherRow) =>
+    actingKey === `${row.id}:setActive`
+      ? ("setActive" as const)
+      : actingKey === `${row.id}:remove`
+        ? ("remove" as const)
+        : actingKey === `${row.id}:removePhoto`
+          ? ("removePhoto" as const)
+          : null;
+  const clearAdvisoryOverride = (row: ActiveTeacherRow) =>
+    setAdvisoryOverrides((prev) => {
+      if (!(row.id in prev)) return prev;
+      const next = { ...prev };
+      delete next[row.id];
+      return next;
+    });
 
   return (
-    <Card>
-      <CardContent className="p-0">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
-          <div className="text-sm font-medium">
-            {title} ({displayCount})
-          </div>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            loading={refreshing}
-            loadingText="Refreshing…"
-            onClick={() => startRefreshTransition(() => router.refresh())}
-          >
-            {!refreshing ? <RefreshCw className="size-4" aria-hidden /> : null}
-            Refresh
-          </Button>
-        </div>
-        {list ? (
-          <div className="flex flex-wrap items-end gap-3 border-b px-4 py-3">
-            <SearchInput
-              id="teachers-search"
-              className={SEARCH_BAR_WIDTH}
-              label="Search active teachers"
-              placeholder="Search by name or email"
-              value={searchValue}
-              onValueChange={setSearchValue}
-              onDebouncedChange={(value) => {
-                const next = value.trim();
-                if (next === pushedQ) return;
-                setPushedQ(next);
-                pushListQuery({ page: 1, q: next });
-              }}
-            />
-            {/* Type, advisory kind, grade and section, with the sort, sit
-                behind one Filters button beside the search box. */}
-            <FilterMenu
-              activeCount={
-                [
-                  list.filter !== "all",
-                  listAdvisory !== "all",
-                  Boolean(list.grade),
-                  Boolean(list.section),
-                ].filter(Boolean).length
-              }
-            >
-            {(list.typeOptions ?? TEACHER_TYPE_FILTERS).length > 0 ? (
-            <div className="w-full">
-              <ToolbarFacet
-                id="teachers-filter"
-                label="Teacher type"
-                value={filterValue}
-                onValueChange={(v) => {
-                  const nextFilter = v as TeacherListFilter;
-                  setFilterValue(nextFilter);
-                  pushListQuery({ page: 1, filter: nextFilter });
-                }}
-              >
-                <SelectItem value="all">All types</SelectItem>
-                {(list.typeOptions ?? TEACHER_TYPE_FILTERS).map((t) => (
-                  <SelectItem key={t} value={t}>
-                    {TEACHER_TYPE_FILTER_LABELS[t]}
-                  </SelectItem>
-                ))}
-              </ToolbarFacet>
-            </div>
-            ) : null}
-            {list.advisoryFacet !== false ? (
-            <div className="w-full">
-              <ToolbarFacet
-                id="teachers-advisory"
-                label="Advisory"
-                value={advisoryValue}
-                onValueChange={(v) => {
-                  const nextAdvisory = v as TeacherAdvisoryFilter;
-                  setAdvisoryValue(nextAdvisory);
-                  pushListQuery({ page: 1, advisory: nextAdvisory });
-                }}
-              >
-                <SelectItem value="all">All advisory kinds</SelectItem>
-                {ADVISORY_FILTERS.map((a) => (
-                  <SelectItem key={a} value={a}>
-                    {ADVISORY_FILTER_LABELS[a]}
-                  </SelectItem>
-                ))}
-              </ToolbarFacet>
-            </div>
-            ) : null}
-            {list.gradeOptions ? (
-              <>
-                <div className="w-full">
-                  <ToolbarFacet
-                    id="teachers-grade"
-                    label="Grade"
-                    value={gradeValue || ALL_VALUE}
-                    onValueChange={(v) => {
-                      const nextGrade = v === ALL_VALUE ? "" : v;
-                      setGradeValue(nextGrade);
-                      setSectionValue("");
-                      pushListQuery({ page: 1, grade: nextGrade, section: "" });
-                    }}
-                  >
-                    <SelectItem value={ALL_VALUE}>All grades</SelectItem>
-                    {list.gradeOptions.map((g) => (
-                      <SelectItem key={g.id} value={g.id}>
-                        {g.label}
-                      </SelectItem>
-                    ))}
-                  </ToolbarFacet>
-                </div>
-                <div className="w-full">
-                  <ToolbarFacet
-                    id="teachers-section"
-                    label="Section"
-                    value={sectionValue || ALL_VALUE}
-                    disabled={!gradeValue}
-                    onValueChange={(v) => {
-                      const nextSection = v === ALL_VALUE ? "" : v;
-                      setSectionValue(nextSection);
-                      pushListQuery({ page: 1, section: nextSection });
-                    }}
-                  >
-                    <SelectItem value={ALL_VALUE}>All sections</SelectItem>
-                    {(
-                      list.gradeOptions.find((g) => g.id === gradeValue)
-                        ?.sections ?? []
-                    ).map((s) => (
-                      <SelectItem key={s.id} value={s.id}>
-                        {s.name}
-                      </SelectItem>
-                    ))}
-                  </ToolbarFacet>
-                </div>
-              </>
-            ) : null}
-            {list.sort && list.sortOptions ? (
-              <div className="w-full">
-                <SortSelect
-                  mode="link"
-                  id="teachers-sort"
-                  basePath={list.basePath}
-                  value={list.sort}
-                  options={list.sortOptions}
-                  searchParams={{
-                    ...list.searchParams,
-                    q: list.q || undefined,
-                    filter: list.filter === "all" ? undefined : list.filter,
-                    advisory: listAdvisory === "all" ? undefined : listAdvisory,
-                  }}
-                />
-              </div>
-            ) : null}
-            </FilterMenu>
-            {list.q ||
-            list.filter !== "all" ||
-            listAdvisory !== "all" ||
-            list.grade ||
-            list.section ? (
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                className="sm:self-center"
-                onClick={() => {
-                  setSearchValue("");
-                  setPushedQ("");
-                  setFilterValue("all");
-                  setAdvisoryValue("all");
-                  setGradeValue("");
-                  setSectionValue("");
-                  pushListQuery({
-                    page: 1,
-                    q: "",
-                    filter: "all",
-                    advisory: "all",
-                    grade: "",
-                    section: "",
-                  });
-                }}
-              >
-                Clear filters
-              </Button>
-            ) : null}
-          </div>
-        ) : null}
-        <ListBusyRegion
-          label="teachers"
-          skeleton={
-            <TableSectionSkeleton
-              rows={Math.min(optimisticRows.length || 8, 8)}
-              columns={colSpan}
-              showToolbar={false}
-            />
-          }
-        >
-        {/* `rowsWithBusy` is shared by the table below (lg and up) and the
-            stacked list under it (below lg) so the two never compute the busy
-            key differently. */}
-        {(() => {
-          const rowsWithBusy = optimisticRows.map((row) => ({
-            row,
-            rowBusy:
-              actingKey === `${row.id}:setActive`
-                ? ("setActive" as const)
-                : actingKey === `${row.id}:remove`
-                  ? ("remove" as const)
-                  : actingKey === `${row.id}:removePhoto`
-                    ? ("removePhoto" as const)
-                    : null,
-          }));
-          return (
-            <ResponsiveTable
-              // Wide roster: the full table needs ~1300px of its own width.
-              breakpoint={1300}
-        table={
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Email</TableHead>
-              <TableHead>Role</TableHead>
-              <TableHead>Grade &amp; section</TableHead>
-              <TableHead>ARAL learners</TableHead>
-              <TableHead>Profile</TableHead>
-              <TableHead>Approved</TableHead>
-              {!readOnly ? (
-                <TableHead>
-                  <span className="sr-only">Actions</span>
-                </TableHead>
-              ) : null}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {optimisticRows.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={colSpan} className="py-6 text-center text-muted-foreground">
-                  {emptyLabel}
-                </TableCell>
-              </TableRow>
-            ) : (
-              rowsWithBusy.map(({ row, rowBusy }) => {
-                return (
-                <TableRow key={row.id}>
-                  <TableCell className="max-w-64 font-medium">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <UserAvatar
-                        name={row.fullName}
-                        avatarPath={row.avatarPath}
-                        size={32}
-                        variant="thumb"
-                      />
-                      <CellText>{row.listingName}</CellText>
-                    </div>
-                  </TableCell>
-                  <TableCell className="max-w-64 text-sm">
-                    <CellText>{row.email}</CellText>
-                  </TableCell>
-                  <TableCell className="text-sm">
-                    {row.designation === null ? (
-                      <span className="text-muted-foreground">
-                        Hasn&apos;t finished profiling
-                      </span>
-                    ) : readOnly ? (
-                      designationLabel(row.designation)
-                    ) : (
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span>{designationLabel(row.designation)}</span>
-                        <TeacherRoleDialog
-                          row={row}
-                          onSaved={() =>
-                            setAdvisoryOverrides((prev) => {
-                              if (!(row.id in prev)) return prev;
-                              const next = { ...prev };
-                              delete next[row.id];
-                              return next;
-                            })
-                          }
-                        />
-                      </div>
-                    )}
-                  </TableCell>
-                  {editableAdvisory ? (
-                    <AdvisoryCell
-                      row={row}
-                      held={advisoryIdsFor(row)}
-                      options={editableAdvisory}
-                      saving={savingAdvisoryId === row.id}
-                      disabled={savingAdvisoryId === row.id || rowBusy !== null}
-                      onChange={onChangeAdvisory}
-                    />
-                  ) : (
-                    <TableCell className="text-sm">
-                      {row.assignments.length > 0 ? (
-                        row.assignments
-                          .map((a) => `${a.gradeName} · ${a.sectionName}`)
-                          .join(", ")
-                      ) : (
-                        <span className="text-muted-foreground">
-                          {row.advisoryMode === "FLOATING"
-                            ? FLOATING_CHIP_LABEL
-                            : UNASSIGNED_CHIP_LABEL}
-                        </span>
-                      )}
-                    </TableCell>
-                  )}
-                  <TableCell className="text-sm">
-                    {row.aralLearnerCount > 0 ? (
-                      <Badge
-                        variant="outline"
-                        className="border-aral-200 text-aral-800 dark:text-aral-200"
-                      >
-                        {row.aralLearnerCount}
-                      </Badge>
-                    ) : (
-                      <NoValue />
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    {row.profileCompleted ? (
-                      <Badge variant="secondary">Profiled</Badge>
-                    ) : (
-                      <Badge variant="outline" className="border-warning-300 text-warning-800 dark:text-warning-300">
-                        Awaiting profiling
-                      </Badge>
-                    )}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap text-sm tabular-nums text-muted-foreground">
-                    {row.approvedAt ? formatDate(row.approvedAt) : <NoValue />}
-                  </TableCell>
-                  {!readOnly ? (
-                    <TeacherManageActions
-                      row={row}
-                      mode={mode}
-                      busy={rowBusy}
-                      onSetActive={onSetActive}
-                      onRemove={onRemove}
-                      onRemovePhoto={onRemovePhoto}
-                    />
-                  ) : null}
-                </TableRow>
-                );
-              })
-            )}
-          </TableBody>
-        </Table>
-        }
-        stacked={
-        <ul className="divide-y divide-border/60" aria-label={title}>
-          {rowsWithBusy.length === 0 ? (
-            <li className="px-4 py-6 text-center text-sm text-muted-foreground">
-              {emptyLabel}
-            </li>
-          ) : (
-            rowsWithBusy.map(({ row, rowBusy }) => (
-              <ExpandableStackedItem
-                key={row.id}
-                label={row.listingName}
-                summary={
-                  <div className="flex items-start gap-3">
-                    <UserAvatar
-                      name={row.fullName}
-                      avatarPath={row.avatarPath}
-                      size={40}
-                      variant="thumb"
-                    />
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <p className="truncate font-medium text-foreground">
-                        {row.listingName}
-                      </p>
-                      <p className="truncate text-sm text-muted-foreground">
-                        {row.email}
-                      </p>
-                      <TeacherStatusBadges row={row} />
-                    </div>
-                  </div>
-                }
-              >
-                <div className="space-y-2">
-                    <p className="text-sm text-muted-foreground">
-                      {row.designation === null ? (
-                        "Hasn't finished profiling"
-                      ) : readOnly ? (
-                        designationLabel(row.designation)
-                      ) : (
-                        <span className="inline-flex flex-wrap items-center gap-1.5">
-                          {designationLabel(row.designation)}
-                          <TeacherRoleDialog
-                            row={row}
-                            onSaved={() =>
-                              setAdvisoryOverrides((prev) => {
-                                if (!(row.id in prev)) return prev;
-                                const next = { ...prev };
-                                delete next[row.id];
-                                return next;
-                              })
-                            }
-                          />
-                        </span>
-                      )}
-                    </p>
-                    <div className="text-sm text-muted-foreground">
-                      {editableAdvisory ? (
-                        <AdvisoryPicker
-                          row={row}
-                          held={advisoryIdsFor(row)}
-                          options={editableAdvisory}
-                          saving={savingAdvisoryId === row.id}
-                          disabled={savingAdvisoryId === row.id || rowBusy !== null}
-                          onChange={onChangeAdvisory}
-                          idPrefix="advisory-add-m"
-                        />
-                      ) : row.assignments.length > 0 ? (
-                        row.assignments
-                          .map((a) => `${a.gradeName} · ${a.sectionName}`)
-                          .join(", ")
-                      ) : (
-                        <span>
-                          {row.advisoryMode === "FLOATING"
-                            ? FLOATING_CHIP_LABEL
-                            : UNASSIGNED_CHIP_LABEL}
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      Approved {row.approvedAt ? formatDate(row.approvedAt) : "—"}
-                    </p>
-                </div>
-                {!readOnly ? (
-                  <div className="space-y-1.5">
-                    <p className="text-xs text-muted-foreground">Actions</p>
-                    <div className="flex flex-wrap gap-2">
-                      <TeacherManageButtons
-                        row={row}
-                        mode={mode}
-                        busy={rowBusy}
-                        onSetActive={onSetActive}
-                        onRemove={onRemove}
-                        onRemovePhoto={onRemovePhoto}
-                      />
-                    </div>
-                  </div>
-                ) : null}
-              </ExpandableStackedItem>
-            ))
-          )}
-        </ul>
-        }
-            />
-          );
-        })()}
-        </ListBusyRegion>
-        {list ? (
-          <LearnerPagination
+    <ListLayout
+      tabs={tabs}
+      heading={
+        tabs ? undefined : (
+          <h2 className="text-base font-semibold">
+            {title} <span className="text-muted-foreground">({displayCount})</span>
+          </h2>
+        )
+      }
+      search={list ? <TeachersListSearch list={list} /> : undefined}
+      pager={
+        list && list.totalCount > 0 ? (
+          <ListPager
             basePath={list.basePath}
             page={list.page}
+            pageSize={list.pageSize}
             totalPages={list.totalPages}
-            searchParams={{ ...list.searchParams, q: list.q || undefined }}
+            totalCount={list.totalCount}
+            noun="teachers"
+            part="nav"
           />
-        ) : null}
-      </CardContent>
-    </Card>
+        ) : null
+      }
+      notice={notice}
+      footer={
+        list && list.totalCount > 0 ? (
+          <ListPager
+            basePath={list.basePath}
+            page={list.page}
+            pageSize={list.pageSize}
+            totalPages={list.totalPages}
+            totalCount={list.totalCount}
+            noun="teachers"
+            part="count"
+          />
+        ) : null
+      }
+      preview={{
+        noun: "teacher",
+        title: selected?.fullName ?? null,
+        onClose: () => setSelectedId(null),
+        content: selected ? (
+          <TeacherPreview
+            key={selected.id}
+            row={selected}
+            mode={mode}
+            readOnly={readOnly}
+            busy={busyFor(selected)}
+            onSetActive={onSetActive}
+            onRemove={onRemove}
+            onRemovePhoto={onRemovePhoto}
+            onRoleSaved={() => clearAdvisoryOverride(selected)}
+            advisory={
+              editableAdvisory ? (
+                <AdvisoryPicker
+                  row={selected}
+                  held={advisoryIdsFor(selected)}
+                  options={editableAdvisory}
+                  saving={savingAdvisoryId === selected.id}
+                  disabled={savingAdvisoryId === selected.id || busyFor(selected) !== null}
+                  onChange={onChangeAdvisory}
+                  idPrefix="advisory-add-p"
+                />
+              ) : null
+            }
+          />
+        ) : null,
+      }}
+    >
+      <ListBusyRegion
+        label="teachers"
+        skeleton={
+          <TableSectionSkeleton
+            rows={Math.min(optimisticRows.length || 8, 8)}
+            columns={colSpan}
+            showToolbar={false}
+          />
+        }
+      >
+        <ResponsiveTable
+          // Read-only columns; the controls moved to the Preview panel.
+          breakpoint={900}
+          table={
+            <ListTable list={TEACHERS_LIST_KEY}>
+              <TableHeader className="[&_tr]:border-t [&_th]:h-8">
+                <TableRow>
+                  <TableHead className="pl-4">Name</TableHead>
+                  {show("role") ? <TableHead>Role</TableHead> : null}
+                  {show("advisory") ? <TableHead>Grade &amp; section</TableHead> : null}
+                  {show("aral") ? <TableHead>ARAL learners</TableHead> : null}
+                  {show("profile") ? <TableHead>Profile</TableHead> : null}
+                  {show("approved") ? <TableHead className="pr-4">Approved</TableHead> : null}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {optimisticRows.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={colSpan} className="py-6 text-center text-muted-foreground">
+                      {emptyLabel}
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  optimisticRows.map((row) => (
+                    <TableRow
+                      key={row.id}
+                      className="cursor-pointer"
+                      data-state={selected?.id === row.id ? "selected" : undefined}
+                      onClick={() => setSelectedId(row.id)}
+                    >
+                      <TableCell className="max-w-64 pl-4 font-medium">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <UserAvatar
+                            name={row.fullName}
+                            avatarPath={row.avatarPath}
+                            size={32}
+                            variant="thumb"
+                          />
+                          <div className="flex min-w-0 flex-col">
+                            {/* The keyboard way to pick the row; the click bubbles to it. */}
+                            <button
+                              type="button"
+                              aria-pressed={selected?.id === row.id}
+                              title={row.listingName}
+                              className="block min-w-0 truncate rounded-sm text-left font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                              {row.listingName}
+                            </button>
+                            {/* The email sits under the name, as on the Super Admin lists. */}
+                            <span className="truncate text-xs font-normal text-muted-foreground" title={row.email}>
+                              {row.email}
+                            </span>
+                          </div>
+                        </div>
+                      </TableCell>
+                      {show("role") ? (
+                        <TableCell className="text-sm">
+                          {row.designation === null ? (
+                            <span className="text-muted-foreground">Hasn&apos;t finished profiling</span>
+                          ) : (
+                            designationLabel(row.designation)
+                          )}
+                        </TableCell>
+                      ) : null}
+                      {show("advisory") ? (
+                        <TableCell className="max-w-56 text-sm">
+                          <AdvisoryText row={row} />
+                        </TableCell>
+                      ) : null}
+                      {show("aral") ? (
+                        <TableCell className="text-sm tabular-nums">
+                          {row.aralLearnerCount > 0 ? (
+                            <Badge variant="outline" className={BLUE_BADGE}>
+                              {row.aralLearnerCount}
+                            </Badge>
+                          ) : (
+                            <NoValue />
+                          )}
+                        </TableCell>
+                      ) : null}
+                      {show("profile") ? (
+                        <TableCell>
+                          <ProfileBadge row={row} />
+                        </TableCell>
+                      ) : null}
+                      {show("approved") ? (
+                        <TableCell className="whitespace-nowrap pr-4 text-sm tabular-nums text-muted-foreground">
+                          {row.approvedAt ? formatDate(row.approvedAt) : <NoValue />}
+                        </TableCell>
+                      ) : null}
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </ListTable>
+          }
+          stacked={
+            optimisticRows.length === 0 ? (
+              <p className="px-4 py-6 text-center text-sm text-muted-foreground">{emptyLabel}</p>
+            ) : (
+              <StackedList aria-label={title}>
+                {optimisticRows.map((row) => (
+                  <StackedRow
+                    key={row.id}
+                    leading={<UserAvatar name={row.fullName} avatarPath={row.avatarPath} size={32} variant="thumb" />}
+                    title={row.listingName}
+                    meta={<span className="truncate">{row.email}</span>}
+                    state={<TeacherStatusBadges row={row} />}
+                    onSelect={() => setSelectedId(row.id)}
+                    selected={selected?.id === row.id}
+                  />
+                ))}
+              </StackedList>
+            )
+          }
+        />
+      </ListBusyRegion>
+    </ListLayout>
   );
 }
 
@@ -1367,11 +1166,15 @@ function TeachersActiveTablePanel({
   readOnly = false,
   list,
   advisoryOptions,
+  tabs,
+  notice,
 }: {
   rows: ActiveTeacherRow[];
   readOnly?: boolean;
   list?: TeachersListPagination;
   advisoryOptions?: AdvisoryGradeOption[];
+  tabs?: ReactNode;
+  notice?: ReactNode;
 }) {
   return (
     <TeachersManagedTable
@@ -1386,6 +1189,8 @@ function TeachersActiveTablePanel({
       readOnly={readOnly}
       list={list}
       advisoryOptions={advisoryOptions}
+      tabs={tabs}
+      notice={notice}
     />
   );
 }
@@ -1395,6 +1200,8 @@ export function TeachersActiveTable(props: {
   readOnly?: boolean;
   list?: TeachersListPagination;
   advisoryOptions?: AdvisoryGradeOption[];
+  tabs?: ReactNode;
+  notice?: ReactNode;
 }) {
   return (
     <ListNavigationProvider>
@@ -1406,12 +1213,15 @@ export function TeachersActiveTable(props: {
 export function TeachersInactiveTable({
   rows,
   readOnly = false,
+  tabs,
 }: {
   rows: ActiveTeacherRow[];
   readOnly?: boolean;
+  tabs?: ReactNode;
 }) {
   return (
     <TeachersManagedTable
+      tabs={tabs}
       title="Inactive teachers"
       emptyLabel="No inactive teachers."
       rows={rows}
@@ -1428,9 +1238,8 @@ export function TeachersInactiveTable({
  */
 export function TeachersRemovedTable({ rows }: { rows: RemovedTeacherRow[] }) {
   return (
-    <Card>
-      <CardContent className="p-0">
-        <div className="border-b px-4 py-3 text-sm font-medium">
+    <div>
+        <div className="px-4 pb-1 text-sm font-medium">
           Removed teachers ({rows.length})
         </div>
         <ResponsiveTable
@@ -1478,8 +1287,7 @@ export function TeachersRemovedTable({ rows }: { rows: RemovedTeacherRow[] }) {
             </StackedList>
           }
         />
-      </CardContent>
-    </Card>
+    </div>
   );
 }
 
@@ -1517,9 +1325,8 @@ export function TeachersDeclinedTable({
   if (rows.length === 0) return null;
 
   return (
-    <Card>
-      <CardContent className="p-0">
-        <div className="border-b px-4 py-3 text-sm font-medium">Declined ({rows.length})</div>
+    <div>
+        <div className="px-4 pb-1 text-sm font-medium">Declined ({rows.length})</div>
         <ResponsiveTable
           table={
             <Table>
@@ -1579,7 +1386,6 @@ export function TeachersDeclinedTable({
             </StackedList>
           }
         />
-      </CardContent>
-    </Card>
+    </div>
   );
 }

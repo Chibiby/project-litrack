@@ -19,7 +19,7 @@ import {
 } from "@/components/admin/management/list-filter-bar";
 import { ListPager, PageOutOfRangeState } from "@/components/admin/management/list-pager";
 import { ListTabs } from "@/components/admin/management/list-tabs";
-import { ListSidePanel } from "@/components/admin/management/list-side-panel";
+import { ListLayout } from "@/components/admin/management/list-layout";
 import { ListTable, ListToolbarControls, useListHiddenColumns, type ListColumn } from "@/components/admin/management/list-toolbar";
 import { ROW_REVEAL, revealDelay } from "@/components/admin/accounts-table";
 import { TEACHER_LIST_TABS, TEACHER_LIST_TAB_LABELS, parseTeacherListTab } from "@/lib/teachers/teacher-filters";
@@ -144,11 +144,10 @@ function Inner({ rows, filters, basePath, list }: Props) {
   const show = (column: string) => !hidden.includes(column);
 
   return (
-    <div className="grid gap-4 lg:grid-cols-10 lg:items-start">
-      <section className="min-w-0 space-y-3 overflow-hidden rounded-lg border border-border/60 bg-card lg:col-span-7">
-        <ListTabs basePath={basePath} tabs={TEACHER_LIST_TABS} labels={TEACHER_LIST_TAB_LABELS} current={tab} label="Teacher lists" />
-        <div className="flex flex-wrap items-start gap-x-4 gap-y-2 px-3 pt-2 sm:px-4">
-          <div role="search" aria-label="Find teachers" className="min-w-0 flex-1 basis-full sm:basis-0">
+    <ListLayout
+      tabs={<ListTabs basePath={basePath} tabs={TEACHER_LIST_TABS} labels={TEACHER_LIST_TAB_LABELS} current={tab} label="Teacher lists" />}
+      search={
+          <div role="search" aria-label="Find teachers">
             <ListFilterBar
               basePath={basePath}
               q={list.q}
@@ -170,20 +169,36 @@ function Inner({ rows, filters, basePath, list }: Props) {
               }
             />
           </div>
-          {list.totalCount > 0 ? (
-            <div className="ml-auto">
-              <ListPager
-                basePath={basePath}
-                page={list.page}
-                pageSize={list.pageSize}
-                totalPages={list.totalPages}
-                totalCount={list.totalCount}
-                noun="teachers"
-                part="nav"
-              />
-            </div>
-          ) : null}
-        </div>
+      }
+      pager={list.totalCount > 0 ? (
+          <ListPager
+            basePath={basePath}
+            page={list.page}
+            pageSize={list.pageSize}
+            totalPages={list.totalPages}
+            totalCount={list.totalCount}
+            noun="teachers"
+            part="nav"
+          />
+      ) : null}
+      footer={list.totalCount > 0 ? (
+          <ListPager
+            basePath={basePath}
+            page={list.page}
+            pageSize={list.pageSize}
+            totalPages={list.totalPages}
+            totalCount={list.totalCount}
+            noun="teachers"
+            part="count"
+          />
+      ) : null}
+      preview={{
+        noun: "teacher",
+        title: selected?.listingName ?? null,
+        onClose: () => setSelectedId(null),
+        content: selected ? <TeacherPanel key={selected.id} row={selected} /> : null,
+      }}
+    >
         <ListBusyRegion label="teachers" skeleton={<TableSectionSkeleton rows={20} columns={4} showToolbar={false} />}>
           {rows.length === 0 ? (
             <div className="px-4 pb-4">
@@ -290,23 +305,6 @@ function Inner({ rows, filters, basePath, list }: Props) {
             />
           )}
         </ListBusyRegion>
-        {list.totalCount > 0 ? (
-          <ListPager
-            basePath={basePath}
-            page={list.page}
-            pageSize={list.pageSize}
-            totalPages={list.totalPages}
-            totalCount={list.totalCount}
-            noun="teachers"
-            part="count"
-          />
-        ) : null}
-      </section>
-      <div className="min-w-0 lg:col-span-3 lg:self-stretch">
-        <ListSidePanel noun="teacher" title={selected?.listingName ?? null} onClose={() => setSelectedId(null)}>
-          {selected ? <TeacherPanel key={selected.id} row={selected} /> : null}
-        </ListSidePanel>
-      </div>
-    </div>
+    </ListLayout>
   );
 }
