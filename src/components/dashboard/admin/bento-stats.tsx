@@ -146,7 +146,7 @@ export function AdminBentoStats({ bento }: { bento: AdminBento }) {
   );
 }
 
-function Figure({
+export function Figure({
   value,
   decimals = false,
   className,
@@ -191,7 +191,7 @@ const DIRECTION_WORD: Record<GrowthChip["direction"], string> = {
 };
 
 /** The growth chip and its "vs last week", or a muted line when there is no chip. */
-function ChipLine({
+export function ChipLine({
   chip,
   fallback,
   onAccent = false,
@@ -224,7 +224,7 @@ function ChipLine({
   );
 }
 
-function MiniCard({
+export function MiniCard({
   label,
   icon: Icon,
   value,
@@ -279,7 +279,7 @@ function MiniCard({
   );
 }
 
-type RowTone = "primary" | "success" | "warning";
+export type RowTone = "primary" | "success" | "warning";
 
 const ROW_TONE: Record<RowTone, { icon: string; bar: string }> = {
   primary: { icon: "bg-primary text-white dark:bg-blue-600", bar: "bg-primary dark:bg-blue-500" },
@@ -306,7 +306,7 @@ function sharePercent(value: number | null, total: number | null): number | null
  * One compliance figure as a row: icon and title, the count on the right, the
  * growth chip, and a progress line showing its share of the schools checked.
  */
-function ComplianceRow({
+export function ComplianceRow({
   title,
   icon: Icon,
   tone,
@@ -315,6 +315,7 @@ function ComplianceRow({
   chip,
   fallback,
   href,
+  unit = "schools",
 }: {
   title: string;
   icon: LucideIcon;
@@ -324,20 +325,21 @@ function ComplianceRow({
   total: number | null;
   chip?: GrowthChip;
   fallback: string;
-  href: string;
+  /** Where the row goes; without one the row is a plain tile (placeholders). */
+  href?: string;
+  /** What the total counts, for screen readers. */
+  unit?: string;
 }) {
   const percent = sharePercent(value, total);
   const colors = ROW_TONE[tone];
-  return (
-    <Link
-      href={href}
-      className={cn(
+  const frame = cn(
         // Same frame as the ARAL mini cards: glass, hairline border, small shadow.
         "glass-card group flex min-w-0 flex-1 flex-col justify-center gap-2 rounded-xl border px-3.5 py-3 text-foreground shadow-sm sm:px-4",
         "transition-[transform,box-shadow] duration-base ease-out hover:-translate-y-0.5 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-      )}
-    >
+      );
+  const content = (
+    <>
       <div className="flex min-w-0 items-center gap-3">
         <span
           aria-hidden
@@ -355,7 +357,7 @@ function ComplianceRow({
               screen readers still hear it. */}
           {percent !== null ? (
             <span className="sr-only">
-              {percent}% of {total!.toLocaleString("en-US")} schools
+              {percent}% of {total!.toLocaleString("en-US")} {unit}
             </span>
           ) : null}
         </div>
@@ -364,6 +366,13 @@ function ComplianceRow({
         {/* Grows from 0 beside its count on the first view after a refresh or sign-in. */}
         <IntroBar percent={percent ?? 0} className={colors.bar} stage={2} />
       </div>
+    </>
+  );
+  return href ? (
+    <Link href={href} className={frame}>
+      {content}
     </Link>
+  ) : (
+    <div className={frame}>{content}</div>
   );
 }

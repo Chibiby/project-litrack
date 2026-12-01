@@ -28,6 +28,9 @@ import { SchoolHeadGreetingHero } from "./greeting-hero";
 import { SchoolHeadStatRow } from "./stat-row";
 import { AralCoveragePanel, IpCoveragePanel, SchoolAttendancePanel } from "./overview-panels";
 import { SchoolAttentionPanel, SchoolQuickActionsPanel } from "./attention-panel";
+import { SchoolHeadNewDashboard } from "./new-dashboard";
+import { SchoolHeadLayoutToggle } from "./layout-toggle";
+import type { SchoolHeadDashboardLayout } from "@/lib/dashboard/school-head-layout";
 import { transferHref,
   ipLearnersHref,
   teachersHref,
@@ -88,8 +91,11 @@ export async function loadSchoolHeadDashboard({
   view,
   displayName,
   bannerSrc,
+  layout = "classic",
 }: {
   view: SchoolHeadView;
+  /** Classic, or the new layout with placeholder figures (owner 2026-12-01). */
+  layout?: SchoolHeadDashboardLayout;
   /** The head's first name — or, for a Super Admin drilling in, the school's name. */
   displayName: string;
   /** A promise lets the page start the banner lookup without blocking these queries. */
@@ -236,8 +242,19 @@ export async function loadSchoolHeadDashboard({
     />
   );
 
+  const quickActions = (
+    <SchoolQuickActionsPanel
+      isSuperAdminView={view.isSuperAdminView}
+      announcementsHref={announcementsHref(view)}
+      transferHref={learnersHref(view)}
+      teachersHref={teachersHref(view)}
+      reportsHref={reportsHref(view)}
+    />
+  );
+
   const body = (
     <div className="flex flex-col gap-4">
+      <SchoolHeadLayoutToggle value={layout} />
       {!view.isSuperAdminView ? (
         <SchoolAttentionModal
           schoolId={view.schoolId}
@@ -261,6 +278,10 @@ export async function loadSchoolHeadDashboard({
         </Callout>
       ) : null}
 
+      {layout === "new" ? (
+        <SchoolHeadNewDashboard quickActions={quickActions} />
+      ) : (
+      <>
       <div className="relative z-10 grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col gap-4">
           <SchoolHeadStatRow>
@@ -359,13 +380,7 @@ export async function loadSchoolHeadDashboard({
         </aside>
       </div>
 
-      <SchoolQuickActionsPanel
-        isSuperAdminView={view.isSuperAdminView}
-        announcementsHref={announcementsHref(view)}
-        transferHref={learnersHref(view)}
-        teachersHref={teachersHref(view)}
-        reportsHref={reportsHref(view)}
-      />
+      {quickActions}
 
       <Suspense
         fallback={
@@ -388,6 +403,8 @@ export async function loadSchoolHeadDashboard({
           isSuperAdminView={view.isSuperAdminView}
         />
       </Suspense>
+      </>
+      )}
     </div>
   );
 

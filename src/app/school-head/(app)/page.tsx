@@ -4,6 +4,11 @@ import { SchoolHeadPage } from "@/components/school-head/school-head-page";
 import { loadSchoolHeadDashboard } from "@/components/dashboard/school-head/dashboard-body";
 import { teacherBannerSrc } from "@/lib/dashboard/banner";
 import { prisma } from "@/lib/prisma";
+import { cookies } from "next/headers";
+import {
+  SCHOOL_HEAD_DASHBOARD_LAYOUT_COOKIE,
+  parseSchoolHeadDashboardLayout,
+} from "@/lib/dashboard/school-head-layout";
 
 export const dynamic = "force-dynamic";
 
@@ -39,10 +44,15 @@ export default async function SchoolHeadDashboard({
     ? view.schoolName ?? "Unknown school"
     : user.firstName;
 
+  const layout = parseSchoolHeadDashboardLayout(
+    (await cookies()).get(SCHOOL_HEAD_DASHBOARD_LAYOUT_COOKIE)?.value
+  );
+
   const { hero, body } = await loadSchoolHeadDashboard({
     view,
     displayName,
     bannerSrc,
+    layout,
   });
 
   return (
