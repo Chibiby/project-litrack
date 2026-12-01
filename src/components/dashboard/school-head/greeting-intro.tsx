@@ -15,11 +15,18 @@ const EASE_IN_OUT = "cubic-bezier(0.65, 0, 0.35, 1)";
 const GREETING_MS = 2300;
 /** How long the big greeting is on screen (fade-in plus hold) before it shrinks: 1 s (owner 2026-11-29). */
 const GREETING_BIG_MS = 1000;
-const GREETING_FADE_MS = 400;
+/** A gentle fade, slow enough to read as one (400 ms with a sharp ease looked like a pop). */
+const GREETING_FADE_MS = 700;
+const FADE_EASE = "cubic-bezier(0.33, 0, 0.2, 1)";
+/**
+ * A beat of empty hero before the greeting starts, so its fade is not lost in
+ * the page itself appearing.
+ */
+const GREETING_DELAY_MS = 350;
 /** Each following line's rise. */
 const LINE_MS = 1000;
-/** When the name starts, then each line after it. */
-const NAME_AT_MS = 2100;
+/** When the name starts (from the greeting's start), then each line after it. */
+const NAME_AT_MS = GREETING_DELAY_MS + 2100;
 const LINE_GAP_MS = 900;
 /** The largest the greeting is drawn before it shrinks. */
 const GREETING_MAX_SCALE = 3;
@@ -96,7 +103,7 @@ export function GreetingIntro({
             {
               opacity: 0,
               transform: `translateY(${dy + 12}px) scale(${scale * 0.94})`,
-              easing: EASE_OUT,
+              easing: FADE_EASE,
             },
             {
               opacity: 1,
@@ -111,7 +118,7 @@ export function GreetingIntro({
             },
             { opacity: 1, transform: "none" },
           ],
-          { duration: GREETING_MS, fill: "backwards" },
+          { duration: GREETING_MS, delay: GREETING_DELAY_MS, fill: "backwards" },
         ),
       );
       greeting.style.opacity = "";
