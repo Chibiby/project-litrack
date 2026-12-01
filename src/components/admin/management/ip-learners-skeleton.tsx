@@ -10,12 +10,12 @@ import { AralTeachersBodySkeleton } from "@/components/admin/management/aral-tea
  * Server-safe.
  */
 
-/** The six summary cards, in the cards' own grid at their loaded height. */
+/** The six summary cards, in the cards' own grid at their loaded height (dense, 94px, on a phone). */
 export function IpLearnersCardsSkeleton() {
   return (
     <div aria-hidden className={STAT_GRID}>
       {Array.from({ length: 6 }, (_, i) => (
-        <Skeleton key={i} className="h-[7.625rem] rounded-lg" />
+        <Skeleton key={i} className="h-[5.875rem] rounded-lg sm:h-[7.625rem]" />
       ))}
     </div>
   );

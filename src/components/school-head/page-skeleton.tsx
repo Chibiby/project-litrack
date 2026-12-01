@@ -71,8 +71,10 @@ export function SchoolHeadPageSkeleton({
           <Skeleton className="mt-1 h-[1.1875rem] w-72 max-w-full" />
         </div>
       ) : hero ? (
+        // The banded hero's loaded height: 117px on a phone (title and a
+        // subtitle that wraps to two lines), 134px from sm, 154px from lg.
         <Skeleton
-          className={framed ? "mb-4 mt-2 h-32 w-full rounded-xl lg:h-[9.625rem]" : "mb-6 mt-2 h-60 w-full rounded-lg lg:h-[19rem]"}
+          className={framed ? "mb-4 mt-2 h-[7.3125rem] w-full rounded-xl sm:h-[8.375rem] lg:h-[9.625rem]" : "mb-6 mt-2 h-60 w-full rounded-lg lg:h-[19rem]"}
           aria-hidden
         />
       ) : (
