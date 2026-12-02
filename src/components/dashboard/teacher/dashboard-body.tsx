@@ -23,6 +23,8 @@ import { StatCard, StatCardRow } from "./stat-cards";
 import { AttendanceOverviewPanel, ReadingOverviewPanel } from "./overview-panels";
 import { UpcomingTasksPanel, QuickActionsPanel, aralQuickActions } from "./tasks-panel";
 import { CalendarCard } from "./calendar-card";
+import { TeacherNewDashboard } from "./new-dashboard";
+import { SchoolHeadGreetingHero } from "@/components/dashboard/school-head/greeting-hero";
 import {
   aralAttendanceHref,
   aralReadingHref,
@@ -177,6 +179,34 @@ export async function TeacherDashboardBody({
   // The calendar shows the next quote in the list, so it never repeats the hero.
   const calendarQuote =
     DASHBOARD_QUOTES[(DASHBOARD_QUOTES.indexOf(quote) + 1) % DASHBOARD_QUOTES.length];
+
+  // Advisers get the admin/School Head layout (owner 2026-12-03), on
+  // placeholder figures for now. Volunteers keep the ARAL-only layout below.
+  if (!isAralVolunteer) {
+    return (
+      <div className="flex flex-col gap-4">
+        {/* Same hero as the admin and School Head dashboards: no quote, no wave. */}
+        <SchoolHeadGreetingHero
+          firstName={firstName}
+          todayKey={data.todayKey}
+          subtitle={heroSubtitle ?? "Here's what's happening with your class today."}
+          bannerSrc={resolvedBannerSrc}
+          wave={false}
+        />
+        <TeacherNewDashboard
+          schoolYearLabel={data.schoolYearLabel}
+          hrefs={{
+            learners: ADD_LEARNER_HREF,
+            aralRoster: rosterHref,
+            attendance: attendanceHref,
+            reading: readingHref,
+            profiling: aralProfilingHref(),
+            reports: reportsHref,
+          }}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-4">

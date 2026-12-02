@@ -3,7 +3,16 @@ import { Surface } from "@/components/ui/surface";
 import { cn } from "@/lib/utils";
 import { RevealList } from "@/components/ui/reveal-children";
 import { ADMIN_ROUTES } from "@/lib/routes/admin";
-import { BarChart3, ChevronRight, KeyRound, LifeBuoy, Plus, ScrollText, Zap } from "lucide-react";
+import {
+  BarChart3,
+  ChevronRight,
+  KeyRound,
+  LifeBuoy,
+  Plus,
+  ScrollText,
+  Zap,
+  type LucideIcon,
+} from "lucide-react";
 
 /**
  * The Super Admin's Quick Actions. Same anatomy as `SchoolQuickActionsPanel`
@@ -48,7 +57,22 @@ const SUMMARY_ACTION = {
 } as const;
 
 export function AdminQuickActionsPanel({ isDeveloperAdmin }: { isDeveloperAdmin: boolean }) {
-  const actions = [...BASE_ACTIONS, isDeveloperAdmin ? AUDIT_ACTION : SUMMARY_ACTION];
+  return (
+    <QuickActionsCard
+      actions={[...BASE_ACTIONS, isDeveloperAdmin ? AUDIT_ACTION : SUMMARY_ACTION]}
+    />
+  );
+}
+
+export type QuickActionLink = {
+  id: string;
+  label: string;
+  icon: LucideIcon;
+  href: string;
+};
+
+/** The dashboard Quick Actions card; the teacher dashboard passes its own links. */
+export function QuickActionsCard({ actions }: { actions: readonly QuickActionLink[] }) {
   return (
     <Surface as="section" className="rounded-lg">
       <div className="flex items-center gap-3 px-4 pt-4 sm:px-5">
