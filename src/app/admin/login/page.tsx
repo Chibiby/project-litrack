@@ -1,3 +1,4 @@
+import { redirectIfSignedIn } from "@/lib/auth/login-bounce";
 import { AdminLoginForm } from "@/components/forms/admin-login-form";
 import { LoginShell } from "@/components/auth/login-shell";
 import { GLASS_NOTE } from "@/components/auth/auth-card";
@@ -15,6 +16,8 @@ type AdminLoginPageProps = {
 };
 
 export default async function AdminLoginPage({ searchParams }: AdminLoginPageProps) {
+  // Still signed in (cookie cache expired, session not): go to the role home.
+  await redirectIfSignedIn("/admin/login");
   const params = await searchParams;
   const endedCode = sessionEndCode(params.reason);
   const authReady = isAuthConfigured();

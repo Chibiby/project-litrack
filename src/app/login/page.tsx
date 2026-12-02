@@ -1,3 +1,4 @@
+import { redirectIfSignedIn } from "@/lib/auth/login-bounce";
 import { listSchoolsWithTeacherStatus } from "@/lib/actions/school";
 import { sessionEndCode } from "@/lib/auth/session-end";
 import { formatMessage, withReference } from "@/lib/errors/codes";
@@ -25,6 +26,8 @@ type LoginPageProps = {
 };
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
+  // Still signed in (cookie cache expired, session not): go to the role home.
+  await redirectIfSignedIn("/login");
   const params = await searchParams;
   // An allow-listed token, never text from the URL: this page used to render
   // `?error=<anything>` straight into a toast.
