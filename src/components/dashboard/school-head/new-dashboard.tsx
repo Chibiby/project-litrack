@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { Surface } from "@/components/ui/surface";
 import { Button } from "@/components/ui/button";
+import { IntroFade } from "@/components/ui/intro-fade";
 import { PrefetchLink } from "@/components/nav/prefetch-link";
 import { ChartCard } from "@/components/dashboard/chart-card";
 import { EmptyState } from "@/components/dashboard/empty-state";
@@ -106,6 +107,7 @@ export function SchoolHeadNewDashboard({
       <div className="relative z-10 grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col gap-4">
           <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <IntroFade stage={1}>
             <Surface
               as="section"
               aria-labelledby="sh-enrolled"
@@ -114,7 +116,7 @@ export function SchoolHeadNewDashboard({
               <div className="flex items-start justify-between gap-3">
                 <h2
                   id="sh-enrolled"
-                  className="pt-1 text-sm font-medium text-muted-foreground"
+                  className="pt-1 text-base font-semibold tracking-tight"
                 >
                   Enrolled learners
                 </h2>
@@ -181,7 +183,10 @@ export function SchoolHeadNewDashboard({
                 </div>
               </div>
             </Surface>
+            </IntroFade>
 
+            {/* Each row fades in on its own (ComplianceRow's IntroFade), so
+                the panel's frame stays on screen. */}
             <Surface
               as="section"
               aria-label="Teacher compliance"
@@ -329,13 +334,15 @@ export function SchoolHeadNewDashboard({
         </div>
 
         <aside className="flex min-w-0 flex-col gap-4">
-          {quickActions}
-          <SchoolAttentionPanel
-            items={attention}
-            iconClassName="border-transparent bg-warning-400 text-warning-950 shadow-sm dark:border-transparent dark:bg-warning-400"
-            className="xl:flex-1"
-            fillColumn
-          />
+          <IntroFade stage={3}>{quickActions}</IntroFade>
+          <IntroFade stage={3}>
+            <SchoolAttentionPanel
+              items={attention}
+              iconClassName="border-transparent bg-warning-400 text-warning-950 shadow-sm dark:border-transparent dark:bg-warning-400"
+              className="xl:flex-1"
+              fillColumn
+            />
+          </IntroFade>
         </aside>
       </div>
 

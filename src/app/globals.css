@@ -689,6 +689,12 @@
   :where(*):has(> [data-stat-card]:hover) > [data-stat-card]:not(:hover) {
     opacity: 0.9;
   }
+  /* The same for cards wrapped one by one in an IntroFade (display: contents). */
+  :where(*):has(> [data-intro-fade] > [data-stat-card]:hover)
+    > [data-intro-fade]
+    > [data-stat-card]:not(:hover) {
+    opacity: 0.9;
+  }
 }
 
 /*
@@ -834,6 +840,17 @@ html {
 }
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-greeting-ready]) [data-greeting-intro] > * {
+    opacity: 0;
+    animation: greeting-failsafe 0s linear 10s forwards;
+  }
+}
+
+/* IntroFade (dashboard cards): the card's frame shows from the first paint,
+   like a chart card; what is inside it stays hidden until the card's script
+   has taken over (data-intro-armed), so its figures never show early. Same
+   10 s failsafe as the greeting. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-intro-fade]:not([data-intro-armed]) > * > * {
     opacity: 0;
     animation: greeting-failsafe 0s linear 10s forwards;
   }

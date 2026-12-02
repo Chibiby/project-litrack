@@ -16,6 +16,7 @@ import { ReleaseWelcome } from "@/components/release-welcome";
 import { acknowledgeRelease } from "@/lib/actions/release";
 import { callAction } from "@/lib/ui/call-action";
 import { isPostLoginLoadingCover } from "@/lib/post-login-flag";
+import { useStartupHold } from "@/components/ui/use-startup-hold";
 import {
   APP_VERSION,
   latestRelease,
@@ -141,6 +142,8 @@ export function ReleaseNotesModal({
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [dontShowAgain, setDontShowAgain] = useState(true);
+  // The dashboard intro waits until these notes are closed.
+  const startupHold = useStartupHold(unseen, COVER_WAIT_CAP_MS + 1000);
 
   useEffect(() => {
     if (!unseen) return;
@@ -149,8 +152,10 @@ export function ReleaseNotesModal({
     // eslint-disable-next-line react-hooks/purity -- polls an external DOM/global loading flag with a real wall-clock timeout; the deadline must be "now" at the moment this effect starts polling, not a value frozen at an earlier render
     const deadline = Date.now() + COVER_WAIT_CAP_MS;
 
-    if (isAcknowledgedHere()) return;
-    if (landmarkVersion && isSnoozed(landmarkVersion)) return;
+    if (isAcknowledgedHere() || (landmarkVersion && isSnoozed(landmarkVersion))) {
+      startupHold.current?.release();
+      return;
+    }
 
     const whenUncovered = () => {
       if (cancelled) return;
@@ -158,6 +163,7 @@ export function ReleaseNotesModal({
         pollId = setTimeout(whenUncovered, COVER_POLL_MS);
         return;
       }
+      startupHold.current?.showing();
       setOpen(true);
     };
 
@@ -166,7 +172,7 @@ export function ReleaseNotesModal({
       cancelled = true;
       if (pollId) clearTimeout(pollId);
     };
-  }, [unseen, landmarkVersion]);
+  }, [unseen, landmarkVersion, startupHold]);
 
   if (!unseen) return null;
 
@@ -177,6 +183,7 @@ export function ReleaseNotesModal({
   const acknowledge = () => {
     markAcknowledgedHere();
     setOpen(false);
+    startupHold.current?.release();
     void callAction(() => acknowledgeRelease()).then((res) => {
       if (!res.ok) {
         forgetAcknowledgedHere();
@@ -199,6 +206,7 @@ export function ReleaseNotesModal({
       }
       snooze(landmark.version);
       setOpen(false);
+      startupHold.current?.release();
     };
     return (
       <Dialog

@@ -77,6 +77,22 @@ export function consumePostLoginFlag(): boolean {
   return pendingPostLoginSplash;
 }
 
+/**
+ * Whether a splash component has mounted in this document. Some layouts mount
+ * none (teacher, district, a Test Lab view), and there the boot latch would
+ * otherwise claim a cover that never comes.
+ */
+let splashMounted = false;
+
+/** Called by the splash when it mounts. */
+export function registerSplashMounted(): void {
+  splashMounted = true;
+}
+
+export function isSplashMounted(): boolean {
+  return splashMounted;
+}
+
 export function clearPendingPostLoginSplash(): void {
   pendingPostLoginSplash = false;
   bootSplashPending = false;

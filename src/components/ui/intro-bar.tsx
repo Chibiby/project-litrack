@@ -1,8 +1,9 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
+import { useContext, useLayoutEffect, useRef } from "react";
 import { COUNT_UP_MS } from "@/lib/ui/count-up";
 import { playWithCountUp, type IntroStage } from "@/components/ui/count-up";
+import { IntroCardContext } from "@/components/ui/intro-card-context";
 import { cn } from "@/lib/utils";
 
 /** easeOutCubic, the curve the figures count on, so line and number land together. */
@@ -25,18 +26,28 @@ export function IntroBar({
   stage?: IntroStage;
 }) {
   const fill = useRef<HTMLDivElement>(null);
+  const card = useContext(IntroCardContext);
 
   useLayoutEffect(() => {
     const el = fill.current;
     if (!el || percent <= 0) return;
     let anim: Animation | undefined;
-    const cancel = playWithCountUp(el, () => {
+    const grow = () => {
       anim = el.animate([{ width: "0%" }, { width: `${percent}%` }], {
         duration: COUNT_UP_MS,
         easing: EASE_OUT_CUBIC,
       });
       el.style.width = `${percent}%`;
-    }, stage);
+    };
+    // Inside a card (`IntroFade`) it grows with the card's count, once the card is in.
+    const cancel = card
+      ? card.isShown()
+        ? null
+        : card.whenShown((played) => {
+            if (played) grow();
+            else el.style.width = `${percent}%`;
+          })
+      : playWithCountUp(el, grow, stage);
     if (!cancel) return;
     el.style.width = "0%";
     return () => {
@@ -44,7 +55,7 @@ export function IntroBar({
       anim?.cancel();
       el.style.width = `${percent}%`;
     };
-  }, [percent, stage]);
+  }, [percent, stage, card]);
 
   return <div ref={fill} className={cn("h-full rounded-full", className)} style={{ width: `${percent}%` }} />;
 }

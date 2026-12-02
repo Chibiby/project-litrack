@@ -34,8 +34,11 @@ afterEach(cleanup);
 describe("AdminBentoStats", () => {
   it("shows every figure, the per-tutor average and the picker", () => {
     render(<AdminBentoStats bento={bento()} />);
-    expect(screen.getByText("103,350")).toBeTruthy();
-    expect(screen.getByText("42,785")).toBeTruthy();
+    // Each count is drawn twice: the visible digits and the screen-reader copy.
+    // With no card fade to wait for (no Web Animations here), both hold the
+    // final figure at once.
+    expect(screen.getAllByText("103,350")).toHaveLength(2);
+    expect(screen.getAllByText("42,785")).toHaveLength(2);
     expect(screen.getByText("10.7")).toBeTruthy();
     expect(screen.getByText("picker 2026-2027")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Manage" }).getAttribute("href")).toBe("/admin/management/learners");
@@ -63,7 +66,7 @@ describe("AdminBentoStats", () => {
   it("shows active schools against live schools, with the inactive count", () => {
     render(<AdminBentoStats bento={bento()} />);
     const active = screen.getByRole("link", { name: /Active schools/ });
-    expect(within(active).getByText("333")).toBeTruthy();
+    expect(within(active).getAllByText("333")).toHaveLength(2);
     expect(within(active).getByText(/98% of 340/)).toBeTruthy();
     expect(within(active).getByText("Last 30 days · 7 not active")).toBeTruthy();
   });

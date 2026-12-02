@@ -19,6 +19,7 @@ import {
 import { isActionFailure } from "@/lib/errors/client";
 import { callAction } from "@/lib/ui/call-action";
 import { isPostLoginLoadingCover } from "@/lib/post-login-flag";
+import { useStartupHold } from "@/components/ui/use-startup-hold";
 
 /** Shape comes from the action, so this cannot drift from what the server sends. */
 type Alert = Awaited<ReturnType<typeof fetchAralAssignmentAlerts>>[number];
@@ -32,6 +33,8 @@ const COVER_POLL_MS = 250;
  * has gone wrong and the cover never lifts, a late alert still beats none.
  */
 const COVER_WAIT_CAP_MS = 10_000;
+/** Longest the page intro waits on the fetch: the splash cap plus a slow line. */
+const STARTUP_DECIDE_MS = COVER_WAIT_CAP_MS + 5_000;
 
 /**
  * Tells a teacher, on their next screen, that someone designated them the ARAL
@@ -52,6 +55,8 @@ export function AralAssignmentAlerts() {
   const [open, setOpen] = useState(false);
   /** Dismissal is fire-and-forget, so guard against a double send. */
   const dismissedRef = useRef(false);
+  // The dashboard intro waits until this has fetched and, if it opened, closed.
+  const startupHold = useStartupHold(true, STARTUP_DECIDE_MS);
 
   useEffect(() => {
     let cancelled = false;
@@ -65,7 +70,12 @@ export function AralAssignmentAlerts() {
     const load = async () => {
       if (cancelled) return;
       const rows = await callAction(() => fetchAralAssignmentAlerts());
-      if (cancelled || isActionFailure(rows) || rows.length === 0) return;
+      if (cancelled) return;
+      if (isActionFailure(rows) || rows.length === 0) {
+        startupHold.current?.release();
+        return;
+      }
+      startupHold.current?.showing();
       setAlerts(rows);
       setOpen(true);
     };
@@ -110,12 +120,14 @@ export function AralAssignmentAlerts() {
         window.cancelIdleCallback(idleId);
       }
     };
-  }, []);
+  }, [startupHold]);
 
   const handleOpenChange = useCallback(
     (next: boolean) => {
       setOpen(next);
-      if (next || dismissedRef.current) return;
+      if (next) return;
+      startupHold.current?.release();
+      if (dismissedRef.current) return;
       dismissedRef.current = true;
 
       const ids = alerts.map((a) => a.id);
@@ -125,7 +137,7 @@ export function AralAssignmentAlerts() {
       // notification they just dismissed would be the noisier failure.
       void callAction(() => dismissAralAssignmentAlerts(ids)).catch(() => {});
     },
-    [alerts]
+    [alerts, startupHold]
   );
 
   if (alerts.length === 0) return null;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
+import { useContext, useLayoutEffect, useRef } from "react";
 import {
   COUNT_UP_MS,
   countUpFrame,
@@ -8,7 +8,9 @@ import {
   createStagger,
   parseCountable,
 } from "@/lib/ui/count-up";
-import { isPostLoginLoadingCover } from "@/lib/post-login-flag";
+import { startupIntroGate } from "@/lib/ui/intro-gate";
+import { isPostLoginLoadingCover, isSplashMounted } from "@/lib/post-login-flag";
+import { IntroCardContext } from "@/components/ui/intro-card-context";
 
 const gate = createCountUpGate(() => performance.now());
 /**
@@ -27,43 +29,51 @@ export function shouldPlayChartIntro(): boolean {
     return false;
   return chartGate.shouldCount(window.location.pathname);
 }
-const stagger = createStagger();
-
 /** Cards that come on screen within this window are ordered as one batch. */
 const BATCH_MS = 50;
 type Pending = { el: Element; run: () => void; timer: number };
-let batch: Pending[] = [];
-let batchTimer = 0;
 
 /**
- * Starts the batch in reading order (top to bottom, then left to right),
- * COUNT_UP_STAGGER_MS apart. Cards mount and come on screen in no reliable
- * order, so the order is read from where they sit.
+ * Returns a queue that starts each batch in reading order (top to bottom,
+ * then left to right), `stagger` apart. Cards mount and come on screen in no
+ * reliable order, so the order is read from where they sit.
  */
-function flushBatch() {
-  batchTimer = 0;
-  const now = performance.now();
-  const ready = batch
-    .map((p) => ({ p, r: p.el.getBoundingClientRect() }))
-    .sort(
-      (a, b) =>
-        Math.round(a.r.top / 8) - Math.round(b.r.top / 8) ||
-        a.r.left - b.r.left,
-    );
-  batch = [];
-  for (const { p } of ready) p.timer = window.setTimeout(p.run, stagger(now));
-}
-
-/** Queues `run` for `el` in the next staggered batch. Returns a cancel. */
-function startInOrder(el: Element, run: () => void): () => void {
-  const pending: Pending = { el, run, timer: 0 };
-  batch.push(pending);
-  if (!batchTimer) batchTimer = window.setTimeout(flushBatch, BATCH_MS);
-  return () => {
-    batch = batch.filter((p) => p !== pending);
-    window.clearTimeout(pending.timer);
+function createReadingOrderQueue(stagger: (now: number) => number) {
+  let batch: Pending[] = [];
+  let batchTimer = 0;
+  const flushBatch = () => {
+    batchTimer = 0;
+    const now = performance.now();
+    const ready = batch
+      .map((p) => ({ p, r: p.el.getBoundingClientRect() }))
+      .sort(
+        (a, b) =>
+          Math.round(a.r.top / 8) - Math.round(b.r.top / 8) ||
+          a.r.left - b.r.left,
+      );
+    batch = [];
+    for (const { p } of ready) p.timer = window.setTimeout(p.run, stagger(now));
+  };
+  /** Queues `run` for `el` in the next staggered batch. Returns a cancel. */
+  return function startInOrder(el: Element, run: () => void): () => void {
+    const pending: Pending = { el, run, timer: 0 };
+    batch.push(pending);
+    if (!batchTimer) batchTimer = window.setTimeout(flushBatch, BATCH_MS);
+    return () => {
+      batch = batch.filter((p) => p !== pending);
+      window.clearTimeout(pending.timer);
+    };
   };
 }
+
+const startInOrder = createReadingOrderQueue(createStagger());
+
+/** Gap between the cards of one stage fading in (`IntroFade`). */
+export const CARD_STAGGER_MS = 140;
+/** Queues a card's fade-in, in reading order with the other cards ready with it. */
+export const startCardInOrder = createReadingOrderQueue(
+  createStagger(CARD_STAGGER_MS),
+);
 
 /**
  * The greeting goes first (owner 2026-11-29): while it plays, every other
@@ -80,6 +90,12 @@ let introHold: Promise<void> | null = null;
 export const COVER_MAX_MS = 11000;
 
 /**
+ * A page whose layout mounts no splash: once this long has passed with none
+ * mounted, nothing is covering it.
+ */
+const NO_SPLASH_MS = 400;
+
+/**
  * Runs `run` once the post-login splash has lifted, or at once when there is
  * none. Intros that played behind the splash would be over before anyone saw
  * them. Returns a cancel.
@@ -91,9 +107,11 @@ export function whenUncovered(run: () => void): () => void {
   }
   const started = performance.now();
   const id = window.setInterval(() => {
+    const waited = performance.now() - started;
     if (
       !isPostLoginLoadingCover() ||
-      performance.now() - started > COVER_MAX_MS
+      waited > COVER_MAX_MS ||
+      (waited > NO_SPLASH_MS && !isSplashMounted())
     ) {
       window.clearInterval(id);
       run();
@@ -102,11 +120,53 @@ export function whenUncovered(run: () => void): () => void {
   return () => window.clearInterval(id);
 }
 
+/** A dialog's close animation, so the intro does not start beneath it. */
+const DIALOG_EXIT_MS = 300;
+
+/**
+ * Runs `run` once the sign-in splash has lifted and every start-up dialog
+ * (`startupIntroGate`) has closed or decided not to open; at once when there
+ * is neither. The gate is read a task later, so a dialog that mounts in the
+ * same commit as the intro has taken its hold first. Returns a cancel.
+ */
+export function whenStartupClear(run: () => void): () => void {
+  let cancelled = false;
+  let timer = 0;
+  let cancelGate = () => undefined as void;
+  const cancelCover = whenUncovered(() => {
+    timer = window.setTimeout(() => {
+      if (cancelled) return;
+      if (startupIntroGate.isClear()) {
+        run();
+        return;
+      }
+      cancelGate = startupIntroGate.whenClear(() => {
+        if (!cancelled) timer = window.setTimeout(run, DIALOG_EXIT_MS);
+      });
+    }, 0);
+  });
+  return () => {
+    cancelled = true;
+    window.clearTimeout(timer);
+    cancelCover();
+    cancelGate();
+  };
+}
+
+/**
+ * Holds every other intro from now until the release. Its `maxMs` cap counts
+ * from the moment the start-up dialogs are out of the way, since the greeting
+ * itself waits for them.
+ */
 export function holdIntros(maxMs = 8000): () => void {
   let release = () => undefined as void;
   const hold: Promise<void> = new Promise((resolve) => {
-    const timer = window.setTimeout(resolve, maxMs);
+    let timer = 0;
+    const cancelWait = whenStartupClear(() => {
+      timer = window.setTimeout(resolve, maxMs);
+    });
     release = () => {
+      cancelWait();
       window.clearTimeout(timer);
       resolve();
     };
@@ -127,9 +187,10 @@ export type IntroStage = 1 | 2 | 3;
 export const STAGE_GAP_MS = 500;
 
 /**
- * Runs `run` once the sign-in splash has lifted and the greeting's hold has
- * ended (either may be absent), then `stage` × STAGE_GAP_MS later. Without a
- * greeting on the page there is no stage wait. Returns a cancel.
+ * Runs `run` once the sign-in splash has lifted, every start-up dialog is
+ * out of the way and the greeting's hold has ended (any may be absent), then
+ * `stage` × STAGE_GAP_MS later. Without a greeting on the page there is no
+ * stage wait. Returns a cancel.
  */
 export function afterIntroHold(
   run: () => void,
@@ -137,7 +198,7 @@ export function afterIntroHold(
 ): () => void {
   let cancelled = false;
   let timer = 0;
-  const cancelCover = whenUncovered(() => {
+  const cancelCover = whenStartupClear(() => {
     if (!introHold) {
       run();
       return;
@@ -163,7 +224,7 @@ export function resetCountUpForSignIn(): void {
  * Runs `start` once `el` is on screen (at least half visible). Returns a
  * cancel function.
  */
-function whenOnScreen(
+export function whenOnScreen(
   el: Element,
   start: () => void,
   threshold = 0.5,
@@ -261,6 +322,7 @@ export function CountUp({
   stage?: IntroStage;
 }) {
   const digits = useRef<HTMLSpanElement>(null);
+  const card = useContext(IntroCardContext);
   const countable = parseCountable(value);
   const final = countable ? countable.format(countable.target) : String(value);
 
@@ -269,7 +331,10 @@ export function CountUp({
     const c = parseCountable(value);
     if (!el || !c || c.target === 0) return;
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    if (!gate.shouldCount(window.location.pathname)) return;
+    // Inside a card (`IntroFade`) the card decides: it counts only while the
+    // card is still waiting to fade in, and starts once it has.
+    if (card ? card.isShown() : !gate.shouldCount(window.location.pathname))
+      return;
 
     const { target, format } = c;
     const end = format(target);
@@ -287,6 +352,17 @@ export function CountUp({
       };
       frame = requestAnimationFrame(tick);
     };
+    if (card) {
+      cancelStart = card.whenShown((played) => {
+        if (played) run();
+        else el.textContent = end;
+      });
+      return () => {
+        cancelStart();
+        cancelAnimationFrame(frame);
+        el.textContent = end;
+      };
+    }
     cancelSeen = whenOnScreen(el, () => {
       cancelHold = afterIntroHold(() => {
         cancelStart = startInOrder(el, run);
@@ -299,7 +375,7 @@ export function CountUp({
       cancelAnimationFrame(frame);
       el.textContent = end;
     };
-  }, [value, stage]);
+  }, [value, stage, card]);
 
   if (!countable) return <>{final}</>;
   return (

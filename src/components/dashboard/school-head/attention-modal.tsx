@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { PrefetchLink } from "@/components/nav/prefetch-link";
 import { isPostLoginLoadingCover } from "@/lib/post-login-flag";
+import { useStartupHold } from "@/components/ui/use-startup-hold";
 import type { AttentionItem } from "@/lib/dashboard/school-head-overview";
 import { cn } from "@/lib/utils";
 
@@ -88,9 +89,15 @@ export function SchoolAttentionModal({
   const [open, setOpen] = useState(false);
   const key = attentionSeenKey(schoolId, loginKey);
   const hasSomething = items.length > 0;
+  // The dashboard intro waits until this pop-up is closed or skipped.
+  const startupHold = useStartupHold(hasSomething, WAIT_CAP_MS + 1000);
 
   useEffect(() => {
-    if (!hasSomething || alreadySeen(key)) return;
+    if (!hasSomething) return;
+    if (alreadySeen(key)) {
+      startupHold.current?.release();
+      return;
+    }
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const deadline = Date.now() + WAIT_CAP_MS;
@@ -100,8 +107,10 @@ export function SchoolAttentionModal({
       if (blocked) {
         // Past the cap, give up for this visit rather than interrupt something.
         if (Date.now() < deadline) timer = setTimeout(tryOpen, POLL_MS);
+        else startupHold.current?.release();
         return;
       }
+      startupHold.current?.showing();
       setOpen(true);
     };
     // A beat after mount, so the update notes (mounted in the shell) open first.
@@ -110,13 +119,14 @@ export function SchoolAttentionModal({
       cancelled = true;
       if (timer) clearTimeout(timer);
     };
-  }, [hasSomething, key]);
+  }, [hasSomething, key, startupHold]);
 
   if (!hasSomething) return null;
 
   const close = () => {
     markSeen(key);
     setOpen(false);
+    startupHold.current?.release();
   };
 
   return (

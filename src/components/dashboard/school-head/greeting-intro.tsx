@@ -2,10 +2,9 @@
 
 import * as React from "react";
 import {
-  COVER_MAX_MS,
   holdIntros,
   shouldPlayChartIntro,
-  whenUncovered,
+  whenStartupClear,
 } from "@/components/ui/count-up";
 
 const EASE_OUT = "cubic-bezier(0.22, 1, 0.36, 1)";
@@ -36,8 +35,9 @@ const GREETING_MAX_SCALE = 3;
  * a refresh or sign-in: "Good morning" appears large where the name will be,
  * shrinks up into its own place, then the name, the subtitle and any further
  * lines rise in one by one. Every other intro on the page waits for it
- * (`holdIntros`). After a sign-in it waits for the splash to lift, so it is
- * seen rather than played behind the cover. Reduced motion and later visits show the greeting at once.
+ * (`holdIntros`). It waits for the sign-in splash to lift and for every
+ * start-up dialog to close (`whenStartupClear`), so it is seen rather than
+ * played behind them. Reduced motion and later visits show the greeting at once.
  *
  * The first visible child is the greeting, the second the name, the third the
  * subtitle; children hidden at this width (display: none) are skipped.
@@ -69,16 +69,15 @@ export function GreetingIntro({
       return;
     }
 
-    // Hold the rest of the page from now; cap covers a slow splash plus the greeting.
-    const release = holdIntros(
-      COVER_MAX_MS + NAME_AT_MS + 4 * LINE_GAP_MS + LINE_MS,
-    );
+    // Hold the rest of the page from now. The cap counts from when the splash
+    // and the start-up dialogs are gone, so it only has to cover the greeting.
+    const release = holdIntros(NAME_AT_MS + 4 * LINE_GAP_MS + LINE_MS);
     const anims: Animation[] = [];
     const timers: number[] = [];
     for (const el of lines) el.style.opacity = "0";
     markReady();
 
-    const cancelWait = whenUncovered(() => {
+    const cancelWait = whenStartupClear(() => {
       // Draw the greeting large on the name's line, as wide as its column allows.
       const range = document.createRange();
       range.selectNodeContents(greeting);

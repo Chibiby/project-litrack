@@ -10,6 +10,7 @@ import {
   POST_LOGIN_FLAG,
   clearPendingPostLoginSplash,
   consumePostLoginFlag,
+  registerSplashMounted,
 } from "@/lib/post-login-flag";
 import { ADMIN_ROUTES } from "@/lib/routes/admin";
 import { SCHOOL_HEAD_ROUTES } from "@/lib/routes/school-head";
@@ -169,6 +170,7 @@ export function PostLoginSplash({ role }: PostLoginSplashProps) {
   // so it cannot be derived during render or moved to an event handler — this
   // is genuine external-system synchronization, not derived state.
   useEffect(() => {
+    registerSplashMounted();
     if (!consumePostLoginFlag()) return;
     startedAtRef.current = Date.now();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- see comment above the effect

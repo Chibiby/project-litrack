@@ -4,6 +4,7 @@ import {
 } from "@/lib/dashboard/teacher-overview";
 import Link from "next/link";
 import { Surface } from "@/components/ui/surface";
+import { IntroFade } from "@/components/ui/intro-fade";
 import { FLOATING_TEACHER_CARD } from "@/lib/teachers/floating-copy";
 import { GRADE_LEVEL_LABELS } from "@/lib/constants/enum-labels";
 import { GradeLevelBarChart } from "@/components/dashboard/lazy-charts";
@@ -191,22 +192,83 @@ export async function TeacherDashboardBody({
         <div className="flex min-w-0 flex-col gap-4">
           {isAralVolunteer ? (
             <StatCardRow>
+              <IntroFade stage={1}>
+                <StatCard
+                  title="Grades You Tutor"
+                  value={data.gradeCount}
+                  hint={data.gradeCount === 1 ? "ARAL grade" : "ARAL grades"}
+                  icon={GraduationCap}
+                  tone="violet"
+                  action={{ label: "View ARAL learners", href: rosterHref }}
+                />
+              </IntroFade>
+              <IntroFade stage={1}>
+                <StatCard
+                  title="ARAL Learners"
+                  value={data.aralLearners}
+                  hint="Learners you tutor"
+                  icon={Star}
+                  tone="emerald"
+                  action={{ label: "View ARAL learners", href: rosterHref }}
+                />
+              </IntroFade>
+              <IntroFade stage={1}>
+                <StatCard
+                  title="Pending Profiles"
+                  value={data.pendingAralProfiles}
+                  hint="Without ARAL profile"
+                  icon={UserRound}
+                  tone="primary"
+                  action={{ label: "Complete profiles", href: aralProfilingHref() }}
+                />
+              </IntroFade>
+              <IntroFade stage={1}>
+                <StatCard
+                  title="Reading Levels Due"
+                  value={data.reading.pending}
+                  hint="Not yet recorded this month"
+                  icon={BookOpen}
+                  tone="amber"
+                  action={{ label: "Record reading levels", href: readingHref }}
+                />
+              </IntroFade>
+            </StatCardRow>
+          ) : (
+          <StatCardRow>
+            <IntroFade stage={1}>
               <StatCard
-                title="Grades You Tutor"
+                title="Your Grades"
                 value={data.gradeCount}
-                hint={data.gradeCount === 1 ? "ARAL grade" : "ARAL grades"}
+                hint={data.gradeCount === 1 ? "Assigned grade" : "Assigned grades"}
                 icon={GraduationCap}
                 tone="violet"
-                action={{ label: "View ARAL learners", href: rosterHref }}
+                action={{ label: "View grade details", href: "/teacher/learners" }}
               />
+            </IntroFade>
+            <IntroFade stage={1}>
+              <StatCard
+                title="Total Learners"
+                value={data.totalLearners}
+                hint="All learners in your care"
+                icon={Users}
+                tone="amber"
+                action={{ label: "View all learners", href: "/teacher/learners" }}
+              />
+            </IntroFade>
+            <IntroFade stage={1}>
               <StatCard
                 title="ARAL Learners"
                 value={data.aralLearners}
-                hint="Learners you tutor"
+                hint="In the ARAL program"
                 icon={Star}
                 tone="emerald"
-                action={{ label: "View ARAL learners", href: rosterHref }}
+                action={{
+                  label: "View ARAL learners",
+                  href: aralRosterHref(data.primaryAralGradeId),
+                }}
               />
+            </IntroFade>
+            <IntroFade stage={1}>
               <StatCard
                 title="Pending Profiles"
                 value={data.pendingAralProfiles}
@@ -215,70 +277,33 @@ export async function TeacherDashboardBody({
                 tone="primary"
                 action={{ label: "Complete profiles", href: aralProfilingHref() }}
               />
-              <StatCard
-                title="Reading Levels Due"
-                value={data.reading.pending}
-                hint="Not yet recorded this month"
-                icon={BookOpen}
-                tone="amber"
-                action={{ label: "Record reading levels", href: readingHref }}
-              />
-            </StatCardRow>
-          ) : (
-          <StatCardRow>
-            <StatCard
-              title="Your Grades"
-              value={data.gradeCount}
-              hint={data.gradeCount === 1 ? "Assigned grade" : "Assigned grades"}
-              icon={GraduationCap}
-              tone="violet"
-              action={{ label: "View grade details", href: "/teacher/learners" }}
-            />
-            <StatCard
-              title="Total Learners"
-              value={data.totalLearners}
-              hint="All learners in your care"
-              icon={Users}
-              tone="amber"
-              action={{ label: "View all learners", href: "/teacher/learners" }}
-            />
-            <StatCard
-              title="ARAL Learners"
-              value={data.aralLearners}
-              hint="In the ARAL program"
-              icon={Star}
-              tone="emerald"
-              action={{
-                label: "View ARAL learners",
-                href: aralRosterHref(data.primaryAralGradeId),
-              }}
-            />
-            <StatCard
-              title="Pending Profiles"
-              value={data.pendingAralProfiles}
-              hint="Without ARAL profile"
-              icon={UserRound}
-              tone="primary"
-              action={{ label: "Complete profiles", href: aralProfilingHref() }}
-            />
+            </IntroFade>
           </StatCardRow>
           )}
 
           {/* flex-1: the panels absorb any height the rail has over this column,
               so the chart row starts right under both. */}
           <div className="grid flex-1 grid-cols-2 gap-3 sm:gap-4">
-            <AttendanceOverviewPanel data={data} href={attendanceHref} />
-            <ReadingOverviewPanel data={data} href={readingHref} />
+            <IntroFade stage={2}>
+              <AttendanceOverviewPanel data={data} href={attendanceHref} />
+            </IntroFade>
+            <IntroFade stage={2}>
+              <ReadingOverviewPanel data={data} href={readingHref} />
+            </IntroFade>
           </div>
         </div>
 
         {/* Phones and tablets: tasks follow the panels (image 4). Desktop:
             the rail sits a little higher than the cards (image 3). */}
         <aside className="flex min-w-0 flex-col gap-4 xl:relative xl:z-10 xl:-mt-4">
-          <div className="hidden xl:block">
-            <CalendarCard todayKey={data.todayKey} quote={calendarQuote} />
-          </div>
-          <UpcomingTasksPanel tasks={tasks} viewAllHref={isAralVolunteer ? rosterHref : reportsHref} />
+          <IntroFade stage={3}>
+            <div className="hidden xl:block">
+              <CalendarCard todayKey={data.todayKey} quote={calendarQuote} />
+            </div>
+          </IntroFade>
+          <IntroFade stage={3}>
+            <UpcomingTasksPanel tasks={tasks} viewAllHref={isAralVolunteer ? rosterHref : reportsHref} />
+          </IntroFade>
         </aside>
       </div>
 
@@ -292,6 +317,7 @@ export async function TeacherDashboardBody({
           gradeCount={data.gradeCount}
         />
         <div className="order-1 xl:order-none">
+          <IntroFade stage={3}>
           <QuickActionsPanel
             attendanceHref={attendanceHref}
             addLearnerHref={ADD_LEARNER_HREF}
@@ -307,6 +333,7 @@ export async function TeacherDashboardBody({
                 }
               : {})}
           />
+          </IntroFade>
         </div>
       </div>
     </div>

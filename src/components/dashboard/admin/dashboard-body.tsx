@@ -4,6 +4,7 @@ import { getAdminBento, type AdminBento } from "@/lib/dashboard/admin-bento";
 import { formatLocalDateKey, schoolToday } from "@/lib/date-keys";
 import { teacherBannerSrc } from "@/lib/dashboard/banner";
 import { Callout } from "@/components/ui/callout";
+import { IntroFade } from "@/components/ui/intro-fade";
 import { SchoolHeadGreetingHero } from "@/components/dashboard/school-head/greeting-hero";
 import { SchoolAttentionPanel } from "@/components/dashboard/school-head/attention-panel";
 import {
@@ -80,13 +81,17 @@ export async function loadAdminDashboard({
           {/* No calendar (owner 2026-11-29): Quick Actions take the top, and
               Needs your attention grows to the bottom of the row on desktop,
               so the rail leaves no empty space beside the stats. */}
-          <AdminQuickActionsPanel isDeveloperAdmin={isDeveloperAdmin} />
-          <SchoolAttentionPanel
-            items={buildAdminAttention(metrics)}
-            iconClassName="border-transparent bg-warning-400 text-warning-950 shadow-sm dark:border-transparent dark:bg-warning-400"
-            className="xl:flex-1"
-            fillColumn
-          />
+          <IntroFade stage={3}>
+            <AdminQuickActionsPanel isDeveloperAdmin={isDeveloperAdmin} />
+          </IntroFade>
+          <IntroFade stage={3}>
+            <SchoolAttentionPanel
+              items={buildAdminAttention(metrics)}
+              iconClassName="border-transparent bg-warning-400 text-warning-950 shadow-sm dark:border-transparent dark:bg-warning-400"
+              className="xl:flex-1"
+              fillColumn
+            />
+          </IntroFade>
         </aside>
       </div>
 

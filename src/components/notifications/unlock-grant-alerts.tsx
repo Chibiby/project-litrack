@@ -19,6 +19,7 @@ import {
 import { isActionFailure } from "@/lib/errors/client";
 import { callAction } from "@/lib/ui/call-action";
 import { isPostLoginLoadingCover } from "@/lib/post-login-flag";
+import { useStartupHold } from "@/components/ui/use-startup-hold";
 
 /** Shape comes from the action, so this cannot drift from what the server sends. */
 type Alert = Awaited<ReturnType<typeof fetchUnlockAlerts>>[number];
@@ -32,6 +33,8 @@ const COVER_POLL_MS = 250;
  * has gone wrong and the cover never lifts, a late alert still beats none.
  */
 const COVER_WAIT_CAP_MS = 10_000;
+/** Longest the page intro waits on the fetch: the splash cap plus a slow line. */
+const STARTUP_DECIDE_MS = COVER_WAIT_CAP_MS + 5_000;
 
 /** How often to re-check whether another dialog still owns the screen. */
 const DIALOG_POLL_MS = 200;
@@ -70,6 +73,8 @@ export function UnlockGrantAlerts() {
   const [open, setOpen] = useState(false);
   /** Dismissal is fire-and-forget, so guard against a double send. */
   const dismissedRef = useRef(false);
+  // The dashboard intro waits until this has fetched and, if it opened, closed.
+  const startupHold = useStartupHold(true, STARTUP_DECIDE_MS);
 
   useEffect(() => {
     let cancelled = false;
@@ -103,7 +108,13 @@ export function UnlockGrantAlerts() {
     const load = async () => {
       if (cancelled) return;
       const rows = await callAction(() => fetchUnlockAlerts());
-      if (cancelled || isActionFailure(rows) || rows.length === 0) return;
+      if (cancelled) return;
+      if (isActionFailure(rows) || rows.length === 0) {
+        startupHold.current?.release();
+        return;
+      }
+      // It opens once the screen is clear, so hold the intro with no cap.
+      startupHold.current?.showing();
       setAlerts(rows);
       whenNotStacked(() => {
         if (cancelled) return;
@@ -152,12 +163,14 @@ export function UnlockGrantAlerts() {
         window.cancelIdleCallback(idleId);
       }
     };
-  }, []);
+  }, [startupHold]);
 
   const handleOpenChange = useCallback(
     (next: boolean) => {
       setOpen(next);
-      if (next || dismissedRef.current) return;
+      if (next) return;
+      startupHold.current?.release();
+      if (dismissedRef.current) return;
       dismissedRef.current = true;
 
       const ids = alerts.map((a) => a.id);
@@ -167,7 +180,7 @@ export function UnlockGrantAlerts() {
       // notification they just dismissed would be the noisier failure.
       void callAction(() => dismissUnlockAlerts(ids)).catch(() => {});
     },
-    [alerts]
+    [alerts, startupHold]
   );
 
   if (alerts.length === 0) return null;

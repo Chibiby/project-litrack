@@ -15,6 +15,7 @@ import { cellOf } from "@/lib/summary/shape/rollup";
 import type { FacetResult, SummaryGroup } from "@/lib/summary/types";
 import { DISTRICT_ROUTES } from "@/lib/routes/district";
 import { AppShell } from "@/components/app-shell";
+import { IntroFade } from "@/components/ui/intro-fade";
 import { SchoolHeadGreetingHero } from "@/components/dashboard/school-head/greeting-hero";
 import { SchoolAttentionPanel } from "@/components/dashboard/school-head/attention-panel";
 import { CalendarCard } from "@/components/dashboard/teacher/calendar-card";
@@ -47,14 +48,16 @@ async function LearnersTile({ scope }: { scope: SummaryScope }) {
   const result = await SUMMARY_FACETS.learners.load(scope, { level: "overall" });
   const total = overallRow(result, "gender")?.base ?? 0;
   return (
-    <StatCard
-      title="Learners"
-      value={formatCount(total)}
-      hint="Enrolled in the active school year"
-      icon={Users}
-      tone="amber"
-      action={{ label: "Learners summary", href: DISTRICT_ROUTES.summary("learners") }}
-    />
+    <IntroFade stage={1}>
+      <StatCard
+        title="Learners"
+        value={formatCount(total)}
+        hint="Enrolled in the active school year"
+        icon={Users}
+        tone="amber"
+        action={{ label: "Learners summary", href: DISTRICT_ROUTES.summary("learners") }}
+      />
+    </IntroFade>
   );
 }
 
@@ -62,17 +65,19 @@ async function AralLearnersTile({ scope, month }: { scope: SummaryScope; month: 
   const result = await SUMMARY_FACETS["reading-behavior"].load(scope, { level: "overall", month });
   const total = overallRow(result, "wordRecognition")?.base ?? 0;
   return (
-    <StatCard
-      title="ARAL learners"
-      value={formatCount(total)}
-      hint="In the ARAL reading program"
-      icon={BookOpenCheck}
-      tone="violet"
-      action={{
-        label: "Reading behaviour",
-        href: `${DISTRICT_ROUTES.summary("reading-behavior")}?month=${month}`,
-      }}
-    />
+    <IntroFade stage={1}>
+      <StatCard
+        title="ARAL learners"
+        value={formatCount(total)}
+        hint="In the ARAL reading program"
+        icon={BookOpenCheck}
+        tone="violet"
+        action={{
+          label: "Reading behaviour",
+          href: `${DISTRICT_ROUTES.summary("reading-behavior")}?month=${month}`,
+        }}
+      />
+    </IntroFade>
   );
 }
 
@@ -85,17 +90,19 @@ async function AttendanceTile({ scope, month }: { scope: SummaryScope; month: st
   const row = overallRow(result, "monthly");
   const rate = row ? cellOf(row, month).pct : null;
   return (
-    <StatCard
-      title="Attendance this month"
-      value={formatPct(rate)}
-      hint={`ARAL learners, ${monthLabel(month)}`}
-      icon={CalendarDays}
-      tone="violet"
-      action={{
-        label: "Attendance summary",
-        href: `${DISTRICT_ROUTES.summary("attendance")}?from=${month}&to=${month}`,
-      }}
-    />
+    <IntroFade stage={1}>
+      <StatCard
+        title="Attendance this month"
+        value={formatPct(rate)}
+        hint={`ARAL learners, ${monthLabel(month)}`}
+        icon={CalendarDays}
+        tone="violet"
+        action={{
+          label: "Attendance summary",
+          href: `${DISTRICT_ROUTES.summary("attendance")}?from=${month}&to=${month}`,
+        }}
+      />
+    </IntroFade>
   );
 }
 
@@ -105,14 +112,16 @@ async function ComplianceTile({ scope }: { scope: SummaryScope }) {
   const active = row?.base ?? 0;
   const flagged = row ? active - cellOf(row, "COMPLIANT").count : 0;
   return (
-    <StatCard
-      title="Schools flagged"
-      value={formatCount(flagged)}
-      hint={`Of ${formatCount(active)} active schools`}
-      icon={ShieldAlert}
-      tone={flagged > 0 ? "amber" : "neutral"}
-      action={{ label: "Non-compliance", href: DISTRICT_ROUTES.summary("compliance") }}
-    />
+    <IntroFade stage={1}>
+      <StatCard
+        title="Schools flagged"
+        value={formatCount(flagged)}
+        hint={`Of ${formatCount(active)} active schools`}
+        icon={ShieldAlert}
+        tone={flagged > 0 ? "amber" : "neutral"}
+        action={{ label: "Non-compliance", href: DISTRICT_ROUTES.summary("compliance") }}
+      />
+    </IntroFade>
   );
 }
 
@@ -130,13 +139,15 @@ async function AttentionRail({
     loadCompliance(scope),
   ]);
   return (
-    <SchoolAttentionPanel
-      items={buildDistrictAttention({
-        notifications,
-        complianceLists: compliance.lists,
-        complianceHref: DISTRICT_ROUTES.summary("compliance"),
-      })}
-    />
+    <IntroFade stage={3}>
+      <SchoolAttentionPanel
+        items={buildDistrictAttention({
+          notifications,
+          complianceLists: compliance.lists,
+          complianceHref: DISTRICT_ROUTES.summary("compliance"),
+        })}
+      />
+    </IntroFade>
   );
 }
 
@@ -243,11 +254,13 @@ export default async function DistrictOverviewPage() {
               </section>
 
               {shouldShowDistrictsPanel(districtCards.length, scope.kind) ? (
-                <DistrictsPanel
-                  title={scope.kind === "districts" ? "Your districts" : "Districts"}
-                  districts={districtCards}
-                  totalSchools={schools.length}
-                />
+                <IntroFade stage={2}>
+                  <DistrictsPanel
+                    title={scope.kind === "districts" ? "Your districts" : "Districts"}
+                    districts={districtCards}
+                    totalSchools={schools.length}
+                  />
+                </IntroFade>
               ) : null}
             </div>
 
@@ -255,9 +268,11 @@ export default async function DistrictOverviewPage() {
               aria-label="Calendar and alerts"
               className="flex min-w-0 flex-col gap-4 xl:relative xl:z-10 xl:-mt-4 xl:col-start-2 xl:row-start-1 xl:row-span-2"
             >
-              <div className="hidden xl:block">
-                <CalendarCard todayKey={todayKey} quote={calendarQuote} />
-              </div>
+              <IntroFade stage={3}>
+                <div className="hidden xl:block">
+                  <CalendarCard todayKey={todayKey} quote={calendarQuote} />
+                </div>
+              </IntroFade>
               <Suspense fallback={<DistrictAttentionSkeleton />}>
                 <AttentionRail user={user} adminScope={scope} scope={summaryScope} />
               </Suspense>

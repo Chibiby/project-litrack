@@ -17,6 +17,7 @@ import { Surface } from "@/components/ui/surface";
 import { Button } from "@/components/ui/button";
 import { CountUp, type IntroStage } from "@/components/ui/count-up";
 import { IntroBar } from "@/components/ui/intro-bar";
+import { IntroFade } from "@/components/ui/intro-fade";
 import { ADMIN_ROUTES } from "@/lib/routes/admin";
 import type { GrowthChip } from "@/lib/dashboard/admin-bento-shape";
 import type { AdminBento } from "@/lib/dashboard/admin-bento";
@@ -43,9 +44,10 @@ export function AdminBentoStats({ bento }: { bento: AdminBento }) {
   // enough for a third (owner 2026-11-29).
   return (
     <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <IntroFade stage={1}>
       <Surface as="section" aria-labelledby="bento-enrolled" className="flex min-w-0 flex-col gap-4 p-4 sm:p-5">
         <div className="flex items-start justify-between gap-3">
-          <h2 id="bento-enrolled" className="pt-1 text-sm font-medium text-muted-foreground">
+          <h2 id="bento-enrolled" className="pt-1 text-base font-semibold tracking-tight">
             Enrolled learners
           </h2>
           {schoolYear ? (
@@ -100,7 +102,9 @@ export function AdminBentoStats({ bento }: { bento: AdminBento }) {
           </div>
         </div>
       </Surface>
+      </IntroFade>
 
+      {/* Each row fades in on its own (ComplianceRow's IntroFade). */}
       <Surface as="section" aria-label="Data compliance" className="flex min-w-0 flex-col gap-2 p-2.5 sm:p-3">
         <ComplianceRow
           title="Complete data"
@@ -243,6 +247,7 @@ export function MiniCard({
   accent?: boolean;
 }) {
   return (
+    <IntroFade stage={1}>
     <div
       className={cn(
         "flex min-w-0 flex-col gap-1.5 rounded-lg border p-2.5 shadow-sm sm:p-3",
@@ -276,6 +281,7 @@ export function MiniCard({
         <ChipLine chip={chip} fallback={value === null ? "Not recorded" : fallback} onAccent={accent} compact />
       </div>
     </div>
+    </IntroFade>
   );
 }
 
@@ -368,11 +374,15 @@ export function ComplianceRow({
       </div>
     </>
   );
-  return href ? (
-    <Link href={href} className={frame}>
-      {content}
-    </Link>
-  ) : (
-    <div className={frame}>{content}</div>
+  return (
+    <IntroFade stage={2}>
+      {href ? (
+        <Link href={href} className={frame}>
+          {content}
+        </Link>
+      ) : (
+        <div className={frame}>{content}</div>
+      )}
+    </IntroFade>
   );
 }
