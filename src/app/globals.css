@@ -58,6 +58,22 @@
   .dark .liquid-glass {
     @apply backdrop-saturate-100;
   }
+  /* Liquid Glass for a tile inside a liquid card (dashboard progress rows,
+     ARAL mini cards, Quick Action links; owner 2026-12-03): the card's
+     edge and sheen with a little more fill so the tile reads apart from its
+     card. No backdrop blur: the card behind already blurs, and a nested
+     blur would only sample the card. The hover deepens the outer shadow
+     and keeps the lit edge. */
+  .liquid-tile {
+    border: 1px solid var(--lg-edge);
+    background-color: var(--lg-tile-fill);
+    background-image: var(--lg-sheen);
+    box-shadow: var(--lg-tile-shadow);
+    transition-property: transform, box-shadow, background-color;
+  }
+  .liquid-tile:hover {
+    box-shadow: var(--lg-tile-shadow-hover);
+  }
   .icon-glass {
     border: 1px solid rgb(255 255 255 / 0.6);
     background-color: rgb(255 255 255 / 0.4);
@@ -495,6 +511,16 @@
     inset 0 0 20px -8px rgb(255 255 255 / 0.35),
     var(--shadow-1),
     0 12px 32px -12px rgb(var(--shadow-color) / 0.18);
+  --lg-tile-fill: hsl(var(--card) / 0.22);
+  --lg-tile-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.8),
+    inset 0 -1px 0 rgb(255 255 255 / 0.3),
+    var(--shadow-1);
+  --lg-tile-shadow-hover:
+    inset 0 1px 0 rgb(255 255 255 / 0.8),
+    inset 0 -1px 0 rgb(255 255 255 / 0.3),
+    var(--shadow-2),
+    0 10px 24px -12px rgb(var(--shadow-color) / 0.22);
 }
 .dark {
   --lg-fill: hsl(var(--card) / 0.06);
@@ -512,6 +538,16 @@
     inset 0 0 20px -8px rgb(255 255 255 / 0.05),
     var(--shadow-1),
     0 12px 32px -12px rgb(0 0 0 / 0.5);
+  --lg-tile-fill: hsl(var(--card) / 0.12);
+  --lg-tile-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    inset 0 -1px 0 rgb(255 255 255 / 0.04),
+    var(--shadow-1);
+  --lg-tile-shadow-hover:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    inset 0 -1px 0 rgb(255 255 255 / 0.04),
+    var(--shadow-2),
+    0 10px 24px -12px rgb(0 0 0 / 0.5);
 }
 /* Reduce Transparency (Windows "Transparency effects" off, common on school
    PCs): the glass stays, as on the sign-in card (operator's call), with a
@@ -521,6 +557,7 @@
   :root,
   .dark {
     --lg-fill: hsl(var(--card) / 0.12);
+    --lg-tile-fill: hsl(var(--card) / 0.35);
   }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {

@@ -262,10 +262,13 @@ export function MiniCard({
     <IntroFade stage={1}>
     <div
       className={cn(
-        "flex min-w-0 flex-col gap-1.5 rounded-lg border p-2.5 shadow-sm sm:p-3",
+        "flex min-w-0 flex-col gap-1.5 rounded-lg border p-2.5 sm:p-3",
         // Same hover as Tile: a small lift and a deeper shadow.
-        "transition-[transform,box-shadow] duration-base ease-out hover:-translate-y-0.5 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0",
-        accent ? "border-transparent bg-primary text-white dark:bg-blue-600" : "glass-card"
+        "transition-[transform,box-shadow] duration-base ease-out hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0",
+        // Liquid glass, like the card around it (owner 2026-12-03); the ARAL tile stays solid blue.
+        accent
+          ? "border-transparent bg-primary text-white shadow-sm hover:shadow-md dark:bg-blue-600"
+          : "liquid-tile"
       )}
     >
       {/* Same header as Tile: label left, round icon top right. */}
@@ -282,7 +285,7 @@ export function MiniCard({
           aria-hidden
           className={cn(
             "-mr-1 -mt-1 flex size-6 shrink-0 items-center justify-center rounded-full sm:mr-0 sm:mt-0 sm:size-7",
-            accent ? "bg-glass/20 text-white" : "bg-card text-muted-foreground shadow-sm"
+            accent ? "bg-glass/20 text-white" : "icon-glass text-muted-foreground"
           )}
         >
           <Icon className="size-3 sm:size-3.5" />
@@ -374,8 +377,9 @@ export function ComplianceRow({
   const colors = ROW_TONE[tone];
   const frame = cn(
         // Same frame as the ARAL mini cards: glass, hairline border, small shadow.
-        "glass-card group flex min-w-0 flex-1 flex-col justify-center gap-2 rounded-xl border px-3.5 py-3 text-foreground shadow-sm sm:px-4",
-        "transition-[transform,box-shadow] duration-base ease-out hover:-translate-y-0.5 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0",
+        // Liquid glass, like the card around it (owner 2026-12-03).
+        "liquid-tile group flex min-w-0 flex-1 flex-col justify-center gap-2 rounded-xl px-3.5 py-3 text-foreground sm:px-4",
+        "duration-base ease-out hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       );
   const content = (

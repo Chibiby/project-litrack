@@ -95,7 +95,8 @@ export function QuickActionsCard({ actions }: { actions: readonly QuickActionLin
               prefetch
               className={cn(
                 "flex h-full min-h-12 items-center gap-2.5 rounded-lg px-3 py-3.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:gap-3 sm:px-4",
-                "border border-blue-100 bg-glass/80 text-blue-700 hover:bg-blue-50 dark:border-blue-900/60 dark:bg-card/45 dark:text-blue-200 dark:hover:bg-blue-950/40"
+                // Liquid glass, like the card around it (owner 2026-12-03).
+                "liquid-tile text-blue-700 hover:bg-blue-50/60 dark:text-blue-200 dark:hover:bg-blue-950/40"
               )}
             >
               <a.icon aria-hidden className="size-5 shrink-0" />
