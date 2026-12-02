@@ -112,7 +112,7 @@ export function Snowfall({ className }: { className?: string }) {
               {
                 width: f.star ? undefined : `${f.size}px`,
                 height: f.star ? undefined : `${f.size}px`,
-                opacity: f.opacity,
+                "--snow-opacity": f.opacity,
                 "--snow-sway": `${f.sway}px`,
                 animationDuration: `${f.swayTime}s`,
                 animationDelay: `${f.delay % f.swayTime}s`,

@@ -810,11 +810,21 @@
 
 /* White snow on the pale light-mode ground needs a blue halo to show at all,
    above all behind frosted glass; on the dark ground a white glow is enough. */
+.snow-sway {
+  opacity: var(--snow-opacity);
+}
+
+/* Light mode: white on a pale ground fades out at dark-mode opacity, so each
+   flake shows stronger and keeps a thin crisp edge rather than a wide glow. */
+html:not(.dark) .snow-sway {
+  opacity: min(0.95, calc(var(--snow-opacity) * 1.6));
+}
+
 .snow-dot {
   background: #fff;
   box-shadow:
-    0 0 0 0.5px rgb(37 99 235 / 0.25),
-    0 0 3px rgb(37 99 235 / 0.3);
+    0 0 0 0.75px rgb(71 105 160 / 0.4),
+    0 0 3px rgb(37 99 235 / 0.25);
 }
 
 .snow-star {
