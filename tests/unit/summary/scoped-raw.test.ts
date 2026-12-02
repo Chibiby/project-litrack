@@ -92,6 +92,8 @@ vi.mock("@/lib/demo/session", () => ({ isDemoVisible: () => isDemoVisible() }));
 
 const { SUMMARY_FACETS, rawCacheKeyParts, facetParamsFromSearch } = await import("@/lib/summary/facets");
 const { scopeRaw } = await import("@/lib/summary/scoped-raw");
+const { unpackRows } = await import("@/lib/summary/raw-pack");
+type PackedRows = import("@/lib/summary/raw-pack").PackedRows;
 const { shapeLearners } = await import("@/lib/summary/queries/learners");
 const { shapeReadingBehavior } = await import("@/lib/summary/queries/reading-behavior");
 const { shapeEndOfTerm, schoolYearLabelChoice } = await import("@/lib/summary/queries/end-of-term");
@@ -420,7 +422,7 @@ describe("(4) every scope and level of a period runs the SQL once", () => {
     expect(rawCacheKeyParts("attendance", { from: "2026-09", to: "2026-09", todayKey: "2026-10-04" })).toEqual([
       "summary-raw",
       "attendance",
-      "v6",
+      "v7",
       JSON.stringify({ from: "2026-09", to: "2026-09", todayKey: "2026-10-04" }),
     ]);
   });
@@ -478,9 +480,10 @@ describe("(4) every scope and level of a period runs the SQL once", () => {
     currentFacet = facet;
     const first = await SUMMARY_FACETS[facet].load({ kind: "all" }, { ...PARAMS[facet], level: "overall" });
     const [rawKey] = [...store.keys()].filter((k) => k.startsWith('["summary-raw"'));
-    const stored = JSON.parse(store.get(rawKey!)!) as { computedAt: string; rows: unknown[] };
+    // The entry stores the rows packed (`packRows`, cache version v7).
+    const stored = JSON.parse(store.get(rawKey!)!) as { computedAt: string; packed: PackedRows };
     expect(typeof stored.computedAt).toBe("string");
-    expect(Array.isArray(stored.rows)).toBe(true);
+    expect(Array.isArray(unpackRows(stored.packed))).toBe(true);
     expect(first.computedAt).toBe(stored.computedAt);
     for (const s of SCOPES) {
       if (scopeSchools(s.ids, facet === "compliance" || facet === "full-compliance").length === 0) continue;

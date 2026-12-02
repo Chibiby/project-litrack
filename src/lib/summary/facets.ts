@@ -16,6 +16,7 @@ import {
 } from "@/lib/validators/summary.schema";
 import { resolveScopeSchools } from "@/lib/summary/scope-schools";
 import { scopeRaw, type ScopableRow, type ScopedRaw } from "@/lib/summary/scoped-raw";
+import { packRows, unpackRows, type PackedRows } from "@/lib/summary/raw-pack";
 import { complianceReportTable, exportListReportTable, summaryReportTable } from "@/lib/summary/export";
 import { SUMMARY_FACET_META } from "@/lib/summary/facet-meta";
 import {
@@ -115,9 +116,10 @@ export type SummaryFacet = {
  * the teacher rows moved to `aral-teachers` (no old combined blob is read).
  * v5: the ARAL tutors facet renamed to `aral-teachers` (raw fields `teacher` /
  * `teacherGrade`), and facet `advisory` added. v6: compliance rows carry the
- * week and month due (2-week allowance) and their rosters.
+ * week and month due (2-week allowance) and their rosters. v7: the entry
+ * stores the rows packed (`packRows`): `{ computedAt, packed }`.
  */
-export const SUMMARY_CACHE_VERSION = "v6";
+export const SUMMARY_CACHE_VERSION = "v7";
 
 /** A facet's division raw entry: the rows and when the SQL read them ("Figures as of"). */
 export type DivisionRaw<T> = { computedAt: string; rows: T[] };
@@ -183,6 +185,10 @@ function rawTagsFor(scope: SummaryScope): string[] {
  *
  * `computedAt` is taken when the SQL starts and stored with the rows, so the
  * page's "Figures as of" says when the data was read, not when it was shaped.
+ *
+ * The entry stores the rows packed (`packRows`): as plain objects the learners
+ * rows came to ~9.8 MB of JSON, over the Data Cache's 2 MB per-entry limit.
+ * Callers get them back unpacked.
  */
 function loadDivisionRaw<T>(
   facetId: SummaryFacetId,
@@ -199,9 +205,9 @@ function loadDivisionRaw<T>(
   const hit = memo.get(memoKey);
   if (hit) return hit as Promise<DivisionRaw<T>>;
   const promise = cachedQuery(
-    async (): Promise<DivisionRaw<T>> => {
+    async (): Promise<{ computedAt: string; packed: PackedRows }> => {
       const computedAt = new Date().toISOString();
-      return { computedAt, rows: await query(sqlParams) };
+      return { computedAt, packed: packRows(await query(sqlParams)) };
     },
     {
       keyParts,
@@ -209,7 +215,7 @@ function loadDivisionRaw<T>(
       profile: "reference",
       ...(past ? { revalidate: ttlFor(true) } : {}),
     }
-  );
+  ).then(({ computedAt, packed }) => ({ computedAt, rows: unpackRows<T>(packed) }));
   memo.set(memoKey, promise);
   return promise;
 }
