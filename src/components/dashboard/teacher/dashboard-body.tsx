@@ -253,6 +253,7 @@ export async function TeacherDashboardBody({
           todayKey={data.todayKey}
           subtitle={heroSubtitle ?? "Here's what's happening with your class today."}
           bannerSrc={resolvedBannerSrc}
+          art={false}
           wave={false}
         />
         <TeacherNewDashboard

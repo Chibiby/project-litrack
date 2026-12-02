@@ -215,6 +215,7 @@ export async function loadSchoolHeadDashboard({
       firstName={displayName}
       todayKey={data.todayKey}
       bannerSrc={resolvedBannerSrc}
+      art={false}
       wave={false}
       isSuperAdminView={view.isSuperAdminView}
     />

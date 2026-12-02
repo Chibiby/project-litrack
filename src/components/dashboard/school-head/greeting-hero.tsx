@@ -27,6 +27,7 @@ export function SchoolHeadGreetingHero({
   meta,
   isSuperAdminView = false,
   wave = true,
+  art = true,
 }: {
   /** The head's first name — or, in the Super Admin view, the school's name. */
   firstName: string;
@@ -42,6 +43,11 @@ export function SchoolHeadGreetingHero({
   isSuperAdminView?: boolean;
   /** The waving-hand emoji after the name. */
   wave?: boolean;
+  /**
+   * False: a plain liquid glass card with no banner art (the dashboards since
+   * owner 2026-12-03, where the art sits in the Enrolled learners card).
+   */
+  art?: boolean;
 }) {
   const hour = Number(
     new Intl.DateTimeFormat("en-PH", {
@@ -73,24 +79,9 @@ export function SchoolHeadGreetingHero({
    * file is the origin of these two strings, duplicated knowingly rather than
    * editing a component this rework must not touch (spec risk R9).
    */
-  return (
-    <PageHero
-      bannerSrc={bannerSrc}
-      artClassName="right-[calc(18%-272px)] sm:right-[calc(23%-272px)]"
-      phoneMaskClassName="max-[439px]:[&>img]:[mask-image:linear-gradient(to_right,transparent_63%,black_65%),linear-gradient(to_bottom,transparent_49%,black_53%)]"
-    >
-      {/*
-       * Below lg the hero art is masked to a right-side sliver, so text needs
-       * no backing. From xl the section is wide enough that the fade's
-       * transparent band (22% of the section) clears the text column on its
-       * own. Only lg–xl (1024–1279, `docs` calls this out as the crushed
-       * range) is narrow enough that the fade's transparent band is too
-       * narrow and the quote/meta text sits on the opaque art and the "Same
-       * learners, Brighter tomorrows" doodle — so only that range gets a
-       * translucent scrim behind the text.
-       */}
-      {/* A large greeting shrinks into place, then each line rises in; the rest of the page waits. */}
-      <GreetingIntro className="lg:max-xl:relative lg:max-xl:z-10 lg:max-xl:max-w-[22rem] lg:max-xl:rounded-lg lg:max-xl:bg-card/90 lg:max-xl:p-4 lg:max-xl:shadow-card lg:max-xl:backdrop-blur-md">
+  const content = (
+    <>
+      <GreetingIntro className={art ? "lg:max-xl:relative lg:max-xl:z-10 lg:max-xl:max-w-[22rem] lg:max-xl:rounded-lg lg:max-xl:bg-card/90 lg:max-xl:p-4 lg:max-xl:shadow-card lg:max-xl:backdrop-blur-md" : undefined}>
         <p className="hidden text-xs font-semibold uppercase tracking-[0.14em] text-slate-600 dark:text-slate-300 lg:block">
           {eyebrow}
         </p>
@@ -137,6 +128,34 @@ export function SchoolHeadGreetingHero({
           {dateLabel}
         </p>
       </GreetingIntro>
+    </>
+  );
+
+  if (!art) {
+    return (
+      // Liquid glass, like the cards below it (owner 2026-12-03).
+      <section className="liquid-glass mt-2 rounded-xl px-5 py-5 lg:px-8 lg:py-6">{content}</section>
+    );
+  }
+
+  return (
+    <PageHero
+      bannerSrc={bannerSrc}
+      artClassName="right-[calc(18%-272px)] sm:right-[calc(23%-272px)]"
+      phoneMaskClassName="max-[439px]:[&>img]:[mask-image:linear-gradient(to_right,transparent_63%,black_65%),linear-gradient(to_bottom,transparent_49%,black_53%)]"
+    >
+      {/*
+       * Below lg the hero art is masked to a right-side sliver, so text needs
+       * no backing. From xl the section is wide enough that the fade's
+       * transparent band (22% of the section) clears the text column on its
+       * own. Only lg–xl (1024–1279, `docs` calls this out as the crushed
+       * range) is narrow enough that the fade's transparent band is too
+       * narrow and the quote/meta text sits on the opaque art and the "Same
+       * learners, Brighter tomorrows" doodle — so only that range gets a
+       * translucent scrim behind the text.
+       */}
+      {/* A large greeting shrinks into place, then each line rises in; the rest of the page waits. */}
+      {content}
     </PageHero>
   );
 }

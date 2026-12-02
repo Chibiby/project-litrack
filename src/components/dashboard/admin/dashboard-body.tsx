@@ -52,6 +52,7 @@ export async function loadAdminDashboard({
       firstName={firstName}
       todayKey={todayKey}
       bannerSrc={teacherBannerSrc(null)}
+      art={false}
       wave={false}
       subtitle="Here's how every school is doing today."
     />
