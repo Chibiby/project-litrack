@@ -771,6 +771,70 @@
   }
 }
 
+/*
+ * Snowfall (src/components/ui/snowfall.tsx): the outer span falls from above
+ * the viewport to below it at a steady speed; the inner span sways side to
+ * side. Two elements, so each animation owns its own transform.
+ */
+@keyframes snow-fall {
+  from {
+    transform: translate3d(0, -2rem, 0);
+  }
+  to {
+    transform: translate3d(0, calc(100dvh + 3rem), 0);
+  }
+}
+
+@keyframes snow-sway {
+  from {
+    transform: translateX(calc(var(--snow-sway) * -0.5)) rotate(-20deg);
+  }
+  to {
+    transform: translateX(calc(var(--snow-sway) * 0.5)) rotate(20deg);
+  }
+}
+
+.snow-fall {
+  animation-name: snow-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+.snow-sway {
+  animation-name: snow-sway;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+
+/* White snow on the pale light-mode ground needs a blue halo to show at all,
+   above all behind frosted glass; on the dark ground a white glow is enough. */
+.snow-dot {
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgb(37 99 235 / 0.45),
+    0 0 8px 2px rgb(37 99 235 / 0.7);
+}
+
+.snow-star {
+  filter: drop-shadow(0 0 1px rgb(30 64 175 / 0.9)) drop-shadow(0 0 5px rgb(37 99 235 / 0.8));
+}
+
+.dark .snow-dot {
+  box-shadow: 0 0 4px rgb(255 255 255 / 0.45);
+}
+
+.dark .snow-star {
+  filter: drop-shadow(0 0 3px rgb(255 255 255 / 0.5));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snowfall {
+    display: none;
+  }
+}
+
 /* Theme switch (src/components/theme/theme-waves.ts): the script grows the
    new page as a circle; switch off the browser default cross-fade so the old
    page stays put underneath. */

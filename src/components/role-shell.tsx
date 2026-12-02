@@ -13,6 +13,7 @@ import { useNavBadges } from "@/components/nav/use-nav-badges";
 import type { NavBadges } from "@/lib/nav/nav-config";
 import { CONTENT_OFFSET_CLASS } from "@/lib/sidebar-layout";
 import { APP_RAY_PALETTE, LightRays } from "@/components/ui/light-rays";
+import { Snowfall } from "@/components/ui/snowfall";
 import { cn } from "@/lib/utils";
 import type { UserRole } from "@prisma/client";
 import { TeacherPresenceHeartbeat } from "@/components/presence/teacher-presence-heartbeat";
@@ -195,6 +196,7 @@ export function RoleShell({
                 color="rgba(120, 175, 255, 0.35)"
                 palette={APP_RAY_PALETTE}
               />
+              <Snowfall className="fixed inset-0 -z-10" />
               {children}
             </div>
           </div>
