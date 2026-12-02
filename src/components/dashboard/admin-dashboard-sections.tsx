@@ -1,4 +1,4 @@
-import { FadeScrollList } from "@/components/dashboard/admin/fade-scroll-list";
+import { TutorLoadList } from "@/components/dashboard/admin/tutor-load-list";
 import { PrefetchLink } from "@/components/nav/prefetch-link";
 import { getAdminActivitySeries } from "@/lib/dashboard/aggregates";
 import { getLearnersSummary } from "@/lib/admin/management";
@@ -170,37 +170,7 @@ export async function AdminLearnerMixSection() {
               />
             </div>
           ) : (
-            <FadeScrollList
-              aria-label="Most ARAL learners per tutor"
-              // Focusable so keyboard users can scroll it.
-              tabIndex={0}
-              className="flex max-h-[23rem] flex-col overflow-y-auto overscroll-contain rounded-lg px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              {aralLoad.map((s) => {
-                return (
-                  // Plain table-style rows: a hairline between them, the school
-                  // name in blue, the figure right-aligned (owner 2026-11-29).
-                  <li
-                    key={s.schoolId}
-                    className="flex min-w-0 shrink-0 items-center gap-3 border-b border-foreground/10 px-3 py-4 last:border-0"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-primary" title={s.name}>
-                        {s.name}
-                      </p>
-                      <p className="text-xs tabular-nums text-muted-foreground">
-                        {s.learners.toLocaleString()} ARAL learners · {s.tutors.toLocaleString()}{" "}
-                        {s.tutors === 1 ? "tutor" : "tutors"}
-                      </p>
-                    </div>
-                    <p className="shrink-0 whitespace-nowrap text-base font-bold tabular-nums text-foreground">
-                      {s.perTutor.toFixed(1)}
-                      <span className="ml-1 text-xs font-normal text-muted-foreground">per tutor</span>
-                    </p>
-                  </li>
-                );
-              })}
-            </FadeScrollList>
+            <TutorLoadList rows={aralLoad} />
           )}
         </ChartCard>
       </div>
