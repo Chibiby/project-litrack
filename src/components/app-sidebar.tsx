@@ -152,10 +152,13 @@ function NavLink({
           />
         ) : (
           <>
-            <span className="flex-1 truncate">{item.label}</span>
+            {/* The label keeps its width; the pill gives way first when the
+                row is short of room ("Floating teacher" beside "BOSY Report"). */}
+            <span className="max-w-[60%] shrink-0 truncate">{item.label}</span>
             <span
+              title={inert.pill}
               className={cn(
-                "ml-auto shrink-0 text-xs font-medium text-muted-foreground",
+                "ml-auto min-w-0 truncate text-xs font-medium text-muted-foreground",
                 inert.pillUpper && "uppercase tracking-wide"
               )}
             >
@@ -409,7 +412,10 @@ export function AppSidebar({
         {/* Padding sits inside the scroll viewport, not on it: the viewport
             clips, so padding outside it cut the active pill's shadow off at
             the pill's own edges. */}
-        <ScrollArea className="flex-1">
+        {/* Radix wraps the content in a `display: table` div that grows to
+            the widest row, so a long label pushed the menu past its panel
+            instead of truncating. A block wrapper keeps it to the panel. */}
+        <ScrollArea className="flex-1 [&>[data-radix-scroll-area-viewport]>div]:!block">
           <div className={cn("pb-5 pt-2", isCollapsed ? "px-1.5" : "px-3")}>
             <nav aria-label="Primary" className="group/nav relative space-y-7">
               {navGroups.map((group, groupIndex) => (
@@ -527,7 +533,8 @@ export function AppSidebar({
           the left, the same recipe as the scrolled header. */}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-40 hidden flex-col py-2 pl-3 lg:flex",
+          // Starts below the Test Lab banner, as the header does.
+          "fixed bottom-0 left-0 top-[var(--impersonation-banner-height,0px)] z-40 hidden flex-col py-2 pl-3 lg:flex",
           transitionsEnabled && "sidebar-rail-motion will-change-[width]",
           collapsed ? SIDEBAR_WIDTH_CLASS.collapsed : SIDEBAR_WIDTH_CLASS.expanded
         )}
