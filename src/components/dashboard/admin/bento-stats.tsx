@@ -383,9 +383,11 @@ export function ProgressRadial({
   const percent = sharePercent(value, total);
   const colors = ROW_TONE[tone];
   const frame = cn(
-    // Same frame as the ARAL mini cards: glass, hairline border, small shadow.
-    "glass-card group flex min-h-0 min-w-0 flex-col items-center justify-center gap-1 rounded-xl border p-2 text-center text-foreground shadow-sm",
-    "transition-[transform,box-shadow] duration-base ease-out hover:-translate-y-0.5 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0",
+    // No frame of its own (owner 2026-12-03: framed tiles left the rings too
+    // small beside the Enrolled learners box); the card is the frame, and a
+    // soft tint marks the hovered cell.
+    "group flex min-h-0 min-w-0 flex-col items-center justify-center gap-1 rounded-xl p-1 text-center text-foreground",
+    "transition-colors duration-base ease-out hover:bg-muted/60 motion-reduce:transition-none",
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
   );
   const content = (
@@ -400,8 +402,8 @@ export function ProgressRadial({
         className="h-28 max-w-[9rem] lg:h-auto lg:min-h-0 lg:flex-1"
       >
           {/* Scaled to the ring, as in shadcn's example (big figure, small label). */}
-          <Figure value={value} stage={2} className="text-[max(1rem,24cqw)] leading-none" />
-          <span className="mt-0.5 max-w-[60%] truncate text-[max(0.625rem,9cqw)] leading-tight text-muted-foreground">
+          <Figure value={value} stage={2} className="text-[max(1rem,20cqw)] leading-none" />
+          <span className="mt-0.5 max-w-[60%] truncate text-[max(0.625rem,8cqw)] leading-tight text-muted-foreground">
             {total !== null && total > 0 ? `of ${total.toLocaleString("en-US")}` : unit}
           </span>
           {percent !== null ? (
