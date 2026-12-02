@@ -62,11 +62,11 @@ export function TermsReportHero({
       <div className="relative z-10">
         {/* Half the band at most, so the title wraps before it reaches the art's
             handwriting; balanced so "Grade 3" never sits alone on a line. */}
-        <PageBreadcrumb current={title} className="max-w-[60%] sm:max-w-[42%] lg:max-w-[46%]" />
-        <h1 className="max-w-[60%] text-balance text-[1.1875rem] font-extrabold leading-tight tracking-tight text-slate-950 dark:text-white sm:max-w-[42%] sm:text-3xl lg:max-w-[46%] lg:text-4xl">
+        <PageBreadcrumb current={title} />
+        <h1 className="text-balance text-[1.1875rem] font-extrabold leading-tight tracking-tight text-slate-950 dark:text-white sm:text-3xl lg:text-4xl">
           {title}
         </h1>
-        <p className="mt-1 text-xs leading-snug text-slate-600 dark:text-slate-300 max-sm:line-clamp-2 sm:max-w-[48%] sm:text-sm lg:max-w-[46%] lg:text-lg">
+        <p className="mt-1 text-xs leading-snug text-slate-600 dark:text-slate-300 max-sm:line-clamp-2 sm:text-sm lg:text-lg">
           {subtitle}
         </p>
       </div>
