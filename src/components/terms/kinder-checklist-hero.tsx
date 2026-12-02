@@ -29,11 +29,6 @@ export interface KinderChecklistHeroProps {
    * since there is nothing to switch.
    */
   topRight?: React.ReactNode;
-  /**
-   * No banner, title or art: the switcher and the three stat cards only. For
-   * the School Head's School section, whose shared hero already names the page.
-   */
-  bare?: boolean;
 }
 
 /**
@@ -53,7 +48,6 @@ export function KinderChecklistHero({
   total,
   pct,
   topRight,
-  bare = false,
 }: KinderChecklistHeroProps) {
   const stats = (className: string) => (
     <div className={cn(STAT_GRID, className)}>
@@ -92,16 +86,6 @@ export function KinderChecklistHero({
     </div>
   );
 
-  if (bare) {
-    return (
-      <>
-        {topRight ? <div className="flex flex-wrap justify-end gap-2">{topRight}</div> : null}
-        {stats("mt-3")}
-        <KinderLanguageNote />
-      </>
-    );
-  }
-
   return (
     <>
       <PageHero
@@ -128,7 +112,7 @@ export function KinderChecklistHero({
 
         {stats("mt-3 max-w-full sm:mt-4 lg:max-w-[46rem]")}
       </PageHero>
-      <KinderLanguageNote />
+      <KinderLanguageNote className="mt-3" />
     </>
   );
 }
@@ -138,9 +122,14 @@ export function KinderChecklistHero({
  * its own info strip under the banner, not inside the hero, where it sat over
  * the artwork and could not be read.
  */
-function KinderLanguageNote() {
+export function KinderLanguageNote({ className }: { className?: string }) {
   return (
-    <p className="mt-3 flex items-start gap-2 rounded-md border border-border/80 bg-muted/40 px-3 py-2 text-xs leading-snug text-muted-foreground sm:text-sm">
+    <p
+      className={cn(
+        "flex items-start gap-2 rounded-md border border-border/80 bg-muted/40 px-3 py-2 text-xs leading-snug text-muted-foreground sm:text-sm",
+        className
+      )}
+    >
       <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
       Terms 1 and 2 are evaluated in Filipino; Term 3 is evaluated in English.
     </p>
