@@ -54,8 +54,8 @@ async function SchoolSectionStatGroupsBody({ schoolId }: { schoolId: string }) {
   const { rows, seriesCount } = toSectionStackRows(stats.byGrade);
 
   return (
-    <div className="grid min-w-0 gap-4 lg:grid-cols-2">
-      <div className="min-w-0">
+    <div className="grid min-w-0 gap-4 lg:grid-cols-10">
+      <div className="min-w-0 lg:col-span-4">
         <Surface as="section" aria-label="Grade levels" className="flex min-w-0 flex-col gap-4 p-4 sm:p-5 lg:h-full">
           <h2 className="pt-1 text-sm font-medium text-muted-foreground">Grade levels</h2>
           <div className="flex flex-col gap-2">
@@ -78,13 +78,13 @@ async function SchoolSectionStatGroupsBody({ schoolId }: { schoolId: string }) {
           </div>
         </Surface>
       </div>
-      <Surface as="section" aria-label="Learners by grade" className="flex min-w-0 flex-col gap-4 p-4 sm:p-5">
+      <Surface as="section" aria-label="Learners by grade" className="flex min-w-0 flex-col gap-4 p-4 sm:p-5 lg:col-span-6">
         <h2 className="pt-1 text-sm font-medium text-muted-foreground">Learners by grade</h2>
         {rows.length === 0 ? (
           <p className="py-10 text-center text-sm text-muted-foreground">Appears once the school adds sections.</p>
         ) : (
           <>
-            <SectionStackedBarChart rows={rows} seriesCount={seriesCount} height={264} />
+            <SectionStackedBarChart rows={rows} seriesCount={seriesCount} height={208} />
             <ul className="sr-only">
               {stats.byGrade.map((g) => (
                 <li key={g.grade}>
@@ -104,8 +104,8 @@ async function SchoolSectionStatGroupsBody({ schoolId }: { schoolId: string }) {
 /** Loading shape of the stat groups: three breakdown cards beside a bar chart. */
 function SchoolSectionStatGroupsSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Loading figures" className="grid min-w-0 gap-4 lg:grid-cols-2">
-      <div className="flex min-w-0 flex-col gap-4 rounded-lg border bg-card p-4 sm:p-5">
+    <div aria-busy="true" aria-label="Loading figures" className="grid min-w-0 gap-4 lg:grid-cols-10">
+      <div className="flex min-w-0 flex-col gap-4 rounded-lg border bg-card p-4 sm:p-5 lg:col-span-4">
         <div className="skeleton-shimmer h-4 w-28 rounded" />
         <div className="space-y-2">
           <div className="skeleton-shimmer h-10 w-20 rounded-md sm:h-12" />
@@ -120,9 +120,9 @@ function SchoolSectionStatGroupsSkeleton() {
           </div>
         </div>
       </div>
-      <div className="flex min-w-0 flex-col gap-4 rounded-lg border bg-card p-4 sm:p-5">
+      <div className="flex min-w-0 flex-col gap-4 rounded-lg border bg-card p-4 sm:p-5 lg:col-span-6">
         <div className="skeleton-shimmer h-4 w-36 rounded" />
-        <div className="flex h-[264px] items-end gap-2 px-2">
+        <div className="flex h-[208px] items-end gap-2 px-2">
           {[40, 88, 80, 92, 76, 84, 70].map((h, i) => (
             <div key={i} className="skeleton-shimmer flex-1 rounded-t" style={{ height: `${h}%` }} />
           ))}

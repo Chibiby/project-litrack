@@ -18,8 +18,8 @@ const PLACEHOLDER_RING = [
  */
 export function AralProgramStatGroups() {
   return (
-    <div className="grid min-w-0 gap-4 lg:grid-cols-2">
-      <div className="min-w-0">
+    <div className="grid min-w-0 gap-4 lg:grid-cols-10">
+      <div className="min-w-0 lg:col-span-6">
         <Surface
           as="section"
           aria-label="Placeholder headline (placeholder figures)"
@@ -44,7 +44,7 @@ export function AralProgramStatGroups() {
       <Surface
         as="section"
         aria-label="Placeholder chart (placeholder figures)"
-        className="flex min-w-0 flex-col gap-4 p-4 sm:p-5"
+        className="flex min-w-0 flex-col gap-4 p-4 sm:p-5 lg:col-span-4"
       >
         <h2 className="pt-1 text-sm font-medium text-muted-foreground">Placeholder chart</h2>
         <div className="flex flex-1 flex-col items-center gap-5 sm:flex-row sm:justify-center lg:flex-col xl:flex-row">
