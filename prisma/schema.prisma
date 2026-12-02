@@ -597,6 +597,7 @@ model School {
   schoolTransfersOut      SchoolTransferRequest[]  @relation("SchoolTransferFrom")
   schoolTransfersIn       SchoolTransferRequest[]  @relation("SchoolTransferTo")
   complianceState         SchoolComplianceState?
+  dailySnapshots          SchoolDailySnapshot[]
   complianceEvents        SchoolComplianceEvent[]
 
   @@index([deletedAt])
@@ -2510,6 +2511,32 @@ model SchoolComplianceState {
   updatedAt      DateTime             @updatedAt
 
   school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+}
+
+/// One school's School Head dashboard figures for one local day, for the
+/// dashboard's "since last week" chips. Written when the dashboard renders
+/// (one upsert per school per day); rows older than 30 days are pruned on write.
+model SchoolDailySnapshot {
+  schoolId             String
+  /// Local YYYY-MM-DD.
+  dateKey              String
+  enrolledLearners     Int
+  aralLearners         Int
+  aralTutors           Int
+  /// ARAL learners held by a counted tutor, for learners per tutor.
+  assignedAralLearners Int
+  /// Teachers with no pending task.
+  compliantTeachers    Int
+  /// Teachers who signed in during the 30 days before `dateKey`.
+  activeTeachers       Int
+  tutorsBehind         Int
+  discrepancies        Int
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@id([schoolId, dateKey])
 }
 
 /// One row per change of a school's compliance status.

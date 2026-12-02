@@ -17,6 +17,7 @@ import type { SchoolHeadView } from "@/components/school-head/school-head-page";
 import { SchoolHeadGreetingHero } from "./greeting-hero";
 import { SchoolQuickActionsPanel } from "./attention-panel";
 import { SchoolHeadNewDashboard } from "./new-dashboard";
+import { recordAndCompareSchoolTrend, schoolTrendCounts } from "@/lib/dashboard/school-trend";
 import { transferHref,
   teachersHref,
   teachersPendingHref,
@@ -108,6 +109,13 @@ export async function loadSchoolHeadDashboard({
       return null;
     }),
   ]);
+  // Today's figures go into the school's daily snapshot, and the chips
+  // compare them with last week's (owner 2026-12-03). Never throws.
+  const trend = await recordAndCompareSchoolTrend(
+    view.schoolId,
+    data.todayKey,
+    schoolTrendCounts(bento, monitoring),
+  );
   // The attention pop-up shows once per sign-in: key it on when this session
   // started. A failed read falls back to the day, the old once-a-day rule.
   let loginKey = data.todayKey;
@@ -250,6 +258,7 @@ export async function loadSchoolHeadDashboard({
       <SchoolHeadNewDashboard
         bento={bento}
         monitoring={monitoring}
+        trend={trend}
         attention={attentionItems}
         quickActions={quickActions}
         hrefs={{

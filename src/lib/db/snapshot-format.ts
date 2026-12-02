@@ -86,6 +86,7 @@ export const KEYSET_KEYS: Readonly<Record<string, readonly string[]>> = {
   ChatRead: ["channelId", "userId"],
   SchoolComplianceState: ["schoolId"],
   DivisionDailySnapshot: ["dateKey"],
+  SchoolDailySnapshot: ["schoolId", "dateKey"],
 };
 
 export function keysetKeysFor(model: string): readonly string[] {

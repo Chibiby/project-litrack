@@ -58,13 +58,29 @@ export function growthBaselineKey(todayKey: string): string {
 
 /** One chip: `now` against `before`, worded for that figure. */
 export function growthChip(key: BentoKey, now: number, before: number): GrowthChip {
+  return trendChip(now, before, { higherIsGood: HIGHER_IS_GOOD[key], percent: PERCENT_KEYS.has(key) });
+}
+
+/**
+ * Any figure's chip. `higherIsGood` null keeps it neutral either way;
+ * `percent` words it as a percentage (a count when `before` is 0, where a
+ * percentage is undefined).
+ */
+export function trendChip(
+  now: number,
+  before: number,
+  { higherIsGood, percent }: { higherIsGood: boolean | null; percent: boolean },
+): GrowthChip {
   const diff = now - before;
   const direction = diff > 0 ? "up" : diff < 0 ? "down" : "flat";
   const tone =
-    direction === "flat" ? "neutral" : (diff > 0) === HIGHER_IS_GOOD[key] ? "good" : "bad";
-  // A percentage of zero is undefined, so a figure that started at 0 shows the count.
+    direction === "flat" || higherIsGood === null
+      ? "neutral"
+      : (diff > 0) === higherIsGood
+        ? "good"
+        : "bad";
   const amount =
-    PERCENT_KEYS.has(key) && before > 0
+    percent && before > 0
       ? `${formatPercent((Math.abs(diff) / before) * 100)}%`
       : Math.abs(diff).toLocaleString("en-US");
   return { direction, amount, tone };

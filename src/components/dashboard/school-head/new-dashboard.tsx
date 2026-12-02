@@ -17,6 +17,7 @@ import { EmptyState } from "@/components/dashboard/empty-state";
 import { AttendanceTrendCard } from "@/components/dashboard/admin/attendance-trend-card";
 import { FadeScrollList } from "@/components/dashboard/admin/fade-scroll-list";
 import {
+  ChipLine,
   ProgressChart,
   ProgressRadial,
   Figure,
@@ -29,6 +30,7 @@ import {
 import { READING_TIERS } from "@/lib/dashboard/admin-bento-shape";
 import type { SchoolHeadBento } from "@/lib/dashboard/school-head-bento";
 import type { MonitoringCounts } from "@/lib/monitoring/counts";
+import type { SchoolTrendChips } from "@/lib/dashboard/school-trend";
 import type { AttentionItem } from "@/lib/dashboard/school-head-overview";
 import { SchoolAttentionPanel } from "./attention-panel";
 
@@ -82,6 +84,7 @@ const pillButton =
 export function SchoolHeadNewDashboard({
   bento,
   monitoring,
+  trend,
   attention,
   quickActions,
   hrefs,
@@ -89,6 +92,8 @@ export function SchoolHeadNewDashboard({
   /** Null when the figures failed to load; the layout still renders with dashes. */
   bento: SchoolHeadBento | null;
   monitoring: MonitoringCounts | null;
+  /** "Since last week" chips; empty until the school has a week-old snapshot. */
+  trend: SchoolTrendChips;
   attention: AttentionItem[];
   quickActions: ReactNode;
   hrefs: SchoolHeadNewDashboardHrefs;
@@ -96,6 +101,8 @@ export function SchoolHeadNewDashboard({
   const hasReading = (bento?.reading ?? []).some(
     (p) => p.tier1 + p.tier2 + p.tier3 + p.tier4 > 0,
   );
+  // What a figure without a chip says, as on the division dashboard.
+  const noChip = "No trend yet";
   const yearCaption = bento?.schoolYear
     ? `S.Y. ${bento.schoolYear}`
     : "No active school year";
@@ -127,9 +134,7 @@ export function SchoolHeadNewDashboard({
                   value={bento?.enrolledLearners ?? null}
                   className="text-4xl sm:text-[2.75rem]"
                 />
-                <p className="text-xs text-muted-foreground">
-                  Active and completed enrollments this school year
-                </p>
+                <ChipLine chip={trend.enrolledLearners} fallback={noChip} />
               </div>
               <div className="flex gap-3">
                 <Button
@@ -163,20 +168,23 @@ export function SchoolHeadNewDashboard({
                     label="ARAL learners"
                     icon={Sparkles}
                     value={bento?.aralLearners ?? null}
-                    fallback="In the program"
+                    chip={trend.aralLearners}
+                    fallback={noChip}
                   />
                   <MiniCard
                     label="ARAL tutors"
                     icon={UserRoundCheck}
                     value={bento?.aralTutors ?? null}
-                    fallback="With learners"
+                    chip={trend.aralTutors}
+                    fallback={noChip}
                   />
                   <MiniCard
                     label="Learners per tutor"
                     icon={Scale}
                     value={bento?.learnersPerTutor ?? null}
                     decimals
-                    fallback="Average load"
+                    chip={trend.learnersPerTutor}
+                    fallback={noChip}
                   />
                 </div>
               </div>
@@ -195,7 +203,8 @@ export function SchoolHeadNewDashboard({
                     : null
                 }
                 total={monitoring?.teachers ?? null}
-                fallback="Teachers with no pending task"
+                chip={trend.compliantTeachers}
+                fallback={noChip}
                 unit="teachers"
                 href={hrefs.nonCompliance}
               />
@@ -204,7 +213,8 @@ export function SchoolHeadNewDashboard({
                 tone="success"
                 value={bento?.teachers.signedIn30d ?? null}
                 total={bento?.teachers.active ?? null}
-                fallback="Signed in, last 30 days"
+                chip={trend.activeTeachers}
+                fallback={noChip}
                 unit="teachers"
                 href={hrefs.teachers}
               />
@@ -213,7 +223,8 @@ export function SchoolHeadNewDashboard({
                 tone="warning"
                 value={monitoring?.aralTeachersWithPending ?? null}
                 total={monitoring?.aralTeachers ?? null}
-                fallback="Attendance, reading or profiling"
+                chip={trend.tutorsBehind}
+                fallback={noChip}
                 unit="ARAL tutors"
                 href={hrefs.aralMonitoring}
               />
@@ -222,7 +233,8 @@ export function SchoolHeadNewDashboard({
                 tone="warning"
                 value={monitoring?.discrepancyTotal ?? null}
                 total={null}
-                fallback="Record issues to fix"
+                chip={trend.discrepancies}
+                fallback={noChip}
                 unit="issues"
                 href={hrefs.discrepancies}
               />

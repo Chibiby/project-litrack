@@ -226,6 +226,9 @@ export const SNAPSHOT_MODELS: SnapshotModel[] = [
   // compliance history over, which matches a school with no data again.
   { model: "SchoolComplianceState", delegate: "schoolComplianceState", operational: true, schoolScope: bySchoolId },
   { model: "SchoolComplianceEvent", delegate: "schoolComplianceEvent", operational: true, schoolScope: bySchoolId },
+  // After School. The School Head dashboard's daily figures for its growth
+  // chips: operational, so clearing a school starts its trend over.
+  { model: "SchoolDailySnapshot", delegate: "schoolDailySnapshot", operational: true, schoolScope: bySchoolId },
   { model: "ErrorEvent", delegate: "errorEvent", operational: true, schoolScope: bySchoolId },
   // Out of snapshots and restores -- see `inSnapshot` above. Still operational,
   // so "clear operational data" empties it as before.
