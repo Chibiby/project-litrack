@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { CheckCircle2, CircleAlert, Info, MinusCircle, type LucideIcon } from "lucide-react";
+import { CheckCircle2, CircleAlert, MinusCircle, type LucideIcon } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TASK_STATE_LABELS, type TaskState, type TaskStatus } from "@/lib/teacher-tasks/types";
 import { cn } from "@/lib/utils";
@@ -24,7 +24,7 @@ const STATE_STYLE: Record<TaskState, { icon: LucideIcon; className: string }> = 
 };
 
 /** Icon and word together, so the state never rests on colour alone. */
-export function TaskStateBadge({ state }: { state: TaskState }) {
+export function TaskStateBadge({ state, hint = false }: { state: TaskState; hint?: boolean }) {
   const { icon: Icon, className } = STATE_STYLE[state];
   return (
     <span
@@ -34,7 +34,10 @@ export function TaskStateBadge({ state }: { state: TaskState }) {
       )}
     >
       <Icon className="size-3.5" aria-hidden />
-      {TASK_STATE_LABELS[state]}
+      {/* `hint`: a dotted underline, the usual mark of "hover for more". */}
+      <span className={hint ? "underline decoration-current/50 decoration-dotted underline-offset-[3px]" : undefined}>
+        {TASK_STATE_LABELS[state]}
+      </span>
     </span>
   );
 }
@@ -61,12 +64,11 @@ export function TaskStatusCell({ status }: { status: TaskStatus }) {
             e.preventDefault();
             setOpen((o) => !o);
           }}
-          // The info icon and the help cursor say at a glance that the badge
-          // has more to show; the ring answers the hover.
-          className="group/status inline-flex min-h-8 cursor-help items-center gap-1 rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 [&>span:first-child]:transition-shadow hover:[&>span:first-child]:ring-2 hover:[&>span:first-child]:ring-current/15 data-[state=delayed-open]:[&>span:first-child]:ring-2 data-[state=delayed-open]:[&>span:first-child]:ring-current/15"
+          // The dotted underline and the help cursor say at a glance that the
+          // badge has more to show; the ring answers the hover.
+          className="inline-flex min-h-8 cursor-help items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 [&>span:first-child]:transition-shadow hover:[&>span:first-child]:ring-2 hover:[&>span:first-child]:ring-current/15 data-[state=delayed-open]:[&>span:first-child]:ring-2 data-[state=delayed-open]:[&>span:first-child]:ring-current/15"
         >
-          <TaskStateBadge state={status.state} />
-          <Info className="size-3.5 shrink-0" aria-hidden />
+          <TaskStateBadge state={status.state} hint />
           <span className="sr-only">: {status.detail}</span>
         </button>
       </TooltipTrigger>
