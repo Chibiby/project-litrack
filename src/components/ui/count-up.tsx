@@ -94,6 +94,8 @@ export const COVER_MAX_MS = 11000;
  * mounted, nothing is covering it.
  */
 const NO_SPLASH_MS = 400;
+/** Set once a wait has found no splash, so later waits in this document skip it. */
+let noSplashHere = false;
 
 /**
  * Runs `run` once the post-login splash has lifted, or at once when there is
@@ -101,18 +103,16 @@ const NO_SPLASH_MS = 400;
  * them. Returns a cancel.
  */
 export function whenUncovered(run: () => void): () => void {
-  if (!isPostLoginLoadingCover()) {
+  if (!isPostLoginLoadingCover() || (noSplashHere && !isSplashMounted())) {
     run();
     return () => undefined;
   }
   const started = performance.now();
   const id = window.setInterval(() => {
     const waited = performance.now() - started;
-    if (
-      !isPostLoginLoadingCover() ||
-      waited > COVER_MAX_MS ||
-      (waited > NO_SPLASH_MS && !isSplashMounted())
-    ) {
+    const noSplash = waited > NO_SPLASH_MS && !isSplashMounted();
+    if (noSplash) noSplashHere = true;
+    if (!isPostLoginLoadingCover() || waited > COVER_MAX_MS || noSplash) {
       window.clearInterval(id);
       run();
     }

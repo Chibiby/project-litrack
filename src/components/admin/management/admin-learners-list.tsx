@@ -37,7 +37,6 @@ import {
   type ListColumn,
   type ListExportResult,
 } from "@/components/admin/management/list-toolbar";
-import { ROW_REVEAL, revealDelay } from "@/components/admin/accounts-table";
 import { GENDER_LABELS } from "@/lib/constants/enum-labels";
 import {
   LEARNER_HUB_SORTS,
@@ -285,11 +284,10 @@ function AdminLearnersListInner({
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {rows.map((row, i) => (
+                    {rows.map((row) => (
                       <TableRow
                         key={row.id}
-                        className={cn(ROW_REVEAL, "cursor-pointer")}
-                        style={revealDelay(i)}
+                        className="cursor-pointer"
                         data-state={selected?.id === row.id ? "selected" : undefined}
                         onClick={() => setSelectedId(row.id)}
                       >
@@ -347,11 +345,9 @@ function AdminLearnersListInner({
               }
               stacked={
                 <StackedList aria-label="Learners">
-                  {rows.map((row, i) => (
+                  {rows.map((row) => (
                     <StackedRow
                       key={row.id}
-                      className={ROW_REVEAL}
-                      style={revealDelay(i)}
                       title={row.listingName}
                       leading={
                         selection ? (

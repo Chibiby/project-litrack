@@ -1,5 +1,6 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import { TableBody, type TableBodyProps } from "@/components/ui/table-body";
 
 /**
  * The app's data table — six decisions, applied once here so every table
@@ -16,6 +17,9 @@ import { cn } from "@/lib/utils";
  *              hover; numbers never truncate.
  * 6. Actions — `<RowActions>` hides row actions until the row is hovered or
  *              focused on mouse devices; touch screens always see them.
+ *
+ * `<TableBody>` reveals its rows one after another whenever they change
+ * (components/ui/table-body.tsx).
  *
  * For phones, pair the table with `<StackedList>` inside `<ResponsiveTable>`
  * (components/ui/responsive-table.tsx).
@@ -86,14 +90,6 @@ const TableHeader = React.forwardRef<
   <thead ref={ref} className={cn("[&_tr]:border-b [&_tr]:border-border", className)} {...props} />
 ));
 TableHeader.displayName = "TableHeader";
-
-const TableBody = React.forwardRef<
-  HTMLTableSectionElement,
-  React.HTMLAttributes<HTMLTableSectionElement>
->(({ className, ...props }, ref) => (
-  <tbody ref={ref} className={cn("[&_tr:last-child]:border-0", className)} {...props} />
-));
-TableBody.displayName = "TableBody";
 
 const TableRow = React.forwardRef<HTMLTableRowElement, React.HTMLAttributes<HTMLTableRowElement>>(
   ({ className, ...props }, ref) => (
@@ -213,3 +209,4 @@ export {
   NoValue,
   RowActions,
 };
+export type { TableBodyProps };

@@ -3,7 +3,7 @@
 import * as React from "react";
 import { ChevronLeft, ChevronRight, MoreHorizontal } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
-import { PrefetchLink } from "@/components/nav/prefetch-link";
+import { IdlePrefetch, PrefetchLink } from "@/components/nav/prefetch-link";
 import { LinkStatusPulse, useListNavigate, useListPending } from "@/components/nav/list-navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -250,6 +250,10 @@ export function PageNav(props: PageNavProps) {
           )}
         </PaginationItem>
       </PaginationContent>
+      {/* This page's rows come first; the next page loads in the background. */}
+      {props.hrefFor && !props.linkAs && page < totalPages ? (
+        <IdlePrefetch href={props.hrefFor(page + 1)} />
+      ) : null}
     </Pagination>
   );
 }

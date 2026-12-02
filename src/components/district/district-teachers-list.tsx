@@ -21,7 +21,6 @@ import { ListPager, PageOutOfRangeState } from "@/components/admin/management/li
 import { ListTabs } from "@/components/admin/management/list-tabs";
 import { ListLayout } from "@/components/admin/management/list-layout";
 import { ListTable, ListToolbarControls, useListHiddenColumns, type ListColumn } from "@/components/admin/management/list-toolbar";
-import { ROW_REVEAL, revealDelay } from "@/components/admin/accounts-table";
 import { TEACHER_LIST_TABS, TEACHER_LIST_TAB_LABELS, parseTeacherListTab } from "@/lib/teachers/teacher-filters";
 import { exportDistrictTeachersList } from "@/lib/actions/scoped-list-export";
 import type { DistrictTeacherRow } from "@/lib/admin/management";
@@ -234,13 +233,12 @@ function Inner({ rows, filters, basePath, list }: Props) {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {rows.map((row, i) => {
+                    {rows.map((row) => {
                       const advisory = advisoryText(row);
                       return (
                         <TableRow
                           key={row.id}
-                          className={cn(ROW_REVEAL, "cursor-pointer")}
-                          style={revealDelay(i)}
+                          className="cursor-pointer"
                           data-state={selected?.id === row.id ? "selected" : undefined}
                           onClick={() => setSelectedId(row.id)}
                         >
@@ -287,11 +285,9 @@ function Inner({ rows, filters, basePath, list }: Props) {
               }
               stacked={
                 <StackedList aria-label="Teachers">
-                  {rows.map((row, i) => (
+                  {rows.map((row) => (
                     <StackedRow
                       key={row.id}
-                      className={ROW_REVEAL}
-                      style={revealDelay(i)}
                       leading={<UserAvatar name={row.listingName} avatarPath={row.avatarPath} size={32} variant="thumb" />}
                       title={row.listingName}
                       state={<StatusBadge row={row} />}

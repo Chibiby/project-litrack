@@ -3,6 +3,7 @@
 import * as React from "react";
 import { ChevronDown } from "lucide-react";
 import { PrefetchLink } from "@/components/nav/prefetch-link";
+import { childRowKeys, useRowReveal } from "@/components/ui/reveal-children";
 import { cn } from "@/lib/utils";
 
 /**
@@ -22,6 +23,9 @@ import { cn } from "@/lib/utils";
  *             whose unit is obvious does not.
  * 5. Reveal — fields that don't fit are expanded in place, never a new page.
  * 6. Breakpoint — see above.
+ *
+ * `<StackedList>` reveals its rows one after another whenever they change,
+ * the same way `<TableBody>` does (`useRowReveal`).
  */
 
 /**
@@ -72,8 +76,10 @@ export function StackedList({
   className?: string;
   "aria-label"?: string;
 }) {
+  const ref = React.useRef<HTMLUListElement>(null);
+  useRowReveal(ref, childRowKeys(children));
   return (
-    <ul role="list" aria-label={ariaLabel} className={cn("divide-y divide-border/60", className)}>
+    <ul ref={ref} role="list" aria-label={ariaLabel} className={cn("divide-y divide-border/60", className)}>
       {children}
     </ul>
   );

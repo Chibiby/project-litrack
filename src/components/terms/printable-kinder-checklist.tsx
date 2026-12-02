@@ -85,7 +85,7 @@ export function PrintableKinderChecklist({
                 <TableHead>Remarks</TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody>
+            <TableBody reveal={false}>
               {flattenKinderDomain(domain).map((line) => {
                 if (line.kind === "section-header") {
                   return (

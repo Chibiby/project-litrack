@@ -49,7 +49,47 @@ function connectionInfo(): NetworkInfo | undefined {
   return (navigator as Navigator & { connection?: NetworkInfo }).connection;
 }
 
-export type PrefetchLinkProps = React.ComponentProps<typeof Link> & {
+/** Quiet time after a list paints before its next page is fetched. */
+const IDLE_PREFETCH_DELAY_MS = 1000;
+/** Longest the next-page fetch waits for the browser to go idle. */
+const IDLE_PREFETCH_TIMEOUT_MS = 2000;
+
+/**
+ * Fetches `href` (a list's next page) once the current page has painted and
+ * the browser is idle, so Next usually opens at once. The current page's rows
+ * always come first; this shares the hover-prefetch budget and skips Data
+ * Saver and slow links.
+ */
+export function IdlePrefetch({ href }: { href: string }) {
+  const router = useRouter();
+  useEffect(() => {
+    let idleId = 0;
+    const run = () => {
+      if (!tracker.shouldPrefetch(href)) return;
+      if (isSaveDataConnection(connectionInfo())) return;
+      tracker.markPrefetched(href);
+      try {
+        router.prefetch(href, PREFETCH_FULL);
+      } catch {
+        // Prefetch is best-effort; never surface into the UI.
+      }
+    };
+    const timer = window.setTimeout(() => {
+      if (typeof window.requestIdleCallback === "function") {
+        idleId = window.requestIdleCallback(run, { timeout: IDLE_PREFETCH_TIMEOUT_MS });
+      } else {
+        run();
+      }
+    }, IDLE_PREFETCH_DELAY_MS);
+    return () => {
+      window.clearTimeout(timer);
+      if (idleId && typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(idleId);
+    };
+  }, [href, router]);
+  return null;
+}
+
+export type PrefetchLinkProps =React.ComponentProps<typeof Link> & {
   href: string;
   /** Set false for links that should keep default Link behaviour only. */
   intent?: boolean;

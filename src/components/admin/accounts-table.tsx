@@ -199,21 +199,6 @@ function TeacherListTabs({ basePath }: { basePath: string }) {
   );
 }
 
-/**
- * Rows of the current page appear one after another, top to bottom, 100ms
- * apart (slowed from 50ms at the owner's request, 2026-11-26). Only the
- * page's own rows are fetched; the stagger is presentation. A new page, tab or
- * filter remounts the list (its Suspense key), so the reveal starts over; with
- * reduced motion every row shows at once.
- */
-export const ROW_REVEAL =
-  "animate-in fade-in-0 slide-in-from-bottom-1 duration-slow fill-mode-backwards motion-reduce:animate-none";
-const ROW_REVEAL_STEP_MS = 100;
-
-export function revealDelay(index: number): React.CSSProperties {
-  return { animationDelay: `${index * ROW_REVEAL_STEP_MS}ms` };
-}
-
 function placeText(row: AccountRow, place: "school" | "districts"): string {
   if (place === "districts") {
     const districts = row.districtAdminDistricts ?? [];
@@ -449,11 +434,10 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {rows.map((row, i) => (
+                    {rows.map((row) => (
                       <TableRow
                         key={row.id}
-                        className={cn(ROW_REVEAL, select && "cursor-pointer")}
-                        style={revealDelay(i)}
+                        className={cn(select && "cursor-pointer")}
                         data-state={selected?.id === row.id ? "selected" : undefined}
                         onClick={select ? () => select(row) : undefined}
                       >
@@ -536,11 +520,9 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
               }
               stacked={
                 <StackedList aria-label={plural}>
-                  {rows.map((row, i) => (
+                  {rows.map((row) => (
                     <StackedRow
                       key={row.id}
-                      className={ROW_REVEAL}
-                      style={revealDelay(i)}
                       leading={
                         <UserAvatar
                           name={row.fullName}

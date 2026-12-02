@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { playPageIntro, type IntroStage } from "@/components/ui/count-up";
+import { playPageIntro, whenUncovered, type IntroStage } from "@/components/ui/count-up";
 
 /** One row's rise and fade (slowed on owner request 2026-11-29). */
 const REVEAL_MS = 900;
@@ -72,6 +72,131 @@ export function useRevealChildren(
       for (const a of [...anims, ...hiders]) a.cancel();
     };
   }, [ref, stage]);
+}
+
+/** One table or list row's fade and rise (owner request 2026-12-02, slowed the same day). */
+const ROW_REVEAL_MS = 300;
+/** Gap between the starts of neighbouring rows. */
+const ROW_REVEAL_STEP_MS = 60;
+/** The last row starts by this delay, so a 100-row page does not trail on. */
+const ROW_REVEAL_MAX_DELAY_MS = 1200;
+const ROW_KEYFRAMES: Keyframe[] = [
+  { opacity: 0, transform: "translateY(6px)" },
+  { opacity: 1, transform: "none" },
+];
+const KEY_SEPARATOR = "\u0000";
+
+/** Start delay of the row at `index`; rows past the cap start together. */
+export function rowRevealDelay(index: number): number {
+  return Math.min(index * ROW_REVEAL_STEP_MS, ROW_REVEAL_MAX_DELAY_MS);
+}
+
+/** The React keys of a list's rows, in order; an unkeyed row stands by its place. */
+export function childRowKeys(children: React.ReactNode): string[] {
+  return React.Children.toArray(children).map((child, i) =>
+    React.isValidElement(child) && child.key !== null ? String(child.key) : `#${i}`,
+  );
+}
+
+export type RowRevealPlan = "all" | "none" | ReadonlySet<string>;
+
+/**
+ * Which rows to reveal when a list's rows go from `before` to `after`.
+ * A new page, tab, sort or filter replays every row. A row or two coming or
+ * going on the same URL is a save (an approve, an archive, a new record), so
+ * only the new rows reveal and the rest of the list stays put.
+ */
+export function planRowReveal(
+  before: readonly string[] | null,
+  after: readonly string[],
+  urlChanged: boolean,
+): RowRevealPlan {
+  if (after.length === 0) return "none";
+  if (before === null) return "all";
+  const beforeSet = new Set(before);
+  const afterSet = new Set(after);
+  const retained = after.filter((key) => beforeSet.has(key));
+  if (retained.length === 0 || urlChanged) return "all";
+  const retainedBefore = before.filter((key) => afterSet.has(key));
+  if (retainedBefore.join(KEY_SEPARATOR) !== retained.join(KEY_SEPARATOR)) return "all";
+  const added = after.filter((key) => !beforeSet.has(key));
+  const removed = before.length - retainedBefore.length;
+  if (added.length === 0) return removed > 2 ? "all" : "none";
+  if (added.length <= 2 && removed <= 2) return new Set(added);
+  return "all";
+}
+
+/**
+ * Reveals the rows of a table body or list one after another whenever its set
+ * of rows changes: first load, another page, tab, sort, filter or page size
+ * (see `planRowReveal`). The rows start hidden in a layout effect, before the
+ * paint, and only fade and move (no layout change), so each keeps its height.
+ * Reduced motion, and rows hidden at this width, show at once.
+ */
+export function useRowReveal(
+  ref: React.RefObject<HTMLElement | null>,
+  keys: readonly string[],
+  enabled = true,
+) {
+  const signature = keys.join(KEY_SEPARATOR);
+  const seen = React.useRef<{ keys: readonly string[]; search: string } | null>(null);
+
+  React.useLayoutEffect(() => {
+    const after = signature ? signature.split(KEY_SEPARATOR) : [];
+    const before = seen.current;
+    const search = window.location.search;
+    seen.current = { keys: after, search };
+    if (!enabled) return;
+    const plan = planRowReveal(before?.keys ?? null, after, before !== null && before.search !== search);
+    if (plan === "none") return;
+    const body = ref.current;
+    if (!body) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+
+    const children = Array.from(body.children) as HTMLElement[];
+    let rows: HTMLElement[];
+    if (plan === "all") rows = children;
+    // Rows that do not map one-to-one onto keys: leave a small save unanimated.
+    else if (children.length !== after.length) rows = [];
+    else rows = children.filter((_, i) => plan.has(after[i]));
+    rows = rows.filter((row) => typeof row.animate === "function" && row.getClientRects().length > 0);
+    if (rows.length === 0) return;
+
+    const anims: Animation[] = [];
+    let hiders: Animation[] = [];
+    let done = false;
+    let started = false;
+    const cancelCover = whenUncovered(() => {
+      started = true;
+      for (const h of hiders) h.cancel();
+      hiders = [];
+      rows.forEach((row, i) => {
+        anims.push(
+          row.animate(ROW_KEYFRAMES, {
+            duration: ROW_REVEAL_MS,
+            delay: rowRevealDelay(i),
+            easing: EASE_OUT,
+            fill: "backwards",
+          }),
+        );
+      });
+      const last = anims[anims.length - 1];
+      if (last) last.onfinish = () => {
+        done = true;
+      };
+    });
+    // Behind the sign-in splash: hold the rows hidden until it lifts.
+    if (!started) {
+      hiders = rows.map((row) => row.animate({ opacity: [0, 0] }, { duration: 0, fill: "forwards" }));
+    }
+    return () => {
+      cancelCover();
+      for (const a of [...anims, ...hiders]) a.cancel();
+      // A reveal cut short (Strict Mode's second run, a quick page change) is
+      // planned again against the rows before it, so it still plays.
+      if (!done) seen.current = before;
+    };
+  }, [ref, signature, enabled]);
 }
 
 /** A `<ul>` whose rows reveal one after another; see `useRevealChildren`. */
