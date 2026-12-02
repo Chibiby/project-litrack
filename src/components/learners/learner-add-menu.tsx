@@ -12,6 +12,9 @@ import {
 import { EnrollLearnerDialog } from "@/components/learners/enroll-learner-dialog";
 import { PromoteLearnersDialog } from "@/components/learners/promote-learners-dialog";
 import type { AdvisoryPlacement } from "@/lib/teachers/advisory";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+import { LIST_TOOLBAR_BUTTON } from "@/components/admin/management/list-toolbar";
 
 /**
  * The comp's split primary control: the button adds one learner, the chevron
@@ -84,5 +87,60 @@ export function LearnerAddMenuDisabled({ reason }: { reason: string }) {
         {reason}
       </p>
     </div>
+  );
+}
+
+/** The Enroll learner segment's look inside a list toolbar group. */
+const TOOLBAR_ADD = "h-11 w-auto gap-2 px-3 max-sm:w-11 max-sm:px-0 lg:h-9";
+
+/**
+ * Enroll learner (and, in the school year's last month, Promote learners) as
+ * segments of the roster's toolbar group, right after the search box (owner
+ * request 2026-12-03). Import from file moved to the group's More menu, so
+ * each segment is one button. Below `sm` the labels go to screen readers only.
+ */
+export function LearnerToolbarAdd({
+  placements,
+  canPromote = false,
+}: {
+  placements: AdvisoryPlacement[];
+  canPromote?: boolean;
+}) {
+  return (
+    <>
+      <EnrollLearnerDialog
+        placements={placements}
+        triggerClassName={TOOLBAR_ADD}
+        triggerLabelClassName="max-sm:sr-only"
+      />
+      {canPromote ? (
+        <PromoteLearnersDialog
+          placements={placements}
+          triggerClassName={cn(LIST_TOOLBAR_BUTTON, "w-auto")}
+          triggerLabelClassName="max-sm:sr-only"
+        />
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * The toolbar segment when nothing can be enrolled. It stays focusable and
+ * says why on click, since a disabled button can show no tooltip.
+ */
+export function LearnerToolbarAddDisabled({ reason }: { reason: string }) {
+  return (
+    <Button
+      type="button"
+      size="sm"
+      aria-disabled="true"
+      aria-description={reason}
+      title={reason}
+      className={cn(TOOLBAR_ADD, "cursor-not-allowed opacity-50")}
+      onClick={() => toast.info(reason)}
+    >
+      <Plus className="h-4 w-4" aria-hidden />
+      <span className="max-sm:sr-only">Enroll learner</span>
+    </Button>
   );
 }

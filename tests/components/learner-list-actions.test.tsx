@@ -3,9 +3,10 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import type { LearnerListRow } from "@/components/learners/learner-list-client";
 
 /**
- * The roster's Actions column after the brief moved Edit into the Student Profile
- * dialog and added ARAL enrolment to the row: View on every row, a violet spark
- * only where enrolling is still possible, and no pencil anywhere in the table.
+ * The roster's row controls. Edit lives in the Student Profile dialog, and since
+ * the owner's 2026-12-03 redesign every row control sits in the Preview panel:
+ * a click on a row shows View profile, Enroll as ARAL (only where enrolling is
+ * still possible) and Remove there, and the table itself carries no controls.
  *
  * "Remove the edit button under Actions" is only observably true if nothing else
  * in a row still navigates to the edit form, so that is what is asserted here —
@@ -123,14 +124,11 @@ function renderRoster(isSuperAdmin = false, archivedView = false) {
   );
 }
 
-/** Open a table row's ⋮ menu (Radix opens on keyboard in jsdom). */
-async function openRowMenu(name: string) {
+/** Pick a table row by its listing name; returns the Preview panel showing it. */
+function pick(listingName: string): HTMLElement {
   const table = screen.getByRole("table");
-  const trigger = within(table).getByRole("button", {
-    name: `More actions for ${name}`,
-  });
-  fireEvent.keyDown(trigger, { key: "Enter" });
-  return screen.findByRole("menu");
+  fireEvent.click(within(table).getByRole("button", { name: listingName }));
+  return screen.getByRole("complementary", { name: "Selected learner" });
 }
 
 /** The data rows, excluding the header row. */
@@ -166,14 +164,14 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("LearnerListClient — Actions column", () => {
-  it("shows Active and Removed as tabs, with no Learner Profiling button", () => {
+  it("shows every learner and Removed as tabs, with no Learner Profiling button", () => {
     renderRoster();
 
     const tabs = screen.getByRole("navigation", { name: "Learner lists" });
-    const active = within(tabs).getByRole("link", { name: "Active Learners" });
+    const active = within(tabs).getByRole("link", { name: "All learners" });
     expect(active.getAttribute("href")).toBe("/teacher/learners");
     expect(active.getAttribute("aria-current")).toBe("page");
-    const removed = within(tabs).getByRole("link", { name: "Removed Learners" });
+    const removed = within(tabs).getByRole("link", { name: "Removed learners" });
     expect(removed.getAttribute("href")).toBe("/teacher/learners?filter=archived");
     expect(removed.getAttribute("aria-current")).toBeNull();
     expect(screen.queryByRole("link", { name: "Learner Profiling" })).toBeNull();
@@ -237,46 +235,34 @@ describe("LearnerListClient — Actions column", () => {
 
   it("restores a learner from the archived view", async () => {
     renderRoster(false, true);
-    fireEvent.click(screen.getAllByRole("button", { name: /Restore/ })[0]);
+    const panel = pick("Santos, Ana");
+    fireEvent.click(within(panel).getByRole("button", { name: /Restore/ }));
 
     expect(restoreLearner).toHaveBeenCalledTimes(1);
   });
 
-  it("carries View on every row, and Enroll as ARAL only where it applies", async () => {
+  it("shows the picked learner's controls in the Preview, Enroll as ARAL only where it applies", () => {
     renderRoster();
-    const rows = bodyRows();
-    expect(rows).toHaveLength(2);
-
-    const actionsOf = (row: HTMLElement) => {
-      const cells = within(row).getAllByRole("cell");
-      return cells[cells.length - 1];
-    };
-
-    for (const row of rows) {
-      expect(within(actionsOf(row)).getAllByRole("button")).toHaveLength(2);
-      expect(within(actionsOf(row)).queryAllByRole("link")).toHaveLength(0);
-    }
-    expect(
-      within(actionsOf(rows[0])).getByRole("button", { name: "View Ana Santos's profile" })
-    ).toBeTruthy();
+    expect(bodyRows()).toHaveLength(2);
+    // The table carries no controls of its own; a row click picks the learner.
+    expect(within(screen.getByRole("table")).queryByRole("button", { name: /More actions/ })).toBeNull();
 
     // Ana is not in ARAL, so enrolling her is still an option.
-    let menu = await openRowMenu("Ana Santos");
-    expect(within(menu).getByRole("menuitem", { name: "Enroll as ARAL" })).toBeTruthy();
-    expect(within(menu).getByRole("menuitem", { name: "Remove" })).toBeTruthy();
-    fireEvent.keyDown(menu, { key: "Escape" });
-    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    let panel = pick("Santos, Ana");
+    expect(within(panel).getByRole("button", { name: "View profile" })).toBeTruthy();
+    expect(within(panel).getByRole("button", { name: "Enroll as ARAL" })).toBeTruthy();
+    expect(within(panel).getByRole("button", { name: "Remove" })).toBeTruthy();
 
-    // Ben already is, so the menu offers no second enrolment — changing his
-    // teacher lives on the profile dialog's ARAL tab instead.
-    menu = await openRowMenu("Ben Cruz");
-    expect(within(menu).queryByRole("menuitem", { name: "Enroll as ARAL" })).toBeNull();
+    // Ben already is, so the panel offers no second enrolment — changing his
+    // tutor lives on the profile dialog's ARAL tab instead.
+    panel = pick("Cruz, Ben");
+    expect(within(panel).queryByRole("button", { name: "Enroll as ARAL" })).toBeNull();
   });
 
   it("asks who will teacher before it enrolls anyone", async () => {
     renderRoster();
-    const menu = await openRowMenu("Ana Santos");
-    fireEvent.click(within(menu).getByRole("menuitem", { name: "Enroll as ARAL" }));
+    const panel = pick("Santos, Ana");
+    fireEvent.click(within(panel).getByRole("button", { name: "Enroll as ARAL" }));
 
     const dialog = await screen.findByRole("dialog");
     expect(dialog.textContent).toContain("Enroll Ana Santos in ARAL");
@@ -292,8 +278,8 @@ describe("LearnerListClient — Actions column", () => {
 
   it("enrolls with the chosen teacher once confirmed", async () => {
     renderRoster();
-    const menu = await openRowMenu("Ana Santos");
-    fireEvent.click(within(menu).getByRole("menuitem", { name: "Enroll as ARAL" }));
+    const panel = pick("Santos, Ana");
+    fireEvent.click(within(panel).getByRole("button", { name: "Enroll as ARAL" }));
     const dialog = await screen.findByRole("dialog");
     await waitFor(() => within(dialog).getByRole("combobox"));
 
@@ -326,9 +312,7 @@ describe("LearnerListClient — Actions column", () => {
     renderRoster();
     expect(screen.queryByRole("dialog")).toBeNull();
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "View Ana Santos's profile" })
-    );
+    fireEvent.click(within(pick("Santos, Ana")).getByRole("button", { name: "View profile" }));
 
     // The row is state, not a route — nothing is pushed.
     expect(push).not.toHaveBeenCalled();
@@ -338,9 +322,7 @@ describe("LearnerListClient — Actions column", () => {
 
   it("re-targets the single dialog when a different row is viewed", async () => {
     renderRoster();
-    fireEvent.click(
-      screen.getByRole("button", { name: "View Ana Santos's profile" })
-    );
+    fireEvent.click(within(pick("Santos, Ana")).getByRole("button", { name: "View profile" }));
     const dialog = await screen.findByRole("dialog");
     expect(getLearnerProfile).toHaveBeenLastCalledWith("learner-1");
 
@@ -354,9 +336,7 @@ describe("LearnerListClient — Actions column", () => {
     fireEvent.click(headerClose!);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "View Ben Cruz's profile" })
-    );
+    fireEvent.click(within(pick("Cruz, Ben")).getByRole("button", { name: "View profile" }));
     await screen.findByRole("dialog");
 
     expect(getLearnerProfile).toHaveBeenLastCalledWith("learner-2");
@@ -366,12 +346,11 @@ describe("LearnerListClient — Actions column", () => {
 
   it("keeps the View control for Super Admin", () => {
     renderRoster(true);
-    for (const row of bodyRows()) {
-      const cells = within(row).getAllByRole("cell");
-      expect(
-        within(cells[cells.length - 1]).getAllByRole("button")
-      ).toHaveLength(1);
-    }
+    const panel = pick("Santos, Ana");
+    // View profile is the only control a read-only Super Admin gets.
+    expect(
+      within(panel).getAllByRole("button").map((b) => b.textContent?.trim())
+    ).toEqual(["View profile"]);
     // Super Admin views read-only, so neither the row menu nor the selection
     // checkboxes are drawn in the table.
     expect(

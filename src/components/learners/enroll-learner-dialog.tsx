@@ -49,9 +49,12 @@ function initialSectionId(placements: AdvisoryPlacement[]): string {
 export function EnrollLearnerDialog({
   placements,
   triggerClassName,
+  triggerLabelClassName,
 }: {
   placements: AdvisoryPlacement[];
   triggerClassName?: string;
+  /** The trigger text's class, e.g. `max-sm:sr-only` in a toolbar group. */
+  triggerLabelClassName?: string;
 }) {
   const idBase = useId();
   const [open, setOpen] = useState(false);
@@ -81,7 +84,7 @@ export function EnrollLearnerDialog({
       <DialogTrigger asChild>
         <Button type="button" size="sm" className={cn("w-full sm:w-auto", triggerClassName)}>
           <Plus className="h-4 w-4" aria-hidden />
-          Enroll learner
+          <span className={triggerLabelClassName}>Enroll learner</span>
         </Button>
       </DialogTrigger>
       <DialogContent className="flex max-h-[92vh] w-[calc(100vw-2rem)] max-w-2xl flex-col gap-0 overflow-hidden p-0 sm:rounded-xl">

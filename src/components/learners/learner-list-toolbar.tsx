@@ -1,10 +1,10 @@
 "use client";
 
-import { Ellipsis, Filter, ListOrdered } from "lucide-react";
-import { TabNav } from "@/components/school-head/tab-nav";
+import Link from "next/link";
+import { Ellipsis, Filter, ListOrdered, Upload } from "lucide-react";
+import { ListLinkTabs } from "@/components/admin/management/list-tabs";
 import { SearchInput } from "@/components/ui/search-input";
 import { FilterMenu } from "@/components/ui/filter-menu";
-import { AdvisorySelect } from "@/components/learners/advisory-select";
 import { SelectItem } from "@/components/ui/select";
 import { FacetSelect } from "@/components/ui/facet-select";
 import { Button } from "@/components/ui/button";
@@ -14,8 +14,10 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
+  DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
@@ -26,8 +28,13 @@ import {
   LIST_TOOLBAR_FILTER,
   LIST_TOOLBAR_SEARCH,
   LIST_TOOLBAR_SEARCH_INPUT,
+  ListColumnsMenu,
+  ListDensityToggle,
   ListSortButton,
+  useListViewPrefs,
+  type ListColumn,
 } from "@/components/admin/management/list-toolbar";
+import { setListDensity, toggleListColumn } from "@/lib/ui/list-view-prefs";
 import {
   LEARNER_LIST_SORTS,
   LEARNER_PAGE_SIZE_OPTIONS,
@@ -39,8 +46,8 @@ import {
 /**
  * v2 roster controls, to the owner's Learners mockups.
  *
- * `LearnerRosterNav` sits above the table panel: the two tabs and the add
- * control. The highlighted advisory dropdown lives in the page hero's
+ * `LearnerRosterTabs` heads the list card: every learner, each advisory,
+ * then Removed learners. The highlighted advisory dropdown lives in the page hero's
  * top-right corner instead (see `TeacherLearnersPage`), not in this row.
  * `LearnerListToolbar` is the panel's own top row: one joined toolbar
  * (search, Filter with every facet, Sort, More with rows per page), then the
@@ -138,36 +145,39 @@ export function withSection(s: RosterUrlState, section: string): RosterUrlState 
 }
 
 /**
- * The Active / Removed tabs, as underline tabs (the shared `TabNav`, the
- * same style as the Transfer page's kind tabs), with the add control on the
- * right. ARAL Profiling is reached from its own sidebar row, not from here.
+ * The roster's tabs, inside the list card like every other list (owner
+ * 2026-12-03): every learner, one tab per advisory section, then Removed
+ * learners. A tab keeps the search, filters and sort, and starts at page 1.
  */
-export function LearnerRosterNav({
+export function LearnerRosterTabs({
   basePath,
   state,
-  addControl,
+  advisories,
 }: {
   basePath: string;
   state: RosterUrlState;
-  addControl?: React.ReactNode;
+  advisories: readonly AdvisoryOption[];
 }) {
-  const activeHref = rosterHref(basePath, { ...state, archivedView: false, q: "" });
-  const archivedHref = rosterHref(basePath, { ...state, archivedView: true, q: "" });
-
-  return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-      <TabNav
-        label="Learner lists"
-        className="min-w-0 flex-1"
-        activeKey={state.archivedView ? "removed" : "active"}
-        items={[
-          { key: "active", label: "Active Learners", href: activeHref },
-          { key: "removed", label: "Removed Learners", href: archivedHref },
-        ]}
-      />
-      {addControl ? <div className="shrink-0 sm:pb-1">{addControl}</div> : null}
-    </div>
-  );
+  const live = { ...state, archivedView: false };
+  const tabs = [
+    {
+      key: "all",
+      label: advisories.length > 0 ? "All advisories" : "All learners",
+      href: rosterHref(basePath, { ...live, advisory: null, grade: "all", section: "all" }),
+    },
+    ...advisories.map((a) => ({
+      key: a.id,
+      label: a.label,
+      href: rosterHref(basePath, withAdvisory(live, a.id, advisories)),
+    })),
+    {
+      key: "removed",
+      label: "Removed learners",
+      href: rosterHref(basePath, { ...state, archivedView: true, advisory: null, grade: "all", section: "all" }),
+    },
+  ];
+  const current = state.archivedView ? "removed" : (state.advisory ?? "all");
+  return <ListLinkTabs tabs={tabs} current={current} label="Learner lists" />;
 }
 
 type ToolbarProps = {
@@ -185,6 +195,14 @@ type ToolbarProps = {
   onNavigate: (href: string) => void;
   /** The bulk action menu, owned by the list so it can see the selection. */
   bulkActions?: React.ReactNode;
+  /** Enroll learner, as group segments right after the search box. */
+  addControl?: React.ReactNode;
+  /** "Import from file" in the More menu; absent when nothing can be enrolled. */
+  importHref?: string;
+  /** Names this list's memory of row spacing and hidden columns. */
+  listKey: string;
+  /** Columns a teacher may hide. */
+  columns: readonly ListColumn[];
 };
 
 function Facets({
@@ -262,20 +280,9 @@ function Facets({
 export function LearnerListToolbar(props: ToolbarProps) {
   const { searchValue, onSearchChange, onSearchSubmit, resultCount, bulkActions, pageSize } =
     props;
-  const { basePath, state, advisories, onNavigate } = props;
-
-  // Multi-advisory only: with one advisory (or none) there is nothing to pick.
-  // Beside the search box on every width, never inside the filter sheet,
-  // because it is the page's scope, not one filter among many.
-  const advisory =
-    advisories.length > 1 ? (
-      <AdvisorySelect
-        advisories={advisories}
-        value={state.advisory}
-        onChange={(next) => onNavigate(rosterHref(basePath, withAdvisory(state, next, advisories)))}
-        className="w-full shrink-0 sm:w-56"
-      />
-    ) : null;
+  const { basePath, state, onNavigate, addControl, importHref, listKey, columns } = props;
+  const prefs = useListViewPrefs(listKey);
+  const compact = (prefs.density ?? "default") === "compact";
 
   const activeCount = [state.grade, state.section, state.gender, state.aralStatus].filter(
     (v) => v !== "all"
@@ -283,75 +290,96 @@ export function LearnerListToolbar(props: ToolbarProps) {
   const go = (next: RosterUrlState) => onNavigate(rosterHref(basePath, next));
 
   return (
-    <div className="border-b border-border/60 p-3 sm:p-4">
-      <div className="flex flex-wrap items-center gap-2">
-        {/* One joined toolbar: search, Filter (every facet), Sort and More
-            (rows per page). */}
-        <TooltipProvider delayDuration={300}>
-          <ButtonGroup className="min-w-0 shrink">
-            <SearchInput
-              value={searchValue}
-              onValueChange={onSearchChange}
-              onSubmit={onSearchSubmit}
-              resultCount={resultCount}
-              label="Search learners by name"
-              placeholder="Name or keyword…"
-              className={LIST_TOOLBAR_SEARCH}
-              inputClassName={LIST_TOOLBAR_SEARCH_INPUT}
-            />
-            <FilterMenu
-              activeCount={activeCount}
-              title="Filter"
-              icon={Filter}
-              tooltip="Filter the list"
-              className={LIST_TOOLBAR_FILTER}
-              onClear={() =>
-                go({ ...state, grade: "all", section: "all", gender: "all", aralStatus: "all" })
-              }
-            >
-              <Facets {...props} idPrefix="learner-facet" />
-            </FilterMenu>
-            <ListSortButton
-              value={state.sort}
-              options={LEARNER_LIST_SORTS.options}
-              onValueChange={(sort) => go({ ...state, sort })}
-            />
-            <DropdownMenu>
-              <Tip label="Rows per page">
-                <DropdownMenuTrigger asChild>
-                  <Button type="button" variant="outline" className={LIST_TOOLBAR_BUTTON} aria-label="More options">
-                    <Ellipsis className="size-4" aria-hidden />
-                  </Button>
-                </DropdownMenuTrigger>
-              </Tip>
-              <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuSub>
-                  <DropdownMenuSubTrigger>
-                    <ListOrdered className="size-4" aria-hidden />
-                    Rows per page
-                    <span className="ml-auto pl-3 text-xs tabular-nums text-muted-foreground">{pageSize}</span>
-                  </DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent>
-                    <DropdownMenuRadioGroup
-                      value={String(pageSize)}
-                      onValueChange={(v) => go({ ...state, perPage: Number(v) })}
-                    >
-                      {LEARNER_PAGE_SIZE_OPTIONS.map((size) => (
-                        <DropdownMenuRadioItem key={size} value={String(size)} className="tabular-nums">
-                          {size}
-                        </DropdownMenuRadioItem>
-                      ))}
-                    </DropdownMenuRadioGroup>
-                  </DropdownMenuSubContent>
-                </DropdownMenuSub>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </ButtonGroup>
-        </TooltipProvider>
-        {advisory}
-        {bulkActions ? <div className="shrink-0">{bulkActions}</div> : null}
-      </div>
+    <div className="flex flex-col gap-2">
+      {/* One joined toolbar, like every other list (owner 2026-12-03): search,
+          Enroll learner, Filter (every facet), Sort, row spacing, columns and
+          More (rows per page, import). The advisory is the tab strip now. */}
+      <TooltipProvider delayDuration={300}>
+        <ButtonGroup className="min-w-0 max-w-full shrink">
+          <SearchInput
+            value={searchValue}
+            onValueChange={onSearchChange}
+            onSubmit={onSearchSubmit}
+            resultCount={resultCount}
+            label="Search learners by name"
+            placeholder="Name or keyword…"
+            className={LIST_TOOLBAR_SEARCH}
+            inputClassName={LIST_TOOLBAR_SEARCH_INPUT}
+          />
+          {addControl}
+          <FilterMenu
+            activeCount={activeCount}
+            title="Filter"
+            icon={Filter}
+            tooltip="Filter the list"
+            className={LIST_TOOLBAR_FILTER}
+            onClear={() =>
+              go({ ...state, grade: "all", section: "all", gender: "all", aralStatus: "all" })
+            }
+          >
+            <Facets {...props} idPrefix="learner-facet" />
+          </FilterMenu>
+          <ListSortButton
+            value={state.sort}
+            options={LEARNER_LIST_SORTS.options}
+            onValueChange={(sort) => go({ ...state, sort })}
+          />
+          {/* Spacing and columns shape the table, which phones never show. */}
+          <ListDensityToggle
+            className="max-sm:hidden"
+            compact={compact}
+            onToggle={() => setListDensity(listKey, compact ? "default" : "compact")}
+          />
+          <ListColumnsMenu
+            className="max-sm:hidden"
+            columns={columns}
+            hidden={prefs.hidden}
+            onToggle={(key) => toggleListColumn(listKey, key)}
+          />
+          <DropdownMenu>
+            <Tip label={importHref ? "Import and rows per page" : "Rows per page"}>
+              <DropdownMenuTrigger asChild>
+                <Button type="button" variant="outline" className={LIST_TOOLBAR_BUTTON} aria-label="More options">
+                  <Ellipsis className="size-4" aria-hidden />
+                </Button>
+              </DropdownMenuTrigger>
+            </Tip>
+            <DropdownMenuContent align="end" className="w-56">
+              {importHref ? (
+                <>
+                  <DropdownMenuItem asChild>
+                    <Link href={importHref}>
+                      <Upload className="size-4" aria-hidden />
+                      Import from file
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                </>
+              ) : null}
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>
+                  <ListOrdered className="size-4" aria-hidden />
+                  Rows per page
+                  <span className="ml-auto pl-3 text-xs tabular-nums text-muted-foreground">{pageSize}</span>
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent>
+                  <DropdownMenuRadioGroup
+                    value={String(pageSize)}
+                    onValueChange={(v) => go({ ...state, perPage: Number(v) })}
+                  >
+                    {LEARNER_PAGE_SIZE_OPTIONS.map((size) => (
+                      <DropdownMenuRadioItem key={size} value={String(size)} className="tabular-nums">
+                        {size}
+                      </DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </ButtonGroup>
+      </TooltipProvider>
+      {bulkActions ? <div className="flex flex-wrap items-center gap-2">{bulkActions}</div> : null}
     </div>
   );
 }
-

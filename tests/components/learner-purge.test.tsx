@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LearnerListRow } from "@/components/learners/learner-list-client";
 
@@ -80,7 +80,13 @@ function renderRoster(archivedView: boolean, isSuperAdmin = false) {
 
 const REMOVE = { name: "Delete Ana Santos permanently" };
 
+/** The row controls live in the Preview panel: pick the row to show them. */
+function pickRow() {
+  fireEvent.click(within(screen.getByRole("table")).getAllByRole("row")[1]);
+}
+
 async function openDialog() {
+  pickRow();
   fireEvent.click(screen.getAllByRole("button", REMOVE)[0]);
   return screen.findByRole("alertdialog");
 }
@@ -91,9 +97,11 @@ afterEach(cleanup);
 describe("Remove archived learner", () => {
   it("is offered only in the archived view", () => {
     renderRoster(false);
+    pickRow();
     expect(screen.queryAllByRole("button", REMOVE)).toHaveLength(0);
     cleanup();
     renderRoster(true);
+    pickRow();
     expect(screen.getAllByRole("button", REMOVE).length).toBeGreaterThan(0);
   });
 

@@ -195,13 +195,12 @@ describe("roster archive confirmation", () => {
     expect(ana.getAttribute("data-state")).toBe("checked");
   });
 
-  it("asks before archiving from a row's menu, naming the learner", async () => {
+  it("asks before archiving from the Preview panel, naming the learner", async () => {
     renderRoster();
     const table = screen.getByRole("table");
-    const trigger = within(table).getByRole("button", { name: "More actions for Ana Santos" });
-    fireEvent.keyDown(trigger, { key: "Enter" });
-    const menu = await screen.findByRole("menu");
-    fireEvent.click(within(menu).getByRole("menuitem", { name: "Remove" }));
+    fireEvent.click(within(table).getAllByRole("row")[1]);
+    const panel = screen.getByRole("complementary", { name: "Selected learner" });
+    fireEvent.click(within(panel).getByRole("button", { name: "Remove" }));
 
     const alert = await screen.findByRole("alertdialog");
     expect(within(alert).getByText("Remove Ana Santos?")).toBeTruthy();

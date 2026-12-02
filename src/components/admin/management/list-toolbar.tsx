@@ -251,13 +251,21 @@ export function ListMoreMenu({
 }
 
 /** The row-spacing segment: one click switches Default and Compact. */
-export function ListDensityToggle({ compact, onToggle }: { compact: boolean; onToggle: () => void }) {
+export function ListDensityToggle({
+  compact,
+  onToggle,
+  className,
+}: {
+  compact: boolean;
+  onToggle: () => void;
+  className?: string;
+}) {
   return (
     <Tip label={compact ? "Row spacing: Compact. Click for default" : "Row spacing: Default. Click for compact"}>
       <Button
         type="button"
         variant="outline"
-        className={cn(LIST_TOOLBAR_BUTTON, compact && "bg-accent text-accent-foreground")}
+        className={cn(LIST_TOOLBAR_BUTTON, compact && "bg-accent text-accent-foreground", className)}
         aria-label="Compact rows"
         aria-pressed={compact}
         onClick={onToggle}
@@ -273,10 +281,12 @@ export function ListColumnsMenu({
   columns,
   hidden,
   onToggle,
+  className,
 }: {
   columns: readonly ListColumn[];
   hidden: readonly string[];
   onToggle: (key: string) => void;
+  className?: string;
 }) {
   const hiddenCount = hidden.filter((h) => columns.some((c) => c.key === h)).length;
   return (
@@ -286,7 +296,7 @@ export function ListColumnsMenu({
           <Button
             type="button"
             variant="outline"
-            className={LIST_TOOLBAR_BUTTON}
+            className={cn(LIST_TOOLBAR_BUTTON, className)}
             aria-label={hiddenCount ? `Columns, ${hiddenCount} hidden` : "Columns"}
           >
             <Columns3 className="size-4" aria-hidden />

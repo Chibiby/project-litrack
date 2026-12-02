@@ -8,16 +8,14 @@ import {
   LearnerListClient,
   type LearnerListRow,
 } from "@/components/learners/learner-list-client";
-import { LearnerStatCards } from "@/components/learners/learner-stat-cards";
+import { TeacherLearnerStatGroup } from "@/components/learners/teacher-learner-stat-group";
+import { StatGroupSkeleton } from "@/components/admin/management/summary-cards";
 import {
-  LearnerAddMenu,
-  LearnerAddMenuDisabled,
+  LearnerToolbarAdd,
+  LearnerToolbarAddDisabled,
 } from "@/components/learners/learner-add-menu";
 import { EmptyState } from "@/components/dashboard";
-import {
-  LearnerStatCardsSkeleton,
-  LearnerTableSkeleton,
-} from "@/components/learners/learner-roster-skeleton";
+import { LearnerTableSkeleton } from "@/components/learners/learner-roster-skeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GRADE_LEVEL_LABELS } from "@/lib/constants/enum-labels";
 import { getTeacherShellContext } from "@/lib/dashboard/aggregates";
@@ -197,17 +195,17 @@ async function LearnersAddControl({
     getSchoolYearGate(user.schoolId),
   ]);
   if (placements.length === 0) {
-    return <LearnerAddMenuDisabled reason={NO_ADVISORY_MESSAGE} />;
+    return <LearnerToolbarAddDisabled reason={NO_ADVISORY_MESSAGE} />;
   }
   // Outside the Division Admin's active duration the school is read-only, so
   // nothing can be enrolled; the server refuses too (SCHOOL_YEAR_CLOSED).
   if (!gate.open) {
     return (
-      <LearnerAddMenuDisabled reason="No active school year. Wait for the Division Admin to set one." />
+      <LearnerToolbarAddDisabled reason="No active school year. Wait for the Division Admin to set one." />
     );
   }
 
-  return <LearnerAddMenu placements={placements} canPromote={gate.isLastMonth} />;
+  return <LearnerToolbarAdd placements={placements} canPromote={gate.isLastMonth} />;
 }
 
 async function LearnersBody({
@@ -231,7 +229,15 @@ async function LearnersBody({
 
   // Super Admin advises nothing; everyone else gets their advisories, kept only
   // where the grade is one this roster lists.
-  const placements = isSuperAdmin ? [] : await placementsFor(teacherId, schoolId);
+  const [placements, gate] = await Promise.all([
+    isSuperAdmin ? [] : placementsFor(teacherId, schoolId),
+    getSchoolYearGate(schoolId),
+  ]);
+  // Import from file targets the first advisory, as the old split button did.
+  const importHref =
+    placements.length > 0 && gate.open
+      ? `/teacher/grade/${placements[0].gradeLevelId}/import`
+      : undefined;
   const advisories = advisoryOptionsFromPlacements(placements, assignedGradeIds);
   // An advisory in the URL counts only if it is really one of theirs, and it
   // pins the grade it belongs to.
@@ -359,6 +365,7 @@ async function LearnersBody({
       advisories={advisories}
       sort={list.sort}
       addControl={addControl}
+      importHref={importHref}
       gender={list.gender}
       aralStatus={list.aralStatus}
       grades={gradeOptions}
@@ -555,8 +562,8 @@ export default async function TeacherLearnersPage({
       ) : (
         <>
           <div className="relative z-10 mt-4">
-          <Suspense fallback={<LearnerStatCardsSkeleton />}>
-            <LearnerStatCards
+          <Suspense fallback={<StatGroupSkeleton variant="teachers" />}>
+            <TeacherLearnerStatGroup
               assignedGradeIds={assignedGradeIds}
               teacherId={user.id}
               isSuperAdmin={isSuperAdmin}
@@ -584,7 +591,7 @@ export default async function TeacherLearnersPage({
                 list={list}
                 addControl={
                   !isSuperAdmin ? (
-                    <Suspense fallback={<Skeleton className="h-10 w-44 rounded-xl" />}>
+                    <Suspense fallback={<Skeleton className="h-11 w-11 rounded-none sm:w-36 lg:h-9" />}>
                       <LearnersAddControl user={{ id: user.id, schoolId }} />
                     </Suspense>
                   ) : null

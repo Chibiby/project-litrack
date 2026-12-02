@@ -452,7 +452,7 @@ const RANK_COLORS = [
 ] as const;
 
 /** A ring of ranked entries beside its legend: the Schools and District Admins charts. */
-function RankedRingCard({
+export function RankedRingCard({
   title,
   action,
   entries,

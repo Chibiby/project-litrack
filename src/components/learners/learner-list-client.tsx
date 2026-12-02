@@ -14,26 +14,24 @@ import {
   useListNavigate,
 } from "@/components/nav/list-navigation";
 import { ListBusyRegion } from "@/components/loading";
-import { Surface } from "@/components/ui/surface";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
   NoValue,
-  RowActions,
 } from "@/components/ui/table";
+import { ListLayout } from "@/components/admin/management/list-layout";
+import {
+  ListTable,
+  useListHiddenColumns,
+  type ListColumn,
+} from "@/components/admin/management/list-toolbar";
+import { LearnerPreview } from "@/components/learners/learner-preview";
 import { ResponsiveTable, StackedList, StackedRow } from "@/components/ui/responsive-table";
 import { GENDER_LABELS, GRADE_LEVEL_LABELS } from "@/lib/constants/enum-labels";
 import { LearnerAvatar } from "@/components/learners/learner-avatar";
@@ -42,7 +40,7 @@ import { LearnerBulkActions } from "@/components/learners/learner-bulk-actions";
 import { LearnerListFooter } from "@/components/learners/learner-list-footer";
 import {
   LearnerListToolbar,
-  LearnerRosterNav,
+  LearnerRosterTabs,
   type AdvisoryOption,
   type LearnerGradeOption,
   type RosterUrlState,
@@ -58,7 +56,7 @@ import {
   type LearnerListGradeFilter,
   type LearnerListSort,
 } from "@/lib/learners/pagination";
-import { Eye, MoreVertical, RotateCcw, Sparkles, Trash2, UserMinus } from "lucide-react";
+import { Eye, RotateCcw, Sparkles, Trash2, UserMinus } from "lucide-react";
 import {
   LearnerPurgeConfirm,
   type PurgeTarget,
@@ -110,10 +108,12 @@ import { TransferRequestedBadge } from "@/components/learners/transfer-requested
  *    which breaks the band ramp on a page read to find struggling readers.
  *    The pill treatment is kept; the hue order is corrected. See
  *    reading-band-pill.
- *  - Actions: View opens the read-only Student Profile dialog; the ⋮ menu
- *    holds Enroll as ARAL (only for a learner not in the program yet) and
- *    Archive. Edit lives in the profile dialog's footer, so no row carries it.
- *    The archived view keeps its visible Restore button.
+ *  - Actions (owner 2026-12-03): the roster uses the admin lists' layout. A
+ *    click on a row shows the learner in the Preview panel, which holds View
+ *    profile (the read-only Student Profile dialog), Enroll as ARAL (only for
+ *    a learner not in the program yet), Request transfer and Remove; on the
+ *    Removed tab, Restore and Delete. Edit lives in the profile dialog's
+ *    footer. Bulk actions on checked rows stay above the table.
  */
 
 /** Debounce pause before applying typed search (ms). */
@@ -165,22 +165,30 @@ export type LearnerListClientProps = {
   q: string;
   /** Whether this is the recoverable archived-records view. */
   archivedView?: boolean;
-  /** The streamed Add New Learner control, rendered beside the switcher. */
+  /** The streamed Enroll learner segments, placed after the search box. */
   addControl?: React.ReactNode;
+  /** "Import from file" in the toolbar's More menu; absent when nothing can be enrolled. */
+  importHref?: string;
   /** Request transfer data; absent (Super Admin) hides the transfer actions. */
   transfer?: TeacherTransferConfig;
 };
 
+/** The toolbar's memory of row spacing and hidden columns. */
+const LIST_KEY = "teacher-learners";
+
+/** Columns a teacher may hide; the number and the name always show. */
+const COLUMNS: readonly ListColumn[] = [
+  { key: "grade", label: "Grade & Section" },
+  { key: "english", label: "English Level" },
+  { key: "filipino", label: "Filipino Level" },
+  { key: "aral", label: "ARAL Status" },
+];
+
+/** A long band name wraps to two lines instead of widening the column. */
+const PILL_WRAP = "max-w-32 whitespace-normal leading-tight";
+
 const HEAD_CLASS =
   "whitespace-nowrap text-xs font-semibold uppercase tracking-wider text-muted-foreground";
-
-/** "Grade 3" → "3", "Kinder" → "K"; the Advisory chip's short grade. */
-function shortGrade(gradeType: string): string {
-  const label = GRADE_LEVEL_LABELS[gradeType] ?? gradeType;
-  const m = /^Grade (\d+)$/.exec(label);
-  if (m) return m[1];
-  return label === "Kinder" ? "K" : label;
-}
 
 function gradeAndSection(l: LearnerListRow): string {
   const grade = GRADE_LEVEL_LABELS[l.gradeType] ?? l.gradeType;
@@ -229,6 +237,7 @@ function LearnerListPanel({
   q,
   archivedView = false,
   addControl,
+  importHref,
   transfer,
 }: LearnerListClientProps) {
   const router = useRouter();
@@ -257,6 +266,10 @@ function LearnerListPanel({
   /** Learners awaiting archive confirmation; `null` when no confirm is open. */
   const [archiveTarget, setArchiveTarget] = useState<ArchiveTarget | null>(null);
   const [purgeTarget, setPurgeTarget] = useState<PurgeTarget | null>(null);
+  /** The learner shown in the Preview panel; `null` when none is picked. */
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const hidden = useListHiddenColumns(LIST_KEY);
+  const show = (column: string) => !hidden.includes(column);
   const transfers = useTeacherTransfers({
     config: isSuperAdmin ? undefined : transfer,
     onDone: () => setSelected(new Set()),
@@ -292,6 +305,8 @@ function LearnerListPanel({
   }, [serverLearners, leavingKey]);
 
   const visibleIds = useMemo(() => learners.map((l) => l.id), [learners]);
+  // A row that left the page (a new page, tab or filter, or a removal) leaves the panel empty.
+  const preview = learners.find((l) => l.id === previewId) ?? null;
 
   // A new page (or a new filter) is a different set of rows — carrying a
   // selection across it would let a teacher delete learners they can't see.
@@ -478,56 +493,6 @@ function LearnerListPanel({
     });
   };
 
-  /** ⋮ menu for a row. `withView` adds View profile (phone list). */
-  const rowMenu = (l: LearnerListRow, withView: boolean) => {
-    const canEnroll = !isSuperAdmin && !l.isAralLearner && !l.archivedAt;
-    const canArchive = !isSuperAdmin && !l.archivedAt;
-    const transferItem = transfers.menuItem(l);
-    if (!withView && !canEnroll && !canArchive && !transferItem) return null;
-    return (
-      // Not modal: its items open dialogs, and a modal menu handing focus to a
-      // modal dialog loops between the two focus traps.
-      <DropdownMenu modal={false}>
-        <DropdownMenuTrigger asChild>
-          <Button
-            type="button"
-            size="icon"
-            variant="outline"
-            className="size-11 shrink-0 rounded-md lg:size-9"
-            disabled={pending}
-            aria-label={`More actions for ${l.fullName}`}
-          >
-            <MoreVertical className="size-4" aria-hidden />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-48">
-          {withView ? (
-            <DropdownMenuItem onSelect={() => setProfileLearnerId(l.id)}>
-              <Eye className="size-4" aria-hidden />
-              View profile
-            </DropdownMenuItem>
-          ) : null}
-          {canEnroll ? (
-            <DropdownMenuItem
-              onSelect={() => openEnrollOne(l)}
-              className="text-aral-700 focus:text-aral-700 dark:text-aral-300 dark:focus:text-aral-300"
-            >
-              <Sparkles className="size-4" aria-hidden />
-              Enroll as ARAL
-            </DropdownMenuItem>
-          ) : null}
-          {transferItem}
-          {canArchive ? (
-            <DropdownMenuItem onSelect={() => requestArchive([l])}>
-              <UserMinus className="size-4" aria-hidden />
-              Remove
-            </DropdownMenuItem>
-          ) : null}
-        </DropdownMenuContent>
-      </DropdownMenu>
-    );
-  };
-
   const restoreButton = (l: LearnerListRow) => (
     <Button
       type="button"
@@ -562,8 +527,9 @@ function LearnerListPanel({
   );
 
   /**
-   * A phone row's actions, as labelled buttons in its expanded panel: the
-   * same choices as the ⋮ menu, with View profile first.
+   * The picked learner's controls, as labelled buttons in the Preview panel
+   * (owner 2026-12-03): View profile, Enroll as ARAL, Request transfer and
+   * Remove; Restore and Delete on the Removed tab.
    */
   const panelActions = (l: LearnerListRow) => {
     if (!isSuperAdmin && archivedView) {
@@ -617,52 +583,79 @@ function LearnerListPanel({
   };
 
   const rowNumber = (i: number) => (page - 1) * pageSize + i + 1;
+  const advisoryLabel = (l: LearnerListRow) => {
+    const adv = l.section ? advisoryById.get(l.section.id) : undefined;
+    return adv ? adv.label : null;
+  };
+  const isPicked = (l: LearnerListRow) => preview?.id === l.id;
 
   return (
-    <div className="flex flex-col gap-4">
-      <LearnerRosterNav
-        basePath={basePath}
-        state={urlState}
-        addControl={addControl}
-      />
-
-      <Surface as="section" className="overflow-hidden rounded-lg">
-        <LearnerListToolbar
-          basePath={basePath}
-          state={urlState}
-          grades={grades}
-          sections={sections}
-          advisories={advisories}
-          pageSize={pageSize}
-          searchValue={inputValue}
-          onSearchChange={handleSearchChange}
-          onSearchSubmit={handleSearchSubmit}
-          resultCount={totalCount}
-          onNavigate={navigate}
-          bulkActions={
-            selectable ? (
-              <LearnerBulkActions
-                selectedCount={selectedOnPage.length}
-                onArchive={() =>
-                  requestArchive(learners.filter((l) => selected.has(l.id)))
-                }
-                onEnrollAral={openBulkAral}
-                onRequestTransfer={
-                  transfers.enabled
-                    ? () => transfers.openFor(learners.filter((l) => selected.has(l.id)))
-                    : undefined
-                }
-                pending={pending}
-              />
-            ) : null
-          }
-        />
-
+    <>
+      <ListLayout
+        tabs={<LearnerRosterTabs basePath={basePath} state={urlState} advisories={advisories} />}
+        search={
+          <LearnerListToolbar
+            basePath={basePath}
+            state={urlState}
+            grades={grades}
+            sections={sections}
+            advisories={advisories}
+            pageSize={pageSize}
+            searchValue={inputValue}
+            onSearchChange={handleSearchChange}
+            onSearchSubmit={handleSearchSubmit}
+            resultCount={totalCount}
+            onNavigate={navigate}
+            addControl={archivedView ? null : addControl}
+            importHref={archivedView ? undefined : importHref}
+            listKey={LIST_KEY}
+            columns={COLUMNS}
+          />
+        }
+        bulk={
+          selectable ? (
+            <LearnerBulkActions
+              selectedCount={selectedOnPage.length}
+              onArchive={() => requestArchive(learners.filter((l) => selected.has(l.id)))}
+              onEnrollAral={openBulkAral}
+              onRequestTransfer={
+                transfers.enabled
+                  ? () => transfers.openFor(learners.filter((l) => selected.has(l.id)))
+                  : undefined
+              }
+              pending={pending}
+            />
+          ) : null
+        }
+        footer={
+          <LearnerListFooter
+            basePath={basePath}
+            page={page}
+            totalPages={pages}
+            totalCount={totalCount}
+            pageSize={pageSize}
+            searchParams={pageSearchParams}
+          />
+        }
+        preview={{
+          noun: "learner",
+          title: preview?.listingName ?? null,
+          onClose: () => setPreviewId(null),
+          content: preview ? (
+            <LearnerPreview
+              key={preview.id}
+              row={preview}
+              advisoryLabel={advisoryLabel(preview)}
+              actions={panelActions(preview)}
+            />
+          ) : null,
+        }}
+      >
         <ListBusyRegion label="learners" skeleton={<LearnerTableSkeleton />}>
         {searchBusy ? (
           <LearnerTableSkeleton />
         ) : totalCount === 0 ? (
-          <div className="p-4">
+          <div className="px-4 pb-4">
             <EmptyState
               title={
                 q.trim()
@@ -680,20 +673,21 @@ function LearnerListPanel({
                     ? "Clear a filter to widen the list."
                     : archivedView
                       ? "Learners you remove appear here for 30 days and can be restored."
-                      : "Add a learner using the Add New Learner button."
+                      : "Add a learner with Enroll learner."
               }
             />
           </div>
         ) : (
           <ResponsiveTable
-            // Ten columns: the full table needs ~1100px of its own width.
-            breakpoint={1100}
+            // Age, sex and section sit under the name and grade, so the table fits
+            // the 7/10 column beside the Preview panel from 700px.
+            breakpoint={700}
             table={
-              <Table>
-                <TableHeader>
+              <ListTable list={LIST_KEY} label="Learners">
+                <TableHeader className="[&_tr]:border-t [&_th]:h-8">
                   <TableRow>
                     {selectable && (
-                      <TableHead className="w-10">
+                      <TableHead className="w-10 pl-4">
                         <Checkbox
                           checked={
                             allSelected ? true : someSelected ? "indeterminate" : false
@@ -703,32 +697,25 @@ function LearnerListPanel({
                         />
                       </TableHead>
                     )}
-                    <TableHead numeric className={`${HEAD_CLASS} w-10`}>#</TableHead>
-                    <TableHead className={HEAD_CLASS}>Learner Name</TableHead>
-                    <TableHead numeric className={HEAD_CLASS}>Age</TableHead>
-                    <TableHead className={HEAD_CLASS}>Grade &amp; Section</TableHead>
-                    <TableHead className={HEAD_CLASS}>Advisory</TableHead>
-                    <TableHead className={HEAD_CLASS}>Gender</TableHead>
-                    <TableHead className={HEAD_CLASS}>English Level</TableHead>
-                    <TableHead className={HEAD_CLASS}>Filipino Level</TableHead>
-                    <TableHead className={HEAD_CLASS}>ARAL Status</TableHead>
-                    <TableHead className={HEAD_CLASS}>
-                      <span className="sr-only">Actions</span>
-                    </TableHead>
+                    <TableHead className={cn(HEAD_CLASS, !selectable && "pl-4")}>Learner Name</TableHead>
+                    {show("grade") ? <TableHead className={HEAD_CLASS}>Grade</TableHead> : null}
+                    {show("english") ? <TableHead className={HEAD_CLASS}>English</TableHead> : null}
+                    {show("filipino") ? <TableHead className={HEAD_CLASS}>Filipino</TableHead> : null}
+                    {show("aral") ? <TableHead className={cn(HEAD_CLASS, "pr-4")}>ARAL</TableHead> : null}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {learners.map((l, i) => {
+                  {learners.map((l) => {
                     const isSelected = selected.has(l.id);
-                    const adv = l.section ? advisoryById.get(l.section.id) : undefined;
                     return (
                       <TableRow
                         key={l.id}
-                        data-state={isSelected ? "selected" : undefined}
-                        className={l.archivedAt ? "opacity-70" : undefined}
+                        data-state={isSelected || isPicked(l) ? "selected" : undefined}
+                        className={cn("cursor-pointer", l.archivedAt && "opacity-70")}
+                        onClick={() => setPreviewId(l.id)}
                       >
                         {selectable && (
-                          <TableCell className="w-10">
+                          <TableCell className="w-10 pl-4" onClick={(e) => e.stopPropagation()}>
                             <Checkbox
                               checked={isSelected}
                               onCheckedChange={(v) => toggleOne(l.id, v === true)}
@@ -736,16 +723,19 @@ function LearnerListPanel({
                             />
                           </TableCell>
                         )}
-                        <TableCell numeric className="text-muted-foreground">
-                          {rowNumber(i)}
-                        </TableCell>
-                        <TableCell>
-                          <span className="flex items-center gap-3">
+                        <TableCell className={cn("w-full max-w-0", !selectable && "pl-4")}>
+                          <span className="flex min-w-0 items-center gap-3">
                             <LearnerAvatar id={l.id} fullName={l.fullName} />
-                            <span className="flex flex-wrap items-center gap-1.5">
-                              <span className="whitespace-nowrap font-medium text-foreground">
+                            <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                              {/* The keyboard way to pick the row; the click bubbles to it. */}
+                              <button
+                                type="button"
+                                aria-pressed={isPicked(l)}
+                                title={l.listingName}
+                                className="min-w-0 max-w-full truncate rounded-sm text-left font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                              >
                                 {l.listingName}
-                              </span>
+                              </button>
                               {l.archivedAt && (
                                 <>
                                   <Badge variant="outline">Removed</Badge>
@@ -757,89 +747,65 @@ function LearnerListPanel({
                               {l.pendingTransfer ? (
                                 <TransferRequestedBadge toSectionName={l.pendingTransfer.toSectionName} />
                               ) : null}
+                              <span className="basis-full truncate text-xs text-muted-foreground">
+                                {GENDER_LABELS[l.gender]} · Age {l.age ?? "—"}
+                              </span>
                             </span>
                           </span>
                         </TableCell>
-                        <TableCell numeric>{l.age ?? <NoValue />}</TableCell>
-                        <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
-                          {gradeAndSection(l)}
-                        </TableCell>
-                        <TableCell>
-                          {adv && l.section ? (
-                            <span className="inline-flex whitespace-nowrap rounded-sm bg-blue-100 px-2.5 py-1 text-xs font-semibold text-blue-800 dark:bg-blue-900/30 dark:text-blue-200">
-                              {shortGrade(l.gradeType)} - {l.section.name}
-                            </span>
-                          ) : (
-                            <NoValue />
-                          )}
-                        </TableCell>
-                        <TableCell>{GENDER_LABELS[l.gender]}</TableCell>
-                        <TableCell>
-                          <ReadingBandPill
-                            profile={l.englishReadingProfile}
-                            gradeType={l.gradeType}
-                          />
-                        </TableCell>
-                        <TableCell>
-                          <ReadingBandPill
-                            profile={l.filipinoReadingProfile}
-                            gradeType={l.gradeType}
-                          />
-                        </TableCell>
-                        <TableCell>
-                          {l.isAralLearner ? (
-                            <span className={ARAL_CHIP}>ARAL</span>
-                          ) : (
-                            <NoValue />
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          <RowActions className="gap-1.5">
-                            {!archivedView && (
-                              <Button
-                                type="button"
-                                size="icon"
-                                variant="outline"
-                                className="size-11 rounded-md lg:size-9"
-                                onClick={() => setProfileLearnerId(l.id)}
-                              >
-                                <Eye className="size-4" aria-hidden />
-                                <span className="sr-only">
-                                  View {l.fullName}&apos;s profile
-                                </span>
-                              </Button>
-                            )}
-                            {!isSuperAdmin && archivedView
-                              ? archivedActions(l)
-                              : rowMenu(l, false)}
-                          </RowActions>
-                        </TableCell>
+                        {show("grade") ? (
+                          <TableCell>
+                            <div className="flex min-w-0 flex-col">
+                              <span className="whitespace-nowrap">{GRADE_LEVEL_LABELS[l.gradeType] ?? l.gradeType}</span>
+                              <span className="text-xs text-muted-foreground">
+                                {l.section ? l.section.name : <NoValue />}
+                              </span>
+                            </div>
+                          </TableCell>
+                        ) : null}
+                        {show("english") ? (
+                          <TableCell>
+                            <ReadingBandPill profile={l.englishReadingProfile} gradeType={l.gradeType} className={PILL_WRAP} />
+                          </TableCell>
+                        ) : null}
+                        {show("filipino") ? (
+                          <TableCell>
+                            <ReadingBandPill profile={l.filipinoReadingProfile} gradeType={l.gradeType} className={PILL_WRAP} />
+                          </TableCell>
+                        ) : null}
+                        {show("aral") ? (
+                          <TableCell className="pr-4">
+                            {l.isAralLearner ? <span className={ARAL_CHIP}>ARAL</span> : <NoValue />}
+                          </TableCell>
+                        ) : null}
                       </TableRow>
                     );
                   })}
                 </TableBody>
-              </Table>
+              </ListTable>
             }
             stacked={
-            // Same expand-to-act row as the Super Admin lists: the name keeps the
-            // row's width, and the reading levels and every action open in place
-            // under it instead of crowding a ⋮ button beside the name.
+            // A row opens the learner in the Preview sheet, like the admin lists.
             <StackedList aria-label="Learners">
               {learners.map((l, i) => {
                 const isSelected = selected.has(l.id);
-                const adv = l.section ? advisoryById.get(l.section.id) : undefined;
                 return (
                   <StackedRow
                     key={l.id}
                     className={cn("sm:px-4", isSelected && "bg-muted/60", l.archivedAt && "opacity-70")}
+                    onSelect={() => setPreviewId(l.id)}
+                    selected={isPicked(l)}
                     leading={
                       <span className="flex items-center gap-2.5">
                         {selectable && (
-                          <Checkbox
-                            checked={isSelected}
-                            onCheckedChange={(v) => toggleOne(l.id, v === true)}
-                            aria-label={`Select ${l.fullName} in list`}
-                          />
+                          // The row opens the preview on click; the box only ticks.
+                          <span onClick={(e) => e.stopPropagation()}>
+                            <Checkbox
+                              checked={isSelected}
+                              onCheckedChange={(v) => toggleOne(l.id, v === true)}
+                              aria-label={`Select ${l.fullName} in list`}
+                            />
+                          </span>
                         )}
                         <span className="w-5 shrink-0 text-center text-sm tabular-nums text-muted-foreground">
                           {rowNumber(i)}
@@ -860,26 +826,6 @@ function LearnerListPanel({
                         ) : null}
                       </>
                     }
-                    details={[
-                      {
-                        label: "English level",
-                        value: (
-                          <ReadingBandPill profile={l.englishReadingProfile} gradeType={l.gradeType} />
-                        ),
-                      },
-                      {
-                        label: "Filipino level",
-                        value: (
-                          <ReadingBandPill profile={l.filipinoReadingProfile} gradeType={l.gradeType} />
-                        ),
-                      },
-                      { label: "Gender", value: GENDER_LABELS[l.gender] },
-                      {
-                        label: "Advisory",
-                        value: adv && l.section ? `${shortGrade(l.gradeType)} - ${l.section.name}` : "—",
-                      },
-                    ]}
-                    detailActions={panelActions(l)}
                   />
                 );
               })}
@@ -888,16 +834,7 @@ function LearnerListPanel({
           />
         )}
         </ListBusyRegion>
-
-        <LearnerListFooter
-          basePath={basePath}
-          page={page}
-          totalPages={pages}
-          totalCount={totalCount}
-          pageSize={pageSize}
-          searchParams={pageSearchParams}
-        />
-      </Surface>
+      </ListLayout>
 
       {/* One dialog instance for the whole page — the open row is state, not
           markup, so switching rows re-fetches instead of remounting. The row's
@@ -918,7 +855,7 @@ function LearnerListPanel({
 
       {transfers.dialogs}
 
-      {/* Also one instance, and for the same reason: the row menu and the bulk
+      {/* Also one instance, and for the same reason: the preview and the bulk
           menu are two ways into one decision, so they set its subject rather
           than each carrying a dialog of their own. */}
       <AssignAralTeacherDialog
@@ -952,6 +889,6 @@ function LearnerListPanel({
           onConfirm={(removal) => archive(archiveTarget.ids, removal)}
         />
       ) : null}
-    </div>
+    </>
   );
 }

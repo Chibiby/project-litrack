@@ -1,6 +1,6 @@
 import { Skeleton } from "@/components/ui/skeleton";
-import { Surface } from "@/components/ui/surface";
 import { TableSectionSkeleton } from "@/components/loading";
+import { StatGroupSkeleton } from "@/components/admin/management/summary-cards";
 
 /**
  * The roster's busy state, shared by the route's `loading.tsx` and the page's
@@ -12,39 +12,6 @@ import { TableSectionSkeleton } from "@/components/loading";
  * skeleton morphing into a second before the content arrives. Sharing the
  * components is what keeps them from drifting apart again.
  */
-
-/**
- * One roster stat card, at the loaded card's height (122px): the icon tile
- * beside the number, label and note. These four are read-only — there is no
- * action link on the last line to leave room for.
- */
-function StatCardSkeleton() {
-  return (
-    <Surface
-      as="section"
-      className="flex h-[7.625rem] items-center gap-4 rounded-lg px-4 sm:px-5"
-      data-slot="stat-card-skeleton"
-    >
-      <Skeleton className="size-11 shrink-0 rounded-md" />
-      <div className="min-w-0 flex-1 space-y-2">
-        <Skeleton className="h-7 w-12" />
-        <Skeleton className="h-4 w-28" />
-        <Skeleton className="h-3 w-32 max-w-full" />
-      </div>
-    </Surface>
-  );
-}
-
-/** The four-card row, matching StatCardRow's grid exactly (2-up until 2xl). */
-export function LearnerStatCardsSkeleton() {
-  return (
-    <div className="grid grid-cols-2 gap-3 sm:gap-4 2xl:grid-cols-4">
-      {Array.from({ length: 4 }).map((_, i) => (
-        <StatCardSkeleton key={i} />
-      ))}
-    </div>
-  );
-}
 
 /** The roster table panel — toolbar, header row, then rows. */
 export function LearnerTableSkeleton() {
@@ -67,16 +34,7 @@ export function LearnerRosterSkeleton() {
       />
 
       <div className="relative z-10 mt-4">
-        <LearnerStatCardsSkeleton />
-      </div>
-
-      {/* The Active / Removed list tabs, with "Enroll learner" on the right. */}
-      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex h-10 items-center gap-6">
-          <Skeleton className="h-4 w-28" />
-          <Skeleton className="h-4 w-32" />
-        </div>
-        <Skeleton className="h-10 w-44 rounded-xl" />
+        <StatGroupSkeleton variant="teachers" />
       </div>
 
       <div className="mt-4">

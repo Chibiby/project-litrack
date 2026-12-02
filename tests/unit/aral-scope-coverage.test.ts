@@ -117,7 +117,7 @@ describe("ARAL surfaces use the narrow learner scope", () => {
     const advisory = [
       "app/teacher/(app)/learners/page.tsx",
       "app/teacher/(app)/grade/[id]/learners/[learnerId]/page.tsx",
-      "components/learners/learner-stat-cards.tsx",
+      "lib/learners/teacher-roster-summary.ts",
       "lib/actions/global-search.ts",
       "lib/actions/learner-profile.ts",
       "lib/dashboard/aggregates.ts",
