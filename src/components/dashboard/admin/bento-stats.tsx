@@ -1,6 +1,10 @@
 import Link from "next/link";
 import {
   Minus,
+  CircleCheck,
+  Clock,
+  FileWarning,
+  School,
   TrendingDown,
   TrendingUp,
   Scale,
@@ -12,7 +16,7 @@ import {
 import { Surface } from "@/components/ui/surface";
 import { Button } from "@/components/ui/button";
 import { CountUp, type IntroStage } from "@/components/ui/count-up";
-import { IntroRing } from "@/components/ui/intro-ring";
+import { IntroBar } from "@/components/ui/intro-bar";
 import { IntroFade } from "@/components/ui/intro-fade";
 import { ADMIN_ROUTES } from "@/lib/routes/admin";
 import type { GrowthChip } from "@/lib/dashboard/admin-bento-shape";
@@ -100,10 +104,11 @@ export function AdminBentoStats({ bento }: { bento: AdminBento }) {
       </Surface>
       </IntroFade>
 
-      {/* Each cell fades in on its own (ProgressRadial's IntroFade). */}
+      {/* Each row fades in on its own (ComplianceRow's IntroFade). */}
       <ProgressChart label="Data compliance">
-        <ProgressRadial
+        <ComplianceRow
           title="Complete data"
+          icon={CircleCheck}
           tone="primary"
           value={counts.completeDataSchools}
           total={bento.checkedSchools}
@@ -111,16 +116,18 @@ export function AdminBentoStats({ bento }: { bento: AdminBento }) {
           fallback={noChip}
           href={ADMIN_ROUTES.divisionSummaryFacet("full-compliance")}
         />
-        <ProgressRadial
+        <ComplianceRow
           title="Active schools"
+          icon={School}
           tone="success"
           value={bento.schools.active}
           total={bento.schools.live}
           fallback={inactiveLine(bento.schools.live - bento.schools.active)}
           href={ADMIN_ROUTES.schools}
         />
-        <ProgressRadial
+        <ComplianceRow
           title="Not updated"
+          icon={Clock}
           tone="warning"
           value={counts.notUpdatedSchools}
           total={bento.checkedSchools}
@@ -128,8 +135,9 @@ export function AdminBentoStats({ bento }: { bento: AdminBento }) {
           fallback={noChip}
           href={complianceHref("NOT_UPDATED")}
         />
-        <ProgressRadial
+        <ComplianceRow
           title="Discrepancies"
+          icon={FileWarning}
           tone="warning"
           value={counts.discrepancySchools}
           total={bento.checkedSchools}
@@ -291,19 +299,10 @@ export function MiniCard({
 
 export type RowTone = "primary" | "success" | "warning";
 
-const ROW_TONE: Record<RowTone, { icon: string; ring: string }> = {
-  primary: {
-    icon: "bg-primary text-white dark:bg-blue-600",
-    ring: "[&_.recharts-radial-bar-sector]:fill-primary dark:[&_.recharts-radial-bar-sector]:fill-blue-500",
-  },
-  success: {
-    icon: "bg-success-500/15 text-success-strong",
-    ring: "[&_.recharts-radial-bar-sector]:fill-success-500",
-  },
-  warning: {
-    icon: "bg-warning-500/15 text-warning-strong",
-    ring: "[&_.recharts-radial-bar-sector]:fill-warning-500",
-  },
+const ROW_TONE: Record<RowTone, { icon: string; bar: string }> = {
+  primary: { icon: "bg-primary text-white dark:bg-blue-600", bar: "bg-primary dark:bg-blue-500" },
+  success: { icon: "bg-success-500/15 text-success-strong", bar: "bg-success-500" },
+  warning: { icon: "bg-warning-500/15 text-warning-strong", bar: "bg-warning-500" },
 };
 
 /**
@@ -322,8 +321,8 @@ function sharePercent(value: number | null, total: number | null): number | null
 }
 
 /**
- * The "Progress chart" card (owner 2026-12-03): a titled panel holding a 2×2
- * grid of `ProgressRadial` cells. Each cell fades in on its own (its
+ * The "Progress chart" card (owner 2026-12-03): a titled panel of four
+ * `ComplianceRow` lines, one column. Each row fades in on its own (its
  * IntroFade), so the card's frame and title stay on screen.
  */
 export function ProgressChart({
@@ -335,31 +334,21 @@ export function ProgressChart({
   children: React.ReactNode;
 }) {
   return (
-    // Same padding and title as the Enrolled learners box beside it. Beside
-    // it (lg and up) the card takes that box's height and adds none of its
-    // own (h-0 + min-h-full), so the Enrolled learners content sets the row
-    // (owner 2026-12-03) and the rings shrink to fit the two rows.
-    <Surface
-      as="section"
-      aria-label={label}
-      className="flex min-w-0 flex-col gap-3 p-4 sm:p-5 lg:h-0 lg:min-h-full"
-    >
+    // Same padding and title as the Enrolled learners box beside it.
+    <Surface as="section" aria-label={label} className="flex min-w-0 flex-col gap-3 p-4 sm:p-5">
       <h2 className="pt-1 text-base font-semibold tracking-tight">Progress chart</h2>
-      <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-2 gap-2 sm:gap-2.5 lg:grid-rows-2">
-        {children}
-      </div>
+      <div className="flex flex-1 flex-col gap-2">{children}</div>
     </Surface>
   );
 }
 
 /**
- * One compliance figure as a radial chart: a ring whose arc is the figure's
- * share of `total`, the count in its centre, then the title and the growth
- * chip (or a muted line) below. Without a total the ring shows its track
- * alone and the count still reads in the centre.
+ * One compliance figure as a row: icon and title, the count on the right, the
+ * growth chip, and a progress line showing its share of the schools checked.
  */
-export function ProgressRadial({
+export function ComplianceRow({
   title,
+  icon: Icon,
   tone,
   value,
   total,
@@ -369,55 +358,53 @@ export function ProgressRadial({
   unit = "schools",
 }: {
   title: string;
+  icon: LucideIcon;
   tone: RowTone;
   value: number | null;
-  /** The whole the arc is a share of; null draws the track alone. */
+  /** Schools checked; null hides the share and leaves the line empty. */
   total: number | null;
   chip?: GrowthChip;
   fallback: string;
-  /** Where the cell goes; without one it is a plain tile. */
+  /** Where the row goes; without one the row is a plain tile (placeholders). */
   href?: string;
-  /** What the total counts, shown under the count and read to screen readers. */
+  /** What the total counts, for screen readers. */
   unit?: string;
 }) {
   const percent = sharePercent(value, total);
   const colors = ROW_TONE[tone];
   const frame = cn(
-    // No frame of its own (owner 2026-12-03: framed tiles left the rings too
-    // small beside the Enrolled learners box); the card is the frame, and a
-    // soft tint marks the hovered cell.
-    "group flex min-h-0 min-w-0 flex-col items-center justify-center gap-1 rounded-xl p-1 text-center text-foreground",
-    "transition-colors duration-base ease-out hover:bg-muted/60 motion-reduce:transition-none",
-    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-  );
+        // Same frame as the ARAL mini cards: glass, hairline border, small shadow.
+        "glass-card group flex min-w-0 flex-1 flex-col justify-center gap-2 rounded-xl border px-3.5 py-3 text-foreground shadow-sm sm:px-4",
+        "transition-[transform,box-shadow] duration-base ease-out hover:-translate-y-0.5 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      );
   const content = (
     <>
-      {/* shadcn's Radial Chart - Shape; the bar grows beside its count on the
-          first view after a refresh or sign-in. */}
-      <IntroRing
-        percent={percent}
-        barClassName={colors.ring}
-        // Phones and tablets: a fixed ring. Beside the Enrolled learners box:
-        // whatever height is left in the cell.
-        className="h-28 max-w-[9rem] lg:h-auto lg:min-h-0 lg:flex-1"
-      >
-          {/* Scaled to the ring, as in shadcn's example (big figure, small label). */}
-          <Figure value={value} stage={2} className="text-[max(1rem,20cqw)] leading-none" />
-          <span className="mt-0.5 max-w-[60%] truncate text-[max(0.625rem,8cqw)] leading-tight text-muted-foreground">
-            {total !== null && total > 0 ? `of ${total.toLocaleString("en-US")}` : unit}
-          </span>
+      <div className="flex min-w-0 items-center gap-3">
+        <span
+          aria-hidden
+          className={cn("flex size-8 shrink-0 items-center justify-center rounded-full", colors.icon)}
+        >
+          <Icon className="size-4" />
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="truncate text-sm font-medium">{title}</span>
+          <ChipLine chip={chip} fallback={value === null ? "Not recorded" : fallback} compact />
+        </div>
+        <div className="flex shrink-0 flex-col items-end">
+          <Figure value={value} stage={2} className="text-2xl leading-none" />
+          {/* The share shows only as the progress line (owner 2026-11-29);
+              screen readers still hear it. */}
           {percent !== null ? (
             <span className="sr-only">
               {percent}% of {total!.toLocaleString("en-US")} {unit}
             </span>
           ) : null}
-      </IntroRing>
-      <div className="flex w-full min-w-0 flex-col items-center gap-0.5">
-        {/* The ring carries the tone; the title may wrap to two lines on narrow cells. */}
-        <span className="line-clamp-2 max-w-full text-xs font-medium leading-snug sm:text-sm">{title}</span>
-        <div className="flex max-w-full justify-center [&_p]:justify-center">
-          <ChipLine chip={chip} fallback={value === null ? "Not recorded" : fallback} compact />
         </div>
+      </div>
+      <div aria-hidden className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+        {/* Grows from 0 beside its count on the first view after a refresh or sign-in. */}
+        <IntroBar percent={percent ?? 0} className={colors.bar} stage={2} />
       </div>
     </>
   );

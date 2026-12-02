@@ -1,12 +1,15 @@
 import type { ReactNode } from "react";
 import {
   BookOpenCheck,
+  CircleCheck,
+  FileWarning,
   GraduationCap,
   Scale,
   Settings2,
   Sparkles,
   UserRoundCheck,
   Users,
+  UserX,
 } from "lucide-react";
 import { Surface } from "@/components/ui/surface";
 import { Button } from "@/components/ui/button";
@@ -19,7 +22,7 @@ import { FadeScrollList } from "@/components/dashboard/admin/fade-scroll-list";
 import {
   ChipLine,
   ProgressChart,
-  ProgressRadial,
+  ComplianceRow,
   Figure,
   MiniCard,
 } from "@/components/dashboard/admin/bento-stats";
@@ -191,11 +194,12 @@ export function SchoolHeadNewDashboard({
             </Surface>
             </IntroFade>
 
-            {/* Each cell fades in on its own (ProgressRadial's IntroFade), so
+            {/* Each row fades in on its own (ComplianceRow's IntroFade), so
                 the card's frame and title stay on screen. */}
             <ProgressChart label="Teacher compliance">
-              <ProgressRadial
+              <ComplianceRow
                 title="Teachers compliance"
+                icon={CircleCheck}
                 tone="primary"
                 value={
                   monitoring
@@ -208,8 +212,9 @@ export function SchoolHeadNewDashboard({
                 unit="teachers"
                 href={hrefs.nonCompliance}
               />
-              <ProgressRadial
+              <ComplianceRow
                 title="Active teachers"
+                icon={Users}
                 tone="success"
                 value={bento?.teachers.signedIn30d ?? null}
                 total={bento?.teachers.active ?? null}
@@ -218,8 +223,9 @@ export function SchoolHeadNewDashboard({
                 unit="teachers"
                 href={hrefs.teachers}
               />
-              <ProgressRadial
+              <ComplianceRow
                 title="Tutors behind"
+                icon={UserX}
                 tone="warning"
                 value={monitoring?.aralTeachersWithPending ?? null}
                 total={monitoring?.aralTeachers ?? null}
@@ -228,8 +234,9 @@ export function SchoolHeadNewDashboard({
                 unit="ARAL tutors"
                 href={hrefs.aralMonitoring}
               />
-              <ProgressRadial
+              <ComplianceRow
                 title="Discrepancies"
+                icon={FileWarning}
                 tone="warning"
                 value={monitoring?.discrepancyTotal ?? null}
                 total={null}
