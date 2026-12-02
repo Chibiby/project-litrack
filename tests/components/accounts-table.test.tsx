@@ -93,7 +93,7 @@ const TEACHERS = { role: "TEACHER" as const, basePath: "/admin/management/teache
 // Teachers and School Heads carry their sort in the list toolbar; district
 // admins keep the "Sort by" select.
 const HEADS = { role: "SCHOOL_HEAD" as const, basePath: "/admin/management/teachers", filters: [] };
-// Admin Accounts is the one list still on the plain Sort by select.
+// Admin Accounts sorts from the toolbar group like every other list.
 const ADMINS = { role: "SUPER_ADMIN" as const, basePath: "/admin/admin-accounts", filters: [] };
 
 beforeEach(() => {
@@ -237,7 +237,8 @@ describe("AccountsTable — Sort by", () => {
         {...ADMINS}
       />
     );
-    expect(screen.getByLabelText("Sort by")).not.toBeNull();
+    // Every list sorts from the toolbar button group now, Admin Accounts too.
+    expect(screen.getByRole("button", { name: /^Sort: / })).not.toBeNull();
   });
 
   it("puts the School Heads' sort in the toolbar, not the Sort by select", () => {
@@ -300,9 +301,9 @@ describe("AccountsTable — Sort by", () => {
       />
     );
 
-    fireEvent.click(screen.getByLabelText("Sort by"));
-    const listbox = await screen.findByRole("listbox");
-    fireEvent.click(within(listbox).getByText("Date added"));
+    fireEvent.keyDown(screen.getByRole("button", { name: /^Sort: / }), { key: "Enter" });
+    const menu = await screen.findByRole("menu");
+    fireEvent.click(within(menu).getByRole("menuitemradio", { name: "Date added" }));
 
     expect(push).toHaveBeenCalledTimes(1);
     const href = push.mock.calls[0][0] as string;

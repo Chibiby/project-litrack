@@ -2,10 +2,19 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
+import { Filter } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ButtonGroup } from "@/components/ui/button-group";
 import { Label } from "@/components/ui/label";
-import { SEARCH_BAR_WIDTH, SearchInput } from "@/components/ui/search-input";
+import { SearchInput } from "@/components/ui/search-input";
 import { FilterMenu } from "@/components/ui/filter-menu";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import {
+  LIST_TOOLBAR_FILTER,
+  LIST_TOOLBAR_SEARCH,
+  LIST_TOOLBAR_SEARCH_INPUT,
+} from "@/components/admin/management/list-toolbar";
+import { cn } from "@/lib/utils";
 import {
   Select,
   SelectContent,
@@ -58,24 +67,30 @@ export function ErrorLogFilters({
 
   return (
     <form
-      className="flex flex-wrap items-end gap-3"
+      className="flex flex-wrap items-center gap-3"
       onSubmit={(event) => event.preventDefault()}
     >
-      <div className={SEARCH_BAR_WIDTH}>
+      {/* One joined toolbar: the reference search, then Filter (Severity, Period). */}
+      <TooltipProvider delayDuration={300}>
+      <ButtonGroup className="min-w-0 shrink">
         <SearchInput
           id="error-ref"
           label="Reference"
-          labelVisible
           value={refValue}
           onValueChange={setRefValue}
           onDebouncedChange={searchNow}
-          placeholder="E-7K2P9QXM"
-          inputClassName="font-mono"
+          placeholder="Reference, e.g. E-7K2P9QXM"
+          className={LIST_TOOLBAR_SEARCH}
+          inputClassName={cn(LIST_TOOLBAR_SEARCH_INPUT, "font-mono")}
         />
-      </div>
 
-      {/* Severity and Period sit behind one Filters button beside the search. */}
-      <FilterMenu activeCount={severity ? 1 : 0}>
+      <FilterMenu
+        activeCount={severity ? 1 : 0}
+        title="Filter"
+        icon={Filter}
+        tooltip="Filter the list"
+        className={LIST_TOOLBAR_FILTER}
+      >
       <div className="space-y-2">
         <Label htmlFor="error-severity">Severity</Label>
         <Select
@@ -114,11 +129,13 @@ export function ErrorLogFilters({
         </Select>
       </div>
       </FilterMenu>
+      </ButtonGroup>
+      </TooltipProvider>
 
       {initialRef || code || severity ? (
         <Button
           type="button"
-          variant="outline"
+          variant="ghost"
           className="h-11 lg:h-9"
           disabled={pending}
           onClick={() => {

@@ -1,10 +1,9 @@
 import { Skeleton } from "@/components/ui/skeleton";
-import { SEARCH_BAR_WIDTH } from "@/components/ui/search-input";
 
 /**
  * The placeholder for `TeacherTasksBoard`, in its frame: the list bled to the
- * edges of the Compliance card under the tabs — toolbar (search, Filters,
- * Export) and the rows (a table from `xl`, stacked teachers below).
+ * edges of the Compliance card under the tabs — the joined toolbar (search,
+ * Filter, Export) and the rows (a table from `xl`, stacked teachers below).
  * Server-safe, CSS only. Keep it in step with teacher-tasks-board.tsx.
  */
 export function TeacherTasksBoardSkeleton({ tasks, rows = 8 }: { tasks: number; rows?: number }) {
@@ -12,10 +11,10 @@ export function TeacherTasksBoardSkeleton({ tasks, rows = 8 }: { tasks: number; 
   return (
     <div aria-hidden data-slot="teacher-tasks-skeleton" className="flex flex-col">
       <div className="-m-3 sm:-m-4">
-        <div className="flex flex-wrap items-end gap-3 border-b px-4 py-3">
-          <Skeleton className={`h-11 lg:h-9 ${SEARCH_BAR_WIDTH}`} />
-          <Skeleton className="h-11 w-24 lg:h-9" />
-          <Skeleton className="h-11 w-36 lg:ml-auto lg:h-9" />
+        <div className="flex border-b px-4 py-3">
+          <Skeleton className="h-11 w-52 min-w-0 shrink rounded-r-none lg:h-9" />
+          <Skeleton className="h-11 w-11 shrink-0 rounded-none border-l border-background sm:w-24 lg:h-9" />
+          <Skeleton className="h-11 w-11 shrink-0 rounded-l-none border-l border-background sm:w-24 lg:h-9" />
         </div>
         <div className="hidden xl:block">
           <div className="flex gap-3 border-b border-border/60 px-3 py-3">

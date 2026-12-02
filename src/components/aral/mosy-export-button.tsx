@@ -15,6 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { triggerDownload } from "@/components/reports/trigger-download";
+import { LIST_TOOLBAR_BUTTON } from "@/components/admin/management/list-toolbar";
 import { exportMosyReport } from "@/lib/actions/aral-mosy-export";
 import { callAction } from "@/lib/ui/call-action";
 import { toastFailure } from "@/lib/ui/toast-failure";
@@ -62,15 +63,15 @@ export function MosyExportButton() {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
+        {/* A segment of the MOSY toolbar group: icon only on a phone. */}
         <Button
           type="button"
           variant="outline"
-          size="sm"
           aria-label="Export MOSY report"
-          className="h-11 gap-1.5 lg:h-9"
+          className={LIST_TOOLBAR_BUTTON}
         >
           <Download className="size-4" aria-hidden />
-          Export
+          <span className="max-sm:sr-only">Export</span>
         </Button>
       </PopoverTrigger>
       <PopoverContent

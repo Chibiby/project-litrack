@@ -4,13 +4,17 @@ import { useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { Filter, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
-import { SEARCH_BAR_WIDTH, SearchInput } from "@/components/ui/search-input";
+import { SearchInput } from "@/components/ui/search-input";
 import { FilterMenu } from "@/components/ui/filter-menu";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ButtonGroup } from "@/components/ui/button-group";
-import { GLASS_BUTTON, GLASS_FIELD, GLASS_FIELD_FOCUS } from "@/components/ui/glass-field";
+import {
+  LIST_TOOLBAR_FILTER,
+  LIST_TOOLBAR_SEARCH,
+  LIST_TOOLBAR_SEARCH_INPUT,
+  ListSortButton,
+} from "@/components/admin/management/list-toolbar";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import {
   Select,
@@ -19,7 +23,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { SortSelect } from "@/components/ui/sort-select";
 import { useListNavigate, useListPending } from "@/components/nav/list-navigation";
 import type { SortOption } from "@/lib/sort/registry";
 
@@ -59,11 +62,11 @@ export function describeActiveFilters(fields: ListFilterField[], q: string): str
 }
 
 /**
- * Search box, contextual filters and sort for one server-paginated list. With
- * more than one filter, the filters and the sort sit behind one Filters button
- * beside the search box (owner rule, 2026-11-23); one filter stays in view. Every
- * value lives in the URL; any change drops `page` so the list starts over at
- * page 1. Must render inside a `ListNavigationProvider`.
+ * Search box, contextual filters and sort for one server-paginated list, as
+ * one joined toolbar: search, then Filter (every filter), Sort, and the
+ * list's own toolbar (owner decision 2026-12-02). Every value lives in the
+ * URL; any change drops `page` so the list starts over at page 1. Must render
+ * inside a `ListNavigationProvider`.
  *
  * The search box keeps its own text and only adopts the URL's `q` when it did
  * not send it — adopting our own debounced term back would erase characters
@@ -79,7 +82,6 @@ export function ListFilterBar<K extends string>({
   fields,
   sort,
   keepParams = [],
-  labelVisible = true,
   toolbar,
   beforeFilter,
 }: {
@@ -91,7 +93,7 @@ export function ListFilterBar<K extends string>({
    * lives in the toolbar instead of the filter menu (owner decision 2026-11-27).
    */
   toolbar?: ReactNode;
-  /** Show the search label above the box; off when a heading beside it already names the list. */
+  /** No longer read: the joined toolbar keeps the search label for screen readers only. */
   labelVisible?: boolean;
   /** Params that survive "Clear filters" — a Super Admin's `schoolId` view context. */
   keepParams?: readonly string[];
@@ -149,21 +151,7 @@ export function ListFilterBar<K extends string>({
   };
 
   const active = describeActiveFilters(fields, q);
-  const sortParams: Record<string, string | undefined> = { q: q || undefined };
-  for (const field of fields) sortParams[field.key] = field.value || undefined;
-  const inMenu = fields.length > 1 || Boolean(toolbar);
   const activeFieldCount = fields.filter((f) => f.value).length;
-
-  const sortControl = sort ? (
-    <SortSelect
-      mode="link"
-      id={`${basePath.replaceAll("/", "-")}-sort`}
-      basePath={basePath}
-      value={sort.value}
-      options={sort.options}
-      searchParams={sortParams}
-    />
-  ) : null;
 
   const fieldControls = (
     <>
@@ -223,72 +211,51 @@ export function ListFilterBar<K extends string>({
     </>
   );
 
-  const searchBox = (className: string, inputClassName?: string) => (
-    <SearchInput
-      id={`${basePath.replaceAll("/", "-")}-q`}
-      value={query}
-      onValueChange={setQuery}
-      onDebouncedChange={searchNow}
-      resultCount={resultCount}
-      label={searchLabel}
-      labelVisible={labelVisible}
-      placeholder={searchPlaceholder}
-      className={className}
-      inputClassName={inputClassName}
-    />
-  );
-
   return (
     <div className="space-y-3">
-      {/* With a Filters menu, the box and the button share one row even on a phone. */}
-      <div className={cn("flex items-end gap-3", inMenu ? "flex-nowrap" : "flex-wrap")}>
-        {toolbar ? (
-          // One control: the search box is the group's first segment, then
-          // Filter and the list's toolbar (owner decision 2026-11-27).
-          <TooltipProvider delayDuration={300}>
-            <ButtonGroup className="min-w-0 shrink">
-              {searchBox(
-                // Short at rest; widens while focused or holding text, never past 20rem.
-                "relative w-52 min-w-0 shrink transition-[width] duration-base ease-standard focus-within:z-10 focus-within:w-80 has-[input:not(:placeholder-shown)]:w-80 motion-reduce:transition-none",
-                cn(
-                  // Smaller type beside the table; a long placeholder ends in "…".
-                  "truncate rounded-l-lg rounded-r-none shadow-none ring-0 lg:text-xs",
-                  GLASS_FIELD,
-                  GLASS_FIELD_FOCUS
-                )
-              )}
-              {beforeFilter}
-              {fields.length > 0 ? (
-                <FilterMenu
-                  activeCount={activeFieldCount}
-                  title="Filter"
-                  icon={Filter}
-                  tooltip="Filter the list"
-                  className={cn(GLASS_FIELD, GLASS_BUTTON, "px-3")}
-                >
-                  {fieldControls}
-                </FilterMenu>
-              ) : null}
-              {toolbar}
-            </ButtonGroup>
-          </TooltipProvider>
-        ) : inMenu ? (
-          <>
-            {searchBox("min-w-0 flex-1 sm:max-w-sm")}
-            <FilterMenu activeCount={activeFieldCount}>
-              {fieldControls}
-              {sortControl}
-            </FilterMenu>
-          </>
-        ) : (
-          <>
-            {searchBox(SEARCH_BAR_WIDTH)}
-            {fields.length === 1 ? (
-              <div className="w-full sm:w-56">{fieldControls}</div>
+      <div className="flex flex-nowrap items-end gap-3">
+        {/* One control: the search box is the group's first segment, then
+            Filter, Sort and the list's toolbar (owner decisions 2026-11-27,
+            2026-12-02). The label stays for screen readers only, since a
+            visible one would break the joined row. */}
+        <TooltipProvider delayDuration={300}>
+          <ButtonGroup className="min-w-0 shrink">
+            <SearchInput
+              id={`${basePath.replaceAll("/", "-")}-q`}
+              value={query}
+              onValueChange={setQuery}
+              onDebouncedChange={searchNow}
+              resultCount={resultCount}
+              label={searchLabel}
+              placeholder={searchPlaceholder}
+              className={LIST_TOOLBAR_SEARCH}
+              inputClassName={LIST_TOOLBAR_SEARCH_INPUT}
+            />
+            {beforeFilter}
+            {fields.length > 0 ? (
+              <FilterMenu
+                activeCount={activeFieldCount}
+                title="Filter"
+                icon={Filter}
+                tooltip="Filter the list"
+                className={LIST_TOOLBAR_FILTER}
+              >
+                {fieldControls}
+              </FilterMenu>
             ) : null}
-            {sortControl ? <div className="w-full sm:w-56">{sortControl}</div> : null}
-          </>
-        )}
+            {/* A list with its own toolbar sorts from there. */}
+            {sort && !toolbar ? (
+              <ListSortButton
+                value={sort.value}
+                options={sort.options}
+                // The applied search rides along even when the URL lacks it.
+                onValueChange={(value) => apply({ sort: value, q: q || null })}
+                disabled={pending}
+              />
+            ) : null}
+            {toolbar}
+          </ButtonGroup>
+        </TooltipProvider>
       </div>
 
       {active.length > 0 ? (

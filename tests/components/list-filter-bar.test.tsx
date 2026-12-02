@@ -85,12 +85,12 @@ function lastNavigation(): { path: string; params: URLSearchParams } {
   return { path, params: new URLSearchParams(qs) };
 }
 
-/** With more than one filter, the fields live behind the Filters button. */
+/** The fields live behind the toolbar's Filter button. */
 function openFilters() {
-  fireEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+  fireEvent.click(screen.getByRole("button", { name: /^Filter/ }));
 }
 
-/** A field's trigger, opening the Filters menu first when it is closed. */
+/** A field's trigger, opening the Filter menu first when it is closed. */
 function field(fieldId: string): HTMLElement {
   if (!document.getElementById(fieldId)) openFilters();
   return document.getElementById(fieldId) as HTMLElement;
@@ -213,23 +213,25 @@ describe("ListFilterBar — Clear filters", () => {
   });
 });
 
-describe("ListFilterBar — the Filters menu", () => {
-  it("keeps the search box in view and puts several filters and the sort behind one button", () => {
+describe("ListFilterBar — the joined toolbar", () => {
+  it("joins the search box, Filter and Sort in one group, with the filters behind Filter", () => {
     renderBar();
-    expect(screen.getByRole("searchbox", { name: "Search teachers" })).not.toBeNull();
+    const group = screen.getByRole("group");
+    expect(within(group).getByRole("searchbox", { name: "Search teachers" })).not.toBeNull();
+    expect(within(group).getByRole("button", { name: "Filter" })).not.toBeNull();
+    expect(within(group).getByRole("button", { name: "Sort: Alphabetical" })).not.toBeNull();
     expect(document.getElementById("filter-district")).toBeNull();
     openFilters();
     expect(document.getElementById("filter-district")).not.toBeNull();
     expect(document.getElementById("filter-schoolId")).not.toBeNull();
-    expect(screen.getByRole("combobox", { name: "Sort by" })).not.toBeNull();
   });
 
   it("counts the filters that are on", () => {
     renderBar({ district: "Alamada", schoolId: "s1" });
-    expect(screen.getByRole("button", { name: "Filters, 2 on" })).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Filter, 2 on" })).not.toBeNull();
   });
 
-  it("shows a single filter in view, with no menu", () => {
+  it("puts a single filter behind Filter too", () => {
     render(
       <ListNavigationProvider>
         <ListFilterBar
@@ -242,7 +244,8 @@ describe("ListFilterBar — the Filters menu", () => {
         />
       </ListNavigationProvider>
     );
-    expect(screen.queryByRole("button", { name: /^Filters/ })).toBeNull();
+    expect(document.getElementById("filter-district")).toBeNull();
+    openFilters();
     expect(document.getElementById("filter-district")).not.toBeNull();
   });
 });

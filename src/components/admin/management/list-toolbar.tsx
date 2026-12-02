@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Table } from "@/components/ui/table";
 import { useDensityFlip } from "@/components/ui/use-density-flip";
 import { Tip } from "@/components/ui/tip";
-import { GLASS_BUTTON, GLASS_FIELD } from "@/components/ui/glass-field";
+import { GLASS_BUTTON, GLASS_FIELD, GLASS_FIELD_FOCUS } from "@/components/ui/glass-field";
 import { cn } from "@/lib/utils";
 import {
   DropdownMenu,
@@ -136,6 +136,105 @@ export function ListTable({ list, label, children }: { list?: string; label?: st
 /** The look of every button in a list toolbar group. */
 export const LIST_TOOLBAR_BUTTON = cn("h-11 gap-2 px-3 max-sm:w-11 max-sm:px-0 lg:h-9", GLASS_FIELD, GLASS_BUTTON);
 
+/**
+ * The search box as the first segment of a list toolbar group (`className` of
+ * `SearchInput`): short at rest, widens while focused or holding text, never
+ * past 20rem.
+ */
+export const LIST_TOOLBAR_SEARCH =
+  "relative w-52 min-w-0 shrink transition-[width] duration-base ease-standard focus-within:z-10 focus-within:w-80 has-[input:not(:placeholder-shown)]:w-80 motion-reduce:transition-none";
+
+/** The search field inside that segment (`inputClassName`); a long placeholder ends in "…". */
+export const LIST_TOOLBAR_SEARCH_INPUT = cn(
+  "truncate rounded-l-lg rounded-r-none shadow-none ring-0 lg:text-xs",
+  GLASS_FIELD,
+  GLASS_FIELD_FOCUS
+);
+
+/** The Filter trigger (`FilterMenu` className) inside a list toolbar group. */
+export const LIST_TOOLBAR_FILTER = cn(GLASS_FIELD, GLASS_BUTTON, "px-3");
+
+/** A Sort segment for a list toolbar group: an icon button opening the sort choices. */
+export function ListSortButton<K extends string>({
+  value,
+  options,
+  onValueChange,
+  disabled,
+}: {
+  value: K;
+  options: readonly SortOption<K>[];
+  onValueChange: (value: K) => void;
+  disabled?: boolean;
+}) {
+  const label = options.find((o) => o.value === value)?.label;
+  const name = label ? `Sort: ${label}` : "Sort";
+  return (
+    <DropdownMenu>
+      <Tip label={name}>
+        <DropdownMenuTrigger asChild>
+          <Button type="button" variant="outline" className={LIST_TOOLBAR_BUTTON} aria-label={name} disabled={disabled}>
+            <ArrowUpDown className="size-4" aria-hidden />
+          </Button>
+        </DropdownMenuTrigger>
+      </Tip>
+      <DropdownMenuContent align="end" className="w-52">
+        <DropdownMenuLabel>Sort by</DropdownMenuLabel>
+        <DropdownMenuRadioGroup
+          value={value}
+          onValueChange={(next) => {
+            const picked = options.find((o) => o.value === next);
+            if (picked) onValueChange(picked.value);
+          }}
+        >
+          {options.map((option) => (
+            <DropdownMenuRadioItem key={option.value} value={option.value}>
+              {option.label}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+/**
+ * Export as a segment of a list toolbar group (owner decision 2026-12-02):
+ * never a separate button beside the toolbar. "Export" shows where there is
+ * room; a phone shows the icon only and the aria-label names it.
+ */
+export function ListToolbarExportButton({
+  onClick,
+  exporting = false,
+  disabled,
+  label = "Export to Excel",
+}: {
+  onClick: () => void;
+  exporting?: boolean;
+  disabled?: boolean;
+  label?: string;
+}) {
+  return (
+    <Tip label={label}>
+      <Button
+        type="button"
+        variant="outline"
+        className={LIST_TOOLBAR_BUTTON}
+        aria-label={exporting ? `${label}, preparing` : label}
+        aria-busy={exporting || undefined}
+        disabled={disabled || exporting}
+        onClick={onClick}
+      >
+        {exporting ? (
+          <Loader2 className="size-4 animate-spin" aria-hidden />
+        ) : (
+          <Download className="size-4" aria-hidden />
+        )}
+        <span className="max-sm:sr-only">Export</span>
+      </Button>
+    </Tip>
+  );
+}
+
 function downloadXlsx(base64: string, filename: string) {
   const binary = atob(base64);
   const bytes = new Uint8Array(binary.length);
@@ -239,7 +338,6 @@ export function ListToolbarControls<K extends string>({
     }
   };
 
-  const sortLabel = sort?.options.find((o) => o.value === sort.value)?.label;
   const compact = (prefs.density ?? "default") === "compact";
   const densityTip = compact ? "Row spacing: Compact. Click for default" : "Row spacing: Default. Click for compact";
   const toggleDensity = () => {
@@ -253,34 +351,12 @@ export function ListToolbarControls<K extends string>({
   return (
     <>
       {sort ? (
-        <DropdownMenu>
-          <Tip label={sortLabel ? `Sort: ${sortLabel}` : "Sort"}>
-            <DropdownMenuTrigger asChild>
-              <Button
-                type="button"
-                variant="outline"
-                className={LIST_TOOLBAR_BUTTON}
-                aria-label={sortLabel ? `Sort: ${sortLabel}` : "Sort"}
-                disabled={pending}
-              >
-                <ArrowUpDown className="size-4" aria-hidden />
-              </Button>
-            </DropdownMenuTrigger>
-          </Tip>
-          <DropdownMenuContent align="end" className="w-52">
-            <DropdownMenuLabel>Sort by</DropdownMenuLabel>
-            <DropdownMenuRadioGroup
-              value={sort.value}
-              onValueChange={(value) => go({ sort: value })}
-            >
-              {sort.options.map((option) => (
-                <DropdownMenuRadioItem key={option.value} value={option.value}>
-                  {option.label}
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <ListSortButton
+          value={sort.value}
+          options={sort.options}
+          onValueChange={(value) => go({ sort: value })}
+          disabled={pending}
+        />
       ) : null}
 
       {/* One click switches Default and Compact (owner decision 2026-11-27). */}

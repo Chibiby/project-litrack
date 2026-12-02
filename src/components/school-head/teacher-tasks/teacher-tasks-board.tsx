@@ -1,12 +1,19 @@
 "use client";
 
 import { useId, useMemo, useRef, useState } from "react";
-import { CheckCheck, Download, Users } from "lucide-react";
+import { CheckCheck, Filter, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { ButtonGroup } from "@/components/ui/button-group";
 import { FacetSelect } from "@/components/ui/facet-select";
-import { SEARCH_BAR_WIDTH, SearchInput } from "@/components/ui/search-input";
+import { SearchInput } from "@/components/ui/search-input";
 import { FilterMenu } from "@/components/ui/filter-menu";
+import {
+  LIST_TOOLBAR_FILTER,
+  LIST_TOOLBAR_SEARCH,
+  LIST_TOOLBAR_SEARCH_INPUT,
+  ListToolbarExportButton,
+} from "@/components/admin/management/list-toolbar";
 import { Switch } from "@/components/ui/switch";
 import { SelectItem } from "@/components/ui/select";
 import {
@@ -122,19 +129,26 @@ export function TeacherTasksBoard({
           "Periods checked" and "Export covers" lines were removed (owner
           2026-12-02), so the toolbar sits right under the tabs. */}
       <div className="-m-3 sm:-m-4">
-        <div className="flex flex-wrap items-end gap-3 border-b px-4 py-3">
+        <div className="flex flex-wrap items-center gap-3 border-b px-4 py-3">
+          {/* One joined toolbar: search, Filter (Task, Pending only) and Export. */}
+          <ButtonGroup className="min-w-0 shrink">
           <SearchInput
             id={`${uid}-search`}
-            className={SEARCH_BAR_WIDTH}
+            className={LIST_TOOLBAR_SEARCH}
+            inputClassName={LIST_TOOLBAR_SEARCH_INPUT}
             label="Search teachers by name"
-            placeholder="Search by teacher name"
+            placeholder="Teacher name…"
             value={q}
             onValueChange={setQ}
             onClear={() => setQ("")}
+            resultCount={visibleRows.length}
           />
-          {/* Task and Pending only sit behind one Filters button. */}
           <FilterMenu
             activeCount={(kind !== "ALL" ? 1 : 0) + (effectivePendingOnly && kind === "ALL" ? 1 : 0)}
+            title="Filter"
+            icon={Filter}
+            tooltip="Filter the list"
+            className={LIST_TOOLBAR_FILTER}
           >
           <div className="w-full">
             <FacetSelect
@@ -163,26 +177,17 @@ export function TeacherTasksBoard({
             </label>
           </div>
           </FilterMenu>
+          <ListToolbarExportButton
+            exporting={exporting}
+            disabled={total === 0}
+            onClick={() => void runExport()}
+          />
+          </ButtonGroup>
           {filtersActive ? (
-            <Button type="button" size="sm" variant="ghost" onClick={clearFilters}>
-              Clear filters
+            <Button type="button" variant="ghost" className="h-11 lg:h-9" onClick={clearFilters}>
+              <X aria-hidden /> Clear filters
             </Button>
           ) : null}
-          <div className="flex flex-wrap items-center gap-2 lg:ml-auto">
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className="gap-1.5"
-              loading={exporting}
-              loadingText="Preparing…"
-              disabled={total === 0}
-              onClick={() => void runExport()}
-            >
-              <Download aria-hidden />
-              Export to Excel
-            </Button>
-          </div>
         </div>
 
         {total === 0 ? (

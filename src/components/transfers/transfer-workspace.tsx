@@ -3,13 +3,21 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Inbox } from "lucide-react";
+import { Filter, Inbox } from "lucide-react";
 import type { SchoolTransferKind } from "@prisma/client";
 import { Button } from "@/components/ui/button";
+import { ButtonGroup } from "@/components/ui/button-group";
 import { Callout } from "@/components/ui/callout";
 import { Surface } from "@/components/ui/surface";
 import { Label } from "@/components/ui/label";
-import { SearchInput, SEARCH_BAR_WIDTH } from "@/components/ui/search-input";
+import { SearchInput } from "@/components/ui/search-input";
+import { FilterMenu } from "@/components/ui/filter-menu";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import {
+  LIST_TOOLBAR_FILTER,
+  LIST_TOOLBAR_SEARCH,
+  LIST_TOOLBAR_SEARCH_INPUT,
+} from "@/components/admin/management/list-toolbar";
 import { ConfirmAction } from "@/components/confirm-action";
 import { invalidateNavWarm } from "@/components/nav-prefetcher";
 import { cancelSchoolTransfers } from "@/lib/actions/school-transfer";
@@ -212,35 +220,47 @@ export function TransferWorkspace({
         ) : (
           <>
             {view === "send" && candidates.length > 10 ? (
-              <div className="flex flex-wrap items-end gap-2">
-                <SearchInput
-                  label={`Search ${peopleLabel}`}
-                  placeholder="Search by name"
-                  value={query}
-                  onValueChange={setQuery}
-                  className={SEARCH_BAR_WIDTH}
-                />
-                {groups.length > 1 ? (
-                  <div className="w-full space-y-1 sm:w-44">
-                    <Label htmlFor="transfer-group" className="sr-only">
-                      Grade
-                    </Label>
-                    <select
-                      id="transfer-group"
-                      value={group}
-                      onChange={(e) => setGroup(e.target.value)}
-                      className={SELECT_CLASS}
+              // One joined toolbar: search, then Filter (Grade) when there is more than one.
+              <TooltipProvider delayDuration={300}>
+                <ButtonGroup className="min-w-0 shrink">
+                  <SearchInput
+                    label={`Search ${peopleLabel}`}
+                    placeholder="Name…"
+                    value={query}
+                    onValueChange={setQuery}
+                    className={LIST_TOOLBAR_SEARCH}
+                    inputClassName={cn(LIST_TOOLBAR_SEARCH_INPUT, groups.length <= 1 && "rounded-r-lg")}
+                  />
+                  {groups.length > 1 ? (
+                    <FilterMenu
+                      activeCount={group ? 1 : 0}
+                      title="Filter"
+                      icon={Filter}
+                      tooltip="Filter the list"
+                      className={LIST_TOOLBAR_FILTER}
                     >
-                      <option value="">All grades</option>
-                      {groups.map((g) => (
-                        <option key={g} value={g}>
-                          {g}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                ) : null}
-              </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="transfer-group" className="text-xs font-medium">
+                          Grade
+                        </Label>
+                        <select
+                          id="transfer-group"
+                          value={group}
+                          onChange={(e) => setGroup(e.target.value)}
+                          className={SELECT_CLASS}
+                        >
+                          <option value="">All grades</option>
+                          {groups.map((g) => (
+                            <option key={g} value={g}>
+                              {g}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </FilterMenu>
+                  ) : null}
+                </ButtonGroup>
+              </TooltipProvider>
             ) : null}
             {view === "send" && candidates.length > 0 && matching.length === 0 ? (
               <p className="py-6 text-sm text-muted-foreground">No {peopleLabel} match your search.</p>

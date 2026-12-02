@@ -7,8 +7,10 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { SEARCH_BAR_WIDTH, SearchInput } from "@/components/ui/search-input";
+import { SearchInput } from "@/components/ui/search-input";
 import { FilterMenu, FilterMenuField } from "@/components/ui/filter-menu";
+import { ButtonGroup } from "@/components/ui/button-group";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import {
   Select,
   SelectContent,
@@ -26,7 +28,7 @@ import {
   NoValue,
   RowActions,
 } from "@/components/ui/table";
-import { Plus, Trash2, ExternalLink, KeyRound, Copy, CheckCircle2, AlertTriangle, Eye, Pencil } from "lucide-react";
+import { Filter, Plus, Trash2, ExternalLink, KeyRound, Copy, CheckCircle2, AlertTriangle, Eye, Pencil } from "lucide-react";
 import { copyText } from "@/lib/ui/copy-text";
 import { cn } from "@/lib/utils";
 import { deleteSchool, regenerateSchoolHeadCredential } from "@/lib/actions/school";
@@ -57,6 +59,9 @@ import { ListFilterBar, type ListFilterField } from "@/components/admin/manageme
 import { ListPager } from "@/components/admin/management/list-pager";
 import {
   LIST_TOOLBAR_BUTTON,
+  LIST_TOOLBAR_FILTER,
+  LIST_TOOLBAR_SEARCH,
+  LIST_TOOLBAR_SEARCH_INPUT,
   ListTable,
   ListToolbarControls,
   useListHiddenColumns,
@@ -671,13 +676,10 @@ function SchoolsTableInner({
           ) : null}
         </div>
       ) : (() => {
-        // More than one filter: they and the sort go behind one Filters
-        // button beside the search box. One filter stays in view.
-        const filterCount = (isAdminColumns ? 1 : 0) + (districtOptions ? 1 : 0) + 1;
-        const inMenu = filterCount > 1;
-        const trigger = (width: string) => (inMenu ? "w-full" : cn("w-full", width));
-        const wrap = (label: string, control: React.ReactNode) =>
-          inMenu ? <FilterMenuField label={label}>{control}</FilterMenuField> : control;
+        // One joined toolbar, as on every list: search, then Filter holding
+        // every filter and the sort (owner request 2026-12-02).
+        const trigger = "h-11 w-full lg:h-9";
+        const wrap = (label: string, control: React.ReactNode) => <FilterMenuField label={label}>{control}</FilterMenuField>;
         const activeCount = [list.region, list.district, list.status].filter(Boolean).length;
 
         const controls = (
@@ -691,7 +693,7 @@ function SchoolsTableInner({
                       pushList({ page: 1, region: value === "all" ? "" : value })
                     }
                   >
-                    <SelectTrigger className={trigger("sm:w-[160px]")} aria-label="Filter by region">
+                    <SelectTrigger className={trigger} aria-label="Filter by region">
                       <SelectValue placeholder="Filter by..." />
                     </SelectTrigger>
                     <SelectContent>
@@ -714,7 +716,7 @@ function SchoolsTableInner({
                       pushList({ page: 1, district: value === "all" ? "" : value })
                     }
                   >
-                    <SelectTrigger className={trigger("sm:w-[180px]")} aria-label="Filter by district">
+                    <SelectTrigger className={trigger} aria-label="Filter by district">
                       <SelectValue placeholder="District" />
                     </SelectTrigger>
                     <SelectContent>
@@ -736,7 +738,7 @@ function SchoolsTableInner({
                   pushList({ page: 1, status: value === "all" ? "" : (value as "active" | "inactive") })
                 }
               >
-                <SelectTrigger className={trigger("sm:w-[140px]")} aria-label="Filter by status">
+                <SelectTrigger className={trigger} aria-label="Filter by status">
                   <SelectValue placeholder="Status" />
                 </SelectTrigger>
                 <SelectContent>
@@ -766,20 +768,23 @@ function SchoolsTableInner({
 
         return (
           <div className="flex flex-wrap items-center gap-2">
-            <SearchInput
-              value={searchValue}
-              onValueChange={setSearchValue}
-              onDebouncedChange={searchNow}
-              resultCount={list.totalCount}
-              label="Search schools"
-              placeholder="Search schools…"
-              className={SEARCH_BAR_WIDTH}
-            />
-            {inMenu ? (
-              <FilterMenu activeCount={activeCount}>{controls}</FilterMenu>
-            ) : (
-              <div className="grid w-full gap-2 sm:flex sm:w-auto sm:items-center">{controls}</div>
-            )}
+            <TooltipProvider delayDuration={300}>
+              <ButtonGroup className="min-w-0 shrink">
+                <SearchInput
+                  value={searchValue}
+                  onValueChange={setSearchValue}
+                  onDebouncedChange={searchNow}
+                  resultCount={list.totalCount}
+                  label="Search schools"
+                  placeholder="School name…"
+                  className={LIST_TOOLBAR_SEARCH}
+                  inputClassName={LIST_TOOLBAR_SEARCH_INPUT}
+                />
+                <FilterMenu activeCount={activeCount} title="Filter" icon={Filter} tooltip="Filter the list" className={LIST_TOOLBAR_FILTER}>
+                  {controls}
+                </FilterMenu>
+              </ButtonGroup>
+            </TooltipProvider>
             {hasActiveFilters ? (
               <Button
                 type="button"

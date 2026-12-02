@@ -171,7 +171,7 @@ describe("TransferWorkspace", () => {
     expect(acceptSchoolTransfers).toHaveBeenCalledWith({ schoolId: "school-b", ids: ["t1", "t2"], placement: undefined });
   });
 
-  it("pages a big school's list 25 at a time and narrows it by name and grade", () => {
+  it("pages a big school's list 25 at a time and narrows it by name and grade", async () => {
     const many = Array.from({ length: 150 }, (_, i) => ({
       id: `m${i}`,
       name: `Learner ${String(i).padStart(3, "0")}`,
@@ -193,7 +193,9 @@ describe("TransferWorkspace", () => {
     expect(within(desktop()).getByText("Learner 025")).toBeTruthy();
 
     // A new grade starts again at page 1.
-    fireEvent.change(screen.getByRole("combobox", { name: "Grade" }), { target: { value: "Grade 2" } });
+    // Grade sits in the toolbar's Filter menu, beside the search box.
+    fireEvent.click(screen.getByRole("button", { name: "Filter" }));
+    fireEvent.change(await screen.findByRole("combobox", { name: "Grade" }), { target: { value: "Grade 2" } });
     expect(within(desktop()).getAllByRole("row")).toHaveLength(26);
     expect(screen.getByText(/Showing 1–25 of 30/)).toBeTruthy();
 

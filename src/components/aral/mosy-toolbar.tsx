@@ -1,14 +1,21 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import { Search, Users, X } from "lucide-react";
+import { Filter, Users, X } from "lucide-react";
 import { ARAL_SCOPE_TRIGGER } from "@/components/learners/advisory-select";
-import { SEARCH_BAR_WIDTH } from "@/components/ui/search-input";
+import { SearchInput } from "@/components/ui/search-input";
 import { cn } from "@/lib/utils";
 import { useListNavigate } from "@/components/nav/list-navigation";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { ButtonGroup } from "@/components/ui/button-group";
+import { FilterMenu, FilterMenuField } from "@/components/ui/filter-menu";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import {
+  LIST_TOOLBAR_FILTER,
+  LIST_TOOLBAR_SEARCH,
+  LIST_TOOLBAR_SEARCH_INPUT,
+} from "@/components/admin/management/list-toolbar";
 import {
   Select,
   SelectContent,
@@ -53,7 +60,10 @@ export function MosyToolbar({
   statusParam = "status",
   statusOptions = MOSY_STATUS_OPTIONS,
   statusAriaLabel = "ARAL status",
+  actions,
 }: {
+  /** Group segments after Filter, such as the page's Export button. */
+  actions?: ReactNode;
   q: string;
   grade: string;
   section: string;
@@ -136,26 +146,49 @@ export function MosyToolbar({
   }
 
   return (
-    <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
-      <div className={cn("relative", SEARCH_BAR_WIDTH)}>
-        <Search
-          className="pointer-events-none absolute left-3 top-1/2 z-10 size-4 -translate-y-1/2 text-muted-foreground"
-          aria-hidden
-        />
-        <Input
-          value={inputValue}
-          onChange={(e) => handleSearchChange(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              pushSearch(inputValue);
-            }
-          }}
-          placeholder="Search learner name…"
-          className="h-11 rounded-md pl-9 lg:h-9"
-          aria-label="Search learners by name"
-        />
-      </div>
+    <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+      {/* One joined toolbar: search, Filter (the status) and the page's
+          actions, such as Export. The advisory picker is the page's scope,
+          so it stays in view beside it. */}
+      <TooltipProvider delayDuration={300}>
+        <ButtonGroup className="min-w-0 shrink">
+          <SearchInput
+            value={inputValue}
+            onValueChange={handleSearchChange}
+            onSubmit={() => pushSearch(inputValue)}
+            label="Search learners by name"
+            placeholder="Learner name…"
+            className={LIST_TOOLBAR_SEARCH}
+            inputClassName={LIST_TOOLBAR_SEARCH_INPUT}
+          />
+          <FilterMenu
+            activeCount={status === "all" ? 0 : 1}
+            title="Filter"
+            icon={Filter}
+            tooltip="Filter the list"
+            className={LIST_TOOLBAR_FILTER}
+          >
+            <FilterMenuField label={statusAriaLabel}>
+              <Select
+                value={status}
+                onValueChange={(value) => navigate({ [statusParam]: value === "all" ? undefined : value })}
+              >
+                <SelectTrigger aria-label={statusAriaLabel} className="h-11 w-full lg:h-9">
+                  <SelectValue placeholder="All statuses" />
+                </SelectTrigger>
+                <SelectContent>
+                  {statusOptions.map((o) => (
+                    <SelectItem key={o.value} value={o.value}>
+                      {o.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </FilterMenuField>
+          </FilterMenu>
+          {actions}
+        </ButtonGroup>
+      </TooltipProvider>
 
       <Select value={facetValue} onValueChange={handleFacetChange}>
         <SelectTrigger aria-label="Advisory" className={cn(ARAL_SCOPE_TRIGGER, "w-full sm:w-56")}>
@@ -198,22 +231,6 @@ export function MosyToolbar({
           Clear advisory filter
         </Button>
       ) : null}
-
-      <Select
-        value={status}
-        onValueChange={(value) => navigate({ [statusParam]: value === "all" ? undefined : value })}
-      >
-        <SelectTrigger aria-label={statusAriaLabel} className="h-11 sm:w-44 lg:h-9">
-          <SelectValue placeholder="All statuses" />
-        </SelectTrigger>
-        <SelectContent>
-          {statusOptions.map((o) => (
-            <SelectItem key={o.value} value={o.value}>
-              {o.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
     </div>
   );
 }

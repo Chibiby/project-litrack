@@ -3,12 +3,20 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { GraduationCap, SearchX, UserX, Users } from "lucide-react";
+import { Filter, GraduationCap, SearchX, UserX, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ButtonGroup } from "@/components/ui/button-group";
 import { Surface } from "@/components/ui/surface";
 import { Label } from "@/components/ui/label";
-import { SEARCH_BAR_WIDTH, SearchInput } from "@/components/ui/search-input";
+import { SearchInput } from "@/components/ui/search-input";
+import { FilterMenu } from "@/components/ui/filter-menu";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import {
+  LIST_TOOLBAR_FILTER,
+  LIST_TOOLBAR_SEARCH,
+  LIST_TOOLBAR_SEARCH_INPUT,
+} from "@/components/admin/management/list-toolbar";
 import {
   Select,
   SelectContent,
@@ -103,46 +111,59 @@ export function DeletedRecordsView({
     <div className="space-y-6">
       <Surface as="section" aria-label="Filters" className="rounded-lg p-3 sm:p-4">
         <form
-          className="grid grid-cols-1 gap-3 sm:flex sm:flex-wrap sm:items-end"
+          className="flex flex-wrap items-center gap-3"
           onSubmit={(event) => event.preventDefault()}
         >
-          <div className="space-y-2">
-            <Label htmlFor="deleted-records-school">School</Label>
-            <Select
-              value={filters.school || ANY_SCHOOL}
-              onValueChange={(value) => apply({ school: value })}
-              disabled={pending}
-            >
-              <SelectTrigger id="deleted-records-school" className="w-full sm:w-64">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ANY_SCHOOL}>All schools</SelectItem>
-                {data.schools.map((school) => (
-                  <SelectItem key={school.id} value={school.id}>
-                    {school.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <SearchInput
-            id="deleted-records-q"
-            value={query}
-            onValueChange={setQuery}
-            onDebouncedChange={searchNow}
-            resultCount={data.learnerCount + (data.teacherCount ?? 0)}
-            label="Search name"
-            labelVisible
-            placeholder={showTabs ? "Learner or teacher name" : "Learner name"}
-            className={SEARCH_BAR_WIDTH}
-          />
+          {/* One joined toolbar: search, then Filter (School). */}
+          <TooltipProvider delayDuration={300}>
+            <ButtonGroup className="min-w-0 shrink">
+              <SearchInput
+                id="deleted-records-q"
+                value={query}
+                onValueChange={setQuery}
+                onDebouncedChange={searchNow}
+                resultCount={data.learnerCount + (data.teacherCount ?? 0)}
+                label="Search name"
+                placeholder={showTabs ? "Learner or teacher name…" : "Learner name…"}
+                className={LIST_TOOLBAR_SEARCH}
+                inputClassName={LIST_TOOLBAR_SEARCH_INPUT}
+              />
+              <FilterMenu
+                activeCount={filters.school ? 1 : 0}
+                title="Filter"
+                icon={Filter}
+                tooltip="Filter the list"
+                className={LIST_TOOLBAR_FILTER}
+              >
+                <div className="space-y-2">
+                  <Label htmlFor="deleted-records-school">School</Label>
+                  <Select
+                    value={filters.school || ANY_SCHOOL}
+                    onValueChange={(value) => apply({ school: value })}
+                    disabled={pending}
+                  >
+                    <SelectTrigger id="deleted-records-school" className="h-11 w-full lg:h-9">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={ANY_SCHOOL}>All schools</SelectItem>
+                      {data.schools.map((school) => (
+                        <SelectItem key={school.id} value={school.id}>
+                          {school.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </FilterMenu>
+            </ButtonGroup>
+          </TooltipProvider>
 
           {filtered ? (
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
+              className="h-11 lg:h-9"
               disabled={pending}
               onClick={() => {
                 setQuery("");

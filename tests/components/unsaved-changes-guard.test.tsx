@@ -469,8 +469,8 @@ describe("term grades sheet", () => {
     ) as HTMLInputElement;
 
   async function pickSection(name: string) {
-    // Section and Subject live behind the Filters button.
-    fireEvent.click(screen.getAllByRole("button", { name: /^Filters/ })[0]);
+    // Section and Subject live behind the toolbar's Filter button.
+    fireEvent.click(screen.getAllByRole("button", { name: /^Filter/ })[0]);
     fireEvent.click(await screen.findByLabelText("Section"));
     fireEvent.click(await screen.findByRole("option", { name }));
   }
@@ -610,11 +610,11 @@ describe("terms report filters", () => {
     );
   }
 
-  it("offers a Filters button that opens the Section and Subject filters", async () => {
+  it("offers a Filter button that opens the Section and Subject filters", async () => {
     renderTerms();
     expect(document.getElementById("terms-section-phone")).toBeNull();
 
-    fireEvent.click(screen.getAllByRole("button", { name: /^Filters/ })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: /^Filter/ })[0]);
 
     await waitFor(() =>
       expect(document.getElementById("terms-section-phone")).not.toBeNull()
@@ -624,13 +624,13 @@ describe("terms report filters", () => {
 
   it("says how many filters are active", () => {
     renderTerms("atis");
-    expect(screen.getAllByRole("button", { name: "Filters, 1 on" }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: "Filter, 1 on" }).length).toBeGreaterThan(0);
   });
 
-  it("shows no inline filters at any width: both toolbars use the Filters button", () => {
+  it("shows no inline filters at any width: both toolbars use the Filter button", () => {
     renderTerms();
     expect(document.getElementById("terms-section-phone")).toBeNull();
     expect(document.getElementById("terms-section-desktop")).toBeNull();
-    expect(screen.getAllByRole("button", { name: /^Filters/ })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: /^Filter/ })).toHaveLength(2);
   });
 });

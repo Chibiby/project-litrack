@@ -83,16 +83,25 @@ async function MosyToolbarSlot({
   grade,
   section,
   status,
+  canExport,
 }: {
   data: Promise<MosyData>;
   q: string;
   grade: string;
   section: string;
   status: MosyStatusFilter;
+  canExport: boolean;
 }) {
   const { gradeOptions } = await data;
   return (
-    <MosyToolbar q={q} grade={grade} section={section} status={status} grades={gradeOptions} />
+    <MosyToolbar
+      q={q}
+      grade={grade}
+      section={section}
+      status={status}
+      grades={gradeOptions}
+      actions={canExport ? <MosyExportButton /> : null}
+    />
   );
 }
 
@@ -293,9 +302,15 @@ export default async function AralMosyPage({ searchParams }: PageProps) {
             </Suspense>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
               <Suspense fallback={<Skeleton aria-hidden className="h-11 w-full sm:w-64 lg:h-9" />}>
-                <MosyToolbarSlot data={data} q={q} grade={grade} section={sectionFilter} status={status} />
+                <MosyToolbarSlot
+                  data={data}
+                  q={q}
+                  grade={grade}
+                  section={sectionFilter}
+                  status={status}
+                  canExport={!isSuperAdmin}
+                />
               </Suspense>
-              {!isSuperAdmin ? <MosyExportButton /> : null}
             </div>
           </div>
 

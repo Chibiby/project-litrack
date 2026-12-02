@@ -2,8 +2,17 @@
 
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { Filter } from "lucide-react";
 import { useListNavigate } from "@/components/nav/list-navigation";
-import { SEARCH_BAR_WIDTH, SearchInput } from "@/components/ui/search-input";
+import { SearchInput } from "@/components/ui/search-input";
+import { ButtonGroup } from "@/components/ui/button-group";
+import { FilterMenu, FilterMenuField } from "@/components/ui/filter-menu";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import {
+  LIST_TOOLBAR_FILTER,
+  LIST_TOOLBAR_SEARCH,
+  LIST_TOOLBAR_SEARCH_INPUT,
+} from "@/components/admin/management/list-toolbar";
 import { AdvisorySelect } from "@/components/learners/advisory-select";
 import {
   Select,
@@ -80,16 +89,49 @@ export function ProfilingToolbar({
   };
 
   return (
-    <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
-      <SearchInput
-        value={inputValue}
-        onValueChange={setInputValue}
-        onDebouncedChange={pushSearch}
-        label="Search learners by name"
-        placeholder="Search learner name…"
-        className={SEARCH_BAR_WIDTH}
-        inputClassName="rounded-md lg:h-9"
-      />
+    <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+      {/* One joined toolbar: search, then Filter (Status). The advisory
+          picker is the page's scope, so it stays in view beside it. */}
+      <TooltipProvider delayDuration={300}>
+        <ButtonGroup className="min-w-0 shrink">
+          <SearchInput
+            value={inputValue}
+            onValueChange={setInputValue}
+            onDebouncedChange={pushSearch}
+            label="Search learners by name"
+            placeholder="Learner name…"
+            className={LIST_TOOLBAR_SEARCH}
+            inputClassName={LIST_TOOLBAR_SEARCH_INPUT}
+          />
+          <FilterMenu
+            activeCount={status === "all" ? 0 : 1}
+            title="Filter"
+            icon={Filter}
+            tooltip="Filter the list"
+            className={LIST_TOOLBAR_FILTER}
+          >
+            <FilterMenuField label="Status">
+              <Select
+                value={status}
+                onValueChange={(value) => navigate({ status: value === "all" ? undefined : value })}
+              >
+                <SelectTrigger aria-label="Status" className="h-11 w-full lg:h-9">
+                  <SelectValue placeholder="All statuses" />
+                </SelectTrigger>
+                <SelectContent>
+                  {(Object.entries(PROFILING_STATUS_LABELS) as [ProfilingStatusFilter, string][]).map(
+                    ([value, label]) => (
+                      <SelectItem key={value} value={value}>
+                        {label}
+                      </SelectItem>
+                    )
+                  )}
+                </SelectContent>
+              </Select>
+            </FilterMenuField>
+          </FilterMenu>
+        </ButtonGroup>
+      </TooltipProvider>
 
       {advisories.length > 1 ? (
         <AdvisorySelect
@@ -100,24 +142,6 @@ export function ProfilingToolbar({
           className="w-full shrink-0 sm:w-56"
         />
       ) : null}
-
-      <Select
-        value={status}
-        onValueChange={(value) => navigate({ status: value === "all" ? undefined : value })}
-      >
-        <SelectTrigger aria-label="Status" className="h-11 sm:w-40">
-          <SelectValue placeholder="All statuses" />
-        </SelectTrigger>
-        <SelectContent>
-          {(Object.entries(PROFILING_STATUS_LABELS) as [ProfilingStatusFilter, string][]).map(
-            ([value, label]) => (
-              <SelectItem key={value} value={value}>
-                {label}
-              </SelectItem>
-            )
-          )}
-        </SelectContent>
-      </Select>
     </div>
   );
 }

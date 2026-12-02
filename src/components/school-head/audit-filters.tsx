@@ -1,11 +1,20 @@
 "use client";
 
 import { useState } from "react";
+import { Filter } from "lucide-react";
 import { useListNavigate } from "@/components/nav/list-navigation";
 import { Button } from "@/components/ui/button";
+import { ButtonGroup } from "@/components/ui/button-group";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { SEARCH_BAR_WIDTH, SearchInput } from "@/components/ui/search-input";
+import { SearchInput } from "@/components/ui/search-input";
+import { FilterMenu } from "@/components/ui/filter-menu";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import {
+  LIST_TOOLBAR_FILTER,
+  LIST_TOOLBAR_SEARCH,
+  LIST_TOOLBAR_SEARCH_INPUT,
+} from "@/components/admin/management/list-toolbar";
 
 export type AuditFiltersState = {
   q: string;
@@ -87,63 +96,72 @@ function AuditFiltersForm({ basePath, state, otherParams }: AuditFiltersProps) {
   const hasFilters = Boolean(state.q || state.from || state.to);
 
   return (
-    <div className="flex flex-wrap items-end gap-2">
-      {/* From and To are one date-range filter, so it stays in view. */}
-      <div className={SEARCH_BAR_WIDTH}>
-        <SearchInput
-          id="audit-search"
-          label="Search actor or action"
-          labelVisible
-          value={q}
-          onValueChange={setQ}
-          onDebouncedChange={searchNow}
-          placeholder="Name or action…"
-        />
-      </div>
-      <div className="max-lg:flex-1 space-y-1">
-        <Label htmlFor="audit-from" className="text-xs text-muted-foreground">
-          From
-        </Label>
-        <Input
-          id="audit-from"
-          type="date"
-          value={from}
-          max={to || undefined}
-          onChange={(e) => setFrom(e.target.value)}
-          className="w-40 max-lg:w-full"
-        />
-      </div>
-      <div className="max-lg:flex-1 space-y-1">
-        <Label htmlFor="audit-to" className="text-xs text-muted-foreground">
-          To
-        </Label>
-        <Input
-          id="audit-to"
-          type="date"
-          value={to}
-          min={from || undefined}
-          onChange={(e) => setTo(e.target.value)}
-          className="w-40 max-lg:w-full"
-        />
-      </div>
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        className="lg:h-9"
-        onClick={() => {
-          setPushedQ(q.trim());
-          push({ q, from: from || null, to: to || null });
-        }}
-      >
-        Apply filters
-      </Button>
+    <div className="flex flex-wrap items-center gap-2">
+      {/* One joined toolbar: search, then Filter holding the date range,
+          which still waits for Apply. */}
+      <TooltipProvider delayDuration={300}>
+        <ButtonGroup className="min-w-0 shrink">
+          <SearchInput
+            id="audit-search"
+            label="Search actor or action"
+            value={q}
+            onValueChange={setQ}
+            onDebouncedChange={searchNow}
+            placeholder="Name or action…"
+            className={LIST_TOOLBAR_SEARCH}
+            inputClassName={LIST_TOOLBAR_SEARCH_INPUT}
+          />
+          <FilterMenu
+            activeCount={state.from || state.to ? 1 : 0}
+            title="Filter"
+            icon={Filter}
+            tooltip="Filter by date"
+            className={LIST_TOOLBAR_FILTER}
+          >
+            <div className="space-y-1">
+              <Label htmlFor="audit-from" className="text-xs text-muted-foreground">
+                From
+              </Label>
+              <Input
+                id="audit-from"
+                type="date"
+                value={from}
+                max={to || undefined}
+                onChange={(e) => setFrom(e.target.value)}
+                className="h-11 w-full lg:h-9"
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="audit-to" className="text-xs text-muted-foreground">
+                To
+              </Label>
+              <Input
+                id="audit-to"
+                type="date"
+                value={to}
+                min={from || undefined}
+                onChange={(e) => setTo(e.target.value)}
+                className="h-11 w-full lg:h-9"
+              />
+            </div>
+            <Button
+              type="button"
+              className="h-11 w-full lg:h-9"
+              onClick={() => {
+                setPushedQ(q.trim());
+                push({ q, from: from || null, to: to || null });
+              }}
+            >
+              Apply filters
+            </Button>
+          </FilterMenu>
+        </ButtonGroup>
+      </TooltipProvider>
       {hasFilters ? (
         <Button
           type="button"
-          size="sm"
           variant="ghost"
-          className="lg:h-9"
+          className="h-11 lg:h-9"
           onClick={() => {
             setQ("");
             setPushedQ("");

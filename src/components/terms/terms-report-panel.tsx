@@ -6,10 +6,18 @@ import { useAutosave } from "@/lib/ui/use-autosave";
 import { AutosaveStatusLine } from "@/components/aral/autosave-status";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Download, Save } from "lucide-react";
+import { Filter, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { SEARCH_BAR_WIDTH, SearchInput } from "@/components/ui/search-input";
+import { ButtonGroup } from "@/components/ui/button-group";
+import { SearchInput } from "@/components/ui/search-input";
 import { FilterMenu } from "@/components/ui/filter-menu";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import {
+  LIST_TOOLBAR_FILTER,
+  LIST_TOOLBAR_SEARCH,
+  LIST_TOOLBAR_SEARCH_INPUT,
+  ListToolbarExportButton,
+} from "@/components/admin/management/list-toolbar";
 import { SelectItem } from "@/components/ui/select";
 import { Surface } from "@/components/ui/surface";
 import { FacetSelect } from "@/components/ui/facet-select";
@@ -315,24 +323,25 @@ export function TermsReportPanel({
   const termCaption = `${termLabel} - ${completionPct}%`;
 
   const searchBox = (
-    <div className={SEARCH_BAR_WIDTH}>
-      <SearchInput
-        value={searchValue}
-        onValueChange={setSearchValue}
-        onDebouncedChange={pushSearch}
-        onSubmit={submitSearch}
-        resultCount={totalCount}
-        label="Search learners by name"
-        placeholder="Search learner by name..."
-        inputClassName="h-11 rounded-md text-sm lg:h-9"
-      />
-      {dirty && searchValue !== pushedQ ? (
-        <p role="status" className="mt-1 text-xs text-muted-foreground">
-          Save or discard your changes to search. Press Enter to choose.
-        </p>
-      ) : null}
-    </div>
+    <SearchInput
+      value={searchValue}
+      onValueChange={setSearchValue}
+      onDebouncedChange={pushSearch}
+      onSubmit={submitSearch}
+      resultCount={totalCount}
+      label="Search learners by name"
+      placeholder="Learner name…"
+      className={LIST_TOOLBAR_SEARCH}
+      inputClassName={LIST_TOOLBAR_SEARCH_INPUT}
+    />
   );
+  // Under the toolbar row, not inside the joined group.
+  const searchHint =
+    dirty && searchValue !== pushedQ ? (
+      <p role="status" className="text-xs text-muted-foreground">
+        Save or discard your changes to search. Press Enter to choose.
+      </p>
+    ) : null;
 
   // Inside the Filters menu, which is rendered twice (the phone panel and the
   // desktop toolbar, one hidden by CSS), so each copy gets its own ids.
@@ -370,21 +379,6 @@ export function TermsReportPanel({
     </>
   );
 
-  const exportButton = (
-    <Button
-      type="button"
-      variant="outline"
-      onClick={handleExport}
-      loading={exportPending}
-      loadingText="Preparing Excel…"
-      className="h-11 shrink-0 rounded-md px-3 lg:h-9 xl:px-5"
-      aria-label="Export to Excel"
-    >
-      <Download className="size-5" aria-hidden />
-      <span className="hidden xl:inline">Export</span>
-    </Button>
-  );
-
   const saveButton = showSave ? (
     <Button
       type="button"
@@ -401,14 +395,22 @@ export function TermsReportPanel({
   const activeFilterCount =
     (state.section !== "all" ? 1 : 0) + (subjectName !== "all" ? 1 : 0);
 
-  // Section and Subject: two filters, so one Filters button beside the search.
-  const filtersMenu = (where: "phone" | "desktop") => (
-    <FilterMenu
-      activeCount={activeFilterCount}
-      className="h-11 rounded-md lg:h-9"
-    >
-      {facets(where)}
-    </FilterMenu>
+  // One joined toolbar: search, Filter (Section, Subject) and Export. Save
+  // stays apart as the page's primary action.
+  const toolbarGroup = (where: "phone" | "desktop") => (
+    <ButtonGroup className="min-w-0 shrink">
+      {searchBox}
+      <FilterMenu
+        activeCount={activeFilterCount}
+        title="Filter"
+        icon={Filter}
+        tooltip="Filter the list"
+        className={LIST_TOOLBAR_FILTER}
+      >
+        {facets(where)}
+      </FilterMenu>
+      <ListToolbarExportButton exporting={exportPending} onClick={handleExport} />
+    </ButtonGroup>
   );
 
   return (
@@ -424,32 +426,29 @@ export function TermsReportPanel({
       />
       {/* Phones and tablets, to the mockup: search and actions. The advisory
           dropdown lives in the page hero's top-right corner instead. */}
+      <TooltipProvider delayDuration={300}>
       <Surface className="flex flex-col gap-2 rounded-lg p-2.5 xl:hidden">
-        {/* Phones: search gets its own row, or the placeholder clips beside
-            the export/save buttons; sm and up keep the single row. */}
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          {searchBox}
-          {scopeControl ? <div className="sm:w-56 sm:shrink-0">{scopeControl}</div> : null}
-          <div className="flex items-center gap-2 sm:contents">
-            {filtersMenu("phone")}
-            {exportButton}
-            {saveButton}
-          </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {toolbarGroup("phone")}
+          {scopeControl ? <div className="w-full sm:w-56 sm:shrink-0">{scopeControl}</div> : null}
+          {saveButton}
         </div>
+        {searchHint}
         <UnsavedChangesBadge dirty={dirty} />
       </Surface>
 
       <Surface className="overflow-hidden rounded-lg">
         {/* Desktop: one toolbar row across the top of the table. */}
-        <div className="hidden flex-wrap items-center gap-3 border-b border-border/60 p-3 xl:flex">
-          {searchBox}
-          {scopeControl ? <div className="w-56 shrink-0">{scopeControl}</div> : null}
-          {filtersMenu("desktop")}
-          <div className="ml-auto flex items-center gap-3">
-            <UnsavedChangesBadge dirty={dirty} />
-            {exportButton}
-            {saveButton}
+        <div className="hidden flex-col gap-2 border-b border-border/60 p-3 xl:flex">
+          <div className="flex flex-wrap items-center gap-3">
+            {toolbarGroup("desktop")}
+            {scopeControl ? <div className="w-56 shrink-0">{scopeControl}</div> : null}
+            <div className="ml-auto flex items-center gap-3">
+              <UnsavedChangesBadge dirty={dirty} />
+              {saveButton}
+            </div>
           </div>
+          {searchHint}
         </div>
 
         {canSave && !readOnly ? (
@@ -510,6 +509,7 @@ export function TermsReportPanel({
           }}
         />
       </Surface>
+      </TooltipProvider>
     </div>
   );
 }
