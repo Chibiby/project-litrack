@@ -137,7 +137,7 @@ export function SchoolHeadGreetingHero({
       // Liquid glass, like the cards below it (owner 2026-12-03).
       <section className="liquid-glass snow-cap snow-cap-lg mt-2 rounded-xl px-5 py-5 lg:px-8 lg:py-6">
         {content}
-        <Snowman className="pointer-events-none absolute bottom-0 drop-shadow-[0_2px_3px_rgba(30,64,175,0.18)] right-6 hidden h-[88%] w-auto md:block lg:right-12" />
+        <Snowman className="pointer-events-none absolute bottom-0 drop-shadow-[0_2px_4px_rgba(30,64,175,0.22)] right-6 hidden h-[96%] w-auto md:block lg:right-12" />
       </section>
     );
   }
