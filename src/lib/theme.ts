@@ -4,15 +4,17 @@
  * Deliberately DOM-free so it is unit-testable in the node vitest env and
  * importable from both server and client components.
  *
- * Light is the default even when the OS prefers dark (spec R9) — LITRACK is
- * used on shared school desktops whose OS theme is not the user's choice.
+ * Dark is the default (owner 2026-12-03; was light under spec R9), whatever
+ * the OS prefers — LITRACK is used on shared school desktops whose OS theme is
+ * not the user's choice. A user who picks light in the header keeps light: the
+ * stored choice always wins.
  */
 
 export type Theme = "light" | "dark";
 
 export const THEME_STORAGE_KEY = "litrack.theme";
 
-export const DEFAULT_THEME: Theme = "light";
+export const DEFAULT_THEME: Theme = "dark";
 
 /**
  * Screens that always render light, whatever the stored theme: the two sign-in

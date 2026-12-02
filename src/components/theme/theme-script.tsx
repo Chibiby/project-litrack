@@ -8,8 +8,8 @@ import { ALWAYS_LIGHT_PATHS, DEFAULT_THEME, THEME_STORAGE_KEY } from "@/lib/them
  * corrects it after hydration. Must stay synchronous and in <head> order —
  * do not add `defer` or `async`, and do not move it below <body> content.
  *
- * Deliberately does NOT consult prefers-color-scheme: light is the default
- * regardless of OS (spec R9). The sign-in pages (ALWAYS_LIGHT_PATHS) stay
+ * Deliberately does NOT consult prefers-color-scheme: DEFAULT_THEME (dark) is used
+ * when nothing is stored, regardless of OS. The sign-in pages (ALWAYS_LIGHT_PATHS) stay
  * light — the inline copy of `isAlwaysLightPath`.
  */
 export function ThemeScript() {

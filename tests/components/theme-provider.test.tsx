@@ -19,7 +19,14 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("ThemeProvider", () => {
-  it("starts light with no stored preference", () => {
+  it("starts dark with no stored preference", () => {
+    render(<ThemeProvider><Probe /></ThemeProvider>);
+    expect(screen.getByTestId("probe").textContent).toBe("dark");
+    expect(document.documentElement.classList.contains("dark")).toBe(true);
+  });
+
+  it("keeps a stored light preference", () => {
+    localStorage.setItem(THEME_STORAGE_KEY, "light");
     render(<ThemeProvider><Probe /></ThemeProvider>);
     expect(screen.getByTestId("probe").textContent).toBe("light");
     expect(document.documentElement.classList.contains("dark")).toBe(false);
@@ -33,6 +40,7 @@ describe("ThemeProvider", () => {
   });
 
   it("toggles, applies the class, and persists", () => {
+    localStorage.setItem(THEME_STORAGE_KEY, "light");
     render(<ThemeProvider><Probe /></ThemeProvider>);
     act(() => screen.getByTestId("probe").click());
     expect(screen.getByTestId("probe").textContent).toBe("dark");

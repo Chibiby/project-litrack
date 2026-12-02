@@ -8,8 +8,8 @@ import {
 } from "@/lib/theme";
 
 describe("resolveInitialTheme", () => {
-  it("defaults to light when nothing is stored, even on a dark-preferring OS", () => {
-    expect(resolveInitialTheme(null)).toBe("light");
+  it("defaults to dark when nothing is stored, even on a light-preferring OS", () => {
+    expect(resolveInitialTheme(null)).toBe("dark");
   });
 
   it("honours a stored dark choice", () => {
@@ -21,12 +21,12 @@ describe("resolveInitialTheme", () => {
   });
 
   it("falls back to the default on a corrupt value", () => {
-    expect(resolveInitialTheme("solarized")).toBe("light");
-    expect(resolveInitialTheme("")).toBe("light");
+    expect(resolveInitialTheme("solarized")).toBe("dark");
+    expect(resolveInitialTheme("")).toBe("dark");
   });
 
   it("exposes stable constants", () => {
-    expect(DEFAULT_THEME).toBe("light");
+    expect(DEFAULT_THEME).toBe("dark");
     expect(THEME_STORAGE_KEY).toBe("litrack.theme");
   });
 });

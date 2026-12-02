@@ -11,6 +11,8 @@ beforeEach(() => {
 afterEach(cleanup);
 
 function setup() {
+  // Start from a picked light theme; the toggle is tested from there.
+  localStorage.setItem(THEME_STORAGE_KEY, "light");
   render(<ThemeProvider><ThemeToggle /></ThemeProvider>);
   return screen.getByRole("button", { name: /switch to (dark|light) mode/i });
 }
