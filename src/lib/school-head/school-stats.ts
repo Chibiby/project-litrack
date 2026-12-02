@@ -89,12 +89,15 @@ export type SectionStackRow = {
 
 export function toSectionStackRows(bars: GradeSectionBar[]): { rows: SectionStackRow[]; seriesCount: number } {
   const rows = bars.map((b) => {
-    const values = b.sections.map((s) => s.count);
+    // Empty sections draw nothing; leaving them out keeps the shades in order
+    // (dark at the base, lighter going up) with no skipped shade.
+    const sections = b.sections.filter((s) => s.count > 0);
+    const values = sections.map((s) => s.count);
     let top = -1;
     values.forEach((v, i) => {
       if (v > 0) top = i;
     });
-    return { name: b.label, total: b.total, sectionNames: b.sections.map((s) => s.name), values, top };
+    return { name: b.label, total: b.total, sectionNames: sections.map((s) => s.name), values, top };
   });
   return { rows, seriesCount: Math.max(0, ...rows.map((r) => r.values.length)) };
 }

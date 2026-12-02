@@ -195,13 +195,14 @@ export function StackedBarChart({
 }
 
 /** Neighbouring shades differ enough to tell two sections of one grade apart. */
+/** Dark at the base, each section above it lighter (owner 2026-12-02). */
 const SECTION_SHADES = [
-  "hsl(224 76% 40%)",
-  "hsl(217 91% 56%)",
-  "hsl(213 94% 78%)",
-  "hsl(221 83% 48%)",
-  "hsl(214 92% 66%)",
   "hsl(226 71% 32%)",
+  "hsl(224 76% 44%)",
+  "hsl(221 83% 54%)",
+  "hsl(217 91% 64%)",
+  "hsl(214 94% 74%)",
+  "hsl(212 96% 84%)",
 ] as const;
 
 const sectionSegments = new Map<string, (props: BarShapeProps) => ReactElement>();

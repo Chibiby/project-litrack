@@ -82,9 +82,27 @@ describe("averagePerSection", () => {
 describe("toSectionStackRows", () => {
   it("makes one series per section index, as many as the largest grade has", () => {
     const { rows, seriesCount } = toSectionStackRows(buildSchoolStats(input).byGrade);
-    expect(seriesCount).toBe(3);
-    expect(rows.map((r) => r.values)).toEqual([[15], [0], [20, 22, 0]]);
-    expect(rows[2]!.sectionNames).toEqual(["Acacia", "Bamboo", "Cedar"]);
+    expect(seriesCount).toBe(2);
+    expect(rows.map((r) => r.values)).toEqual([[15], [], [20, 22]]);
+    expect(rows[2]!.sectionNames).toEqual(["Acacia", "Bamboo"]);
+  });
+
+  it("leaves out sections with no learners, so the shades run dark to light without a gap", () => {
+    const { rows } = toSectionStackRows([
+      {
+        grade: "G1",
+        label: "Grade 1",
+        total: 13,
+        sections: [
+          { name: "A", count: 5 },
+          { name: "C", count: 5 },
+          { name: "Rosal", count: 0 },
+          { name: "Sampaguita", count: 3 },
+        ],
+      },
+    ]);
+    expect(rows[0]!.sectionNames).toEqual(["A", "C", "Sampaguita"]);
+    expect(rows[0]!.values).toEqual([5, 5, 3]);
   });
 
   it("puts the rounded top on the highest section with learners", () => {
