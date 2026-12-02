@@ -315,7 +315,7 @@ export function SchoolHeadNewDashboard({
                 <FadeScrollList
                   aria-label="ARAL learners per tutor"
                   tabIndex={0}
-                  className="flex max-h-[23rem] flex-col overflow-y-auto overscroll-contain rounded-lg px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="flex max-h-[23rem] flex-col overflow-y-auto rounded-lg px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {bento.tutorLoad.map((t) => (
                     <li

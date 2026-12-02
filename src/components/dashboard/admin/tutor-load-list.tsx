@@ -56,7 +56,7 @@ export function TutorLoadList({ rows }: { rows: TutorLoadRow[] }) {
         aria-label="Most ARAL learners per tutor"
         // Focusable so keyboard users can scroll it.
         tabIndex={0}
-        className="hidden max-h-[23rem] flex-col overflow-y-auto overscroll-contain rounded-lg px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:flex"
+        className="hidden max-h-[23rem] flex-col overflow-y-auto rounded-lg px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:flex"
       >
         {rows.map((s) => (
           <Row key={s.schoolId} s={s} />

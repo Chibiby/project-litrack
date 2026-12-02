@@ -66,7 +66,7 @@ export function SchoolAttentionPanel({
         aria-label="Needs your attention"
         tabIndex={0}
         className={cn(
-          "mx-2 mb-2 mt-2 max-h-[23rem] overflow-y-auto overscroll-contain rounded-lg px-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:mx-3 sm:px-2",
+          "mx-2 mb-2 mt-2 max-h-[23rem] overflow-y-auto rounded-lg px-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:mx-3 sm:px-2",
           fillColumn && "xl:max-h-none xl:min-h-[12rem] xl:flex-1 xl:basis-0"
         )}
       >
