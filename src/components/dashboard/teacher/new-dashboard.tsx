@@ -1,5 +1,8 @@
 import {
   BookOpen,
+  BookOpenCheck,
+  GraduationCap,
+  Users,
   CalendarCheck,
   CircleCheck,
   ClipboardList,
@@ -29,15 +32,17 @@ import {
   StackedBarChart,
 } from "@/components/dashboard/lazy-charts";
 import { SchoolAttentionPanel } from "@/components/dashboard/school-head/attention-panel";
-import { READING_TIERS, type GrowthChip } from "@/lib/dashboard/admin-bento-shape";
-import type { AttendanceTrend } from "@/lib/dashboard/attendance-trend";
+import { READING_TIERS } from "@/lib/dashboard/admin-bento-shape";
+import type { TeacherBento } from "@/lib/dashboard/teacher-bento";
+import type { TeacherTrendChips } from "@/lib/dashboard/teacher-trend-shape";
+import { learnerHref } from "./hrefs";
 import type { AttentionItem } from "@/lib/dashboard/school-head-overview";
+import { EmptyState } from "@/components/dashboard/empty-state";
 
 /**
  * The teacher dashboard in the admin and School Head layout (owner
- * 2026-12-03). Every figure here is PLACEHOLDER data for now: the owner asked
- * for the layout first, with placeholder text and numbers. Swap each
- * `SAMPLE_*` constant for the teacher's real figures when they are wired.
+ * 2026-12-03): the teacher's own figures, "since last week" chips from
+ * `TeacherDailySnapshot`, and the task list the School Head's monitor reads.
  */
 
 export type TeacherNewDashboardHrefs = {
@@ -49,75 +54,20 @@ export type TeacherNewDashboardHrefs = {
   reports: string;
 };
 
-const up = (amount: string): GrowthChip => ({ direction: "up", amount, tone: "good" });
-const down = (amount: string, tone: GrowthChip["tone"] = "bad"): GrowthChip => ({
-  direction: "down",
-  amount,
-  tone,
-});
-
-const SAMPLE = {
-  learners: 38,
-  aralLearners: 12,
-  pendingProfiles: 4,
-  readingDue: 6,
-  attendanceTaken: 28,
-  readingRecorded: 24,
-  profilesDone: 8,
-  reportsDone: 1,
-  reportsTotal: 3,
-  chips: {
-    learners: up("5.6%"),
-    aralLearners: up("9.1%"),
-    pendingProfiles: down("2", "good"),
-    readingDue: up("3"),
-    attendance: up("12.5%"),
-    reading: down("4"),
-    profiles: up("2"),
-    reports: { direction: "flat", amount: "0", tone: "neutral" } as GrowthChip,
-  },
+export type TeacherDashboardFigures = {
+  learners: number;
+  aralLearners: number;
+  pendingProfiles: number;
+  readingDue: number;
+  attendanceMarked: number;
+  readingRecorded: number;
+  profilesDone: number;
+  /** ARAL learners whose profile the teacher fills in (ARAL tutor scope). */
+  profilesTotal: number;
+  /** Null when the task facts could not be read. */
+  tasksDone: number | null;
+  tasksTotal: number | null;
 };
-
-const SAMPLE_GRADES = [
-  { name: "Grade 4", aral: 5, other: 14 },
-  { name: "Grade 5", aral: 7, other: 12 },
-];
-
-const SAMPLE_FOLLOW_UP = [
-  { id: "1", name: "Sample Learner 1", note: "Absent 3 days this week" },
-  { id: "2", name: "Sample Learner 2", note: "Reading level not recorded" },
-  { id: "3", name: "Sample Learner 3", note: "No ARAL profile yet" },
-  { id: "4", name: "Sample Learner 4", note: "Absent 2 days this week" },
-  { id: "5", name: "Sample Learner 5", note: "Reading level not recorded" },
-];
-
-const SAMPLE_ATTENDANCE: AttendanceTrend = {
-  week: ["Mon", "Tue", "Wed", "Thu"].map((date, i) => ({
-    date,
-    present: [30, 32, 29, 33][i],
-    absent: [6, 4, 7, 3][i],
-    excused: [2, 2, 2, 2][i],
-  })),
-  month: ["Nov 4", "Nov 11", "Nov 18", "Nov 25", "Dec 2"].map((date, i) => ({
-    date,
-    present: [118, 122, 115, 126, 124][i],
-    absent: [24, 20, 28, 18, 19][i],
-    excused: [10, 10, 9, 8, 9][i],
-  })),
-  schoolYear: ["Aug", "Sep", "Oct", "Nov", "Dec"].map((date, i) => ({
-    date,
-    present: [480, 510, 495, 520, 124][i],
-    absent: [90, 80, 85, 70, 19][i],
-    excused: [30, 35, 32, 28, 9][i],
-  })),
-};
-
-const SAMPLE_READING = [
-  { label: "Sep 2026", tier1: 6, tier2: 10, tier3: 14, tier4: 8 },
-  { label: "Oct 2026", tier1: 5, tier2: 9, tier3: 15, tier4: 9 },
-  { label: "Nov 2026", tier1: 4, tier2: 8, tier3: 15, tier4: 11 },
-  { label: "Dec 2026", tier1: 3, tier2: 7, tier3: 16, tier4: 12 },
-];
 
 const READING_TIER_COLORS = [
   "hsl(var(--chart-reading-1))",
@@ -126,55 +76,38 @@ const READING_TIER_COLORS = [
   "hsl(var(--chart-reading-4))",
 ] as const;
 
+const MONTH_SHORT = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+/** "2026-06" → "Jun 2026". */
+function monthLabel(key: string): string {
+  const [y, m] = key.split("-");
+  return `${MONTH_SHORT[Number(m) - 1] ?? m} ${y}`;
+}
+
 const pillButton =
   "rounded-full border-transparent bg-card shadow-sm hover:bg-muted lg:h-9";
 
-function sampleAttention(hrefs: TeacherNewDashboardHrefs): AttentionItem[] {
-  return [
-    {
-      id: "attendance",
-      label: "Take this week's attendance",
-      detail: "Thursday is not recorded yet",
-      href: hrefs.attendance,
-      badge: "1 day",
-      tone: "amber",
-    },
-    {
-      id: "reading",
-      label: "Record reading levels",
-      detail: "Learners without a December reading level",
-      href: hrefs.reading,
-      badge: `${SAMPLE.readingDue} left`,
-      tone: "amber",
-    },
-    {
-      id: "profiling",
-      label: "Finish ARAL profiles",
-      detail: "ARAL learners without a profile",
-      href: hrefs.profiling,
-      badge: `${SAMPLE.pendingProfiles} left`,
-      tone: "primary",
-    },
-    {
-      id: "bosy",
-      label: "BOSY report submitted",
-      detail: "Sent to your School Head",
-      href: hrefs.reports,
-      badge: null,
-      tone: "muted",
-      done: true,
-    },
-  ];
-}
-
 export function TeacherNewDashboard({
   schoolYearLabel,
+  figures: f,
+  bento,
+  trend,
+  attention,
   hrefs,
 }: {
   schoolYearLabel: string | null;
+  figures: TeacherDashboardFigures | null;
+  /** Null when the chart and list figures failed to load; those cards show their empty state. */
+  bento: TeacherBento | null;
+  /** "Since last week" chips; empty until the teacher has a week-old snapshot. */
+  trend: TeacherTrendChips;
+  attention: AttentionItem[];
   hrefs: TeacherNewDashboardHrefs;
 }) {
   const noChip = "No trend yet";
+  const hasReading = (bento?.reading ?? []).some(
+    (p) => p.tier1 + p.tier2 + p.tier3 + p.tier4 > 0,
+  );
   const quickActions = [
     { id: "attendance", label: "Take attendance", icon: CalendarCheck, href: hrefs.attendance },
     { id: "reading", label: "Record reading levels", icon: BookOpen, href: hrefs.reading },
@@ -205,8 +138,8 @@ export function TeacherNewDashboard({
                   </span>
                 </div>
                 <div className="flex flex-col gap-2">
-                  <Figure value={SAMPLE.learners} className="text-4xl sm:text-[2.75rem]" />
-                  <ChipLine chip={SAMPLE.chips.learners} fallback={noChip} />
+                  <Figure value={f?.learners ?? null} className="text-4xl sm:text-[2.75rem]" />
+                  <ChipLine chip={trend.learners} fallback={noChip} />
                 </div>
                 <div className="flex gap-3">
                   <Button asChild className="min-w-28 max-w-44 flex-1 rounded-full shadow-sm">
@@ -233,22 +166,22 @@ export function TeacherNewDashboard({
                       accent
                       label="ARAL learners"
                       icon={Sparkles}
-                      value={SAMPLE.aralLearners}
-                      chip={SAMPLE.chips.aralLearners}
+                      value={f?.aralLearners ?? null}
+                      chip={trend.aralLearners}
                       fallback={noChip}
                     />
                     <MiniCard
                       label="Pending profiles"
                       icon={UserRound}
-                      value={SAMPLE.pendingProfiles}
-                      chip={SAMPLE.chips.pendingProfiles}
+                      value={f?.pendingProfiles ?? null}
+                      chip={trend.pendingProfiles}
                       fallback={noChip}
                     />
                     <MiniCard
                       label="Reading levels due"
                       icon={BookOpen}
-                      value={SAMPLE.readingDue}
-                      chip={SAMPLE.chips.readingDue}
+                      value={f?.readingDue ?? null}
+                      chip={trend.readingDue}
                       fallback={noChip}
                     />
                   </div>
@@ -261,9 +194,9 @@ export function TeacherNewDashboard({
                 title="Attendance this week"
                 icon={CalendarCheck}
                 tone="primary"
-                value={SAMPLE.attendanceTaken}
-                total={SAMPLE.learners}
-                chip={SAMPLE.chips.attendance}
+                value={f?.attendanceMarked ?? null}
+                total={f?.aralLearners ?? null}
+                chip={trend.attendanceMarked}
                 fallback={noChip}
                 unit="learners"
                 href={hrefs.attendance}
@@ -272,9 +205,9 @@ export function TeacherNewDashboard({
                 title="Reading levels this month"
                 icon={BookOpen}
                 tone="success"
-                value={SAMPLE.readingRecorded}
-                total={SAMPLE.learners}
-                chip={SAMPLE.chips.reading}
+                value={f?.readingRecorded ?? null}
+                total={f?.aralLearners ?? null}
+                chip={trend.readingRecorded}
                 fallback={noChip}
                 unit="learners"
                 href={hrefs.reading}
@@ -283,22 +216,22 @@ export function TeacherNewDashboard({
                 title="ARAL profiles done"
                 icon={CircleCheck}
                 tone="success"
-                value={SAMPLE.profilesDone}
-                total={SAMPLE.aralLearners}
-                chip={SAMPLE.chips.profiles}
+                value={f?.profilesDone ?? null}
+                total={f?.profilesTotal ?? null}
+                chip={trend.profilesDone}
                 fallback={noChip}
                 unit="ARAL learners"
                 href={hrefs.profiling}
               />
               <ComplianceRow
-                title="Reports submitted"
+                title="Tasks done"
                 icon={ClipboardList}
                 tone="warning"
-                value={SAMPLE.reportsDone}
-                total={SAMPLE.reportsTotal}
-                chip={SAMPLE.chips.reports}
+                value={f?.tasksDone ?? null}
+                total={f?.tasksTotal ?? null}
+                chip={trend.tasksDone}
                 fallback={noChip}
-                unit="reports"
+                unit="tasks"
                 href={hrefs.reports}
               />
             </ProgressChart>
@@ -314,14 +247,22 @@ export function TeacherNewDashboard({
               }
               className="min-w-0 rounded-lg"
             >
-              <StackedBarChart
-                data={SAMPLE_GRADES}
-                height={264}
-                series={[
-                  { key: "other", label: "Non-ARAL", color: "hsl(222 80% 42%)" },
-                  { key: "aral", label: "ARAL", color: "hsl(var(--primary))" },
-                ]}
-              />
+              {!bento || bento.grades.length === 0 ? (
+                <EmptyState
+                  title="No learners yet"
+                  description="Your learners appear here by grade once they are on your roster."
+                  icon={GraduationCap}
+                />
+              ) : (
+                <StackedBarChart
+                  data={bento.grades}
+                  height={264}
+                  series={[
+                    { key: "other", label: "Non-ARAL", color: "hsl(222 80% 42%)" },
+                    { key: "aral", label: "ARAL", color: "hsl(var(--primary))" },
+                  ]}
+                />
+              )}
             </ChartCard>
             <ChartCard
               title="Learners to follow up"
@@ -333,23 +274,38 @@ export function TeacherNewDashboard({
               className="min-w-0 rounded-lg"
               contentClassName="p-0 sm:p-2"
             >
+              {!bento || bento.followUp.length === 0 ? (
+                <div className="p-5">
+                  <EmptyState
+                    title="No one to follow up"
+                    description="ARAL learners absent two or more days this week, or missing a reading level or profile, appear here."
+                    icon={Users}
+                  />
+                </div>
+              ) : (
               <FadeScrollList
                 aria-label="Learners to follow up"
                 tabIndex={0}
                 className="flex max-h-[23rem] flex-col overflow-y-auto overscroll-contain rounded-lg px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                {SAMPLE_FOLLOW_UP.map((l) => (
+                {bento.followUp.map((l) => (
                   <li
                     key={l.id}
-                    className="flex min-w-0 shrink-0 flex-col gap-0.5 border-b border-foreground/10 px-3 py-4 last:border-0"
+                    className="shrink-0 border-b border-foreground/10 last:border-0"
                   >
-                    <p className="truncate text-sm font-semibold text-primary" title={l.name}>
-                      {l.name}
-                    </p>
-                    <p className="truncate text-xs text-muted-foreground">{l.note}</p>
+                    <PrefetchLink
+                      href={learnerHref(l.gradeLevelId, l.id)}
+                      className="flex min-w-0 flex-col gap-0.5 rounded-md px-3 py-4 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <span className="truncate text-sm font-semibold text-primary" title={l.name}>
+                        {l.name}
+                      </span>
+                      <span className="truncate text-xs text-muted-foreground">{l.note}</span>
+                    </PrefetchLink>
                   </li>
                 ))}
               </FadeScrollList>
+              )}
             </ChartCard>
           </div>
         </div>
@@ -360,7 +316,7 @@ export function TeacherNewDashboard({
           </IntroFade>
           <IntroFade stage={3}>
             <SchoolAttentionPanel
-              items={sampleAttention(hrefs)}
+              items={attention}
               iconClassName="border-transparent bg-warning-400 text-warning-950 shadow-sm dark:border-transparent dark:bg-warning-400"
               className="xl:flex-1"
               fillColumn
@@ -370,19 +326,32 @@ export function TeacherNewDashboard({
       </div>
 
       <div className="flex min-w-0 flex-col gap-4">
-        <AttendanceTrendCard trend={SAMPLE_ATTENDANCE} />
+        <AttendanceTrendCard
+          trend={bento?.attendance ?? { week: [], month: [], schoolYear: [] }}
+        />
         <ChartCard
           title={`Reading levels by month${schoolYearLabel ? ` (S.Y. ${schoolYearLabel})` : ""}`}
           className="min-w-0 rounded-lg"
         >
-          <SmoothLineChart
-            data={SAMPLE_READING}
-            series={READING_TIERS.map((t, i) => ({
-              key: t.key,
-              label: t.label,
-              color: READING_TIER_COLORS[i],
-            }))}
-          />
+          {!hasReading ? (
+            <EmptyState
+              title="No reading levels this school year"
+              description="The trend appears once you record monthly reading levels."
+              icon={BookOpenCheck}
+            />
+          ) : (
+            <SmoothLineChart
+              data={bento!.reading.map(({ month, ...tiers }) => ({
+                label: monthLabel(month),
+                ...tiers,
+              }))}
+              series={READING_TIERS.map((t, i) => ({
+                key: t.key,
+                label: t.label,
+                color: READING_TIER_COLORS[i],
+              }))}
+            />
+          )}
         </ChartCard>
       </div>
     </div>

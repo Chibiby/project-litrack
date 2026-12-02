@@ -229,6 +229,7 @@ export const SNAPSHOT_MODELS: SnapshotModel[] = [
   // After School. The School Head dashboard's daily figures for its growth
   // chips: operational, so clearing a school starts its trend over.
   { model: "SchoolDailySnapshot", delegate: "schoolDailySnapshot", operational: true, schoolScope: bySchoolId },
+  { model: "TeacherDailySnapshot", delegate: "teacherDailySnapshot", operational: true, schoolScope: bySchoolId },
   { model: "ErrorEvent", delegate: "errorEvent", operational: true, schoolScope: bySchoolId },
   // Out of snapshots and restores -- see `inSnapshot` above. Still operational,
   // so "clear operational data" empties it as before.

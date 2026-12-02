@@ -23,7 +23,12 @@ import { StatCard, StatCardRow } from "./stat-cards";
 import { AttendanceOverviewPanel, ReadingOverviewPanel } from "./overview-panels";
 import { UpcomingTasksPanel, QuickActionsPanel, aralQuickActions } from "./tasks-panel";
 import { CalendarCard } from "./calendar-card";
-import { TeacherNewDashboard } from "./new-dashboard";
+import { TeacherNewDashboard, type TeacherDashboardFigures } from "./new-dashboard";
+import { getTeacherBento, recordAndCompareTeacherTrend } from "@/lib/dashboard/teacher-bento";
+import { buildTeacherAttention, teacherTaskTally } from "@/lib/dashboard/teacher-attention";
+import { loadTeacherTaskSummaryFresh } from "@/lib/teacher-tasks/queries";
+import { formatLocalDateKey, schoolToday } from "@/lib/date-keys";
+import { ARAL_MOSY_HREF, termsReportsHref } from "@/lib/nav/nav-config";
 import { SchoolHeadGreetingHero } from "@/components/dashboard/school-head/greeting-hero";
 import {
   aralAttendanceHref,
@@ -93,6 +98,23 @@ export async function TeacherDashboardBody({
   // Both reads are in flight together. Awaiting the banner first made the
   // overview wait one extra database round trip on every dashboard load.
   const bannerPromise = Promise.resolve(bannerSrc);
+  // The new layout's extra reads start with the overview; a failure leaves
+  // those cards empty instead of failing the page.
+  const bentoPromise = getTeacherBento({ schoolId, teacherId, isSuperAdmin }).catch(
+    (err: unknown) => {
+      console.error("[TeacherDashboardBody] bento failed:", err);
+      return null;
+    },
+  );
+  // A Super Admin looking in is not a teacher with tasks of their own.
+  const tasksPromise = isSuperAdmin
+    ? Promise.resolve(null)
+    : loadTeacherTaskSummaryFresh(schoolId, formatLocalDateKey(schoolToday()), { teacherId })
+        .then((summary) => summary.rows.find((r) => r.teacherId === teacherId) ?? null)
+        .catch((err: unknown) => {
+          console.error("[TeacherDashboardBody] tasks failed:", err);
+          return null;
+        });
   try {
     data = await getTeacherOverview({ schoolId, teacherId, isSuperAdmin });
   } catch (err) {
@@ -183,6 +205,46 @@ export async function TeacherDashboardBody({
   // Advisers get the admin/School Head layout (owner 2026-12-03), on
   // placeholder figures for now. Volunteers keep the ARAL-only layout below.
   if (!isAralVolunteer) {
+    const [bento, taskRow] = await Promise.all([bentoPromise, tasksPromise]);
+    const profiling = taskRow?.tasks.ARAL_PROFILING;
+    // The task facts count profiles in the ARAL tutor's scope; without them,
+    // fall back to the overview's ARAL learners.
+    const profilesTotal = profiling?.total ?? data.aralLearners;
+    const tally = taskRow ? teacherTaskTally(taskRow) : null;
+    const figures: TeacherDashboardFigures = {
+      learners: data.totalLearners,
+      aralLearners: data.aralLearners,
+      pendingProfiles: data.pendingAralProfiles,
+      readingDue: data.reading.pending,
+      attendanceMarked: bento?.attendanceMarked ?? 0,
+      readingRecorded: data.reading.completed,
+      profilesDone: Math.max(profilesTotal - (profiling?.missing ?? data.pendingAralProfiles), 0),
+      profilesTotal,
+      tasksDone: tally?.done ?? null,
+      tasksTotal: tally?.total ?? null,
+    };
+    const trend =
+      isSuperAdmin || !bento
+        ? {}
+        : await recordAndCompareTeacherTrend(teacherId, schoolId, data.todayKey, {
+            learners: figures.learners,
+            aralLearners: figures.aralLearners,
+            pendingProfiles: figures.pendingProfiles,
+            readingDue: figures.readingDue,
+            attendanceMarked: figures.attendanceMarked,
+            readingRecorded: figures.readingRecorded,
+            profilesDone: figures.profilesDone,
+            tasksDone: figures.tasksDone ?? 0,
+          });
+    const attention = taskRow
+      ? buildTeacherAttention(taskRow, {
+          MOSY: ARAL_MOSY_HREF,
+          READING_LEVEL: readingHref,
+          ATTENDANCE: attendanceHref,
+          ARAL_PROFILING: aralProfilingHref(),
+          END_OF_TERM: termsReportsHref(),
+        })
+      : tasks;
     return (
       <div className="flex flex-col gap-4">
         {/* Same hero as the admin and School Head dashboards: no quote, no wave. */}
@@ -195,6 +257,10 @@ export async function TeacherDashboardBody({
         />
         <TeacherNewDashboard
           schoolYearLabel={data.schoolYearLabel}
+          figures={figures}
+          bento={bento}
+          trend={trend}
+          attention={attention}
           hrefs={{
             learners: ADD_LEARNER_HREF,
             aralRoster: rosterHref,

@@ -598,6 +598,7 @@ model School {
   schoolTransfersIn       SchoolTransferRequest[]  @relation("SchoolTransferTo")
   complianceState         SchoolComplianceState?
   dailySnapshots          SchoolDailySnapshot[]
+  teacherDailySnapshots   TeacherDailySnapshot[]
   complianceEvents        SchoolComplianceEvent[]
 
   @@index([deletedAt])
@@ -917,6 +918,7 @@ model User {
   schoolTransfers            SchoolTransferRequest[]   @relation("SchoolTransferPerson")
   schoolTransfersRequested   SchoolTransferRequest[]   @relation("SchoolTransferRequester")
   schoolTransfersDecided     SchoolTransferRequest[]   @relation("SchoolTransferDecider")
+  teacherDailySnapshots      TeacherDailySnapshot[]
 
   @@index([schoolId, role, deletedAt])
   @@index([schoolId, approvalStatus])
@@ -2537,6 +2539,32 @@ model SchoolDailySnapshot {
   school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
 
   @@id([schoolId, dateKey])
+}
+
+/// Per-teacher daily dashboard figures, for the teacher dashboard's
+/// "since last week" chips (owner 2026-12-03). Written when the dashboard
+/// renders; one row per teacher per day; pruned after 30 days.
+model TeacherDailySnapshot {
+  teacherId        String
+  /// Local YYYY-MM-DD.
+  dateKey          String
+  schoolId         String
+  learners         Int
+  aralLearners     Int
+  pendingProfiles  Int
+  readingDue       Int
+  attendanceMarked Int
+  readingRecorded  Int
+  profilesDone     Int
+  tasksDone        Int
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  teacher User   @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  school  School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@id([teacherId, dateKey])
+  @@index([schoolId])
 }
 
 /// One row per change of a school's compliance status.
