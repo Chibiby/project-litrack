@@ -198,40 +198,115 @@ export function ListSortButton<K extends string>({
 }
 
 /**
- * Export as a segment of a list toolbar group (owner decision 2026-12-02):
- * never a separate button beside the toolbar. "Export" shows where there is
- * room; a phone shows the icon only and the aria-label names it.
+ * The "More options" (⋯) segment of a list toolbar group, holding Export
+ * (owner decision 2026-12-02: export lives here, never as its own button).
+ * `children` adds further menu items after Export. For a list whose rows are
+ * already in the browser; server-paginated lists get it from
+ * `ListToolbarControls`.
  */
-export function ListToolbarExportButton({
-  onClick,
+export function ListMoreMenu({
+  onExport,
   exporting = false,
-  disabled,
-  label = "Export to Excel",
+  exportDisabled,
+  exportLabel = "Export to Excel",
+  children,
 }: {
-  onClick: () => void;
+  onExport?: () => void;
   exporting?: boolean;
-  disabled?: boolean;
-  label?: string;
+  exportDisabled?: boolean;
+  exportLabel?: string;
+  children?: ReactNode;
 }) {
   return (
-    <Tip label={label}>
+    <DropdownMenu>
+      <Tip label={onExport ? "Export and more" : "More options"}>
+        <DropdownMenuTrigger asChild>
+          <Button
+            type="button"
+            variant="outline"
+            className={LIST_TOOLBAR_BUTTON}
+            aria-label={exporting ? "More options, export preparing" : "More options"}
+            aria-busy={exporting || undefined}
+          >
+            {exporting ? (
+              <Loader2 className="size-4 animate-spin" aria-hidden />
+            ) : (
+              <Ellipsis className="size-4" aria-hidden />
+            )}
+          </Button>
+        </DropdownMenuTrigger>
+      </Tip>
+      <DropdownMenuContent align="end" className="w-56">
+        {onExport ? (
+          <DropdownMenuItem disabled={exportDisabled || exporting} onSelect={onExport}>
+            <Download className="size-4" aria-hidden />
+            {exportLabel}
+          </DropdownMenuItem>
+        ) : null}
+        {onExport && children ? <DropdownMenuSeparator /> : null}
+        {children}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+/** The row-spacing segment: one click switches Default and Compact. */
+export function ListDensityToggle({ compact, onToggle }: { compact: boolean; onToggle: () => void }) {
+  return (
+    <Tip label={compact ? "Row spacing: Compact. Click for default" : "Row spacing: Default. Click for compact"}>
       <Button
         type="button"
         variant="outline"
-        className={LIST_TOOLBAR_BUTTON}
-        aria-label={exporting ? `${label}, preparing` : label}
-        aria-busy={exporting || undefined}
-        disabled={disabled || exporting}
-        onClick={onClick}
+        className={cn(LIST_TOOLBAR_BUTTON, compact && "bg-accent text-accent-foreground")}
+        aria-label="Compact rows"
+        aria-pressed={compact}
+        onClick={onToggle}
       >
-        {exporting ? (
-          <Loader2 className="size-4 animate-spin" aria-hidden />
-        ) : (
-          <Download className="size-4" aria-hidden />
-        )}
-        <span className="max-sm:sr-only">Export</span>
+        <RowSpacingIcon className="size-4" compact={compact} />
       </Button>
     </Tip>
+  );
+}
+
+/** The Columns segment for a list whose column visibility is local state. */
+export function ListColumnsMenu({
+  columns,
+  hidden,
+  onToggle,
+}: {
+  columns: readonly ListColumn[];
+  hidden: readonly string[];
+  onToggle: (key: string) => void;
+}) {
+  const hiddenCount = hidden.filter((h) => columns.some((c) => c.key === h)).length;
+  return (
+    <DropdownMenu>
+      <Tip label={hiddenCount ? `Show or hide columns (${hiddenCount} hidden)` : "Show or hide columns"}>
+        <DropdownMenuTrigger asChild>
+          <Button
+            type="button"
+            variant="outline"
+            className={LIST_TOOLBAR_BUTTON}
+            aria-label={hiddenCount ? `Columns, ${hiddenCount} hidden` : "Columns"}
+          >
+            <Columns3 className="size-4" aria-hidden />
+          </Button>
+        </DropdownMenuTrigger>
+      </Tip>
+      <DropdownMenuContent align="end" className="w-52">
+        <DropdownMenuLabel>Show columns</DropdownMenuLabel>
+        {columns.map((column) => (
+          <DropdownMenuCheckboxItem
+            key={column.key}
+            checked={!hidden.includes(column.key)}
+            onSelect={(e) => e.preventDefault()}
+            onCheckedChange={() => onToggle(column.key)}
+          >
+            {column.label}
+          </DropdownMenuCheckboxItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 

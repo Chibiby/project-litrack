@@ -12,7 +12,10 @@ import {
   LIST_TOOLBAR_FILTER,
   LIST_TOOLBAR_SEARCH,
   LIST_TOOLBAR_SEARCH_INPUT,
-  ListToolbarExportButton,
+  ListColumnsMenu,
+  ListDensityToggle,
+  ListMoreMenu,
+  ListSortButton,
 } from "@/components/admin/management/list-toolbar";
 import { Switch } from "@/components/ui/switch";
 import { SelectItem } from "@/components/ui/select";
@@ -42,6 +45,12 @@ import { toastFailure } from "@/lib/ui/toast-failure";
 
 type KindFilter = TeacherTaskKind | "ALL";
 
+type BoardSort = "name" | "most-pending";
+const BOARD_SORTS = [
+  { value: "name", label: "Name (A–Z)" },
+  { value: "most-pending", label: "Most pending tasks" },
+] as const;
+
 export function TeacherTasksBoard({
   summary,
   readOnly,
@@ -62,6 +71,20 @@ export function TeacherTasksBoard({
   const [kind, setKind] = useState<KindFilter>("ALL");
   const [pendingOnly, setPendingOnly] = useState(summary.teachersWithPending > 0);
   const [exporting, setExporting] = useState(false);
+  const [sort, setSort] = useState<BoardSort>("name");
+  const [compact, setCompact] = useState(false);
+  const [hidden, setHidden] = useState<string[]>([]);
+  const columns = useMemo(
+    () => [
+      { key: "advisory", label: "Advisory" },
+      ...kinds.map((k) => ({ key: k, label: TEACHER_TASK_LABELS[k] })),
+    ],
+    [kinds]
+  );
+  const shownKinds = kinds.filter((k) => !hidden.includes(k));
+  const showAdvisory = !hidden.includes("advisory");
+  const toggleColumn = (key: string) =>
+    setHidden((h) => (h.includes(key) ? h.filter((x) => x !== key) : [...h, key]));
   const inFlight = useRef(false);
 
   const total = summary.rows.length;
@@ -77,10 +100,12 @@ export function TeacherTasksBoard({
     [summary.rows, effectivePendingOnly, kind]
   );
   const needle = q.trim().toLowerCase();
-  const visibleRows = useMemo(
-    () => (needle ? scopeRows.filter((row) => row.name.toLowerCase().includes(needle)) : scopeRows),
-    [scopeRows, needle]
-  );
+  const visibleRows = useMemo(() => {
+    const matched = needle ? scopeRows.filter((row) => row.name.toLowerCase().includes(needle)) : scopeRows;
+    if (sort === "name") return matched;
+    // Most pending first; ties keep the name order the rows arrive in.
+    return [...matched].sort((a, b) => b.pendingKinds.length - a.pendingKinds.length);
+  }, [scopeRows, needle, sort]);
 
   const filtersActive = needle !== "" || kind !== "ALL";
 
@@ -130,7 +155,8 @@ export function TeacherTasksBoard({
           2026-12-02), so the toolbar sits right under the tabs. */}
       <div className="-m-3 sm:-m-4">
         <div className="flex flex-wrap items-center gap-3 border-b px-4 py-3">
-          {/* One joined toolbar: search, Filter (Task, Pending only) and Export. */}
+          {/* One joined toolbar: search, Filter (Task, Pending only), Sort, row
+              spacing, Columns and More (Export). */}
           <ButtonGroup className="min-w-0 shrink">
           <SearchInput
             id={`${uid}-search`}
@@ -177,10 +203,13 @@ export function TeacherTasksBoard({
             </label>
           </div>
           </FilterMenu>
-          <ListToolbarExportButton
+          <ListSortButton value={sort} options={BOARD_SORTS} onValueChange={setSort} />
+          <ListDensityToggle compact={compact} onToggle={() => setCompact((c) => !c)} />
+          <ListColumnsMenu columns={columns} hidden={hidden} onToggle={toggleColumn} />
+          <ListMoreMenu
+            onExport={() => void runExport()}
             exporting={exporting}
-            disabled={total === 0}
-            onClick={() => void runExport()}
+            exportDisabled={total === 0}
           />
           </ButtonGroup>
           {filtersActive ? (
@@ -224,12 +253,12 @@ export function TeacherTasksBoard({
         ) : (
           <>
             <div className="hidden xl:block">
-              <Table>
+              <Table density={compact ? "compact" : "default"}>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Teacher</TableHead>
-                    <TableHead>Advisory</TableHead>
-                    {kinds.map((k) => (
+                    {showAdvisory ? <TableHead>Advisory</TableHead> : null}
+                    {shownKinds.map((k) => (
                       <TableHead key={k}>{TEACHER_TASK_LABELS[k]}</TableHead>
                     ))}
                   </TableRow>
@@ -238,12 +267,14 @@ export function TeacherTasksBoard({
                   {visibleRows.map((row) => (
                     <TableRow key={row.teacherId} className="align-top">
                       <TableCell className="font-medium">{row.name}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
-                        {row.advisorySections.length > 0
-                          ? row.advisorySections.map((s) => s.label).join(", ")
-                          : "No advisory"}
-                      </TableCell>
-                      {kinds.map((k) => (
+                      {showAdvisory ? (
+                        <TableCell className="text-sm text-muted-foreground">
+                          {row.advisorySections.length > 0
+                            ? row.advisorySections.map((s) => s.label).join(", ")
+                            : "No advisory"}
+                        </TableCell>
+                      ) : null}
+                      {shownKinds.map((k) => (
                         <TableCell key={k} className="min-w-36 max-w-56">
                           <TaskStatusCell status={row.tasks[k]} />
                         </TableCell>
@@ -259,14 +290,16 @@ export function TeacherTasksBoard({
                 <li key={row.teacherId} className="flex flex-col gap-3 px-3 py-3 sm:px-4">
                   <div className="min-w-0">
                     <p className="font-medium text-foreground">{row.name}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {row.advisorySections.length > 0
-                        ? row.advisorySections.map((s) => s.label).join(", ")
-                        : "No advisory"}
-                    </p>
+                    {showAdvisory ? (
+                      <p className="text-sm text-muted-foreground">
+                        {row.advisorySections.length > 0
+                          ? row.advisorySections.map((s) => s.label).join(", ")
+                          : "No advisory"}
+                      </p>
+                    ) : null}
                   </div>
                   <dl className="grid gap-3 sm:grid-cols-2">
-                    {kinds.map((k) => (
+                    {shownKinds.map((k) => (
                       <div key={k} className="min-w-0">
                         <dt className="mb-1 text-xs font-medium text-foreground">
                           {TEACHER_TASK_LABELS[k]}

@@ -16,7 +16,7 @@ import {
   LIST_TOOLBAR_FILTER,
   LIST_TOOLBAR_SEARCH,
   LIST_TOOLBAR_SEARCH_INPUT,
-  ListToolbarExportButton,
+  ListMoreMenu,
 } from "@/components/admin/management/list-toolbar";
 import { SelectItem } from "@/components/ui/select";
 import { Surface } from "@/components/ui/surface";
@@ -409,7 +409,7 @@ export function TermsReportPanel({
       >
         {facets(where)}
       </FilterMenu>
-      <ListToolbarExportButton exporting={exportPending} onClick={handleExport} />
+      <ListMoreMenu onExport={handleExport} exporting={exportPending} />
     </ButtonGroup>
   );
 

@@ -29,7 +29,9 @@ afterEach(() => {
 });
 
 async function openPopover() {
-  fireEvent.click(screen.getByRole("button", { name: "Export MOSY report" }));
+  // Export opens from the toolbar's More options (⋯) segment.
+  fireEvent.click(screen.getByRole("button", { name: "More options" }));
+  await screen.findByText("Export MOSY report");
   await screen.findByRole("button", { name: "Download" });
 }
 

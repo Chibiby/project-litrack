@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Download, Loader2 } from "lucide-react";
+import { Download, Ellipsis, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -63,15 +63,20 @@ export function MosyExportButton() {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        {/* A segment of the MOSY toolbar group: icon only on a phone. */}
+        {/* The toolbar group's More options (⋯) segment: export lives there,
+            never as its own button (owner 2026-12-02). */}
         <Button
           type="button"
           variant="outline"
-          aria-label="Export MOSY report"
+          aria-label="More options"
+          aria-busy={busy || undefined}
           className={LIST_TOOLBAR_BUTTON}
         >
-          <Download className="size-4" aria-hidden />
-          <span className="max-sm:sr-only">Export</span>
+          {busy ? (
+            <Loader2 className="size-4 animate-spin" aria-hidden />
+          ) : (
+            <Ellipsis className="size-4" aria-hidden />
+          )}
         </Button>
       </PopoverTrigger>
       <PopoverContent
@@ -79,6 +84,7 @@ export function MosyExportButton() {
         collisionPadding={12}
         className="w-72 max-w-[calc(100vw-1.5rem)] space-y-4 p-4"
       >
+        <p className="text-sm font-medium">Export MOSY report</p>
         <div className="space-y-1.5">
           <Label htmlFor={formatId} className="text-xs font-medium text-muted-foreground">
             Format
