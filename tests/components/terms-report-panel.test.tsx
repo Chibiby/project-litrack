@@ -117,6 +117,12 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+/** Opens the toolbar's More options (⋯) menu and picks Export to Excel. */
+async function exportFromMenu() {
+  fireEvent.keyDown(screen.getAllByRole("button", { name: "More options" })[0]!, { key: "Enter" });
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Export to Excel" }));
+}
+
 describe("TermsReportPanel", () => {
   it("heads each advisory's group and gives each its own grade's subjects", () => {
     renderPanel();
@@ -173,12 +179,13 @@ describe("TermsReportPanel", () => {
   it("shows no Save in a read-only view, and keeps Export", () => {
     renderPanel({ readOnly: true });
     expect(screen.queryByRole("button", { name: /save/i })).toBeNull();
-    expect(screen.getAllByRole("button", { name: /export/i }).length).toBeGreaterThan(0);
+    // Export lives in the toolbar's More options (⋯) menu.
+    expect(screen.getAllByRole("button", { name: "More options" }).length).toBeGreaterThan(0);
   });
 
   it("carries the whole scope's sections into the export", async () => {
     renderPanel();
-    fireEvent.click(screen.getAllByRole("button", { name: /export/i })[0]);
+    await exportFromMenu();
     await waitFor(() => expect(exportTermGrades).toHaveBeenCalled());
     expect(exportTermGrades.mock.calls[0][0]).toMatchObject({
       term: "FIRST",
@@ -190,7 +197,7 @@ describe("TermsReportPanel", () => {
     window.localStorage.setItem("litrack.exportPurpose", "RECORDS");
     renderPanel();
     expect(screen.queryByRole("radio", { name: /For records/i })).toBeNull();
-    fireEvent.click(screen.getAllByRole("button", { name: /export/i })[0]);
+    await exportFromMenu();
     await waitFor(() => expect(exportTermGrades).toHaveBeenCalledTimes(1));
     expect(exportTermGrades.mock.calls[0][0]).toMatchObject({ purpose: "PRINT" });
     window.localStorage.clear();
