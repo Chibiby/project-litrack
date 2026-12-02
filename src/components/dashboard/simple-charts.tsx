@@ -20,6 +20,7 @@ import {
   type BarShapeProps,
 } from "recharts";
 import { afterIntroHold, shouldPlayChartIntro } from "@/components/ui/count-up";
+import type { SectionStackRow } from "@/lib/school-head/school-stats";
 
 type Point = { name?: string; date?: string; value: number };
 
@@ -184,6 +185,110 @@ export function StackedBarChart({
               radius={i === last ? [6, 6, 0, 0] : [0, 0, 0, 0]}
               // Column by column: each column's lower part, then the part stacked on it.
               {...(intro.intro ? { isAnimationActive: false, shape: introBar(i * 260) } : NO_ANIMATION)}
+            />
+          ))}
+        </BarChart>
+      </ResponsiveContainer>
+      </IntroBox>
+    </div>
+  );
+}
+
+/** Neighbouring shades differ enough to tell two sections of one grade apart. */
+const SECTION_SHADES = [
+  "hsl(224 76% 40%)",
+  "hsl(217 91% 56%)",
+  "hsl(213 94% 78%)",
+  "hsl(221 83% 48%)",
+  "hsl(214 92% 66%)",
+  "hsl(226 71% 32%)",
+] as const;
+
+const sectionSegments = new Map<string, (props: BarShapeProps) => ReactElement>();
+
+/**
+ * One section's segment. The rounded top goes on whichever segment is highest
+ * in its own column, which is a different series from grade to grade.
+ */
+function sectionSegment(index: number, introDelay: number | null) {
+  const key = `${index}:${introDelay ?? "-"}`;
+  const cached = sectionSegments.get(key);
+  if (cached) return cached;
+  function SectionSegment(props: BarShapeProps) {
+    const row = props.payload as SectionStackRow | undefined;
+    const rect = <Rectangle {...props} radius={row?.top === index ? [6, 6, 0, 0] : 0} />;
+    if (introDelay === null) return rect;
+    return (
+      <g className="chart-bar-intro" style={{ animationDelay: `${introDelay + (props.index ?? 0) * BAR_STEP_MS}ms` }}>
+        {rect}
+      </g>
+    );
+  }
+  sectionSegments.set(key, SectionSegment);
+  return SectionSegment;
+}
+
+/**
+ * Learners per grade, each column stacked by section in shades of blue.
+ * Sections differ from grade to grade, so there is no legend: hovering a
+ * segment names its section and count.
+ */
+export function SectionStackedBarChart({
+  rows,
+  seriesCount,
+  height = 264,
+}: {
+  rows: SectionStackRow[];
+  seriesCount: number;
+  height?: number;
+}) {
+  const intro = useChartIntro();
+  return (
+    <div className="w-full" style={{ height }}>
+      <IntroBox attach={intro.attach} ready={intro.ready}>
+      <ResponsiveContainer width="100%" height="100%" debounce={CHART_RESIZE_DEBOUNCE_MS}>
+        <BarChart data={rows} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+          <XAxis
+            dataKey="name"
+            interval={0}
+            tickLine={false}
+            axisLine={false}
+            tick={{ ...AXIS_TICK, fontSize: 11 }}
+            tickFormatter={shortGradeLabel}
+          />
+          <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={40} tick={{ ...AXIS_TICK, fontSize: 11 }} />
+          <Tooltip
+            shared={false}
+            cursor={{ fill: "hsl(var(--muted) / 0.4)" }}
+            content={({ active, payload }) => {
+              const entry = payload?.[0];
+              if (!active || !entry) return null;
+              const row = entry.payload as SectionStackRow;
+              const index = Number(String(entry.name).slice(1));
+              const section = row.sectionNames[index];
+              if (section === undefined) return null;
+              return (
+                <div style={tooltipStyle} className="px-3 py-2 shadow-md">
+                  <p className="font-medium">{row.name} · {section}</p>
+                  <p className="tabular-nums">
+                    {(row.values[index] ?? 0).toLocaleString("en-US")} learners
+                    <span className="text-muted-foreground"> of {row.total.toLocaleString("en-US")}</span>
+                  </p>
+                </div>
+              );
+            }}
+          />
+          {Array.from({ length: seriesCount }, (_, i) => (
+            <Bar
+              key={i}
+              dataKey={(row: SectionStackRow) => row.values[i] ?? 0}
+              name={`s${i}`}
+              stackId="sections"
+              fill={SECTION_SHADES[i % SECTION_SHADES.length]}
+              maxBarSize={48}
+              isAnimationActive={false}
+              shape={sectionSegment(i, intro.intro ? i * 260 : null)}
             />
           ))}
         </BarChart>

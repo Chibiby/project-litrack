@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { SCHOOL_HEAD_ROUTES } from "@/lib/routes/school-head";
 import { resolveSchoolHeadView } from "@/lib/school-head/view";
 import { SectionPage } from "@/components/school-head/section-frame";
+import { SchoolSectionStatGroups } from "@/components/school-head/school-section-frame";
 import { Callout } from "@/components/ui/callout";
 import { Surface, SurfaceBody, SurfaceHeader } from "@/components/ui/surface";
 import { EmptyState } from "@/components/dashboard/empty-state";
@@ -55,7 +56,7 @@ export default async function SchoolYearsPage({ searchParams }: PageProps) {
   const active = items.find((y) => y.isActive);
 
   return (
-    <SectionPage view={view}>
+    <SectionPage view={view} superAdminTop={<SchoolSectionStatGroups schoolId={view.schoolId} />}>
       {active ? null : (
         <Callout title="No active school year">
           New learners will be created without an enrollment record until the

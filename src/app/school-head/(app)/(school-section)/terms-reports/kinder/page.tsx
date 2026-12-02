@@ -6,6 +6,7 @@ import {
   type SchoolHeadView,
 } from "@/lib/school-head/view";
 import { SectionPage } from "@/components/school-head/section-frame";
+import { SchoolSectionStatGroups } from "@/components/school-head/school-section-frame";
 import { Callout } from "@/components/ui/callout";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { KinderLanguageNote } from "@/components/terms/kinder-checklist-hero";
@@ -224,7 +225,7 @@ export default async function SchoolHeadKinderChecklistPage({ searchParams }: Pa
   });
 
   return (
-    <SectionPage view={view}>
+    <SectionPage view={view} superAdminTop={<SchoolSectionStatGroups schoolId={view.schoolId} />}>
       <p className="text-sm text-muted-foreground">
         View a Kindergarten learner&apos;s End-of-Term competency checklist. Read-only — ratings are
         entered by the learner&apos;s teacher.

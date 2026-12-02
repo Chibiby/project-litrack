@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { SCHOOL_HEAD_ROUTES } from "@/lib/routes/school-head";
 import { resolveSchoolHeadView } from "@/lib/school-head/view";
 import { SectionPage } from "@/components/school-head/section-frame";
+import { SchoolSectionStatGroups } from "@/components/school-head/school-section-frame";
 import { ListCardSkeleton } from "@/components/loading";
 import { GradeLevelsClient } from "@/components/school-head/grade-levels-client";
 import { buildSectionPeople, personName } from "@/lib/school-head/section-people";
@@ -178,7 +179,7 @@ export default async function SchoolWorkspacePage({ searchParams }: GradeLevelsP
   );
 
   return (
-    <SectionPage view={view}>
+    <SectionPage view={view} superAdminTop={<SchoolSectionStatGroups schoolId={view.schoolId} />}>
       <Suspense fallback={<ListCardSkeleton grid items={10} />}>
         <GradeLevelsGrid
           schoolId={view.schoolId}

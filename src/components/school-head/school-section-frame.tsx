@@ -1,10 +1,14 @@
-import { BadgeCheck, CalendarRange, FileWarning, Layers, School } from "lucide-react";
+import { Suspense } from "react";
+import { Layers, School, UserRoundCheck, Users } from "lucide-react";
 import { SCHOOL_HEAD_ROUTES } from "@/lib/routes/school-head";
+import { getSchoolSectionStats } from "@/lib/school-head/school-stats-load";
+import { toSectionStackRows, type SchoolStats } from "@/lib/school-head/school-stats";
 import type { TabNavItem } from "@/components/school-head/tab-nav";
 import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
 import { Surface } from "@/components/ui/surface";
-import { DonutRing } from "@/components/dashboard/lazy-charts";
-import { GroupMiniCard, NoTrend } from "@/components/admin/management/summary-cards";
+import { CountUp } from "@/components/ui/count-up";
+import { SectionStackedBarChart } from "@/components/dashboard/lazy-charts";
+import { GroupMiniCard, NoTrend, SummaryUnavailable } from "@/components/admin/management/summary-cards";
 
 /**
  * School (owner 2026-12-01): Grade and Section, School Year, End-of-Term
@@ -32,77 +36,108 @@ export function SchoolSectionHero() {
   );
 }
 
-// PLACEHOLDER (owner 2026-12-01): the two stat groups take the Teachers page's
-// shape with stand-in labels and numbers until the real figures are decided.
-const PLACEHOLDER_RING = [
-  { name: "Placeholder A", hint: "Placeholder detail", value: 4.2, color: "hsl(217 91% 56%)" },
-  { name: "Placeholder B", hint: "Placeholder detail", value: 2.6, color: "hsl(224 76% 40%)" },
-  { name: "Placeholder C", hint: "Placeholder detail", value: 1.5, color: "hsl(213 94% 78%)" },
-] as const;
+const n = (value: number) => value.toLocaleString("en-US");
 
 /**
- * Two stat groups above the tabs, in the Teachers page's layout: a headline
- * figure with four breakdown cards, and a ring with its legend. Placeholder
- * text and numbers for now.
+ * The two stat groups above the tabs (owner 2026-12-02), in the Teachers
+ * page's layout: grade levels as the headline with learners, advisers and
+ * learners per section under it, and learners by grade stacked by section.
  */
-export function SchoolSectionStatGroups() {
+async function SchoolSectionStatGroupsBody({ schoolId }: { schoolId: string }) {
+  let stats: SchoolStats;
+  try {
+    stats = await getSchoolSectionStats(schoolId);
+  } catch (err) {
+    console.error("[School] failed to load stat groups:", err);
+    return <SummaryUnavailable what="school" />;
+  }
+  const { rows, seriesCount } = toSectionStackRows(stats.byGrade);
+
   return (
     <div className="grid min-w-0 gap-4 lg:grid-cols-10">
       <div className="min-w-0 lg:col-span-6">
-        <Surface
-          as="section"
-          aria-label="Placeholder headline (placeholder figures)"
-          className="flex min-w-0 flex-col gap-4 p-4 sm:p-5"
-        >
-          <h2 className="pt-1 text-sm font-medium text-muted-foreground">Placeholder headline</h2>
+        <Surface as="section" aria-label="Grade levels" className="flex min-w-0 flex-col gap-4 p-4 sm:p-5 lg:h-full">
+          <h2 className="pt-1 text-sm font-medium text-muted-foreground">Grade levels</h2>
           <div className="flex flex-col gap-2">
-            <p className="text-4xl font-bold tabular-nums tracking-tight sm:text-[2.75rem]">24</p>
+            <p className="text-4xl font-bold tabular-nums tracking-tight sm:text-[2.75rem]">
+              <CountUp value={stats.gradeLevels} />
+            </p>
             <NoTrend />
           </div>
           <div className="glass-card rounded-xl border border-foreground/[0.08] p-2.5 dark:border-white/10">
             <p className="px-1 pb-2 text-xs font-medium text-muted-foreground">Breakdown</p>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <GroupMiniCard accent label="Placeholder one" value={12} icon={BadgeCheck} />
-              <GroupMiniCard label="Placeholder two" value={8} icon={Layers} />
-              <GroupMiniCard label="Placeholder three" value={3} icon={CalendarRange} />
-              <GroupMiniCard label="Placeholder four" value={1} icon={FileWarning} />
+            <div className="grid grid-cols-3 gap-2">
+              <GroupMiniCard accent label="Total learners" value={stats.totalLearners} icon={Users} />
+              <GroupMiniCard label="Total advisers" value={stats.advisers} icon={UserRoundCheck} />
+              <GroupMiniCard
+                label="Average learners per section"
+                value={stats.averagePerSection ?? 0}
+                icon={Layers}
+              />
             </div>
           </div>
         </Surface>
       </div>
-      <Surface
-        as="section"
-        aria-label="Placeholder chart (placeholder figures)"
-        className="flex min-w-0 flex-col gap-4 p-4 sm:p-5 lg:col-span-4"
-      >
-        <h2 className="pt-1 text-sm font-medium text-muted-foreground">Placeholder chart</h2>
-        <div className="flex flex-1 flex-col items-center gap-5 sm:flex-row sm:justify-center lg:flex-col xl:flex-row">
-          <div className="relative shrink-0">
-            <DonutRing
-              data={PLACEHOLDER_RING.map(({ name, value, color }) => ({ name, value, color }))}
-              size={176}
-            />
-            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-              <p className="text-3xl font-bold tabular-nums tracking-tight">3.7</p>
-              <p className="text-2xs text-muted-foreground">placeholder</p>
-            </div>
-          </div>
-          <ul className="w-full min-w-0 space-y-2.5 sm:max-w-64">
-            {PLACEHOLDER_RING.map((e) => (
-              <li key={e.name} className="flex min-w-0 items-center gap-2.5">
-                <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: e.color }} />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-medium">{e.name}</p>
-                  <p className="text-2xs text-muted-foreground">{e.hint}</p>
-                </div>
-                <p className="text-sm font-semibold tabular-nums">{e.value.toFixed(1)}</p>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <p className="text-2xs text-muted-foreground">Placeholder caption for this chart.</p>
+      <Surface as="section" aria-label="Learners by grade" className="flex min-w-0 flex-col gap-4 p-4 sm:p-5 lg:col-span-4">
+        <h2 className="pt-1 text-sm font-medium text-muted-foreground">Learners by grade</h2>
+        {rows.length === 0 ? (
+          <p className="py-10 text-center text-sm text-muted-foreground">Appears once the school adds sections.</p>
+        ) : (
+          <>
+            <SectionStackedBarChart rows={rows} seriesCount={seriesCount} height={264} />
+            <ul className="sr-only">
+              {stats.byGrade.map((g) => (
+                <li key={g.grade}>
+                  {g.label}: {n(g.total)} learners
+                  {g.sections.map((s) => `, ${s.name} ${n(s.count)}`).join("")}
+                </li>
+              ))}
+            </ul>
+            <p className="text-2xs text-muted-foreground">Each column is split by section. Hover or tap a part to see its section.</p>
+          </>
+        )}
       </Surface>
     </div>
+  );
+}
+
+/** Loading shape of the stat groups: three breakdown cards beside a bar chart. */
+function SchoolSectionStatGroupsSkeleton() {
+  return (
+    <div aria-busy="true" aria-label="Loading figures" className="grid min-w-0 gap-4 lg:grid-cols-10">
+      <div className="flex min-w-0 flex-col gap-4 rounded-lg border bg-card p-4 sm:p-5 lg:col-span-6">
+        <div className="skeleton-shimmer h-4 w-28 rounded" />
+        <div className="space-y-2">
+          <div className="skeleton-shimmer h-10 w-20 rounded-md sm:h-12" />
+          <div className="skeleton-shimmer h-3 w-20 rounded" />
+        </div>
+        <div className="rounded-xl border p-2.5">
+          <div className="skeleton-shimmer mb-2 ml-1 h-3 w-16 rounded" />
+          <div className="grid grid-cols-3 gap-2">
+            {Array.from({ length: 3 }, (_, i) => (
+              <div key={i} className="skeleton-shimmer h-[6.5rem] rounded-lg" />
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className="flex min-w-0 flex-col gap-4 rounded-lg border bg-card p-4 sm:p-5 lg:col-span-4">
+        <div className="skeleton-shimmer h-4 w-36 rounded" />
+        <div className="flex h-[264px] items-end gap-2 px-2">
+          {[40, 88, 80, 92, 76, 84, 70].map((h, i) => (
+            <div key={i} className="skeleton-shimmer flex-1 rounded-t" style={{ height: `${h}%` }} />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** The stat groups, streamed in on their own so the hero and tabs never wait on them. */
+export function SchoolSectionStatGroups({ schoolId }: { schoolId: string }) {
+  return (
+    <Suspense fallback={<SchoolSectionStatGroupsSkeleton />}>
+      <SchoolSectionStatGroupsBody schoolId={schoolId} />
+    </Suspense>
   );
 }
 
