@@ -1,75 +1,28 @@
 import { Suspense } from "react";
-import type { ReactNode } from "react";
 import type { Prisma } from "@prisma/client";
-import { Sparkles, UserCheck, UserX } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { SCHOOL_HEAD_ROUTES } from "@/lib/routes/school-head";
-import {
-  resolveSchoolHeadView,
-  type SchoolHeadView,
-} from "@/lib/school-head/view";
+import { resolveSchoolHeadView } from "@/lib/school-head/view";
+import { GRADE_LEVEL_LABELS } from "@/lib/constants/enum-labels";
 import { SchoolHeadPage } from "@/components/school-head/school-head-page";
 import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
-import { StatCard } from "@/components/dashboard/teacher/stat-cards";
-import { Callout } from "@/components/ui/callout";
-import { GRADE_LEVEL_LABELS } from "@/lib/constants/enum-labels";
-import { listAralTeachers } from "@/lib/teachers/aral-teacher";
-import {
-  LEARNER_PAGE_SIZE,
-  nameSearchWhere,
-  totalPages,
-} from "@/lib/learners/pagination";
-import {
-  AralTeacherTable,
-  type AralLearnerRow,
-  type AralTeacherOption,
-} from "@/components/school-head/aral-teacher-table";
-import { AralLearnersSkeleton } from "@/components/school-head/aral-learners-skeleton";
-import { listKey } from "@/lib/nav/list-params";
+import { EmptyState } from "@/components/dashboard/empty-state";
+import { AralProgramStatGroups } from "@/components/school-head/aral-program/stat-groups";
+import { AralTutorsCard } from "@/components/school-head/aral-program/aral-tutors-card";
+import { AralTutorsSkeleton } from "@/components/school-head/aral-program/aral-tutors-skeleton";
+import { AralTutorsClient } from "@/components/school-head/aral-program/aral-tutors-client";
+import { groupAralLearnersByTutor } from "@/components/school-head/aral-program/tutors";
 
 export const dynamic = "force-dynamic";
 
 interface PageProps {
-  searchParams: Promise<{ schoolId?: string; page?: string; q?: string }>;
+  searchParams: Promise<{ schoolId?: string }>;
 }
 
-/**
- * Only the params that change which ARAL-learner rows the table below shows.
- * `sort` is listed even though the table has no "Sort by" control yet, so the
- * boundary is already correct the day one is added — an absent param and an
- * empty-string param normalize to the same key either way (`listKey`), so
- * listing it now costs nothing. `q` is left out: search runs as you type, and a
- * remount on each search would drop the search box's focus.
- */
-export const ARAL_LEARNERS_LIST_KEYS = ["page", "sort"] as const;
+const NAME = { firstName: true, lastName: true } as const;
 
-/** Parsed inline — this page only needs page + q, not the roster filter set. */
-function parseParams(searchParams: { page?: string; q?: string }) {
-  const rawPage = Number.parseInt(searchParams.page ?? "1", 10);
-  const page = Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1;
-  return {
-    page,
-    q: (searchParams.q ?? "").trim(),
-    skip: (page - 1) * LEARNER_PAGE_SIZE,
-    take: LEARNER_PAGE_SIZE,
-  };
-}
-
-/**
- * Awaited directly by the page, not inside the streamed boundary: the hero's
- * three figures describe ARAL at this school regardless of the table's
- * paging/search state, and the hero must resolve before `SchoolHeadPage`
- * renders so it can be handed through the `hero` prop (the Super Admin badge
- * row renders between hero and `children`, so the hero cannot be folded into
- * `children` instead).
- */
-async function loadAralHero({
-  view,
-}: {
-  view: SchoolHeadView;
-}): Promise<ReactNode> {
-  const { schoolId } = view;
-
+async function AralTutorsBody({ schoolId }: { schoolId: string }) {
   const programWhere: Prisma.LearnerWhereInput = {
     schoolId,
     deletedAt: null,
@@ -77,167 +30,71 @@ async function loadAralHero({
     isAralLearner: true,
   };
 
-  const [programCount, programWithoutTeacher] =await Promise.all([
-    prisma.learner.count({ where: programWhere }),
-    prisma.learner.count({ where: { ...programWhere, aralTeacherId: null } }),
-  ]);
+  const learners = await prisma.learner.findMany({
+    relationLoadStrategy: "join",
+    where: programWhere,
+    select: {
+      id: true,
+      ...NAME,
+      aralEnrolledAt: true,
+      gradeLevel: { select: { type: true } },
+      section: { select: { name: true } },
+      teacher: { select: NAME },
+      aralTeacher: { select: { id: true, ...NAME, isActive: true, deletedAt: true } },
+    },
+  });
 
-  const programWithTeacher = programCount - programWithoutTeacher;
-
-  return (
-    <SchoolHeadHero
-      eyebrow="ARAL Program"
-      eyebrowIcon={Sparkles}
-      title="ARAL learners"
-      subtitle="Assign each ARAL learner a tutor."
-      stats={
-        <>
-          <StatCard
-            title="ARAL learners"
-            value={programCount}
-            hint="In the ARAL program"
-            icon={Sparkles}
-            tone="violet"
-            denseOnPhone
-          />
-          <StatCard
-            title="With an ARAL tutor"
-            value={programWithTeacher}
-            hint="Already designated"
-            icon={UserCheck}
-            tone="emerald"
-            denseOnPhone
-          />
-          <StatCard
-            title="Awaiting an ARAL tutor"
-            value={programWithoutTeacher}
-            hint="Needs a designated teacher"
-            icon={UserX}
-            tone={programWithoutTeacher > 0 ? "amber" : "neutral"}
-            denseOnPhone
-          />
-        </>
-      }
-    />
+  const { tutors, unassigned } = groupAralLearnersByTutor(
+    learners.map((l) => ({
+      id: l.id,
+      firstName: l.firstName,
+      lastName: l.lastName,
+      aralEnrolledAt: l.aralEnrolledAt,
+      gradeLabel: GRADE_LEVEL_LABELS[l.gradeLevel.type] ?? l.gradeLevel.type,
+      sectionName: l.section?.name ?? null,
+      adviser: l.teacher,
+      aralTeacher: l.aralTeacher,
+    }))
   );
-}
 
-/** The streamed, paging/search-dependent half of the page — the table itself. */
-async function AralLearnersBody({
-  view,
-  params,
-}: {
-  view: SchoolHeadView;
-  params: ReturnType<typeof parseParams>;
-}) {
-  const { schoolId, isSuperAdminView } = view;
+  if (tutors.length === 0) {
+    return (
+      <div className="space-y-4">
+        <EmptyState
+          icon={Sparkles}
+          title="No ARAL tutors yet"
+          description="A teacher is listed here once they tutor at least one ARAL learner."
+        />
+        {unassigned.length > 0 ? <AralTutorsClient tutors={[]} unassigned={unassigned} /> : null}
+      </div>
+    );
+  }
 
-  const learnerWhere: Prisma.LearnerWhereInput = {
-    schoolId,
-    deletedAt: null,
-    archivedAt: null,
-    isAralLearner: true,
-    ...nameSearchWhere(params.q),
-  };
-
-  const [learners, learnerCount, teachers] = await Promise.all([
-    prisma.learner.findMany({
-      relationLoadStrategy: "join",
-      where: learnerWhere,
-      select: {
-        id: true,
-        fullName: true,
-        aralTeacherId: true,
-        gradeLevel: { select: { type: true } },
-        section: { select: { name: true } },
-        teacher: { select: { fullName: true } },
-      },
-      orderBy: { fullName: "asc" },
-      skip: params.skip,
-      take: params.take,
-    }),
-    prisma.learner.count({ where: learnerWhere }),
-    // The whole active roster: an ARAL-only teacher (no advisory section) is a
-    // valid designee, so this must not be narrowed to advisers. Shared with the
-    // teacher's own picker so the two can never disagree about who qualifies.
-    listAralTeachers(schoolId),
-  ]);
-
-  const rows: AralLearnerRow[] = learners.map((l) => ({
-    id: l.id,
-    fullName: l.fullName,
-    gradeLabel: GRADE_LEVEL_LABELS[l.gradeLevel.type],
-    sectionName: l.section?.name ?? null,
-    adviserName: l.teacher?.fullName ?? null,
-    aralTeacherId: l.aralTeacherId,
-  }));
-
-  const teacherOptions: AralTeacherOption[] = teachers.map((t) => ({
-    id: t.id,
-    fullName: t.name,
-    advisoryLabel: t.advisoryLabel,
-    employmentType: t.employmentType,
-  }));
-
-  return (
-    <>
-      {/* Violet is the reserved ARAL accent, so the one place it earns a whole
-          banner is here. */}
-      <Callout variant="aral">
-        An ARAL tutor is independent of who advises the learner&apos;s section —
-        designate any active teacher, including one who advises no section at all.
-        Reassign here before removing a teacher who still holds ARAL learners.
-      </Callout>
-
-      {teacherOptions.length === 0 && !isSuperAdminView ? (
-        <Callout title="No active teachers yet">
-          Approve a teacher before designating ARAL tutors.
-        </Callout>
-      ) : null}
-
-      <AralTeacherTable
-        rows={rows}
-        teachers={teacherOptions}
-        readOnly={isSuperAdminView}
-        list={{
-          page: params.page,
-          totalPages: totalPages(learnerCount),
-          totalCount: learnerCount,
-          q: params.q,
-          basePath: SCHOOL_HEAD_ROUTES.aral,
-          searchParams: {
-            schoolId: isSuperAdminView ? schoolId : undefined,
-            q: params.q || undefined,
-          },
-        }}
-      />
-    </>
-  );
+  return <AralTutorsClient tutors={tutors} unassigned={unassigned} />;
 }
 
 export default async function SchoolHeadAralPage({ searchParams }: PageProps) {
-  const raw = await searchParams;
-  const { view } = await resolveSchoolHeadView(
-    raw.schoolId,
-    SCHOOL_HEAD_ROUTES.aral
-  );
-
-  const params = parseParams(raw);
-  const hero = await loadAralHero({ view });
+  const { schoolId } = await searchParams;
+  const { view } = await resolveSchoolHeadView(schoolId, SCHOOL_HEAD_ROUTES.aral);
 
   return (
     <SchoolHeadPage
-      title="ARAL learners"
-      description="Assign each ARAL learner a tutor."
+      title="ARAL program"
       view={view}
-      hero={hero}
+      hero={
+        <SchoolHeadHero
+          title="ARAL program"
+          subtitle="ARAL tutors and the learners they teach."
+        />
+      }
+      contentClassName="space-y-4"
     >
-      <Suspense
-        key={listKey(raw, ARAL_LEARNERS_LIST_KEYS)}
-        fallback={<AralLearnersSkeleton />}
-      >
-        <AralLearnersBody view={view} params={params} />
-      </Suspense>
+      <AralProgramStatGroups />
+      <AralTutorsCard>
+        <Suspense fallback={<AralTutorsSkeleton />}>
+          <AralTutorsBody schoolId={view.schoolId} />
+        </Suspense>
+      </AralTutorsCard>
     </SchoolHeadPage>
   );
 }

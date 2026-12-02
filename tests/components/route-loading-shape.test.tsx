@@ -456,7 +456,7 @@ interface SchoolHeadHeroRoute {
  * compact title block on purpose, and are asserted separately below.
  */
 const SCHOOL_HEAD_HERO_ROUTES: SchoolHeadHeroRoute[] = [
-  { label: "aral", Boundary: SchoolHeadAralLoading, tabs: 0, heroStats: 3 },
+  { label: "aral", Boundary: SchoolHeadAralLoading, tabs: 0 },
   { label: "announcements", Boundary: SchoolHeadAnnouncementsLoading, tabs: 0 },
   { label: "ip-learners", Boundary: SchoolHeadIpLearnersLoading, tabs: 0, heroStats: 3 },
   // The list card draws its own four list tabs (All, ARAL, IP, Removed).
