@@ -1,15 +1,12 @@
 import type { ReactNode } from "react";
 import {
   BookOpenCheck,
-  CircleCheck,
-  FileWarning,
   GraduationCap,
   Scale,
   Settings2,
   Sparkles,
   UserRoundCheck,
   Users,
-  UserX,
 } from "lucide-react";
 import { Surface } from "@/components/ui/surface";
 import { Button } from "@/components/ui/button";
@@ -20,7 +17,8 @@ import { EmptyState } from "@/components/dashboard/empty-state";
 import { AttendanceTrendCard } from "@/components/dashboard/admin/attendance-trend-card";
 import { FadeScrollList } from "@/components/dashboard/admin/fade-scroll-list";
 import {
-  ComplianceRow,
+  ProgressChart,
+  ProgressRadial,
   Figure,
   MiniCard,
 } from "@/components/dashboard/admin/bento-stats";
@@ -185,16 +183,11 @@ export function SchoolHeadNewDashboard({
             </Surface>
             </IntroFade>
 
-            {/* Each row fades in on its own (ComplianceRow's IntroFade), so
-                the panel's frame stays on screen. */}
-            <Surface
-              as="section"
-              aria-label="Teacher compliance"
-              className="flex min-w-0 flex-col gap-2 p-2.5 sm:p-3"
-            >
-              <ComplianceRow
+            {/* Each cell fades in on its own (ProgressRadial's IntroFade), so
+                the card's frame and title stay on screen. */}
+            <ProgressChart label="Teacher compliance">
+              <ProgressRadial
                 title="Teachers compliance"
-                icon={CircleCheck}
                 tone="primary"
                 value={
                   monitoring
@@ -206,9 +199,8 @@ export function SchoolHeadNewDashboard({
                 unit="teachers"
                 href={hrefs.nonCompliance}
               />
-              <ComplianceRow
+              <ProgressRadial
                 title="Active teachers"
-                icon={Users}
                 tone="success"
                 value={bento?.teachers.signedIn30d ?? null}
                 total={bento?.teachers.active ?? null}
@@ -216,9 +208,8 @@ export function SchoolHeadNewDashboard({
                 unit="teachers"
                 href={hrefs.teachers}
               />
-              <ComplianceRow
+              <ProgressRadial
                 title="Tutors behind"
-                icon={UserX}
                 tone="warning"
                 value={monitoring?.aralTeachersWithPending ?? null}
                 total={monitoring?.aralTeachers ?? null}
@@ -226,9 +217,8 @@ export function SchoolHeadNewDashboard({
                 unit="ARAL tutors"
                 href={hrefs.aralMonitoring}
               />
-              <ComplianceRow
+              <ProgressRadial
                 title="Discrepancies"
-                icon={FileWarning}
                 tone="warning"
                 value={monitoring?.discrepancyTotal ?? null}
                 total={null}
@@ -236,7 +226,7 @@ export function SchoolHeadNewDashboard({
                 unit="issues"
                 href={hrefs.discrepancies}
               />
-            </Surface>
+            </ProgressChart>
           </div>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">

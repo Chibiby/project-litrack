@@ -179,7 +179,7 @@ export function SchoolQuickActionsPanel({
         >
           <Zap className="size-5" />
         </span>
-        <h2 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
+        <h2 className="text-base font-semibold tracking-tight text-foreground">
           Quick Actions
         </h2>
       </div>

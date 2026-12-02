@@ -84,7 +84,7 @@ describe("AdminBentoStats", () => {
     );
     const notUpdated = screen.getByRole("link", { name: /Not updated/ });
     expect(within(notUpdated).getByText(/Down/)).toBeTruthy();
-    expect(within(notUpdated).getByText("vs last week")).toBeTruthy();
+    expect(within(notUpdated).getByText("since last week")).toBeTruthy();
     expect(screen.getAllByText("No trend yet").length).toBeGreaterThan(0);
   });
 
