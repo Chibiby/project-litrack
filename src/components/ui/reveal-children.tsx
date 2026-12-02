@@ -3,11 +3,11 @@
 import * as React from "react";
 import { playPageIntro, whenUncovered, type IntroStage } from "@/components/ui/count-up";
 import {
-  colorTarget,
   hasFrame,
   hideTarget,
   opacityTarget,
   revealTarget,
+  tileTargets,
   type IntroTarget,
 } from "@/components/ui/intro-shapes";
 
@@ -51,11 +51,7 @@ export function useRevealChildren(
         (el): el is HTMLElement => el instanceof HTMLElement && el.getClientRects().length > 0,
       );
       const tile = hasFrame(row) ? row : kids.length === 1 && hasFrame(kids[0]) ? kids[0] : null;
-      if (!tile) return [opacityTarget(row)];
-      const inner = Array.from(tile.children).filter(
-        (el): el is HTMLElement => el instanceof HTMLElement && el.getClientRects().length > 0,
-      );
-      return [colorTarget(tile), ...inner.map(opacityTarget)];
+      return tile ? tileTargets(tile) : [opacityTarget(row)];
     });
     const anims: Animation[] = [];
     let hiders: Animation[] = [];

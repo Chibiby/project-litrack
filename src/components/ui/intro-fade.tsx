@@ -13,11 +13,11 @@ import {
   createIntroCard,
 } from "@/components/ui/intro-card-context";
 import {
-  colorTarget,
   hasFrame,
   hideTarget,
   opacityTarget,
   revealTarget,
+  tileTargets,
   type IntroTarget,
 } from "@/components/ui/intro-shapes";
 
@@ -88,7 +88,7 @@ export function IntroFade({
       const inner = boxes(el);
       if (inner.length === 0) {
         if (el.querySelector("[data-intro-fade]")) return [];
-        return [hasFrame(el) ? colorTarget(el) : opacityTarget(el)];
+        return hasFrame(el) ? tileTargets(el) : [opacityTarget(el)];
       }
       const below = inner.flatMap(fadeTargets);
       if (el.querySelector(HEADING) || hasFrame(el)) return below;

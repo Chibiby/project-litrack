@@ -10,7 +10,7 @@
  * text colour.
  */
 
-export type IntroTarget = { el: HTMLElement; by: "opacity" | "color"; color: string };
+export type IntroTarget = { el: Element; by: "opacity" | "color"; color: string };
 
 /** True when the element draws something of its own: a border, a fill or a shadow. */
 export function hasFrame(el: HTMLElement): boolean {
@@ -24,13 +24,24 @@ export function hasFrame(el: HTMLElement): boolean {
   );
 }
 
-export function opacityTarget(el: HTMLElement): IntroTarget {
+export function opacityTarget(el: Element): IntroTarget {
   return { el, by: "opacity", color: "" };
 }
 
 /** A framed box with no child boxes keeps its frame; its text colour waits. */
 export function colorTarget(el: HTMLElement): IntroTarget {
   return { el, by: "color", color: getComputedStyle(el).color };
+}
+
+/**
+ * A framed tile or button: the frame stays, its text waits by colour, and
+ * its child elements (labels, icons with a colour of their own) fade.
+ */
+export function tileTargets(tile: HTMLElement): IntroTarget[] {
+  const kids = Array.from(tile.children).filter(
+    (el) => (el instanceof HTMLElement || el instanceof SVGElement) && el.getClientRects().length > 0,
+  );
+  return [colorTarget(tile), ...kids.map(opacityTarget)];
 }
 
 /** Holds a target hidden until `reveal`. An animation, so a card's own CSS animation cannot override it. */
