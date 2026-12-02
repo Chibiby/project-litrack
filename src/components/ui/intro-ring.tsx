@@ -50,7 +50,9 @@ export function IntroRing({
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
-    const measure = () => setSize(Math.floor(el.clientWidth));
+    // The chart is the largest square the box allows, so a box sized by its
+    // parent's height (the Progress chart beside a shorter card) still fits.
+    const measure = () => setSize(Math.floor(Math.min(el.clientWidth, el.clientHeight || el.clientWidth)));
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(measure);
@@ -67,7 +69,7 @@ export function IntroRing({
   const p = percent ?? 0;
 
   return (
-    <div ref={box} className={cn("relative aspect-square w-full", className)}>
+    <div ref={box} className={cn("relative flex w-full items-center justify-center", className)}>
       {size > 0 ? (
         <RadialBarChart
           width={size}
@@ -103,7 +105,14 @@ export function IntroRing({
           ) : null}
         </RadialBarChart>
       ) : null}
-      <div className="absolute inset-0 flex flex-col items-center justify-center">{children}</div>
+      {/* Sized to the ring and a size container, so the figure inside can
+          scale with it (`cqw` units). */}
+      <div
+        className="absolute inset-0 m-auto flex flex-col items-center justify-center overflow-hidden [container-type:size]"
+        style={size > 0 ? { width: size, height: size } : undefined}
+      >
+        {children}
+      </div>
     </div>
   );
 }

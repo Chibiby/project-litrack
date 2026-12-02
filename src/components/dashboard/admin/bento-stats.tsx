@@ -335,12 +335,19 @@ export function ProgressChart({
   children: React.ReactNode;
 }) {
   return (
-    // Same padding and title as the Enrolled learners box beside it; the
-    // cells share whatever height that box sets (auto-rows-fr), so the two
-    // cards always end together.
-    <Surface as="section" aria-label={label} className="flex min-w-0 flex-col gap-4 p-4 sm:p-5">
+    // Same padding and title as the Enrolled learners box beside it. Beside
+    // it (lg and up) the card takes that box's height and adds none of its
+    // own (h-0 + min-h-full), so the Enrolled learners content sets the row
+    // (owner 2026-12-03) and the rings shrink to fit the two rows.
+    <Surface
+      as="section"
+      aria-label={label}
+      className="flex min-w-0 flex-col gap-3 p-4 sm:p-5 lg:h-0 lg:min-h-full"
+    >
       <h2 className="pt-1 text-base font-semibold tracking-tight">Progress chart</h2>
-      <div className="grid flex-1 auto-rows-fr grid-cols-2 gap-2.5 sm:gap-3">{children}</div>
+      <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-2 gap-2 sm:gap-2.5 lg:grid-rows-2">
+        {children}
+      </div>
     </Surface>
   );
 }
@@ -377,7 +384,7 @@ export function ProgressRadial({
   const colors = ROW_TONE[tone];
   const frame = cn(
     // Same frame as the ARAL mini cards: glass, hairline border, small shadow.
-    "glass-card group flex min-w-0 flex-col items-center justify-center gap-2 rounded-xl border p-3 text-center text-foreground shadow-sm sm:p-3",
+    "glass-card group flex min-h-0 min-w-0 flex-col items-center justify-center gap-1 rounded-xl border p-2 text-center text-foreground shadow-sm",
     "transition-[transform,box-shadow] duration-base ease-out hover:-translate-y-0.5 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0",
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
   );
@@ -385,9 +392,16 @@ export function ProgressRadial({
     <>
       {/* shadcn's Radial Chart - Shape; the bar grows beside its count on the
           first view after a refresh or sign-in. */}
-      <IntroRing percent={percent} barClassName={colors.ring} className="max-w-[9rem]">
-          <Figure value={value} stage={2} className="text-xl leading-none sm:text-2xl" />
-          <span className="mt-1 max-w-full truncate text-2xs leading-tight text-muted-foreground">
+      <IntroRing
+        percent={percent}
+        barClassName={colors.ring}
+        // Phones and tablets: a fixed ring. Beside the Enrolled learners box:
+        // whatever height is left in the cell.
+        className="h-28 max-w-[9rem] lg:h-auto lg:min-h-0 lg:flex-1"
+      >
+          {/* Scaled to the ring, as in shadcn's example (big figure, small label). */}
+          <Figure value={value} stage={2} className="text-[max(1rem,24cqw)] leading-none" />
+          <span className="mt-0.5 max-w-[60%] truncate text-[max(0.625rem,9cqw)] leading-tight text-muted-foreground">
             {total !== null && total > 0 ? `of ${total.toLocaleString("en-US")}` : unit}
           </span>
           {percent !== null ? (
