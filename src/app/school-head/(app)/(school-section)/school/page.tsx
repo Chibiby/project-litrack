@@ -70,6 +70,13 @@ async function GradeLevelsGrid({
               lastName: true,
               isAralLearner: true,
               aralTeacher: { select: PERSON },
+              // The Date enrolled column: the one ACTIVE enrollment.
+              enrollments: {
+                where: { status: "ACTIVE" },
+                select: { enrolledAt: true },
+                orderBy: { enrolledAt: "desc" },
+                take: 1,
+              },
             },
           },
         },

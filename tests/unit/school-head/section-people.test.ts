@@ -44,6 +44,26 @@ describe("buildSectionPeople", () => {
     expect(buildSectionPeople({ ...base, adviser: p("t1", "A", "B", { role: "SCHOOL_HEAD" }) }).adviser?.usable).toBe(false);
   });
 
+  it("gives each learner the date of their active enrollment, or null without one", () => {
+    const people = buildSectionPeople({
+      adviser: null,
+      teachers: [],
+      learners: [
+        {
+          ...p("l1", "Juan", "Cruz"),
+          isAralLearner: false,
+          aralTeacher: null,
+          enrollments: [{ enrolledAt: new Date("2026-06-15T01:30:00.000Z") }],
+        },
+        { ...p("l2", "Ana", "Abad"), isAralLearner: false, aralTeacher: null, enrollments: [] },
+      ],
+    });
+    expect(people.learners.map((l) => [l.name, l.enrolledAt])).toEqual([
+      ["Abad, Ana", null],
+      ["Cruz, Juan", "2026-06-15T01:30:00.000Z"],
+    ]);
+  });
+
   it("is empty for a section with no one in it", () => {
     expect(buildSectionPeople({ adviser: null, teachers: [], learners: [] })).toEqual({
       adviser: null,

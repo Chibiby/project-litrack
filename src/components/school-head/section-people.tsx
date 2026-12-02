@@ -3,8 +3,9 @@
 import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowRightLeft, ChevronDown, GraduationCap, Users } from "lucide-react";
+import { ArrowRightLeft, ChevronDown, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { formatSchoolDate } from "@/lib/format-datetime";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -351,7 +352,7 @@ function LearnerList({
     <section aria-label={`Learners of ${name}`} className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h4 className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-          <GraduationCap aria-hidden className="size-3.5" /> Learners
+          Learners
           <span className="font-normal tabular-nums text-muted-foreground">
             · {learners.length}
           </span>
@@ -396,6 +397,7 @@ function LearnerList({
                 #
               </TableHead>
               <TableHead className="px-2">Name</TableHead>
+              <TableHead className="w-px whitespace-nowrap px-2 max-sm:hidden">Date enrolled</TableHead>
               <TableHead className="w-px pl-2 pr-3">Status</TableHead>
             </TableRow>
           </TableHeader>
@@ -422,6 +424,15 @@ function LearnerList({
                 </TableCell>
                 <TableCell className="max-w-0 px-2">
                   <CellText>{l.name}</CellText>
+                  {/* Phone: the date sits under the name, so the name keeps its width. */}
+                  {l.enrolledAt ? (
+                    <span className="block text-xs tabular-nums text-muted-foreground sm:hidden">
+                      Enrolled {formatSchoolDate(l.enrolledAt)}
+                    </span>
+                  ) : null}
+                </TableCell>
+                <TableCell className="w-px whitespace-nowrap px-2 text-sm tabular-nums text-muted-foreground max-sm:hidden">
+                  {l.enrolledAt ? formatSchoolDate(l.enrolledAt) : <NoValue label="No active enrollment" />}
                 </TableCell>
                 <TableCell className="w-px pl-2 pr-3">
                   {l.isAral || l.pendingRequest ? (

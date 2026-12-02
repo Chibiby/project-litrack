@@ -21,6 +21,8 @@ export type SectionPersonLearner = {
   isAral: boolean;
   /** A section transfer request is already waiting for this learner. */
   pendingRequest: boolean;
+  /** When the active enrollment began (ISO instant), or null with none. */
+  enrolledAt: string | null;
 };
 
 export type SectionPeople = {
@@ -46,7 +48,12 @@ type PersonRow = {
 export type SectionPeopleSource = {
   adviser: PersonRow | null;
   teachers: { teacher: PersonRow }[];
-  learners: (PersonRow & { isAralLearner: boolean; aralTeacher: PersonRow | null })[];
+  learners: (PersonRow & {
+    isAralLearner: boolean;
+    aralTeacher: PersonRow | null;
+    /** The learner's ACTIVE enrollment (at most one), for the Date enrolled column. */
+    enrollments?: { enrolledAt: Date }[];
+  })[];
 };
 
 const ROLE_ORDER: SectionTeacherRole[] = ["ADVISER", "TEACHER", "ARAL"];
@@ -106,6 +113,7 @@ export function buildSectionPeople(
         name: personName(l),
         isAral: l.isAralLearner,
         pendingRequest: pendingLearnerIds.has(l.id),
+        enrolledAt: l.enrollments?.[0]?.enrolledAt.toISOString() ?? null,
       }))
       .sort(byName),
   };
