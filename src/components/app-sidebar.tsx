@@ -366,13 +366,16 @@ export function AppSidebar({
             )}
             aria-label="LITRACK home"
           >
-            <Image
-              src="/logo.webp"
-              alt="ARAL Program logo"
-              width={36}
-              height={48}
-              className="h-12 w-auto shrink-0"
-            />
+            {/* Snow gathers on the logo (snow-cap, globals.css). */}
+            <span className="snow-cap snow-cap-sm shrink-0">
+              <Image
+                src="/logo.webp"
+                alt="ARAL Program logo"
+                width={36}
+                height={48}
+                className="h-12 w-auto shrink-0"
+              />
+            </span>
             {!isCollapsed && (
               <div className="flex min-w-0 flex-col">
                 <span className="text-lg font-extrabold leading-tight tracking-tight text-foreground">LITRACK</span>
@@ -504,7 +507,7 @@ export function AppSidebar({
                 side="top"
                 align="start"
                 collapsed={isCollapsed}
-                className={isCollapsed ? "w-full justify-center" : "w-full justify-start"}
+                className={cn("snow-cap snow-cap-sm", isCollapsed ? "w-full justify-center" : "w-full justify-start")}
               />
               <form action={logoutAction}>
                 <SignOutButton

@@ -3,6 +3,7 @@ import { SCHOOL_TIME_ZONE, parseLocalDateKey } from "@/lib/date-keys";
 import type { DashboardQuote } from "@/lib/dashboard/quotes";
 import { PageHero } from "@/components/shell/page-hero";
 import { GreetingIntro } from "./greeting-intro";
+import { Snowman } from "@/components/dashboard/snowman";
 
 function greetingFor(hour: number): string {
   if (hour < 12) return "Good morning";
@@ -134,7 +135,10 @@ export function SchoolHeadGreetingHero({
   if (!art) {
     return (
       // Liquid glass, like the cards below it (owner 2026-12-03).
-      <section className="liquid-glass mt-2 rounded-xl px-5 py-5 lg:px-8 lg:py-6">{content}</section>
+      <section className="liquid-glass snow-cap snow-cap-lg mt-2 rounded-xl px-5 py-5 lg:px-8 lg:py-6">
+        {content}
+        <Snowman className="pointer-events-none absolute bottom-0 drop-shadow-[0_2px_3px_rgba(30,64,175,0.18)] right-6 hidden h-[88%] w-auto md:block lg:right-12" />
+      </section>
     );
   }
 

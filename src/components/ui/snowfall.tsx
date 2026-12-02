@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { cn } from "@/lib/utils";
+import { SnowClock } from "./snow-clock";
 
 /**
  * Falling snow for the app background, drawn over the light rays (owner
@@ -90,6 +91,7 @@ export function Snowfall({ className }: { className?: string }) {
       aria-hidden
       className={cn("snowfall pointer-events-none absolute inset-0 overflow-hidden", className)}
     >
+      <SnowClock />
       {SNOW.map((f) => (
         <span
           key={f.id}
