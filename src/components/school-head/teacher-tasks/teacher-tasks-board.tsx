@@ -20,6 +20,7 @@ import {
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { triggerDownload } from "@/components/reports/trigger-download";
 import { TaskStatusCell } from "@/components/school-head/teacher-tasks/task-status-cell";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { ARAL_TASK_KINDS } from "@/lib/monitoring/counts";
 import { exportTeacherTasks } from "@/lib/actions/teacher-tasks";
 import {
@@ -33,10 +34,6 @@ import { callAction } from "@/lib/ui/call-action";
 import { toastFailure } from "@/lib/ui/toast-failure";
 
 type KindFilter = TeacherTaskKind | "ALL";
-
-function plural(n: number, one: string, many: string): string {
-  return n === 1 ? one : many;
-}
 
 export function TeacherTasksBoard({
   summary,
@@ -52,7 +49,6 @@ export function TeacherTasksBoard({
   scope?: "ALL" | "ARAL";
 }) {
   const kinds: readonly TeacherTaskKind[] = scope === "ARAL" ? ARAL_TASK_KINDS : TEACHER_TASK_KINDS;
-  const who = scope === "ARAL" ? "ARAL tutor" : "teacher";
   const whoMany = scope === "ARAL" ? "ARAL tutors" : "teachers";
   const uid = useId();
   const [q, setQ] = useState("");
@@ -116,25 +112,16 @@ export function TeacherTasksBoard({
     }
   }
 
-  const exportScope = `${scopeRows.length} ${plural(scopeRows.length, who, whoMany)}${
-    kind !== "ALL" ? `, not done with ${TEACHER_TASK_LABELS[kind]}` : effectivePendingOnly ? ", with pending tasks" : ", all"
-  }. Search is not applied.`;
-
-  const periodLine = kinds.map(
-    (k) => `${TEACHER_TASK_LABELS[k]}: ${summary.periods[k]}`
-  ).join(" · ");
-
   const switchId = `${uid}-pending-only`;
 
   return (
-    <div className="flex flex-col gap-4">
-      <p className="text-xs text-muted-foreground">
-        <span className="font-medium text-foreground">Periods checked.</span> {periodLine}
-      </p>
-
+    <TooltipProvider delayDuration={150}>
+    <div className="flex flex-col">
       {/* Bleeds to the edges of the Compliance card that holds the tabs
-          (owner 2026-12-02), so the list is not a card inside a card. */}
-      <div className="-mx-3 -mb-3 border-t border-border/60 sm:-mx-4 sm:-mb-4">
+          (owner 2026-12-02), so the list is not a card inside a card. The
+          "Periods checked" and "Export covers" lines were removed (owner
+          2026-12-02), so the toolbar sits right under the tabs. */}
+      <div className="-m-3 sm:-m-4">
         <div className="flex flex-wrap items-end gap-3 border-b px-4 py-3">
           <SearchInput
             id={`${uid}-search`}
@@ -197,9 +184,6 @@ export function TeacherTasksBoard({
             </Button>
           </div>
         </div>
-        <p className="border-b px-4 py-2 text-xs text-muted-foreground">
-          Export covers {exportScope}
-        </p>
 
         {total === 0 ? (
           <EmptyState
@@ -295,5 +279,6 @@ export function TeacherTasksBoard({
         )}
       </div>
     </div>
+    </TooltipProvider>
   );
 }

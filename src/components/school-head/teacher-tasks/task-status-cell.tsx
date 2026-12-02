@@ -1,4 +1,8 @@
-import { CheckCircle2, CircleAlert, MinusCircle, type LucideIcon } from "lucide-react";
+"use client";
+
+import * as React from "react";
+import { CheckCircle2, CircleAlert, Info, MinusCircle, type LucideIcon } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TASK_STATE_LABELS, type TaskState, type TaskStatus } from "@/lib/teacher-tasks/types";
 import { cn } from "@/lib/utils";
 
@@ -35,12 +39,40 @@ export function TaskStateBadge({ state }: { state: TaskState }) {
   );
 }
 
-/** One task's badge with the sentence that explains it underneath. */
+/**
+ * One task's badge. The sentence that explains it shows in a tooltip on
+ * hover or keyboard focus, and on a tap for touch screens (owner 2026-12-02:
+ * the line under every badge made the list hard to scan). Screen readers read
+ * it with the badge.
+ */
 export function TaskStatusCell({ status }: { status: TaskStatus }) {
+  const [open, setOpen] = React.useState(false);
   return (
-    <div className="flex min-w-0 flex-col items-start gap-1">
-      <TaskStateBadge state={status.state} />
-      <p className="text-xs leading-snug text-muted-foreground">{status.detail}</p>
-    </div>
+    <Tooltip open={open} onOpenChange={setOpen} delayDuration={150}>
+      <TooltipTrigger asChild>
+        <button
+          type="button"
+          // Radix closes a tooltip when its trigger is pressed; preventing
+          // that default lets a tap (touch has no hover) toggle it instead.
+          onPointerDown={(e) => {
+            if (e.pointerType !== "mouse") e.preventDefault();
+          }}
+          onClick={(e) => {
+            e.preventDefault();
+            setOpen((o) => !o);
+          }}
+          // The info icon and the help cursor say at a glance that the badge
+          // has more to show; the ring answers the hover.
+          className="group/status inline-flex min-h-8 cursor-help items-center gap-1 rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 [&>span:first-child]:transition-shadow hover:[&>span:first-child]:ring-2 hover:[&>span:first-child]:ring-current/15 data-[state=delayed-open]:[&>span:first-child]:ring-2 data-[state=delayed-open]:[&>span:first-child]:ring-current/15"
+        >
+          <TaskStateBadge state={status.state} />
+          <Info className="size-3.5 shrink-0" aria-hidden />
+          <span className="sr-only">: {status.detail}</span>
+        </button>
+      </TooltipTrigger>
+      <TooltipContent side="top" className="max-w-64" aria-hidden>
+        {status.detail}
+      </TooltipContent>
+    </Tooltip>
   );
 }
