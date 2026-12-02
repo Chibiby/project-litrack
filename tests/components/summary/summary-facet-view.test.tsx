@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactElement, ReactNode } from "react";
+import { cloneElement } from "react";
 import { SummaryFacetView } from "@/components/summary/summary-facet-view";
 
 /**
@@ -105,7 +106,26 @@ function findElementNamed(node: ReactNode, name: string): ReactElement | null {
 
 async function runAsync(el: ReactElement): Promise<ReactNode> {
   const fn = el.type as (props: unknown) => Promise<ReactNode>;
-  return fn(el.props);
+  return resolveParts(await fn(el.props));
+}
+
+/**
+ * The tables stream in parts (`SectionPart`, an async server component, each
+ * part nesting the next behind Suspense). jsdom cannot render async
+ * components, so run each part in place, as the server would.
+ */
+async function resolveParts(node: ReactNode): Promise<ReactNode> {
+  if (node == null || typeof node !== "object") return node;
+  if (Array.isArray(node)) return Promise.all(node.map(resolveParts));
+  const el = node as ReactElement;
+  if (!("type" in el)) return node;
+  if (typeof el.type === "function" && el.type.name === "SectionPart") {
+    const fn = el.type as (props: unknown) => Promise<ReactNode>;
+    return resolveParts(await fn(el.props));
+  }
+  const props = el.props as { children?: ReactNode } | undefined;
+  if (props?.children === undefined) return node;
+  return cloneElement(el, undefined, await resolveParts(props.children));
 }
 
 describe("SummaryFacetView — division scope, By school, no district picked", () => {

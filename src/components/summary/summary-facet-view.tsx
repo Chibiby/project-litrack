@@ -1,4 +1,4 @@
-import { Suspense, cache } from "react";
+import { Suspense, cache, type ReactNode } from "react";
 import { Building2 } from "lucide-react";
 import type { AdminScope, SummaryScope } from "@/lib/auth/admin-scope";
 import { formatLocalDateKey, schoolToday } from "@/lib/date-keys";
@@ -41,7 +41,11 @@ import {
   SummaryExportMenu,
   type SummaryExportRequest,
 } from "./summary-export-menu";
-import { SummarySectionCard } from "./summary-section-card";
+import {
+  SummarySectionCard,
+  SummarySectionCardSkeleton,
+} from "./summary-section-card";
+import { partitionSections } from "./section-parts";
 import { SummaryListCard } from "./summary-list-card";
 import { SummaryNotes } from "./summary-notes";
 import { FullCompliancePanel } from "./full-compliance-panel";
@@ -415,6 +419,15 @@ async function SummaryFacetResults({
     };
   };
 
+  const lists =
+    result.lists.length > 0 ? (
+      <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-2">
+        {result.lists.map((list) => (
+          <SummaryListCard key={list.id} list={list} />
+        ))}
+      </div>
+    ) : null;
+
   return (
     <div className="min-w-0 space-y-4">
       <SummaryNotes notes={result.notes} gaps={result.gaps} />
@@ -464,30 +477,100 @@ async function SummaryFacetResults({
           ) : null}
 
           {result.sections.length === 0 ? (
-            <EmptyState
-              title="Nothing recorded yet"
-              description="No figures exist for this summary in the chosen scope and period."
-            />
-          ) : (
-            result.sections.map((section) => (
-              <SummarySectionCard
-                key={section.id}
-                section={section}
-                level={result.level}
-                paging={pageOf(section)}
+            <>
+              <EmptyState
+                title="Nothing recorded yet"
+                description="No figures exist for this summary in the chosen scope and period."
               />
-            ))
+              {lists}
+            </>
+          ) : (
+            <SectionPart
+              cards={result.sections.map((section) => ({
+                section,
+                paging: pageOf(section),
+              }))}
+              level={result.level}
+              parts={partitionSections(result.sections.length)}
+              index={0}
+              tail={lists}
+            />
           )}
-
-          {result.lists.length > 0 ? (
-            <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-2">
-              {result.lists.map((list) => (
-                <SummaryListCard key={list.id} list={list} />
-              ))}
-            </div>
-          ) : null}
         </>
       )}
     </div>
+  );
+}
+
+type SectionCardInput = { section: SummarySection; paging?: SchoolPaging };
+
+/**
+ * Lets the parts already rendered reach the browser before the next part is
+ * drawn. A part that awaits nothing would render in the same pass as the one
+ * before it and be sent with it; one macrotask is enough for React to flush
+ * the finished parts first.
+ */
+function nextTask(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+/**
+ * One part of a facet's tables (`partitionSections`), then the next part
+ * behind its own Suspense boundary. The figures are computed once, before
+ * part 1; what is split is the drawing and sending of the tables, the slow
+ * step of a summary page. Part 1 (the top two tables) arrives first, and each
+ * later part only starts once the one before it has been sent, so the page is
+ * readable while the rest streams in. `tail` (the facet's lists) follows the
+ * last part.
+ */
+async function SectionPart({
+  cards,
+  level,
+  parts,
+  index,
+  tail,
+}: {
+  cards: SectionCardInput[];
+  level: SummaryLevel;
+  parts: [number, number][];
+  index: number;
+  tail: ReactNode;
+}) {
+  if (index > 0) await nextTask();
+  const [start, end] = parts[index]!;
+  const last = index === parts.length - 1;
+  return (
+    <>
+      {cards.slice(start, end).map(({ section, paging }) => (
+        <SummarySectionCard
+          key={section.id}
+          section={section}
+          level={level}
+          paging={paging}
+        />
+      ))}
+      {last ? (
+        tail
+      ) : (
+        <Suspense
+          fallback={cards.slice(end).map(({ section, paging }) => (
+            <SummarySectionCardSkeleton
+              key={section.id}
+              section={section}
+              level={level}
+              paging={paging}
+            />
+          ))}
+        >
+          <SectionPart
+            cards={cards}
+            level={level}
+            parts={parts}
+            index={index + 1}
+            tail={tail}
+          />
+        </Suspense>
+      )}
+    </>
   );
 }
