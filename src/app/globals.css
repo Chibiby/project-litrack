@@ -763,6 +763,40 @@
   animation-fill-mode: both;
 }
 
+/* Light mode only: the pale rays wash out on the light ground, so every ray
+   takes a deeper blue, and every third ray a deep cobalt shade (owner
+   2026-12-03), and shows stronger. The ray colours are inline styles, hence
+   !important. */
+@keyframes light-ray-deep {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) rotate(var(--ray-rotate-from));
+  }
+  45% {
+    opacity: min(1, calc(var(--ray-intensity) * 1.6));
+    transform: translateX(-50%) rotate(var(--ray-rotate-to));
+  }
+  91%,
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) rotate(var(--ray-rotate-from));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.dark) .light-ray {
+    animation-name: light-ray-deep;
+  }
+}
+
+html:not(.dark) .light-ray {
+  filter: blur(var(--light-rays-blur)) brightness(0.62) saturate(1.6) !important;
+}
+
+html:not(.dark) .light-ray:nth-child(3n) {
+  filter: blur(var(--light-rays-blur)) brightness(0.4) saturate(2) !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .light-ray {
     animation: none;
