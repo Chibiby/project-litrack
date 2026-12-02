@@ -12,6 +12,14 @@ import {
   IntroCardContext,
   createIntroCard,
 } from "@/components/ui/intro-card-context";
+import {
+  colorTarget,
+  hasFrame,
+  hideTarget,
+  opacityTarget,
+  revealTarget,
+  type IntroTarget,
+} from "@/components/ui/intro-shapes";
 
 /** One card's fade. Its count starts when this ends. */
 export const CARD_FADE_MS = 500;
@@ -64,11 +72,36 @@ export function IntroFade({
         if (getComputedStyle(el).display === "contents") return boxes(el);
         return el.getClientRects().length > 0 ? [el] : [];
       });
+    // Like the Progress chart card (owner 2026-12-03): the card's title and
+    // the frames of the tiles inside it stay on screen; only what is inside
+    // those frames waits. A block holding a heading is looked through, so
+    // the heading stays and its siblings fade; a block with a visible frame
+    // (border, fill, shadow) is looked through too, so its frame stays and
+    // its contents fade. A plain block is looked through only when something
+    // below it stays (a framed tile in a list), and a block whose only boxes
+    // are nested IntroFades is left to them. Anything else fades whole.
+    const HEADING = "h1, h2, h3";
+    // A framed tile or button with only text and icons in it keeps its frame
+    // and waits by its text colour.
+    const fadeTargets = (el: HTMLElement): IntroTarget[] => {
+      if (el.matches(HEADING)) return [];
+      const inner = boxes(el);
+      if (inner.length === 0) {
+        if (el.querySelector("[data-intro-fade]")) return [];
+        return [hasFrame(el) ? colorTarget(el) : opacityTarget(el)];
+      }
+      const below = inner.flatMap(fadeTargets);
+      if (el.querySelector(HEADING) || hasFrame(el)) return below;
+      const keepsSomething =
+        below.length !== inner.length ||
+        below.some((t, i) => t.el !== inner[i] || t.by !== "opacity");
+      return keepsSomething ? below : [opacityTarget(el)];
+    };
     const cards = boxes(wrapper);
     const targets = cards.flatMap((card) => {
       const inner = boxes(card);
-      if (inner.length > 0) return inner;
-      return card.querySelector("[data-intro-fade]") ? [] : [card];
+      if (inner.length > 0) return inner.flatMap(fadeTargets);
+      return card.querySelector("[data-intro-fade]") ? [] : [opacityTarget(card)];
     });
     // No Web Animations (an old browser): show the card as it is.
     if (targets.length === 0 || typeof wrapper.animate !== "function") {
@@ -78,9 +111,7 @@ export function IntroFade({
     }
     // Hidden by an animation, not an inline style, so a card's own CSS
     // animation cannot override it.
-    let hiders = targets.map((el) =>
-      el.animate({ opacity: [0, 0] }, { duration: 0, fill: "forwards" }),
-    );
+    let hiders = targets.map(hideTarget);
     arm();
 
     const anims: Animation[] = [];
@@ -90,22 +121,16 @@ export function IntroFade({
     const reveal = () => {
       for (const h of hiders) h.cancel();
       hiders = [];
-      for (const el of targets) {
+      for (const t of targets) {
         anims.push(
-          el.animate(
-            [
-              { opacity: 0, transform: "translateY(12px)" },
-              { opacity: 1, transform: "none" },
-            ],
-            { duration: CARD_FADE_MS, easing: EASE_OUT, fill: "backwards" },
-          ),
+          revealTarget(t, { duration: CARD_FADE_MS, easing: EASE_OUT, fill: "backwards" }, 12),
         );
       }
       shownTimer = window.setTimeout(() => card.show(true), CARD_FADE_MS);
     };
     // Watch the frame, which stays visible: Chromium never reports an
     // element held at opacity 0 by an animation as intersecting.
-    const frame = cards[0] ?? targets[0];
+    const frame = cards[0] ?? targets[0].el;
     const cancelSeen = whenOnScreen(
       frame,
       () => {

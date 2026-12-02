@@ -2,6 +2,14 @@
 
 import * as React from "react";
 import { playPageIntro, whenUncovered, type IntroStage } from "@/components/ui/count-up";
+import {
+  colorTarget,
+  hasFrame,
+  hideTarget,
+  opacityTarget,
+  revealTarget,
+  type IntroTarget,
+} from "@/components/ui/intro-shapes";
 
 /** One row's rise and fade (slowed on owner request 2026-11-29). */
 const REVEAL_MS = 900;
@@ -34,6 +42,21 @@ export function useRevealChildren(
       (row) => row.getClientRects().length > 0,
     );
     if (rows.length === 0) return;
+    // A row that is a framed tile (itself, or the one link or button it
+    // holds) keeps its frame on screen while it waits, like the Progress
+    // chart rows (owner 2026-12-03); only its text, icons and inner blocks
+    // fade in. Any other row fades in whole.
+    const rowTargets: IntroTarget[][] = rows.map((row) => {
+      const kids = Array.from(row.children).filter(
+        (el): el is HTMLElement => el instanceof HTMLElement && el.getClientRects().length > 0,
+      );
+      const tile = hasFrame(row) ? row : kids.length === 1 && hasFrame(kids[0]) ? kids[0] : null;
+      if (!tile) return [opacityTarget(row)];
+      const inner = Array.from(tile.children).filter(
+        (el): el is HTMLElement => el instanceof HTMLElement && el.getClientRects().length > 0,
+      );
+      return [colorTarget(tile), ...inner.map(opacityTarget)];
+    });
     const anims: Animation[] = [];
     let hiders: Animation[] = [];
     const cancel = playPageIntro(
@@ -41,21 +64,21 @@ export function useRevealChildren(
       () => {
         for (const h of hiders) h.cancel();
         hiders = [];
-        rows.forEach((row, i) => {
-          anims.push(
-            row.animate(
-              [
-                { opacity: 0, transform: "translateY(16px)" },
-                { opacity: 1, transform: "none" },
-              ],
-              {
-                duration: REVEAL_MS,
-                delay: Math.min(i, REVEAL_MAX_STEPS) * REVEAL_STAGGER_MS,
-                easing: EASE_OUT,
-                fill: "backwards",
-              },
-            ),
-          );
+        rowTargets.forEach((targets, i) => {
+          for (const t of targets) {
+            anims.push(
+              revealTarget(
+                t,
+                {
+                  duration: REVEAL_MS,
+                  delay: Math.min(i, REVEAL_MAX_STEPS) * REVEAL_STAGGER_MS,
+                  easing: EASE_OUT,
+                  fill: "backwards",
+                },
+                16,
+              ),
+            );
+          }
         });
       },
       stage,
@@ -64,9 +87,7 @@ export function useRevealChildren(
     if (!cancel) return;
     // Hide the rows with an animation, not an inline style: a list's own CSS
     // animation (FadeScrollList's scroll fade) would override inline opacity.
-    hiders = rows.map((row) =>
-      row.animate({ opacity: [0, 0] }, { duration: 0, fill: "forwards" }),
-    );
+    hiders = rowTargets.flat().map(hideTarget);
     return () => {
       cancel();
       for (const a of [...anims, ...hiders]) a.cancel();
