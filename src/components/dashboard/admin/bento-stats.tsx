@@ -292,9 +292,18 @@ export function MiniCard({
 export type RowTone = "primary" | "success" | "warning";
 
 const ROW_TONE: Record<RowTone, { icon: string; ring: string }> = {
-  primary: { icon: "bg-primary text-white dark:bg-blue-600", ring: "stroke-primary dark:stroke-blue-500" },
-  success: { icon: "bg-success-500/15 text-success-strong", ring: "stroke-success-500" },
-  warning: { icon: "bg-warning-500/15 text-warning-strong", ring: "stroke-warning-500" },
+  primary: {
+    icon: "bg-primary text-white dark:bg-blue-600",
+    ring: "[&_.recharts-radial-bar-sector]:fill-primary dark:[&_.recharts-radial-bar-sector]:fill-blue-500",
+  },
+  success: {
+    icon: "bg-success-500/15 text-success-strong",
+    ring: "[&_.recharts-radial-bar-sector]:fill-success-500",
+  },
+  warning: {
+    icon: "bg-warning-500/15 text-warning-strong",
+    ring: "[&_.recharts-radial-bar-sector]:fill-warning-500",
+  },
 };
 
 /**
@@ -374,10 +383,9 @@ export function ProgressRadial({
   );
   const content = (
     <>
-      <div className="relative aspect-square w-full max-w-[8.5rem]">
-        {/* The arc grows from 0 beside its count on the first view after a refresh or sign-in. */}
-        <IntroRing percent={percent} arcClassName={colors.ring} stage={2} className="size-full" />
-        <div className="absolute inset-0 flex flex-col items-center justify-center px-3">
+      {/* shadcn's Radial Chart - Shape; the bar grows beside its count on the
+          first view after a refresh or sign-in. */}
+      <IntroRing percent={percent} barClassName={colors.ring} className="max-w-[9rem]">
           <Figure value={value} stage={2} className="text-xl leading-none sm:text-2xl" />
           <span className="mt-1 max-w-full truncate text-2xs leading-tight text-muted-foreground">
             {total !== null && total > 0 ? `of ${total.toLocaleString("en-US")}` : unit}
@@ -387,8 +395,7 @@ export function ProgressRadial({
               {percent}% of {total!.toLocaleString("en-US")} {unit}
             </span>
           ) : null}
-        </div>
-      </div>
+      </IntroRing>
       <div className="flex w-full min-w-0 flex-col items-center gap-0.5">
         {/* The ring carries the tone; the title may wrap to two lines on narrow cells. */}
         <span className="line-clamp-2 max-w-full text-xs font-medium leading-snug sm:text-sm">{title}</span>
