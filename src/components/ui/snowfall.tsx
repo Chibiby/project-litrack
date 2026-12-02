@@ -1,6 +1,5 @@
 import type { CSSProperties } from "react";
 import { cn } from "@/lib/utils";
-import { SnowClock } from "./snow-clock";
 
 /**
  * Falling snow for the app background, drawn over the light rays (owner
@@ -38,8 +37,8 @@ function seededRandom(seed: number): () => number {
   };
 }
 
-const SNOW_COUNT = 80;
-const FLAKE_COUNT = 12;
+const SNOW_COUNT = 60;
+const FLAKE_COUNT = 8;
 
 function createSnow(): Flake[] {
   const random = seededRandom(0x5e0f);
@@ -47,16 +46,17 @@ function createSnow(): Flake[] {
     const star = id >= SNOW_COUNT;
     // Bigger dots sit "nearer": they fall faster.
     const depth = random();
-    const fall = star ? 16 + random() * 10 : 10 + (1 - depth) * 14;
+    // Slow and light (owner 2026-12-03): 22-46s to cross the screen.
+    const fall = star ? 32 + random() * 14 : 22 + (1 - depth) * 24;
     return {
       id,
       left: random() * 100,
-      size: star ? 10 + random() * 8 : 2 + depth * 4,
-      opacity: star ? 0.7 + random() * 0.25 : 0.45 + depth * 0.45,
+      size: star ? 8 + random() * 5 : 1.5 + depth * 3,
+      opacity: star ? 0.45 + random() * 0.2 : 0.3 + depth * 0.35,
       fall,
       delay: -random() * fall,
       sway: 12 + random() * 28,
-      swayTime: 3 + random() * 4,
+      swayTime: 5 + random() * 4,
       star,
     };
   });
@@ -91,7 +91,6 @@ export function Snowfall({ className }: { className?: string }) {
       aria-hidden
       className={cn("snowfall pointer-events-none absolute inset-0 overflow-hidden", className)}
     >
-      <SnowClock />
       {SNOW.map((f) => (
         <span
           key={f.id}
