@@ -135,8 +135,6 @@ function AppShellFallback({
           className="fixed inset-0 -z-10"
           color="rgba(120, 175, 255, 0.35)"
           palette={APP_RAY_PALETTE}
-          count={16}
-          length="135vh"
         />
         <AppSidebar
           role={role}
