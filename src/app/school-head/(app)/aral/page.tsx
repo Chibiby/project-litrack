@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { Suspense, cache } from "react";
 import type { Prisma } from "@prisma/client";
 import { Sparkles } from "lucide-react";
 import { prisma } from "@/lib/prisma";
@@ -9,10 +9,12 @@ import { SchoolHeadPage } from "@/components/school-head/school-head-page";
 import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { AralProgramStatGroups } from "@/components/school-head/aral-program/stat-groups";
+import { StatGroupSkeleton } from "@/components/admin/management/summary-cards";
+import { classifyAralTeacher, ARAL_TEACHER_DEPED, ARAL_TEACHER_NON_DEPED } from "@/lib/summary/queries/aral";
 import { AralTutorsCard } from "@/components/school-head/aral-program/aral-tutors-card";
 import { AralTutorsSkeleton } from "@/components/school-head/aral-program/aral-tutors-skeleton";
 import { AralTutorsClient } from "@/components/school-head/aral-program/aral-tutors-client";
-import { groupAralLearnersByTutor } from "@/components/school-head/aral-program/tutors";
+import { aralProgramStats, groupAralLearnersByTutor } from "@/components/school-head/aral-program/tutors";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +24,11 @@ interface PageProps {
 
 const NAME = { firstName: true, lastName: true } as const;
 
-async function AralTutorsBody({ schoolId }: { schoolId: string }) {
+/**
+ * The school's ARAL learners grouped by tutor. `cache` so the stat groups and
+ * the tutor list share one query per request.
+ */
+const loadAralProgram = cache(async (schoolId: string) => {
   const programWhere: Prisma.LearnerWhereInput = {
     schoolId,
     deletedAt: null,
@@ -40,11 +46,19 @@ async function AralTutorsBody({ schoolId }: { schoolId: string }) {
       gradeLevel: { select: { type: true } },
       section: { select: { name: true } },
       teacher: { select: NAME },
-      aralTeacher: { select: { id: true, ...NAME, isActive: true, deletedAt: true } },
+      aralTeacher: {
+        select: {
+          id: true,
+          ...NAME,
+          isActive: true,
+          deletedAt: true,
+          teacherProfile: { select: { employmentType: true, designation: true } },
+        },
+      },
     },
   });
 
-  const { tutors, unassigned } = groupAralLearnersByTutor(
+  return groupAralLearnersByTutor(
     learners.map((l) => ({
       id: l.id,
       firstName: l.firstName,
@@ -53,9 +67,26 @@ async function AralTutorsBody({ schoolId }: { schoolId: string }) {
       gradeLabel: GRADE_LEVEL_LABELS[l.gradeLevel.type] ?? l.gradeLevel.type,
       sectionName: l.section?.name ?? null,
       adviser: l.teacher,
-      aralTeacher: l.aralTeacher,
+      aralTeacher: l.aralTeacher && {
+        ...l.aralTeacher,
+        kind: tutorKind(l.aralTeacher.teacherProfile),
+      },
     }))
   );
+});
+
+/** DepEd or volunteer by the summaries' one rule; null when the profile answers neither. */
+function tutorKind(profile: { employmentType: string | null; designation: string | null } | null) {
+  const kind = classifyAralTeacher(profile?.employmentType ?? null, profile?.designation ?? null);
+  return kind === ARAL_TEACHER_DEPED ? "DEPED" : kind === ARAL_TEACHER_NON_DEPED ? "NON_DEPED" : null;
+}
+
+async function AralStatsBody({ schoolId }: { schoolId: string }) {
+  return <AralProgramStatGroups stats={aralProgramStats(await loadAralProgram(schoolId))} />;
+}
+
+async function AralTutorsBody({ schoolId }: { schoolId: string }) {
+  const { tutors, unassigned } = await loadAralProgram(schoolId);
 
   if (tutors.length === 0) {
     return (
@@ -89,7 +120,9 @@ export default async function SchoolHeadAralPage({ searchParams }: PageProps) {
       }
       contentClassName="space-y-4"
     >
-      <AralProgramStatGroups />
+      <Suspense fallback={<StatGroupSkeleton variant="teachers" />}>
+        <AralStatsBody schoolId={view.schoolId} />
+      </Suspense>
       <AralTutorsCard>
         <Suspense fallback={<AralTutorsSkeleton />}>
           <AralTutorsBody schoolId={view.schoolId} />

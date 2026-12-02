@@ -19,8 +19,12 @@ export type AralTutor = {
   name: string;
   /** Deactivated or removed: still listed, because the learners still point at them. */
   inactive: boolean;
+  /** DepEd tutor, Non-DepEd ARAL volunteer, or not answered (`classifyAralTeacher`). */
+  kind: AralTutorKind;
   learners: AralTutorLearner[];
 };
+
+export type AralTutorKind = "DEPED" | "NON_DEPED" | null;
 
 type Person = { firstName: string; lastName: string };
 
@@ -30,7 +34,9 @@ export type AralLearnerSource = Person & {
   gradeLabel: string;
   sectionName: string | null;
   adviser: Person | null;
-  aralTeacher: (Person & { id: string; isActive: boolean; deletedAt: Date | null }) | null;
+  aralTeacher:
+    | (Person & { id: string; isActive: boolean; deletedAt: Date | null; kind?: AralTutorKind })
+    | null;
 };
 
 export type AralTutorGroups = {
@@ -70,6 +76,7 @@ export function groupAralLearnersByTutor(rows: readonly AralLearnerSource[]): Ar
         id: t.id,
         name: personName(t),
         inactive: !t.isActive || Boolean(t.deletedAt),
+        kind: t.kind ?? null,
         learners: [],
       };
       tutors.set(t.id, tutor);
@@ -81,5 +88,36 @@ export function groupAralLearnersByTutor(rows: readonly AralLearnerSource[]): Ar
   return {
     tutors: [...tutors.values()].sort(byName),
     unassigned: unassigned.sort(byName),
+  };
+}
+
+export type AralProgramStats = {
+  tutors: number;
+  /** Every ARAL learner, with a tutor or not. */
+  learners: number;
+  deped: number;
+  volunteers: number;
+  /** Learners with a tutor per tutor, one decimal; null with no tutors. */
+  averagePerTutor: number | null;
+  /** The four tutors with the most learners, then everyone else as "Others". */
+  ring: { name: string; value: number }[];
+};
+
+const RING_TOP = 4;
+
+/** The figures above the ARAL tutor list (owner 2026-12-02). */
+export function aralProgramStats({ tutors, unassigned }: AralTutorGroups): AralProgramStats {
+  const tutored = tutors.reduce((n, t) => n + t.learners.length, 0);
+  const ranked = [...tutors].sort((a, b) => b.learners.length - a.learners.length || byName(a, b));
+  const ring = ranked.slice(0, RING_TOP).map((t) => ({ name: t.name, value: t.learners.length }));
+  const rest = ranked.slice(RING_TOP).reduce((n, t) => n + t.learners.length, 0);
+  if (ranked.length > RING_TOP) ring.push({ name: "Others", value: rest });
+  return {
+    tutors: tutors.length,
+    learners: tutored + unassigned.length,
+    deped: tutors.filter((t) => t.kind === "DEPED").length,
+    volunteers: tutors.filter((t) => t.kind === "NON_DEPED").length,
+    averagePerTutor: tutors.length === 0 ? null : Math.round((tutored / tutors.length) * 10) / 10,
+    ring,
   };
 }

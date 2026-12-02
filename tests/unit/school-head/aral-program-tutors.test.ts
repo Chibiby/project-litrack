@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  aralProgramStats,
   groupAralLearnersByTutor,
   type AralLearnerSource,
 } from "@/components/school-head/aral-program/tutors";
@@ -84,5 +85,66 @@ describe("groupAralLearnersByTutor", () => {
       adviserName: "Lopez, Maria",
       aralSince: since.toISOString(),
     });
+  });
+});
+
+describe("aralProgramStats", () => {
+  const deped = (id: string, lastName: string) => ({
+    ...tutor(id, lastName),
+    kind: "DEPED" as const,
+  });
+  const volunteer = (id: string, lastName: string) => ({
+    ...tutor(id, lastName),
+    kind: "NON_DEPED" as const,
+  });
+
+  it("counts tutors, learners, DepEd tutors, volunteers and the average per tutor", () => {
+    const a = deped("a", "Abad");
+    const b = volunteer("b", "Bato");
+    const groups = groupAralLearnersByTutor([
+      learner("1", "One", a),
+      learner("2", "Two", a),
+      learner("3", "Three", a),
+      learner("4", "Four", b),
+      learner("5", "Five", null),
+    ]);
+    const stats = aralProgramStats(groups);
+    expect(stats).toMatchObject({ tutors: 2, learners: 5, deped: 1, volunteers: 1, averagePerTutor: 2 });
+  });
+
+  it("rounds the average to one decimal and is null with no tutors", () => {
+    const a = deped("a", "Abad");
+    const b = deped("b", "Bato");
+    const c = deped("c", "Cruz");
+    const groups = groupAralLearnersByTutor([
+      learner("1", "One", a),
+      learner("2", "Two", a),
+      learner("3", "Three", b),
+      learner("4", "Four", c),
+    ]);
+    expect(aralProgramStats(groups).averagePerTutor).toBe(1.3);
+    expect(aralProgramStats(groupAralLearnersByTutor([learner("1", "One", null)])).averagePerTutor).toBeNull();
+  });
+
+  it("rings the four tutors with the most learners, then the rest as Others", () => {
+    const t = ["a", "b", "c", "d", "e", "f"].map((id) => deped(id, id.toUpperCase()));
+    const counts = [1, 5, 2, 4, 3, 1];
+    const rows = t.flatMap((tt, i) =>
+      Array.from({ length: counts[i]! }, (_, k) => learner(`${tt.id}${k}`, `L${k}`, tt))
+    );
+    const ring = aralProgramStats(groupAralLearnersByTutor(rows)).ring;
+    expect(ring.map((r) => [r.name, r.value])).toEqual([
+      ["B, Ana", 5],
+      ["D, Ana", 4],
+      ["E, Ana", 3],
+      ["C, Ana", 2],
+      ["Others", 2],
+    ]);
+  });
+
+  it("leaves Others out when there are four tutors or fewer", () => {
+    const a = deped("a", "Abad");
+    const ring = aralProgramStats(groupAralLearnersByTutor([learner("1", "One", a)])).ring;
+    expect(ring.map((r) => r.name)).toEqual(["Abad, Ana"]);
   });
 });
