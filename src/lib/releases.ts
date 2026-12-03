@@ -135,6 +135,23 @@ export type ReleaseWelcome = {
  */
 export const RELEASES: readonly Release[] = [
   {
+    version: "2.88.2",
+    date: "2026-12-03",
+    title: "The logo's Santa hat faces the other way",
+    // A tiny visual touch: listed at /releases, no pop-up for anyone.
+    announce: false,
+    fixes: [
+      {
+        text: "Nothing changes on your pages in this update; it only touches the Super Admin console.",
+        roles: ["TEACHER", "SCHOOL_HEAD", "DISTRICT_ADMIN"],
+      },
+      {
+        text: "The Santa hat on the LITRACK logo now tips the other way.",
+        roles: ["SUPER_ADMIN"],
+      },
+    ],
+  },
+  {
     version: "2.88.1",
     date: "2026-12-03",
     title: "Holiday touches in the Super Admin console",

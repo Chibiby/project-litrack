@@ -375,7 +375,7 @@ export function AppSidebar({
                 height={48}
                 className="h-12 w-auto"
               />
-              <SantaHat className="absolute -left-1 -top-3 h-6 w-8 -rotate-12 drop-shadow-sm" />
+              <SantaHat className="absolute -right-1 -top-3 h-6 w-8 -scale-x-100 rotate-12 drop-shadow-sm" />
             </span>
             {!isCollapsed && (
               <div className="flex min-w-0 flex-col">
