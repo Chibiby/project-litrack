@@ -135,6 +135,27 @@ export type ReleaseWelcome = {
  */
 export const RELEASES: readonly Release[] = [
   {
+    version: "2.88.1",
+    date: "2026-12-03",
+    title: "Holiday touches in the Super Admin console",
+    // Small visual touches: listed at /releases, no pop-up for anyone.
+    announce: false,
+    fixes: [
+      {
+        text: "Nothing changes on your pages in this update; it only touches the Super Admin console.",
+        roles: ["TEACHER", "SCHOOL_HEAD", "DISTRICT_ADMIN"],
+      },
+      {
+        text: "The School Heads and District Admins lists no longer repeat the page name beside the search box, like Learners and Teachers.",
+        roles: ["SUPER_ADMIN"],
+      },
+      {
+        text: "More snow falls behind the console, and the LITRACK logo wears a Santa hat for the holidays.",
+        roles: ["SUPER_ADMIN"],
+      },
+    ],
+  },
+  {
     version: "2.88.0",
     date: "2026-12-03",
     title: "A new look for the Super Admin console",
