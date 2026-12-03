@@ -135,6 +135,35 @@ export type ReleaseWelcome = {
  */
 export const RELEASES: readonly Release[] = [
   {
+    version: "2.88.0",
+    date: "2026-12-03",
+    title: "A new look for the Super Admin console",
+    announce: true,
+    fixes: [
+      "If you open the sign-in page while you are still signed in, LITRACK now takes you straight to your home page.",
+      {
+        text: "The dashboard has a new layout: enrolment and ARAL figures with trend chips, a progress chart, an attendance trend you can switch between this month, this week and this school year, and Quick Actions at the top.",
+        roles: ["SUPER_ADMIN"],
+      },
+      {
+        text: "Learners, Teachers, School Heads, Schools, District Admins and Transfers share one layout: figures and a chart on top, tabs over the list, and a panel beside the list that shows the person or school you click.",
+        roles: ["SUPER_ADMIN"],
+      },
+      {
+        text: "Every list has search, filters, sort, column choice, rows per page, a compact row spacing switch and Export to Excel in one toolbar.",
+        roles: ["SUPER_ADMIN"],
+      },
+      {
+        text: "The header, side menu and cards are clear glass, and the console opens in dark mode unless you picked light.",
+        roles: ["SUPER_ADMIN"],
+      },
+      {
+        text: "Pages show their real shape while they load, and the demo school no longer appears in any admin list or count.",
+        roles: ["SUPER_ADMIN"],
+      },
+    ],
+  },
+  {
     version: "2.87.1",
     date: "2026-11-25",
     title: "Faster summaries and learner lists",

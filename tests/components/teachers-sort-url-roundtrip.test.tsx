@@ -1,11 +1,19 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactElement } from "react";
 
 /**
- * The School Head Teachers list hands `TeachersActiveTable` a `list` built by
- * the real `page.tsx` (the walk-the-element-tree technique
- * `teachers-page-sort-wiring.test.ts` uses for an async Server Component),
+ * The School Head Teachers list threads `sort` through `page.tsx` into the
+ * `list.searchParams` bag that `LearnerPagination`, the advisory filter, and
+ * the search box all rebuild their hrefs from — none of them read
+ * `useSearchParams()` themselves. Miss `sort` in that bag and every one of
+ * those navigations silently resets the list to `alphabetical` (the
+ * newest-N-teachers scenario in the bug report: page 2 becomes alphabetical
+ * page 2, not the next 20 by date added).
+ *
+ * This test drives the real `page.tsx` (the same walk-the-element-tree
+ * technique `teachers-page-sort-wiring.test.ts` uses for an async Server
+ * Component) to get the exact `list` prop it hands to `TeachersActiveTable`,
  * then renders that table and exercises every navigation path a user has.
  */
 
@@ -21,11 +29,10 @@ beforeAll(() => {
 });
 
 const push = vi.fn();
-let currentQuery = "";
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push, refresh: vi.fn(), prefetch: vi.fn(), replace: vi.fn() }),
   usePathname: () => "/school-head/teachers",
-  useSearchParams: () => new URLSearchParams(currentQuery),
+  useSearchParams: () => new URLSearchParams(""),
 }));
 
 vi.mock("sonner", () => ({
@@ -78,7 +85,7 @@ vi.mock("@/lib/school-head/view", () => ({
 const { default: TeachersPage } = await import(
   "@/app/school-head/(app)/teachers/page"
 );
-const { TeachersActiveTable } = await import("@/components/teachers-active-table");
+const { TeachersActiveTable } = await import("@/legacy/components/teachers-active-table");
 type ActiveTeacherRowType = Parameters<typeof TeachersActiveTable>[0]["rows"][number];
 type TableListProp = NonNullable<Parameters<typeof TeachersActiveTable>[0]["list"]>;
 
@@ -104,8 +111,6 @@ function activeTeachersBodyElementOf(pageElement: ReactElement): ReactElement {
 }
 
 function findTeachersActiveTableElement(node: ReactElement): ReactElement {
-  // The body returns the table itself now that its notices ride inside it.
-  if (node.type === TeachersActiveTable) return node;
   const children = (node.props as { children?: unknown }).children;
   const candidates = Array.isArray(children) ? children : [children];
   for (const child of candidates) {
@@ -141,23 +146,8 @@ async function listPropFor(
   return (tableElement.props as { list: TableListProp }).list;
 }
 
-/** The URL the shared toolbar reads; each test sets the query the user is on. */
-function pick(fieldId: string, optionText: string) {
-  if (!document.getElementById(fieldId)) {
-    fireEvent.click(screen.getByRole("button", { name: /^Filter/ }));
-  }
-  fireEvent.click(document.getElementById(fieldId) as HTMLElement);
-  fireEvent.click(within(screen.getByRole("listbox")).getByText(optionText));
-}
-
-function lastHref(): string {
-  expect(push).toHaveBeenCalledTimes(1);
-  return push.mock.calls[0][0] as string;
-}
-
 beforeEach(() => {
   vi.clearAllMocks();
-  currentQuery = "";
   findMany.mockResolvedValue([]);
   gradeLevelFindMany.mockResolvedValue([]);
   userCount.mockResolvedValue(45);
@@ -165,39 +155,31 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
-/**
- * The Teachers list uses the shared list toolbar (owner 2026-12-01), which
- * rebuilds every href from the URL itself — so a sort the user picked stays in
- * the URL through paging, filtering and searching.
- */
 describe("Teachers list — sort survives URL round trips", () => {
   it("keeps the active sort in the pagination Next link", async () => {
-    currentQuery = "sort=date-added";
     const list = await listPropFor({ sort: "date-added" });
     render(<TeachersActiveTable rows={[ROW]} list={list} />);
 
-    const next = screen.getAllByRole("link", { name: /next/i })[0];
+    const next = screen.getByRole("link", { name: /next/i });
     expect(next.getAttribute("href")).toContain("sort=date-added");
   });
 
   it("keeps the active sort when changing the advisory filter", async () => {
-    currentQuery = "sort=date-added";
     const list = await listPropFor({ sort: "date-added" });
     render(<TeachersActiveTable rows={[ROW]} list={list} />);
 
-    pick("filter-advisory", "Floating");
+    fireEvent.click(screen.getByRole("button", { name: /^Filters/ })); // filters live in the Filters menu
+    fireEvent.click(screen.getByRole("combobox", { name: "Advisory" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Floating" }));
 
-    const href = lastHref();
-    expect(href).toContain("sort=date-added");
-    expect(href).toContain("advisory=floating");
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(push.mock.calls[0][0]).toContain("sort=date-added");
+    expect(push.mock.calls[0][0]).toContain("advisory=floating");
   });
 
-  it("picking a grade keeps the sort and clears a stale section", async () => {
-    currentQuery = "sort=date-added&grade=g5&section=s-b&page=2";
+  it("picks a grade, then a section, keeping sort and clearing section on grade change", async () => {
     const list = {
       ...(await listPropFor({ sort: "date-added" })),
-      grade: "g5",
-      section: "s-b",
       gradeOptions: [
         { id: "g4", label: "Grade 4", sections: [{ id: "s-a", name: "Sampaguita" }] },
         { id: "g5", label: "Grade 5", sections: [{ id: "s-b", name: "Rosal" }] },
@@ -205,37 +187,48 @@ describe("Teachers list — sort survives URL round trips", () => {
     };
     render(<TeachersActiveTable rows={[ROW]} list={list} />);
 
-    pick("filter-grade", "Grade 4");
+    fireEvent.click(screen.getByRole("button", { name: /^Filters/ })); // filters live in the Filters menu
+    expect(
+      screen.getByRole("combobox", { name: "Section" }).hasAttribute("disabled")
+    ).toBe(true);
 
-    const href = lastHref();
+    fireEvent.click(screen.getByRole("combobox", { name: "Grade" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Grade 4" }));
+
+    expect(push).toHaveBeenCalledTimes(1);
+    const href = push.mock.calls[0][0] as string;
     expect(href).toContain("grade=g4");
     expect(href).toContain("sort=date-added");
     expect(href).not.toContain("section=");
-    expect(href).not.toContain("page=");
-  });
-
-  it("disables Section until a grade is picked", async () => {
-    const list = {
-      ...(await listPropFor({})),
-      gradeOptions: [{ id: "g4", label: "Grade 4", sections: [{ id: "s-a", name: "Sampaguita" }] }],
-    };
-    render(<TeachersActiveTable rows={[ROW]} list={list} />);
-    fireEvent.click(screen.getByRole("button", { name: /^Filter/ }));
-    expect(document.getElementById("filter-section")?.hasAttribute("disabled")).toBe(true);
+    expect(
+      screen.getByRole("combobox", { name: "Section" }).hasAttribute("disabled")
+    ).toBe(false);
   });
 
   it("keeps the active sort when submitting the search box", async () => {
-    currentQuery = "sort=date-added";
     const list = await listPropFor({ sort: "date-added" });
     render(<TeachersActiveTable rows={[ROW]} list={list} />);
 
-    const search = screen.getByRole("searchbox", { name: "Search teachers" });
+    const search = screen.getByLabelText("Search active teachers");
     fireEvent.change(search, { target: { value: "cruz" } });
     fireEvent.keyDown(search, { key: "Enter" });
 
-    const href = lastHref();
-    expect(href).toContain("sort=date-added");
-    expect(href).toContain("q=cruz");
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(push.mock.calls[0][0]).toContain("sort=date-added");
+  });
+
+  it("drops page when the sort itself changes", async () => {
+    const list = await listPropFor({ sort: "date-added", page: "3" });
+    render(<TeachersActiveTable rows={[ROW]} list={list} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^Filters/ })); // filters live in the Filters menu
+    fireEvent.click(screen.getByRole("combobox", { name: "Sort by" }));
+    fireEvent.click(await screen.findByText("Advisory mode"));
+
+    expect(push).toHaveBeenCalledTimes(1);
+    const href = push.mock.calls[0][0] as string;
+    expect(href).toContain("sort=advisory-mode");
+    expect(href).not.toContain("page=");
   });
 
   it("omits the default alphabetical sort from the URL", async () => {
@@ -243,13 +236,7 @@ describe("Teachers list — sort survives URL round trips", () => {
     expect(list.searchParams.sort).toBeUndefined();
 
     render(<TeachersActiveTable rows={[ROW]} list={list} />);
-    const next = screen.getAllByRole("link", { name: /next/i })[0];
+    const next = screen.getByRole("link", { name: /next/i });
     expect(next.getAttribute("href")).not.toContain("sort=");
-  });
-
-  it("reads rows per page from the toolbar's size param", async () => {
-    const list = await listPropFor({ size: "50" });
-    expect(list.pageSize).toBe(50);
-    expect(list.defaultPageSize).toBe(20);
   });
 });

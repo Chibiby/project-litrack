@@ -17,18 +17,11 @@
  * *same* prop-less preset. That makes the strongest check available — the two
  * subtrees must be identical HTML — and the last block below does exactly that.
  */
-import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
+import { describe, it, expect, afterEach, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { ComponentType } from "react";
 import { render, cleanup } from "@testing-library/react";
-
-// The Teachers tab boundary reads the URL to mark the tab being opened.
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/school-head/teachers/pending",
-  useSearchParams: () => new URLSearchParams(),
-}));
-
 import TeacherLearnersLoading from "@/app/teacher/(app)/learners/loading";
 import TeacherLoading from "@/app/teacher/(app)/loading";
 import TeacherDashboardLoading from "@/app/teacher/(app)/(dashboard)/loading";
@@ -39,20 +32,19 @@ import TeacherTermsReportsLoading from "@/app/teacher/(app)/terms-reports/loadin
 import SchoolHeadDashboardLoading from "@/app/school-head/(app)/loading";
 import SchoolHeadAralLoading from "@/app/school-head/(app)/aral/loading";
 import SchoolHeadAnnouncementsLoading from "@/app/school-head/(app)/announcements/loading";
-import SchoolWorkspaceLoading from "@/app/school-head/(app)/(school-section)/school/loading";
-import SchoolYearsLoading from "@/app/school-head/(app)/(school-section)/school/years/loading";
+import SchoolWorkspaceLoading from "@/app/school-head/(app)/school/loading";
 import SchoolHeadTeachersLoading from "@/app/school-head/(app)/teachers/loading";
-import SchoolHeadKinderChecklistLoading from "@/app/school-head/(app)/(school-section)/terms-reports/kinder/loading";
+import SchoolHeadKinderChecklistLoading from "@/app/school-head/(app)/terms-reports/kinder/loading";
 import SchoolHeadIpLearnersLoading from "@/app/school-head/(app)/ip-learners/loading";
 import SchoolHeadLearnersLoading from "@/app/school-head/(app)/learners/loading";
 import SchoolHeadAralTeachersLoading from "@/app/school-head/(app)/aral-teachers/loading";
 import SchoolHeadAuditLoading from "@/app/school-head/(app)/audit/loading";
-import SchoolHeadTermSubjectsLoading from "@/app/school-head/(app)/(school-section)/term-subjects/loading";
+import SchoolHeadTermSubjectsLoading from "@/app/school-head/(app)/term-subjects/loading";
 import SchoolHeadReportsLoading from "@/app/school-head/(app)/reports/loading";
 import {
   TEACHER_TABS,
-} from "@/components/school-head/workspace-tabs";
-import { AralAttendanceSkeleton, AralReadingLevelSkeleton } from "@/components/loading";
+} from "@/legacy/components/school-head/workspace-tabs";
+import { AralAttendanceSkeleton, AralReadingLevelSkeleton } from "@/legacy/components/loading";
 import { clearPendingPostLoginSplash } from "@/lib/post-login-flag";
 
 afterEach(cleanup);
@@ -287,7 +279,7 @@ describe("ARAL grid route loading boundaries", () => {
       // From the shared barrel, not a local redefinition of the same name.
       expect(source).toMatch(
         new RegExp(
-          `import\\s*\\{[^}]*\\b${route.presetName}\\b[^}]*\\}\\s*from\\s*"@/components/loading"`
+          `import\\s*\\{[^}]*\\b${route.presetName}\\b[^}]*\\}\\s*from\\s*"@/legacy/components/loading"`
         )
       );
     });
@@ -306,17 +298,16 @@ describe("ARAL grid route loading boundaries", () => {
 });
 
 /**
- * The page header above the grid (hero band, then the cross-link row) — the
- * second half of the same handover.
+ * The title block above the grid — the second half of the same handover.
  *
  * `loading.tsx` replaces the page whole, `AppShell` included, so it has to draw
- * the header itself; without it the grid starts about 250px too high and drops
- * the moment the page streams its real hero. The page's Suspense fallback sits
- * *below* that real header, so it must draw none — a second one there would
- * double it instead.
+ * the title row itself; without it the grid starts ~60px too high and drops the
+ * moment the page streams its real `PageTitleBlock`. The page's Suspense
+ * fallback sits *below* that real title block, so it must draw none — a second
+ * one there would double the header instead.
  *
  * So the two exports are asymmetric on purpose, exactly like the padding
- * contract above: `*RouteSkeleton` owns the gutter AND the header, the bare
+ * contract above: `*RouteSkeleton` owns the gutter AND the title block, the bare
  * preset owns neither. Both halves are asserted, because either one alone is
  * satisfied by the wrong component.
  *
@@ -324,43 +315,45 @@ describe("ARAL grid route loading boundaries", () => {
  * route by design and the widths are label-length estimates, so pinning them
  * would make this file churn on every copy change.
  */
-describe("ARAL grid route headers", () => {
+describe("ARAL grid route title blocks", () => {
   for (const route of ARAL_GRID_ROUTES) {
-    it(`the ${route.label} boundary draws one header, above the grid`, () => {
+    it(`the ${route.label} boundary draws one title block, above the grid`, () => {
       const { container } = render(<route.Boundary />);
 
       const titles = container.querySelectorAll<HTMLElement>(
-        '[data-slot="aral-header-skeleton"]'
+        '[data-slot="aral-title-skeleton"]'
       );
       expect(titles).toHaveLength(1);
 
-      // Order matters as much as presence: a header after the grid would
+      // Order matters as much as presence: a title block after the grid would
       // satisfy a count-only check while still pushing the grid down on paint.
       expect(precedes(titles[0], gridSkeletonOf(container))).toBe(true);
     });
 
-    it(`the ${route.label} header keeps the margin the page's link row has`, () => {
+    it(`the ${route.label} title block keeps the margins that match PageTitleBlock`, () => {
       const { container } = render(<route.Boundary />);
-      const header = container.querySelector<HTMLElement>(
-        '[data-slot="aral-header-skeleton"]'
+      const title = container.querySelector<HTMLElement>(
+        '[data-slot="aral-title-skeleton"]'
       );
-      expect(header).not.toBeNull();
+      expect(title).not.toBeNull();
 
-      // The page's cross-link row is `mb-4` at every breakpoint. Drop it and the
-      // sheet lands on a different row than the page will put it on, which is
-      // the jump this whole arrangement exists to prevent — so this is the
-      // exception to "no Tailwind class assertions".
-      expect(header!.classList.contains("mb-4")).toBe(true);
+      // `mb-4` and `lg:mb-6` are what make this block's total height equal the
+      // real title block's at BOTH breakpoints. Drop either and the grid lands on
+      // a different row than the page will put it on, which is the jump this
+      // whole arrangement exists to prevent — so these two are the exception to
+      // "no Tailwind class assertions".
+      expect(title!.classList.contains("mb-4")).toBe(true);
+      expect(title!.classList.contains("lg:mb-6")).toBe(true);
     });
 
-    it(`the ${route.label} page's own fallback draws no header`, () => {
+    it(`the ${route.label} page's own fallback draws no title block`, () => {
       const { container } = render(<route.Fallback />);
 
       // The mirror of the padding contract. This fallback renders below the real
-      // hero and link row inside `AppShell`, so a header skeleton here would
-      // paint a second one under the first.
+      // `PageTitleBlock` inside `AppShell`, so a title skeleton here would paint
+      // a second header under the first.
       expect(
-        container.querySelectorAll('[data-slot="aral-header-skeleton"]')
+        container.querySelectorAll('[data-slot="aral-title-skeleton"]')
       ).toHaveLength(0);
     });
 
@@ -424,16 +417,16 @@ describe("End of Terms route loading boundaries", () => {
  * fixed; these cases are what would have caught it.
  */
 describe("School Head dashboard loading boundary", () => {
-  it("draws the Super Admin dashboard's skeleton and no table", () => {
+  it("draws six stat skeletons and no table", () => {
     const { container } = render(<SchoolHeadDashboardLoading />);
 
-    // The dashboard uses the Super Admin layout since 2026-12-01 (no stat-card
-    // row any more), so its boundary draws that layout's skeleton — and never
-    // a table, because the page has nothing tabular.
-    expect(container.textContent).toContain("Loading the dashboard");
+    // `dashboard-skeleton.tsx` marks each card `data-slot="stat-card-skeleton"`
+    // for exactly this assertion. Six, not the teacher tree's four — and never
+    // a table, because the dashboard's own Suspense fallback draws the same
+    // six cards and nothing tabular.
     expect(
       container.querySelectorAll('[data-slot="stat-card-skeleton"]')
-    ).toHaveLength(0);
+    ).toHaveLength(6);
     expect(
       container.querySelectorAll('[data-slot="table-skeleton"]')
     ).toHaveLength(0);
@@ -445,8 +438,6 @@ interface SchoolHeadHeroRoute {
   Boundary: ComponentType;
   /** Tabs this route's own tab bar should draw; 0 for the untabbed routes. */
   tabs: number;
-  /** Stat tiles the page's hero band carries (`SchoolHeadHero` `stats`). */
-  heroStats?: number;
 }
 
 /**
@@ -458,20 +449,35 @@ interface SchoolHeadHeroRoute {
 const SCHOOL_HEAD_HERO_ROUTES: SchoolHeadHeroRoute[] = [
   { label: "aral", Boundary: SchoolHeadAralLoading, tabs: 0 },
   { label: "announcements", Boundary: SchoolHeadAnnouncementsLoading, tabs: 0 },
-  { label: "ip-learners", Boundary: SchoolHeadIpLearnersLoading, tabs: 0, heroStats: 3 },
-  // The list card draws its own four list tabs (All, ARAL, IP, Removed).
-  { label: "learners", Boundary: SchoolHeadLearnersLoading, tabs: 4 },
+  {
+    label: "school workspace",
+    Boundary: SchoolWorkspaceLoading,
+    tabs: 0,
+  },
+  {
+    label: "teachers",
+    Boundary: SchoolHeadTeachersLoading,
+    tabs: Object.keys(TEACHER_TABS).length,
+  },
+  {
+    label: "terms-reports/kinder",
+    Boundary: SchoolHeadKinderChecklistLoading,
+    tabs: 0,
+  },
+  { label: "ip-learners", Boundary: SchoolHeadIpLearnersLoading, tabs: 0 },
+  { label: "learners", Boundary: SchoolHeadLearnersLoading, tabs: 0 },
   { label: "aral-teachers", Boundary: SchoolHeadAralTeachersLoading, tabs: 0 },
 ];
 
 /**
- * The routes that deliberately kept the compact title-and-description
+ * The three routes that deliberately kept the compact title-and-description
  * block instead of the hero. Asserted as their own group, not merely left out
  * of the table above, so a hero wrongly added to one of these fails a test
  * too — guarding the operator's decision in both directions.
  */
 const SCHOOL_HEAD_COMPACT_ROUTES: { label: string; Boundary: ComponentType }[] = [
   { label: "audit", Boundary: SchoolHeadAuditLoading },
+  { label: "term-subjects", Boundary: SchoolHeadTermSubjectsLoading },
   { label: "reports", Boundary: SchoolHeadReportsLoading },
 ];
 
@@ -488,11 +494,7 @@ function heroOrTitleNodeOf(container: HTMLElement): HTMLElement {
   const root = boundaryRootOf(container);
   const srOnly = root.querySelector(".sr-only");
   expect(srOnly).not.toBeNull();
-  // The skeleton sits in the page frame like the loaded page. Since owner
-  // 2026-12-01 the frame has no panel: the hero or title node is the glass
-  // wrapper's second child (the first is its light-ray layer).
-  const node =
-    root.querySelector(".dashboard-glass > :nth-child(2)") ?? srOnly!.nextElementSibling;
+  const node = srOnly!.nextElementSibling;
   expect(node).toBeInstanceOf(HTMLElement);
   return node as HTMLElement;
 }
@@ -514,52 +516,18 @@ describe("School Head hero route loading boundaries", () => {
   for (const route of SCHOOL_HEAD_HERO_ROUTES) {
     it(`the ${route.label} boundary draws the banded hero, not the compact title block`, () => {
       const { container } = render(<route.Boundary />);
-      const node = heroOrTitleNodeOf(container);
-      // A hero with stat tiles in its band draws them (`heroStats`); a plain
-      // hero is a single leaf.
-      if (route.heroStats) {
-        expect(node.dataset.slot).toBe("hero-skeleton");
-        expect(node.querySelectorAll(".skeleton-shimmer").length).toBeGreaterThanOrEqual(3 + route.heroStats);
-      } else {
-        expect(node.children).toHaveLength(0);
-      }
+      expect(heroOrTitleNodeOf(container).children).toHaveLength(0);
     });
   }
 
-  it("the teachers boundary draws only the list card, with its seven real tabs", () => {
-    // The Teachers layout keeps the hero and stat group on screen while a tab
-    // loads (owner 2026-12-01), so the boundary draws no hero of its own.
+  it("the teachers boundary draws its own five tabs", () => {
     const { container } = render(<SchoolHeadTeachersLoading />);
-    expect(container.querySelector(".dashboard-glass")).toBeNull();
-    const tabs = container.querySelectorAll('nav[aria-label="Teacher lists"] a');
-    expect(tabs).toHaveLength(Object.keys(TEACHER_TABS).length);
-    const current = container.querySelector('nav[aria-label="Teacher lists"] a[aria-current="page"]');
-    expect(current?.textContent).toBe("Pending");
-    expect(container.querySelector('[data-slot="table-skeleton"]')).not.toBeNull();
+    expect(tabSkeletonCountOf(container)).toBe(5);
   });
 
-  it("the School section tabs draw only their content, under the layout's hero and tabs", () => {
-    // Grade and Section, School Year, End-of-Term Subjects and Kindergarten
-    // Checklist share one layout (owner 2026-12-01) that keeps the hero, stat
-    // groups and tabs on screen, so each boundary draws no frame of its own.
-    for (const Boundary of [
-      SchoolWorkspaceLoading,
-      SchoolYearsLoading,
-      SchoolHeadTermSubjectsLoading,
-      SchoolHeadKinderChecklistLoading,
-    ]) {
-      const { container, unmount } = render(<Boundary />);
-      expect(container.querySelector(".dashboard-glass")).toBeNull();
-      expect(tabSkeletonCountOf(container)).toBe(0);
-      expect(container.querySelector(".skeleton-shimmer")).not.toBeNull();
-      unmount();
-    }
-  });
-
-  it("the learners boundary draws its list card's four tabs and the Preview panel", () => {
-    const { container } = render(<SchoolHeadLearnersLoading />);
-    expect(tabSkeletonCountOf(container)).toBe(4);
-    expect(container.textContent).toContain("Preview");
+  it("the school workspace boundary draws no tab bar: its pages are separate sidebar entries", () => {
+    const { container } = render(<SchoolWorkspaceLoading />);
+    expect(tabSkeletonCountOf(container)).toBe(0);
   });
 
   it("the untabbed hero routes draw no tab bar", () => {

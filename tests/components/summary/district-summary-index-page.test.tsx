@@ -3,8 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const requireAdminScope = vi.fn();
 vi.mock("@/lib/auth/district-scope", () => ({ requireAdminScope }));
-vi.mock("@/components/role-shell", () => ({ useRoleShell: () => true }));
-vi.mock("@/components/app-shell", () => ({
+vi.mock("@/legacy/components/role-shell", () => ({ useRoleShell: () => true }));
+vi.mock("@/legacy/components/app-shell", () => ({
   AppShell: ({ children }: { children: React.ReactNode }) => <main>{children}</main>,
 }));
 
@@ -17,13 +17,14 @@ afterEach(() => {
 });
 
 describe("/district/summary index", () => {
-  it("lists every facet linking to /district/summary/[facet]", async () => {
+  it("lists every facet linking to /district/summary/[facet] and shows the admin's districts", async () => {
     requireAdminScope.mockResolvedValue({
       user: { role: "DISTRICT_ADMIN", fullName: "Dana", email: "d@x.test" },
       scope: { kind: "districts", districts: ["Alpha"] },
     });
     render(await DistrictSummaryIndexPage());
 
+    expect(screen.getByText("Schools in Alpha")).not.toBeNull();
     const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
     for (const facet of DISTRICT_SUMMARY_FACETS) {
       expect(hrefs).toContain(`/district/summary/${facet.id}`);

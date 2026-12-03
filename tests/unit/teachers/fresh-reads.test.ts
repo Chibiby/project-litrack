@@ -22,14 +22,10 @@ function pageFiles(dir: string): string[] {
 const PLAIN_PRISMA_CALL = /\bprisma\.(?!ts\b)/;
 
 describe("teachers workspace reads skip the Hyperdrive query cache", () => {
-  const files = [
-    ...pageFiles(TEACHERS_DIR),
-    "src/lib/teachers/roster.ts",
-    "src/components/school-head/teachers-roster.tsx",
-  ];
+  const files = [...pageFiles(TEACHERS_DIR), "src/lib/teachers/roster.ts"];
 
-  it("covers all seven tab pages plus the roster helpers and roster body", () => {
-    expect(files.length).toBe(9);
+  it("covers all five tab pages plus the roster helpers", () => {
+    expect(files.length).toBe(6);
   });
 
   it.each(files)("%s queries through prismaFresh only", (file) => {

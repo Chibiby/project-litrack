@@ -35,32 +35,30 @@ vi.mock("@/lib/auth/session", () => ({
 
 vi.mock("next/navigation", () => ({
   redirect: vi.fn(),
-  // The banner breadcrumb reads the path.
-  usePathname: () => "/teacher/learners",
 }));
 
-vi.mock("@/components/app-shell", () => ({
+vi.mock("@/legacy/components/app-shell", () => ({
   AppShell: ({ children }: { children: React.ReactNode }) => children,
 }));
-vi.mock("@/components/shell/page-hero", () => ({
+vi.mock("@/legacy/components/shell/page-hero", () => ({
   PageHero: ({ children }: { children: React.ReactNode }) => children,
 }));
-vi.mock("@/components/dashboard", () => ({
+vi.mock("@/legacy/components/dashboard", () => ({
   EmptyState: () => null,
 }));
 vi.mock("@/components/ui/skeleton", () => ({ Skeleton: () => null }));
-vi.mock("@/components/learners/learner-roster-skeleton", () => ({
+vi.mock("@/legacy/components/learners/learner-roster-skeleton", () => ({
   LearnerStatCardsSkeleton: () => null,
   LearnerTableSkeleton: () => null,
 }));
-vi.mock("@/components/learners/learner-stat-cards", () => ({
+vi.mock("@/legacy/components/learners/learner-stat-cards", () => ({
   LearnerStatCards: () => null,
 }));
-vi.mock("@/components/learners/learner-add-menu", () => ({
+vi.mock("@/legacy/components/learners/learner-add-menu", () => ({
   LearnerAddMenu: () => null,
   LearnerAddMenuDisabled: () => null,
 }));
-vi.mock("@/components/learners/learner-list-client", () => ({
+vi.mock("@/legacy/components/learners/learner-list-client", () => ({
   LearnerListClient: () => null,
 }));
 
