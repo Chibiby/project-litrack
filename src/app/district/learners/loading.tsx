@@ -1,13 +1,12 @@
-import { RouteLoadingOverlay } from "@/components/loading/route-loading-overlay";
-import { SchoolHeadPageSkeleton } from "@/components/school-head/page-skeleton";
-import { ManagementListSkeleton } from "@/components/admin/management/management-list-skeleton";
+import { TableSectionSkeleton } from "@/legacy/components/loading";
+import { RouteLoadingOverlay } from "@/legacy/components/loading/route-loading-overlay";
+import { SchoolHeadPageSkeleton } from "@/legacy/components/school-head/page-skeleton";
 
-/** Content-slot skeleton: the hero, the learners stat group, then the tabbed list beside its preview panel. */
 export default function DistrictLearnersLoading() {
   return (
     <RouteLoadingOverlay>
       <SchoolHeadPageSkeleton hero>
-        <ManagementListSkeleton variant="learners" tabs={4} />
+        <TableSectionSkeleton rows={8} columns={5} className="rounded-lg" />
       </SchoolHeadPageSkeleton>
     </RouteLoadingOverlay>
   );

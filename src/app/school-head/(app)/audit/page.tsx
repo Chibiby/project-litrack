@@ -4,9 +4,9 @@ import { requireUser } from "@/lib/auth/session";
 import { isDeveloperAdmin } from "@/lib/auth/admin-tier";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { SCHOOL_HEAD_ROUTES } from "@/lib/routes/school-head";
+import { SCHOOL_HEAD_ROUTES } from "@/legacy/lib/routes/school-head";
 import { resolveSchoolHeadView } from "@/lib/school-head/view";
-import { SchoolHeadPage } from "@/components/school-head/school-head-page";
+import { SchoolHeadPage } from "@/legacy/components/school-head/school-head-page";
 import {
   Table,
   TableBody,
@@ -16,8 +16,8 @@ import {
   TableRow,
   CellText,
   NoValue,
-} from "@/components/ui/table";
-import { ResponsiveTable, StackedList, StackedRow } from "@/components/ui/responsive-table";
+} from "@/legacy/components/ui/table";
+import { ResponsiveTable, StackedList, StackedRow } from "@/legacy/components/ui/responsive-table";
 
 /** "YYYY-MM-DD HH:MM:SS" in Manila time — the audit log's shown timestamp. */
 function stamp(d: Date): string {
@@ -25,7 +25,7 @@ function stamp(d: Date): string {
 }
 import { Surface, SurfaceHeader, SurfaceBody } from "@/components/ui/surface";
 import { EmptyState } from "@/components/dashboard/empty-state";
-import { TableSectionSkeleton } from "@/components/loading";
+import { TableSectionSkeleton } from "@/legacy/components/loading";
 import { ScrollText } from "lucide-react";
 import { addDays, parseLocalDateKey } from "@/lib/date-keys";
 import { formatSchoolTimestamp } from "@/lib/format-datetime";
@@ -34,10 +34,10 @@ import {
   type AuditListParams,
 } from "@/lib/validators/audit-list.schema";
 import { totalPages } from "@/lib/learners/pagination";
-import { LearnerPagination } from "@/components/learners/learner-pagination";
-import { AuditFilters } from "@/components/school-head/audit-filters";
-import { ListNavigationProvider } from "@/components/nav/list-navigation";
-import { ListBusyRegion } from "@/components/loading";
+import { LearnerPagination } from "@/legacy/components/learners/learner-pagination";
+import { AuditFilters } from "@/legacy/components/school-head/audit-filters";
+import { ListNavigationProvider } from "@/legacy/components/nav/list-navigation";
+import { ListBusyRegion } from "@/legacy/components/loading";
 import { listKey } from "@/lib/nav/list-params";
 
 export const dynamic = "force-dynamic";

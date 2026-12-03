@@ -3,9 +3,9 @@ import { requireAdminScope } from "@/lib/auth/district-scope";
 import { getDeletedLearners } from "@/lib/learners/deleted-learners";
 import { parseRecordsPage, parseRecordsPageSize } from "@/lib/admin/records-pagination";
 import { DISTRICT_ROUTES } from "@/lib/routes/district";
-import { AppShell } from "@/components/app-shell";
-import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
-import { DeletedLearnersView } from "@/components/admin/deleted-learners-view";
+import { AppShell } from "@/legacy/components/app-shell";
+import { SchoolHeadHero } from "@/legacy/components/school-head/school-head-hero";
+import { DeletedLearnersView } from "@/legacy/components/admin/deleted-learners-view";
 import { NoDistrictsState } from "@/components/district/no-districts-state";
 import { describeScope, hasNoDistricts } from "@/components/district/scope-label";
 
@@ -32,7 +32,7 @@ export default async function DistrictDeletedLearnersPage({ searchParams }: Page
       });
 
   return (
-    <AppShell framed
+    <AppShell
       title="Deleted learners"
       subtitle={describeScope(scope)}
       role={user.role}
@@ -44,7 +44,7 @@ export default async function DistrictDeletedLearnersPage({ searchParams }: Page
           eyebrow="Your schools"
           eyebrowIcon={UserX}
           title="Deleted learners"
-          subtitle="Removed learners you can restore."
+          subtitle="Learners a teacher removed more than 30 days ago. Restore one to return them to their school."
           meta={describeScope(scope)}
           variant="compact"
         />

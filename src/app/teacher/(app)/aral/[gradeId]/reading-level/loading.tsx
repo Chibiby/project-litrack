@@ -1,5 +1,5 @@
-import { AralReadingLevelRouteSkeleton } from "@/components/loading";
-import { RouteLoadingOverlay } from "@/components/loading/route-loading-overlay";
+import { AralReadingLevelRouteSkeleton } from "@/legacy/components/loading";
+import { RouteLoadingOverlay } from "@/legacy/components/loading/route-loading-overlay";
 
 /**
  * Busy state for the monthly reading level sheet.

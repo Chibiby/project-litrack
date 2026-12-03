@@ -1,11 +1,16 @@
-import { TeacherTasksBoardSkeleton } from "@/components/school-head/teacher-tasks/teacher-tasks-board-skeleton";
-import { RouteLoadingOverlay } from "@/components/loading/route-loading-overlay";
+import { MetricsGridSkeleton, TableSectionSkeleton } from "@/legacy/components/loading";
+import { RouteLoadingOverlay } from "@/legacy/components/loading/route-loading-overlay";
+import { SchoolHeadPageSkeleton } from "@/legacy/components/school-head/page-skeleton";
 
-/** Content only: the Compliance layout keeps the hero, stat groups and tabs on screen. */
 export default function MonitoringAralLoading() {
   return (
     <RouteLoadingOverlay>
-      <TeacherTasksBoardSkeleton tasks={3} />
+      <SchoolHeadPageSkeleton hero>
+        <div className="space-y-4">
+          <MetricsGridSkeleton className="mb-0" count={4} />
+          <TableSectionSkeleton rows={8} columns={6} />
+        </div>
+      </SchoolHeadPageSkeleton>
     </RouteLoadingOverlay>
   );
 }

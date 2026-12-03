@@ -4,11 +4,11 @@ import { notFound, redirect } from "next/navigation";
 import type { Prisma, User } from "@prisma/client";
 import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
-import { AppShell } from "@/components/app-shell";
+import { AppShell } from "@/legacy/components/app-shell";
 import { Button } from "@/components/ui/button";
-import { AttendanceHero } from "@/components/aral/attendance-hero";
-import { AralWeeklyAttendancePanel } from "@/components/aral/aral-weekly-attendance-panel";
-import { AralAttendanceSkeleton } from "@/components/loading";
+import { AttendanceHero } from "@/legacy/components/aral/attendance-hero";
+import { AralWeeklyAttendancePanel } from "@/legacy/components/aral/aral-weekly-attendance-panel";
+import { AralAttendanceSkeleton } from "@/legacy/components/loading";
 import { GRADE_LEVEL_LABELS } from "@/lib/constants/enum-labels";
 import { getTeacherShellGrades } from "@/lib/dashboard/aggregates";
 import { getGradeSections } from "@/lib/cache/grade-sections";
@@ -146,7 +146,7 @@ export default async function AralGradeWeeklyAttendancePage({
   );
 
   return (
-    <AppShell framed
+    <AppShell
       title={`Weekly Attendance — ${GRADE_LEVEL_LABELS[grade.type]}`}
       subtitle={`Week of ${formatWeekRange(weekKey)}${isSuperAdmin && sp.schoolId ? " (Admin View)" : ""}`}
       role={user.role}

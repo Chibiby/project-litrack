@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import type { Prisma } from "@prisma/client";
 import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
-import { AppShell } from "@/components/app-shell";
+import { AppShell } from "@/legacy/components/app-shell";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,15 +17,15 @@ import {
   CellText,
   NoValue,
   RowActions,
-} from "@/components/ui/table";
-import { ResponsiveTable, StackedList, StackedRow } from "@/components/ui/responsive-table";
-import { EmptyState } from "@/components/dashboard";
-import { ListBusyRegion, TableSectionSkeleton } from "@/components/loading";
-import { ListNavigationProvider } from "@/components/nav/list-navigation";
+} from "@/legacy/components/ui/table";
+import { ResponsiveTable, StackedList, StackedRow } from "@/legacy/components/ui/responsive-table";
+import { EmptyState } from "@/legacy/components/dashboard";
+import { ListBusyRegion, TableSectionSkeleton } from "@/legacy/components/loading";
+import { ListNavigationProvider } from "@/legacy/components/nav/list-navigation";
 import { listKey } from "@/lib/nav/list-params";
-import { AralFilterPopover } from "@/components/aral/aral-filter-popover";
-import { LearnerPagination } from "@/components/learners/learner-pagination";
-import { EnrollToAralDialog } from "@/components/aral/enroll-to-aral-dialog";
+import { AralFilterPopover } from "@/legacy/components/aral/aral-filter-popover";
+import { LearnerPagination } from "@/legacy/components/learners/learner-pagination";
+import { EnrollToAralDialog } from "@/legacy/components/aral/enroll-to-aral-dialog";
 import { GRADE_LEVEL_LABELS } from "@/lib/constants/enum-labels";
 import { getTeacherShellGrades } from "@/lib/dashboard/aggregates";
 import { getGradeSections } from "@/lib/cache/grade-sections";
@@ -303,7 +303,7 @@ export default async function AralDashboard({
 
   if (assignedGrades.length === 0) {
     return (
-      <AppShell framed
+      <AppShell
         title="ARAL Program"
         role={user.role}
         userName={user.fullName || `${user.firstName} ${user.lastName}`}
@@ -433,7 +433,7 @@ export default async function AralDashboard({
   const showSection = gradeSections.length > 0;
 
   return (
-    <AppShell framed
+    <AppShell
       title="ARAL Program"
       subtitle={`${aralCount} ARAL learner${aralCount === 1 ? "" : "s"}${isSuperAdmin && sp.schoolId ? " (Admin View)" : ""}`}
       role={user.role}

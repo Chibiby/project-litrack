@@ -2,11 +2,11 @@ import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
-import { AppShell } from "@/components/app-shell";
-import { EmptyState } from "@/components/dashboard";
-import { TermsReportHero } from "@/components/terms/terms-report-hero";
-import { TermsReportBody } from "@/components/terms/terms-report-body";
-import { TermsReportBodySkeleton } from "@/components/terms/terms-report-skeleton";
+import { AppShell } from "@/legacy/components/app-shell";
+import { EmptyState } from "@/legacy/components/dashboard";
+import { TermsReportHero } from "@/legacy/components/terms/terms-report-hero";
+import { TermsReportBody } from "@/legacy/components/terms/terms-report-body";
+import { TermsReportBodySkeleton } from "@/legacy/components/terms/terms-report-skeleton";
 import { GRADE_LEVEL_LABELS } from "@/lib/constants/enum-labels";
 import { getGradeSections } from "@/lib/cache/grade-sections";
 import { getActiveSchoolYear } from "@/lib/cache/school-year";
@@ -75,7 +75,7 @@ export default async function AralGradeTermsReportsPage({ params, searchParams }
   const schoolYear = await getActiveSchoolYear(grade.schoolId);
   if (!schoolYear) {
     return (
-      <AppShell framed
+      <AppShell
         title={`End of Terms Reports — ${gradeLabel}`}
         role={user.role}
         userName={userName}
@@ -112,7 +112,7 @@ export default async function AralGradeTermsReportsPage({ params, searchParams }
   };
 
   return (
-    <AppShell framed
+    <AppShell
       title={`End of Terms Reports — ${gradeLabel}`}
       role={user.role}
       userName={userName}

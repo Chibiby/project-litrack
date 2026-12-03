@@ -16,24 +16,19 @@ import type { IpOverview } from "@/lib/ip/overview";
 import { districtListContext, type DistrictListContext } from "@/lib/district/management";
 import { DISTRICT_ROUTES } from "@/lib/routes/district";
 import { listKey } from "@/lib/nav/list-params";
-import { AppShell } from "@/components/app-shell";
+import { AppShell } from "@/legacy/components/app-shell";
 import { PageSlide } from "@/components/ui/page-slide";
-import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
-import { StatCard } from "@/components/dashboard/teacher/stat-cards";
+import { SchoolHeadHero } from "@/legacy/components/school-head/school-head-hero";
+import { StatCard } from "@/legacy/components/dashboard/teacher/stat-cards";
 import { ChartCard } from "@/components/dashboard/chart-card";
-import { DashboardPieChart } from "@/components/dashboard/lazy-charts";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ResponsiveTable, StackedList, StackedRow } from "@/components/ui/responsive-table";
+import { DashboardPieChart } from "@/legacy/components/dashboard/lazy-charts";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/legacy/components/ui/table";
+import { ResponsiveTable, StackedList, StackedRow } from "@/legacy/components/ui/responsive-table";
 import { Surface, SurfaceBody, SurfaceHeader } from "@/components/ui/surface";
 import { EmptyState } from "@/components/dashboard/empty-state";
-import {
-  IpLearnersBreakdownsSkeleton,
-  IpLearnersCardsSkeleton,
-  IpLearnersListSkeleton,
-  IpLearnersPlacesSkeleton,
-} from "@/components/admin/management/ip-learners-skeleton";
-import { LearnersDirectory } from "@/components/admin/management/learners-directory";
-import type { ListFilterField } from "@/components/admin/management/list-filter-bar";
+import { ChartSectionSkeleton, MetricsGridSkeleton, TableSectionSkeleton } from "@/legacy/components/loading";
+import { LearnersDirectory } from "@/legacy/components/admin/management/learners-directory";
+import type { ListFilterField } from "@/legacy/components/admin/management/list-filter-bar";
 import {
   districtField,
   gradeField,
@@ -41,9 +36,9 @@ import {
   scopeLabel,
   sectionField,
   yesNoField,
-} from "@/components/admin/management/filter-fields";
-import { SummaryGrid, SummaryUnavailable } from "@/components/admin/management/summary-cards";
-import { IpSchoolsTable } from "@/components/admin/management/ip-schools-table";
+} from "@/legacy/components/admin/management/filter-fields";
+import { SummaryGrid, SummaryUnavailable } from "@/legacy/components/admin/management/summary-cards";
+import { IpSchoolsTable } from "@/legacy/components/admin/management/ip-schools-table";
 import { describeScope } from "@/components/district/scope-label";
 
 export const dynamic = "force-dynamic";
@@ -326,7 +321,7 @@ export default async function DistrictIpLearnersPage({
   const summaryKey = listKey(raw, SUMMARY_KEYS);
 
   return (
-    <AppShell framed
+    <AppShell
       title="IP Learners"
       subtitle="Indigenous Peoples learners in your schools"
       role={user.role}
@@ -339,21 +334,21 @@ export default async function DistrictIpLearnersPage({
             eyebrow="Management"
             eyebrowIcon={Feather}
             title="IP Learners"
-            subtitle="IP learners in your schools."
+            subtitle="Indigenous Peoples learners in your schools: how many, which groups, where they study, and who they are."
             meta={describeScope(scope)}
           />
         </div>
         <div className="space-y-6">
-          <Suspense key={`cards-${summaryKey}`} fallback={<IpLearnersCardsSkeleton />}>
+          <Suspense key={`cards-${summaryKey}`} fallback={<MetricsGridSkeleton className="mb-0" count={6} />}>
             <IpCards ctx={ctx} />
           </Suspense>
-          <Suspense key={`breakdowns-${summaryKey}`} fallback={<IpLearnersBreakdownsSkeleton height="h-[22.0625rem]" />}>
+          <Suspense key={`breakdowns-${summaryKey}`} fallback={<ChartSectionSkeleton columns={2} />}>
             <IpBreakdowns ctx={ctx} />
           </Suspense>
-          <Suspense key={`places-${summaryKey}`} fallback={<IpLearnersPlacesSkeleton schoolsOnly />}>
+          <Suspense key={`places-${summaryKey}`} fallback={<TableSectionSkeleton rows={6} columns={5} />}>
             <IpPlaces ctx={ctx} />
           </Suspense>
-          <Suspense key={listKey(raw, LIST_KEYS)} fallback={<IpLearnersListSkeleton />}>
+          <Suspense key={listKey(raw, LIST_KEYS)} fallback={<TableSectionSkeleton rows={10} columns={6} />}>
             <IpLearnerList ctx={ctx} params={params} />
           </Suspense>
         </div>

@@ -6,12 +6,12 @@ import { resolveScopeSchools } from "@/lib/summary/scope-schools";
 import { parseSchoolsListParams, schoolsTotalPages } from "@/lib/cache/schools-list";
 import { DISTRICT_ROUTES } from "@/lib/routes/district";
 import { listKey } from "@/lib/nav/list-params";
-import { AppShell } from "@/components/app-shell";
+import { AppShell } from "@/legacy/components/app-shell";
 import { Surface } from "@/components/ui/surface";
-import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
+import { SchoolHeadHero } from "@/legacy/components/school-head/school-head-hero";
 import { EmptyState } from "@/components/dashboard/empty-state";
-import { DistrictSchoolsSkeleton } from "@/components/district/district-skeletons";
-import { SchoolsTable, type SchoolsTableRow } from "@/components/schools-table";
+import { TableSectionSkeleton } from "@/legacy/components/loading";
+import { SchoolsTable, type SchoolsTableRow } from "@/legacy/components/schools-table";
 import { NoDistrictsState } from "@/components/district/no-districts-state";
 import { describeScope, hasNoDistricts } from "@/components/district/scope-label";
 
@@ -114,7 +114,7 @@ export default async function DistrictSchoolsPage({ searchParams }: PageProps) {
   const params = await searchParams;
 
   return (
-    <AppShell framed
+    <AppShell
       title="Schools"
       subtitle={describeScope(scope)}
       role={user.role}
@@ -126,7 +126,7 @@ export default async function DistrictSchoolsPage({ searchParams }: PageProps) {
           eyebrow="Your schools"
           eyebrowIcon={School}
           title="Schools"
-          subtitle="Every school in your districts."
+          subtitle="Open a school to edit its details, switch it on or off, or reset its School Head sign-in."
           meta={describeScope(scope)}
           variant="compact"
         />
@@ -136,7 +136,7 @@ export default async function DistrictSchoolsPage({ searchParams }: PageProps) {
       ) : (
         <Suspense
           key={listKey(params, DISTRICT_SCHOOLS_LIST_KEYS)}
-          fallback={<DistrictSchoolsSkeleton />}
+          fallback={<TableSectionSkeleton rows={8} columns={5} className="rounded-lg" />}
         >
           <DistrictSchoolsBody scope={scope} searchParams={params} />
         </Suspense>

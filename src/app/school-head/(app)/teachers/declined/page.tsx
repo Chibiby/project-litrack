@@ -1,25 +1,26 @@
 import { Suspense } from "react";
-import { UserX } from "lucide-react";
+import { UserX, Users } from "lucide-react";
 import { prismaFresh } from "@/lib/prisma";
-import { SCHOOL_HEAD_ROUTES } from "@/lib/routes/school-head";
+import { SCHOOL_HEAD_ROUTES } from "@/legacy/lib/routes/school-head";
 import { resolveSchoolHeadView, type SchoolHeadView } from "@/lib/school-head/view";
 import {
   TEACHER_ROSTER_STATE,
   teacherRosterScope,
   teacherTabCounts,
 } from "@/lib/teachers/roster";
-import { TeachersListFrame } from "@/components/school-head/teachers-list-frame";
+import { SchoolHeadPage } from "@/legacy/components/school-head/school-head-page";
+import { SchoolHeadHero } from "@/legacy/components/school-head/school-head-hero";
 import {
   TEACHER_TABS,
-} from "@/components/school-head/workspace-tabs";
+  teacherWorkspaceTabs,
+} from "@/legacy/components/school-head/workspace-tabs";
 import {
   TeachersDeclinedTable,
   type DeclinedTeacherRow,
-} from "@/components/teachers-active-table";
+} from "@/legacy/components/teachers-active-table";
+import { Surface, SurfaceBody } from "@/components/ui/surface";
 import { EmptyState } from "@/components/dashboard/empty-state";
-import { TableSectionSkeleton } from "@/components/loading";
-import { SchoolHeadTeachersStatGroup } from "@/components/school-head/teachers-stat-group";
-import { SectionPage } from "@/components/school-head/section-frame";
+import { TableSectionSkeleton } from "@/legacy/components/loading";
 
 export const dynamic = "force-dynamic";
 
@@ -54,13 +55,15 @@ async function DeclinedTeachersBody({ view }: { view: SchoolHeadView }) {
   // blank, so the empty case is answered here.
   if (declinedRows.length === 0) {
     return (
-      <div className="px-4 pb-4">
+      <Surface as="section">
+        <SurfaceBody>
           <EmptyState
             title="No declined requests"
             description="Registration requests you decline are kept here so you can let someone try again."
             icon={UserX}
           />
-      </div>
+        </SurfaceBody>
+      </Surface>
     );
   }
 
@@ -81,12 +84,23 @@ export default async function DeclinedTeachersPage({
   const counts = await teacherTabCounts(view.schoolId);
 
   return (
-    <SectionPage view={view} superAdminTop={<SchoolHeadTeachersStatGroup view={view} />}>
-      <TeachersListFrame view={view} counts={counts} active={TEACHER_TABS.declined}>
+    <SchoolHeadPage
+      title="Teachers"
+      view={view}
+      tabs={teacherWorkspaceTabs(counts)}
+      activeTab={TEACHER_TABS.declined}
+      hero={
+        <SchoolHeadHero
+          eyebrow="Staff"
+          eyebrowIcon={Users}
+          title="Teachers"
+          subtitle="Requests you turned down. Clearing one lets that person register again."
+        />
+      }
+    >
       <Suspense fallback={<TableSectionSkeleton rows={3} columns={4} />}>
         <DeclinedTeachersBody view={view} />
       </Suspense>
-      </TeachersListFrame>
-    </SectionPage>
+    </SchoolHeadPage>
   );
 }

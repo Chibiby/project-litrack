@@ -4,11 +4,11 @@ import { notFound, redirect } from "next/navigation";
 import type { GradeLevelType, Prisma, User } from "@prisma/client";
 import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
-import { AppShell } from "@/components/app-shell";
+import { AppShell } from "@/legacy/components/app-shell";
 import { Button } from "@/components/ui/button";
-import { AralPageHero } from "@/components/aral/aral-page-hero";
-import { AralMonthlyReadingLevelPanel } from "@/components/aral/aral-monthly-reading-level-panel";
-import { AralReadingLevelSkeleton } from "@/components/loading";
+import { AralPageHero } from "@/legacy/components/aral/aral-page-hero";
+import { AralMonthlyReadingLevelPanel } from "@/legacy/components/aral/aral-monthly-reading-level-panel";
+import { AralReadingLevelSkeleton } from "@/legacy/components/loading";
 import { GRADE_LEVEL_LABELS } from "@/lib/constants/enum-labels";
 import { getTeacherShellGrades } from "@/lib/dashboard/aggregates";
 import { getGradeSections } from "@/lib/cache/grade-sections";
@@ -151,7 +151,7 @@ export default async function AralGradeReadingLevelPage({
   );
 
   return (
-    <AppShell framed
+    <AppShell
       title={title}
       subtitle={subtitle}
       role={user.role}

@@ -1,13 +1,13 @@
-import { TransferBoardSkeleton } from "@/components/transfers/transfer-board-skeleton";
-import { RouteLoadingOverlay } from "@/components/loading/route-loading-overlay";
-import { SchoolHeadPageSkeleton } from "@/components/school-head/page-skeleton";
+import { TableSectionSkeleton } from "@/legacy/components/loading";
+import { RouteLoadingOverlay } from "@/legacy/components/loading/route-loading-overlay";
+import { SchoolHeadPageSkeleton } from "@/legacy/components/school-head/page-skeleton";
 
-/** Content-slot skeleton: the banded hero, then the transfer board: totals and list beside the history panel. */
+/** Content-slot skeleton: the banded hero, then the transfer list. */
 export default function SchoolHeadTransferLoading() {
   return (
     <RouteLoadingOverlay>
       <SchoolHeadPageSkeleton hero>
-        <TransferBoardSkeleton />
+        <TableSectionSkeleton rows={8} columns={4} />
       </SchoolHeadPageSkeleton>
     </RouteLoadingOverlay>
   );

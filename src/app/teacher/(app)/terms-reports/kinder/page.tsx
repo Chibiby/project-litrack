@@ -1,11 +1,11 @@
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
-import { AppShell } from "@/components/app-shell";
-import { EmptyState } from "@/components/dashboard";
-import { KinderChecklistHero } from "@/components/terms/kinder-checklist-hero";
-import { KinderChecklistClient } from "@/components/terms/kinder-checklist-client";
-import { KinderAdvisoryHeroControl } from "@/components/terms/kinder-advisory-hero-control";
+import { AppShell } from "@/legacy/components/app-shell";
+import { EmptyState } from "@/legacy/components/dashboard";
+import { KinderChecklistHero } from "@/legacy/components/terms/kinder-checklist-hero";
+import { KinderChecklistClient } from "@/legacy/components/terms/kinder-checklist-client";
+import { KinderAdvisoryHeroControl } from "@/legacy/components/terms/kinder-advisory-hero-control";
 import { getTeacherShellContext } from "@/lib/dashboard/aggregates";
 import { getActiveSchoolYear } from "@/lib/cache/school-year";
 import { getAdvisoryPlacements, resolveAdvisoryTarget } from "@/lib/teachers/advisory";
@@ -57,7 +57,7 @@ export default async function TeacherKinderChecklistPage({ searchParams }: PageP
 
   const userName = user.fullName || `${user.firstName} ${user.lastName}`;
   const refuse = (card: React.ComponentProps<typeof EmptyState>) => (
-    <AppShell framed title="End of Terms Reports" role={user.role} userName={userName}>
+    <AppShell title="End of Terms Reports" role={user.role} userName={userName}>
       <EmptyState {...card} />
     </AppShell>
   );
@@ -100,7 +100,7 @@ export default async function TeacherKinderChecklistPage({ searchParams }: PageP
     if (target.reason === "unspecified") {
       const advisories = kinderPlacements.map((p) => ({ id: p.sectionId, label: p.label }));
       return (
-        <AppShell framed title="End of Terms Reports" role={user.role} userName={userName} hideTitle>
+        <AppShell title="End of Terms Reports" role={user.role} userName={userName} hideTitle>
           <KinderChecklistHero
             title="End-of-Term Reports"
             subtitle="Kindergarten"
@@ -187,7 +187,7 @@ export default async function TeacherKinderChecklistPage({ searchParams }: PageP
   const advisories = placements.map((p) => ({ id: p.sectionId, label: p.label }));
 
   return (
-    <AppShell framed title="End of Terms Reports" role={user.role} userName={userName} hideTitle>
+    <AppShell title="End of Terms Reports" role={user.role} userName={userName} hideTitle>
       <KinderChecklistHero
         title="End-of-Term Reports"
         subtitle="Kindergarten"

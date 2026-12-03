@@ -3,19 +3,21 @@ import { redirect } from "next/navigation";
 import type { Prisma } from "@prisma/client";
 import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
-import { AppShell } from "@/components/app-shell";
+import { AppShell } from "@/legacy/components/app-shell";
 import {
   LearnerListClient,
   type LearnerListRow,
-} from "@/components/learners/learner-list-client";
-import { TeacherLearnerStatGroup } from "@/components/learners/teacher-learner-stat-group";
-import { StatGroupSkeleton } from "@/components/admin/management/summary-cards";
+} from "@/legacy/components/learners/learner-list-client";
+import { LearnerStatCards } from "@/legacy/components/learners/learner-stat-cards";
 import {
-  LearnerToolbarAdd,
-  LearnerToolbarAddDisabled,
-} from "@/components/learners/learner-add-menu";
-import { EmptyState } from "@/components/dashboard";
-import { LearnerTableSkeleton } from "@/components/learners/learner-roster-skeleton";
+  LearnerAddMenu,
+  LearnerAddMenuDisabled,
+} from "@/legacy/components/learners/learner-add-menu";
+import { EmptyState } from "@/legacy/components/dashboard";
+import {
+  LearnerStatCardsSkeleton,
+  LearnerTableSkeleton,
+} from "@/legacy/components/learners/learner-roster-skeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GRADE_LEVEL_LABELS } from "@/lib/constants/enum-labels";
 import { getTeacherShellContext } from "@/lib/dashboard/aggregates";
@@ -50,9 +52,9 @@ import { removedListArchivedAtFilter } from "@/lib/learners/removal";
 import { formatListingNameFromRecord } from "@/lib/names";
 import { listKey } from "@/lib/nav/list-params";
 import { Sparkles } from "lucide-react";
-import { PageHero } from "@/components/shell/page-hero";
+import { PageHero } from "@/legacy/components/shell/page-hero";
 import { LEARNER_QUOTES, pickQuote } from "@/lib/dashboard/quotes";
-import type { AdvisoryOption } from "@/components/learners/learner-list-toolbar";
+import type { AdvisoryOption } from "@/legacy/components/learners/learner-list-toolbar";
 import {
   listTeacherTransferRequests,
   listTransferDestinations,
@@ -61,8 +63,7 @@ import {
   type TeacherTransferRequestRow,
   type TransferDestination,
 } from "@/lib/learners/section-transfer-queries";
-import { TeacherTransferRequests } from "@/components/learners/teacher-transfer-requests";
-import { PageBreadcrumb } from "@/components/shell/page-breadcrumb";
+import { TeacherTransferRequests } from "@/legacy/components/learners/teacher-transfer-requests";
 
 export const dynamic = "force-dynamic";
 
@@ -195,17 +196,17 @@ async function LearnersAddControl({
     getSchoolYearGate(user.schoolId),
   ]);
   if (placements.length === 0) {
-    return <LearnerToolbarAddDisabled reason={NO_ADVISORY_MESSAGE} />;
+    return <LearnerAddMenuDisabled reason={NO_ADVISORY_MESSAGE} />;
   }
   // Outside the Division Admin's active duration the school is read-only, so
   // nothing can be enrolled; the server refuses too (SCHOOL_YEAR_CLOSED).
   if (!gate.open) {
     return (
-      <LearnerToolbarAddDisabled reason="No active school year. Wait for the Division Admin to set one." />
+      <LearnerAddMenuDisabled reason="No active school year. Wait for the Division Admin to set one." />
     );
   }
 
-  return <LearnerToolbarAdd placements={placements} canPromote={gate.isLastMonth} />;
+  return <LearnerAddMenu placements={placements} canPromote={gate.isLastMonth} />;
 }
 
 async function LearnersBody({
@@ -229,15 +230,7 @@ async function LearnersBody({
 
   // Super Admin advises nothing; everyone else gets their advisories, kept only
   // where the grade is one this roster lists.
-  const [placements, gate] = await Promise.all([
-    isSuperAdmin ? [] : placementsFor(teacherId, schoolId),
-    getSchoolYearGate(schoolId),
-  ]);
-  // Import from file targets the first advisory, as the old split button did.
-  const importHref =
-    placements.length > 0 && gate.open
-      ? `/teacher/grade/${placements[0].gradeLevelId}/import`
-      : undefined;
+  const placements = isSuperAdmin ? [] : await placementsFor(teacherId, schoolId);
   const advisories = advisoryOptionsFromPlacements(placements, assignedGradeIds);
   // An advisory in the URL counts only if it is really one of theirs, and it
   // pins the grade it belongs to.
@@ -365,7 +358,6 @@ async function LearnersBody({
       advisories={advisories}
       sort={list.sort}
       addControl={addControl}
-      importHref={importHref}
       gender={list.gender}
       aralStatus={list.aralStatus}
       grades={gradeOptions}
@@ -451,7 +443,7 @@ export default async function TeacherLearnersPage({
   const denial = advisoryRosterDenial({ isSuperAdmin, designation, advisoryMode });
   if (denial === "volunteer") {
     return (
-      <AppShell framed
+      <AppShell
         title="Learners"
         role={user.role}
         userName={user.fullName || `${user.firstName} ${user.lastName}`}
@@ -468,7 +460,7 @@ export default async function TeacherLearnersPage({
   }
   if (denial === "floating") {
     return (
-      <AppShell framed
+      <AppShell
         title="Learners"
         role={user.role}
         userName={user.fullName || `${user.firstName} ${user.lastName}`}
@@ -490,7 +482,7 @@ export default async function TeacherLearnersPage({
   // hide rows they are entitled to.
   if (!isSuperAdmin && shellGrades.length === 0) {
     return (
-      <AppShell framed
+      <AppShell
         title="Learners"
         role={user.role}
         userName={user.fullName || `${user.firstName} ${user.lastName}`}
@@ -526,7 +518,7 @@ export default async function TeacherLearnersPage({
   const quote = pickQuote(Math.random, LEARNER_QUOTES);
 
   return (
-    <AppShell framed
+    <AppShell
       title="Learners"
       role={user.role}
       userName={user.fullName || `${user.firstName} ${user.lastName}`}
@@ -538,10 +530,9 @@ export default async function TeacherLearnersPage({
         artClassName="h-[75%] right-[calc(100%-509px)] sm:right-[min(0px,calc(50%-338px))] lg:right-[min(0px,calc(100%-1291px))]"
         phoneMaskClassName="max-sm:[&>img]:[mask-image:linear-gradient(to_right,transparent_52%,black_55%)] sm:max-lg:[&>img]:[mask-image:linear-gradient(to_right,transparent_30%,black_45%),linear-gradient(to_bottom,transparent,black_18%)] sm:max-lg:[&>img]:[mask-composite:intersect]"
         headClassName="max-lg:hidden"
-        contentClassName="lg:min-h-[9.5rem] lg:py-4"
+        contentClassName="lg:min-h-[17rem]"
       >
-        <PageBreadcrumb current="Learners" />
-        <h1 className="text-4xl font-extrabold tracking-tight text-slate-950 dark:text-white lg:text-4xl">
+        <h1 className="text-4xl font-extrabold tracking-tight text-slate-950 dark:text-white lg:text-5xl">
           Learners
         </h1>
         <p className="mt-2 max-w-[10.5rem] text-base leading-snug text-slate-600 dark:text-slate-300 sm:max-w-64 lg:max-w-md lg:text-lg lg:text-slate-800">
@@ -561,9 +552,10 @@ export default async function TeacherLearnersPage({
         />
       ) : (
         <>
-          <div className="relative z-10 mt-4">
-          <Suspense fallback={<StatGroupSkeleton variant="teachers" />}>
-            <TeacherLearnerStatGroup
+          {/* The cards rise into the hero's soft lower edge, as on the dashboard. */}
+          <div className="relative z-10 mt-4 lg:-mt-14">
+          <Suspense fallback={<LearnerStatCardsSkeleton />}>
+            <LearnerStatCards
               assignedGradeIds={assignedGradeIds}
               teacherId={user.id}
               isSuperAdmin={isSuperAdmin}
@@ -591,7 +583,7 @@ export default async function TeacherLearnersPage({
                 list={list}
                 addControl={
                   !isSuperAdmin ? (
-                    <Suspense fallback={<Skeleton className="h-11 w-11 rounded-none sm:w-36 lg:h-9" />}>
+                    <Suspense fallback={<Skeleton className="h-10 w-44 rounded-xl" />}>
                       <LearnersAddControl user={{ id: user.id, schoolId }} />
                     </Suspense>
                   ) : null

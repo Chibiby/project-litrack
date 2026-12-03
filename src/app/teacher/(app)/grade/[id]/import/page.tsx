@@ -1,8 +1,8 @@
 import { redirect, notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
-import { AppShell } from "@/components/app-shell";
-import { LearnerImportWizard } from "@/components/learners/lazy-learner-import-wizard";
+import { AppShell } from "@/legacy/components/app-shell";
+import { LearnerImportWizard } from "@/legacy/components/learners/lazy-learner-import-wizard";
 import { GRADE_LEVEL_LABELS } from "@/lib/constants/enum-labels";
 import { teacherAdvisoryGradeScope } from "@/lib/teachers/scope";
 
@@ -35,7 +35,7 @@ export default async function TeacherGradeImportPage({ params }: Props) {
   const label = GRADE_LEVEL_LABELS[grade.type] ?? grade.type;
 
   return (
-    <AppShell framed
+    <AppShell
       title="Import learners"
       subtitle={`${label} · CSV bulk import`}
       role={user.role}

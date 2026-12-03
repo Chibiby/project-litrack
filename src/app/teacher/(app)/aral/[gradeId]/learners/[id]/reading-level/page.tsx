@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import type { Prisma } from "@prisma/client";
 import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
-import { AppShell } from "@/components/app-shell";
+import { AppShell } from "@/legacy/components/app-shell";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,14 +15,14 @@ import {
   TableRow,
   CellText,
   NoValue,
-} from "@/components/ui/table";
-import { ResponsiveTable, StackedList, StackedRow } from "@/components/ui/responsive-table";
+} from "@/legacy/components/ui/table";
+import { ResponsiveTable, StackedList, StackedRow } from "@/legacy/components/ui/responsive-table";
 import {
   WEEKLY_WORD_RECOGNITION_LEVEL_LABELS,
   WEEKLY_READING_COMPREHENSION_LEVEL_LABELS,
   readingProfileLabelsForGradeType,
 } from "@/lib/constants/enum-labels";
-import { EmptyState } from "@/components/dashboard";
+import { EmptyState } from "@/legacy/components/dashboard";
 import { NavPrefetcher } from "@/components/nav-prefetcher";
 import { getAralActionWarmHrefs } from "@/lib/nav/warm-hrefs";
 import { aralLearnerScope } from "@/lib/teachers/scope";
@@ -88,7 +88,7 @@ export default async function ReadingLevelPage({
     notes: r.notes ?? null,
   }));
   return (
-    <AppShell framed
+    <AppShell
       title={`Reading Level — ${learner.fullName}`}
       subtitle={`Weekly reading level history${isSuperAdmin && sp.schoolId ? " (Admin View)" : ""}`}
       role={user.role}

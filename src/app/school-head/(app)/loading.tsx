@@ -1,6 +1,6 @@
-import { RouteLoadingOverlay } from "@/components/loading/route-loading-overlay";
+import { RouteLoadingOverlay } from "@/legacy/components/loading/route-loading-overlay";
 import { PostLoginLoadingBridge } from "@/components/post-login-loading-bridge";
-import { SchoolHeadDashboardSkeleton } from "@/components/dashboard/school-head/dashboard-skeleton";
+import { SchoolHeadDashboardSkeleton } from "@/legacy/components/dashboard/school-head/dashboard-skeleton";
 
 /**
  * The dashboard's own boundary. Draws the same skeleton the page's own

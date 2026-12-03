@@ -1,15 +1,15 @@
 import { prisma } from "@/lib/prisma";
-import { SCHOOL_HEAD_ROUTES } from "@/lib/routes/school-head";
+import { SCHOOL_HEAD_ROUTES } from "@/legacy/lib/routes/school-head";
 import { resolveSchoolHeadView } from "@/lib/school-head/view";
 import { PURGED_USER_LABEL } from "@/lib/constants/purged-user";
-import { SchoolHeadPage } from "@/components/school-head/school-head-page";
-import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
+import { SchoolHeadPage } from "@/legacy/components/school-head/school-head-page";
+import { SchoolHeadHero } from "@/legacy/components/school-head/school-head-hero";
 import { Surface, SurfaceHeader, SurfaceBody } from "@/components/ui/surface";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import {
   CreateAnnouncementForm,
   AnnouncementsList,
-} from "@/components/school-head/announcement-forms";
+} from "@/legacy/components/school-head/announcement-forms";
 import { Megaphone } from "lucide-react";
 import { formatSchoolDateKey } from "@/lib/format-datetime";
 

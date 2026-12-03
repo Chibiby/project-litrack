@@ -1,6 +1,6 @@
-import { RouteLoadingOverlay } from "@/components/loading/route-loading-overlay";
+import { RouteLoadingOverlay } from "@/legacy/components/loading/route-loading-overlay";
 import { PostLoginLoadingBridge } from "@/components/post-login-loading-bridge";
-import { DistrictOverviewSkeleton } from "@/components/district/overview-skeleton";
+import { DistrictOverviewSkeleton } from "@/legacy/components/district/overview-skeleton";
 
 /**
  * Content-slot skeleton for the district overview. `/district` is where a

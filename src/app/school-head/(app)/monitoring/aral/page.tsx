@@ -1,4 +1,4 @@
-import { TeacherTasksMonitoringPage } from "@/components/school-head/monitoring/teacher-tasks-page";
+import { TeacherTasksMonitoringPage } from "@/legacy/components/school-head/monitoring/teacher-tasks-page";
 
 export const dynamic = "force-dynamic";
 

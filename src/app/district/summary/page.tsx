@@ -1,11 +1,10 @@
 import { BarChart3 } from "lucide-react";
 import { requireAdminScope } from "@/lib/auth/district-scope";
-import { AppShell } from "@/components/app-shell";
+import { AppShell } from "@/legacy/components/app-shell";
 import { PageSlide } from "@/components/ui/page-slide";
-import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
-import { SummaryFacetIndex } from "@/components/summary/summary-facet-index";
-import { hasNoDistricts } from "@/components/district/scope-label";
-import { NoDistrictsState } from "@/components/district/no-districts-state";
+import { SchoolHeadHero } from "@/legacy/components/school-head/school-head-hero";
+import { SummaryFacetIndex } from "@/legacy/components/summary/summary-facet-index";
+import { describeScope } from "@/components/district/scope-label";
 import { DISTRICT_ROUTES } from "@/lib/routes/district";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +13,7 @@ export default async function DistrictSummaryIndexPage() {
   const { user, scope } = await requireAdminScope();
 
   return (
-    <AppShell framed
+    <AppShell
       title="District Summary"
       subtitle="Every school in your districts, overall and by school"
       role={user.role}
@@ -27,11 +26,12 @@ export default async function DistrictSummaryIndexPage() {
             eyebrow="District summary"
             eyebrowIcon={BarChart3}
             title="District Summary"
-            subtitle="District figures by school."
+            subtitle="Every school in your districts, overall and by school."
+            meta={describeScope(scope)}
           />
         </div>
         {/* Same flat card grid as the Division Summary. */}
-        {hasNoDistricts(scope) ? <NoDistrictsState /> : <SummaryFacetIndex basePath={DISTRICT_ROUTES.summaryIndex} />}
+        <SummaryFacetIndex basePath={DISTRICT_ROUTES.summaryIndex} />
       </PageSlide>
     </AppShell>
   );

@@ -1,5 +1,5 @@
-import { TeacherDashboardSkeleton } from "@/components/dashboard/teacher/dashboard-skeleton";
-import { RouteLoadingOverlay } from "@/components/loading/route-loading-overlay";
+import { TeacherDashboardSkeleton } from "@/legacy/components/dashboard/teacher/dashboard-skeleton";
+import { RouteLoadingOverlay } from "@/legacy/components/loading/route-loading-overlay";
 
 /**
  * The dashboard's own boundary.

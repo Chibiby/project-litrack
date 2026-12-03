@@ -4,11 +4,11 @@ import { requireAdminScope } from "@/lib/auth/district-scope";
 import type { AdminScope } from "@/lib/auth/admin-scope";
 import { listActiveUnlocks, listUnlockTargets } from "@/lib/unlock/admin-queries";
 import { UNLOCK_SCOPES } from "@/lib/validators/support.schema";
-import { AppShell } from "@/components/app-shell";
-import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
+import { AppShell } from "@/legacy/components/app-shell";
+import { SchoolHeadHero } from "@/legacy/components/school-head/school-head-hero";
 import { EmptyState } from "@/components/dashboard/empty-state";
-import { ListCardSkeleton } from "@/components/loading";
-import { UnlockConsole } from "@/components/admin/unlock-console";
+import { ListCardSkeleton } from "@/legacy/components/loading";
+import { UnlockConsole } from "@/legacy/components/admin/unlock-console";
 import { NoDistrictsState } from "@/components/district/no-districts-state";
 import { describeScope, hasNoDistricts } from "@/components/district/scope-label";
 
@@ -23,7 +23,7 @@ export default async function DistrictUnlocksPage() {
   const { user, scope } = await requireAdminScope();
 
   return (
-    <AppShell framed
+    <AppShell
       title="Revision access"
       subtitle={describeScope(scope)}
       role={user.role}
@@ -35,7 +35,7 @@ export default async function DistrictUnlocksPage() {
           eyebrow="Submissions"
           eyebrowIcon={Unlock}
           title="Revision access"
-          subtitle="Reopen locked records."
+          subtitle="Reopen a locked record so a school or a teacher can correct it."
           meta={describeScope(scope)}
           variant="compact"
         />

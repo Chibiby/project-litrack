@@ -1,4 +1,4 @@
-import { ContentRouteLoading } from "@/components/loading";
+import { ContentRouteLoading } from "@/legacy/components/loading";
 import { PostLoginLoadingBridge } from "@/components/post-login-loading-bridge";
 
 /**

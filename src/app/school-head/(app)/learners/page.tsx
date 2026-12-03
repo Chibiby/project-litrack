@@ -1,47 +1,59 @@
 import { Suspense } from "react";
-import { GraduationCap } from "lucide-react";
-import { SCHOOL_HEAD_ROUTES } from "@/lib/routes/school-head";
+import { CalendarCheck, GraduationCap, School, Sparkles, Users } from "lucide-react";
+import { SCHOOL_HEAD_ROUTES } from "@/legacy/lib/routes/school-head";
 import { resolveSchoolHeadView, type SchoolHeadView } from "@/lib/school-head/view";
 import {
   getSchoolLearnersPage,
   getSchoolLearnersSummary,
-  LEARNERS_HUB_PAGE_SIZE,
   learnersHubTotalPages,
   listGradeOptions,
   listSectionOptions,
   parseSchoolLearnersParams,
   type LearnerHubRow,
   type LearnersHubParams,
-  type LearnersHubSearchParams,
   type LearnersSummary,
 } from "@/lib/admin/management";
-import { SchoolHeadPage, schoolHeadHref } from "@/components/school-head/school-head-page";
-import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
-import { ListLayoutSkeleton } from "@/components/loading";
+import { SchoolHeadPage, schoolHeadHref } from "@/legacy/components/school-head/school-head-page";
+import { SchoolHeadHero } from "@/legacy/components/school-head/school-head-hero";
+import { StatCard } from "@/legacy/components/dashboard/teacher/stat-cards";
+import { MetricsGridSkeleton, TableSectionSkeleton } from "@/legacy/components/loading";
 import { prisma } from "@/lib/prisma";
 import { GRADE_LEVEL_LABELS } from "@/lib/constants/enum-labels";
 import {
+  countPendingTransferRequests,
+  listPendingTransferRequests,
   listTransferDestinations,
   pendingTransfersByLearner,
   type PendingTransfer,
+  type PendingTransferRequestRow,
   type TransferDestination,
 } from "@/lib/learners/section-transfer-queries";
-import { SchoolHeadLearnersDirectory } from "@/components/school-head/learners/school-head-learners-directory";
+import { SchoolHeadLearnersDirectory } from "@/legacy/components/school-head/learners/school-head-learners-directory";
+import { TransferRequestsPanel } from "@/legacy/components/school-head/learners/transfer-requests-panel";
 import type { ChangeGradeOptions } from "@/components/school-head/learners/change-grade-dialog";
-import type { ListFilterField } from "@/components/admin/management/list-filter-bar";
-import { gradeField, learnerProgramFields, sectionField, sexField } from "@/components/admin/management/filter-fields";
-import { LearnersStatGroup, StatGroupSkeleton, SummaryUnavailable } from "@/components/admin/management/summary-cards";
+import type { ListFilterField } from "@/legacy/components/admin/management/list-filter-bar";
+import { gradeField, sectionField, yesNoField } from "@/legacy/components/admin/management/filter-fields";
+import { SummaryGrid, SummaryUnavailable } from "@/legacy/components/admin/management/summary-cards";
 import { listKey } from "@/lib/nav/list-params";
-import { parsePageSize } from "@/lib/ui/list-view-prefs";
 
 export const dynamic = "force-dynamic";
 
 /** Params that change the directory rows; `q` left out so typing keeps focus (see `listKey`). */
-const LEARNERS_LIST_KEYS = ["page", "tab", "sort", "size", "grade", "section", "sex", "ip", "aral"] as const;
+const LEARNERS_LIST_KEYS = ["page", "grade", "section", "ip", "aral"] as const;
 
 interface PageProps {
-  searchParams: Promise<Omit<LearnersHubSearchParams, "district">>;
+  searchParams: Promise<{
+    schoolId?: string;
+    page?: string;
+    q?: string;
+    grade?: string;
+    section?: string;
+    ip?: string;
+    aral?: string;
+  }>;
 }
+
+const n = (value: number) => value.toLocaleString();
 
 async function LearnersCards({ view }: { view: SchoolHeadView }) {
   let summary: LearnersSummary;
@@ -51,7 +63,17 @@ async function LearnersCards({ view }: { view: SchoolHeadView }) {
     console.error("[SchoolHeadLearnersPage] failed to load summary:", err);
     return <SummaryUnavailable what="learner" />;
   }
-  return <LearnersStatGroup summary={summary} scope={view.schoolName ?? "Your school"} />;
+  const card = { denseOnPhone: true } as const;
+  return (
+    <SummaryGrid scope={view.schoolName ?? "Your school"} label="Learner overview">
+      <StatCard title="Learners" value={n(summary.totalLearners)} hint="In this school" icon={GraduationCap} tone="amber" {...card} />
+      <StatCard title="Enrolled this school year" value={n(summary.enrolledThisYear)} hint="Active enrollment in the current year" icon={CalendarCheck} tone="primary" {...card} />
+      <StatCard title="Male" value={n(summary.bySex.male)} hint="Of all learners" icon={Users} tone="neutral" {...card} />
+      <StatCard title="Female" value={n(summary.bySex.female)} hint="Of all learners" icon={Users} tone="neutral" {...card} />
+      <StatCard title="IP learners (enrolled)" value={n(summary.ipLearners)} hint={`${summary.ipPercent} of enrolled`} icon={School} tone="amber" {...card} />
+      <StatCard title="ARAL learners" value={n(summary.aralLearners)} hint="In the ARAL program" icon={Sparkles} tone="violet" {...card} />
+    </SummaryGrid>
+  );
 }
 
 async function directoryFilters(params: LearnersHubParams): Promise<ListFilterField[]> {
@@ -59,8 +81,14 @@ async function directoryFilters(params: LearnersHubParams): Promise<ListFilterFi
   return [
     gradeField(listGradeOptions(), params.grade, ["section"]),
     sectionField(sections, params.section, { schoolId: params.schoolId, grade: params.grade }),
-    sexField(params.sex),
-    ...learnerProgramFields(params.tab ?? "all", { aral: params.aral, ip: params.ip }),
+    yesNoField(
+      "ip",
+      "IP learner",
+      params.ip,
+      { all: "IP and non-IP", yes: "IP learners only", no: "Non-IP only" },
+      "Filter covers every learner; the card counts enrolled learners only."
+    ),
+    yesNoField("aral", "ARAL", params.aral, { all: "ARAL and non-ARAL", yes: "ARAL learners only", no: "Not in ARAL" }),
   ];
 }
 
@@ -106,6 +134,29 @@ async function loadChangeGradeOptions(schoolId: string): Promise<ChangeGradeOpti
   };
 }
 
+async function TransferRequestsBody({ view, readOnly }: { view: SchoolHeadView; readOnly: boolean }) {
+  let requests: PendingTransferRequestRow[] = [];
+  let totalCount = 0;
+  let loadFailed = false;
+  try {
+    [requests, totalCount] = await Promise.all([
+      listPendingTransferRequests(view.schoolId),
+      countPendingTransferRequests(view.schoolId),
+    ]);
+  } catch (err) {
+    console.error("[SchoolHeadLearnersPage] failed to load transfer requests:", err);
+    loadFailed = true;
+  }
+  if (loadFailed) {
+    return (
+      <p role="status" className="text-sm text-destructive">
+        Couldn&apos;t load transfer requests. Refresh the page to try again.
+      </p>
+    );
+  }
+  return <TransferRequestsPanel requests={requests} readOnly={readOnly} totalCount={totalCount} />;
+}
+
 async function LearnersDirectoryBody({
   view,
   params,
@@ -125,8 +176,7 @@ async function LearnersDirectoryBody({
   let transfersFailed = false;
   try {
     const [page, loadedFilters, gradeOptions] = await Promise.all([
-      // No tab in the URL means All learners: removed learners have their own tab.
-      getSchoolLearnersPage(view.schoolId, { ...params, tab: params.tab ?? "all" }),
+      getSchoolLearnersPage(view.schoolId, params),
       directoryFilters(params),
       readOnly ? null : loadChangeGradeOptions(view.schoolId),
     ]);
@@ -176,8 +226,6 @@ async function LearnersDirectoryBody({
         list={{
           page: params.page,
           pageSize: params.pageSize,
-          defaultPageSize: LEARNERS_HUB_PAGE_SIZE,
-          sort: params.sort ?? "alphabetical",
           totalPages: learnersHubTotalPages(totalCount, params.pageSize),
           totalCount,
           q: params.q,
@@ -198,19 +246,8 @@ export default async function SchoolHeadLearnersPage({ searchParams }: PageProps
   const { user, view } = await resolveSchoolHeadView(raw.schoolId, SCHOOL_HEAD_ROUTES.learners);
   const readOnly = view.isSuperAdminView || user.role !== "SCHOOL_HEAD";
   const params = parseSchoolLearnersParams(
-    {
-      page: raw.page,
-      q: raw.q,
-      tab: raw.tab,
-      sort: raw.sort,
-      grade: raw.grade,
-      section: raw.section,
-      sex: raw.sex,
-      ip: raw.ip,
-      aral: raw.aral,
-    },
-    view.schoolId,
-    parsePageSize(raw.size, LEARNERS_HUB_PAGE_SIZE)
+    { page: raw.page, q: raw.q, grade: raw.grade, section: raw.section, ip: raw.ip, aral: raw.aral },
+    view.schoolId
   );
 
   return (
@@ -222,17 +259,21 @@ export default async function SchoolHeadLearnersPage({ searchParams }: PageProps
           eyebrow="Management"
           eyebrowIcon={GraduationCap}
           title="Learners"
-          subtitle="Every learner in your school."
+          subtitle="Every learner in your school. Find a learner, or see how they break down by grade, IP group and ARAL."
         />
       }
     >
-      <Suspense fallback={<StatGroupSkeleton variant="learners" />}>
+      <Suspense fallback={<MetricsGridSkeleton className="mb-0" count={6} />}>
         <LearnersCards view={view} />
+      </Suspense>
+
+      <Suspense fallback={<TableSectionSkeleton rows={3} columns={4} showToolbar={false} />}>
+        <TransferRequestsBody view={view} readOnly={readOnly} />
       </Suspense>
 
       <Suspense
         key={listKey(raw, LEARNERS_LIST_KEYS)}
-        fallback={<ListLayoutSkeleton tabs={4} rows={12} columns={4} />}
+        fallback={<TableSectionSkeleton rows={10} columns={5} />}
       >
         <LearnersDirectoryBody view={view} params={params} readOnly={readOnly} />
       </Suspense>

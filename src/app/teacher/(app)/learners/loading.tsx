@@ -1,5 +1,5 @@
-import { LearnerRosterSkeleton } from "@/components/learners/learner-roster-skeleton";
-import { RouteLoadingOverlay } from "@/components/loading/route-loading-overlay";
+import { LearnerRosterSkeleton } from "@/legacy/components/learners/learner-roster-skeleton";
+import { RouteLoadingOverlay } from "@/legacy/components/loading/route-loading-overlay";
 
 /**
  * Content-slot only — RoleShell sidebar stays mounted during soft nav.

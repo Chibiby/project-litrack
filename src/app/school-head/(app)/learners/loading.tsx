@@ -1,16 +1,15 @@
-import { ListLayoutSkeleton } from "@/components/loading";
-import { RouteLoadingOverlay } from "@/components/loading/route-loading-overlay";
-import { SchoolHeadPageSkeleton } from "@/components/school-head/page-skeleton";
-import { StatGroupSkeleton } from "@/components/admin/management/summary-cards";
+import { MetricsGridSkeleton, TableSectionSkeleton } from "@/legacy/components/loading";
+import { RouteLoadingOverlay } from "@/legacy/components/loading/route-loading-overlay";
+import { SchoolHeadPageSkeleton } from "@/legacy/components/school-head/page-skeleton";
 
-/** Content-slot skeleton: the banded hero, the stat group, then the learner list beside its Preview panel. */
+/** Content-slot skeleton: the banded hero, the six figure cards, then the learner directory. */
 export default function SchoolHeadLearnersLoading() {
   return (
     <RouteLoadingOverlay>
       <SchoolHeadPageSkeleton hero>
         <div className="space-y-6">
-          <StatGroupSkeleton variant="learners" />
-          <ListLayoutSkeleton tabs={4} rows={10} columns={4} />
+          <MetricsGridSkeleton className="mb-0" count={6} />
+          <TableSectionSkeleton rows={10} columns={5} />
         </div>
       </SchoolHeadPageSkeleton>
     </RouteLoadingOverlay>

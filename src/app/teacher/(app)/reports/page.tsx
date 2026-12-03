@@ -3,13 +3,13 @@ import { redirect } from "next/navigation";
 import type { Prisma } from "@prisma/client";
 import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
-import { AppShell } from "@/components/app-shell";
-import { ReportsHub } from "@/components/reports/reports-hub";
+import { AppShell } from "@/legacy/components/app-shell";
+import { ReportsHub } from "@/legacy/components/reports/reports-hub";
 import { GRADE_LEVEL_LABELS } from "@/lib/constants/enum-labels";
 import { advisoryRosterDenial, teacherGradeScope } from "@/lib/teachers/scope";
 import { reportLocksFor } from "@/lib/reports/availability";
 import { loadRecentReports } from "@/lib/reports/recent";
-import { ReportsHubSkeleton } from "@/components/reports/reports-hub-skeleton";
+import { TableSectionSkeleton } from "@/legacy/components/loading";
 
 export const dynamic = "force-dynamic";
 
@@ -97,13 +97,13 @@ export default async function TeacherReportsPage() {
   const isTeacher = user.role === "TEACHER";
 
   return (
-    <AppShell framed
+    <AppShell
       title="Reports"
-      subtitle="Reports for your classes."
+      subtitle="Download attendance, reading level and grade reports for your classes."
       role={user.role}
       userName={user.fullName || `${user.firstName} ${user.lastName}`}
     >
-      <Suspense fallback={<ReportsHubSkeleton />}>
+      <Suspense fallback={<TableSectionSkeleton rows={8} columns={5} />}>
         <TeacherReportBody
           schoolId={schoolId}
           teacherId={user.id}

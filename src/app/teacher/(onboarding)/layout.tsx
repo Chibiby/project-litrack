@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
-import { OnboardingShell } from "@/components/onboarding-shell";
-import { PostLoginSplash } from "@/components/post-login-splash";
-import { ImpersonationNotice } from "@/components/admin/impersonation-notice";
+import { OnboardingShell } from "@/legacy/components/onboarding-shell";
+import { PostLoginSplash } from "@/legacy/components/post-login-splash";
+import { ImpersonationNotice } from "@/legacy/components/admin/impersonation-notice";
 import { readTestLabSession } from "@/lib/auth/test-lab";
 
 export const dynamic = "force-dynamic";

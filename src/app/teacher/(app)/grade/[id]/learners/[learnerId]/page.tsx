@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import type { Prisma } from "@prisma/client";
 import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
-import { AppShell } from "@/components/app-shell";
+import { AppShell } from "@/legacy/components/app-shell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -16,9 +16,9 @@ import {
   TableRow,
   CellText,
   NoValue,
-} from "@/components/ui/table";
-import { ResponsiveTable, StackedList, StackedRow } from "@/components/ui/responsive-table";
-import { EmptyState } from "@/components/dashboard";
+} from "@/legacy/components/ui/table";
+import { ResponsiveTable, StackedList, StackedRow } from "@/legacy/components/ui/responsive-table";
+import { EmptyState } from "@/legacy/components/dashboard";
 import {
   GRADE_LEVEL_LABELS,
   GENDER_LABELS,
@@ -44,7 +44,7 @@ import {
   readingProfileLabelsForGradeType,
 } from "@/lib/constants/enum-labels";
 import { LearnerArchiveButton } from "@/components/learners/learner-archive-button";
-import { LearnerEditButton } from "@/components/learners/learner-edit-button";
+import { LearnerEditButton } from "@/legacy/components/learners/learner-edit-button";
 import { NavPrefetcher } from "@/components/nav-prefetcher";
 import { getLearnerDetailWarmHrefs } from "@/lib/nav/warm-hrefs";
 import { teacherLearnerScope } from "@/lib/teachers/scope";
@@ -215,7 +215,7 @@ export default async function LearnerDetailPage({
     notes: r.notes ?? null,
   }));
   return (
-    <AppShell framed
+    <AppShell
       title={learner.fullName}
       subtitle={`${GRADE_LEVEL_LABELS[learner.gradeLevel.type]}${learner.section ? ` · ${learner.section.name}` : ""}${isSuperAdmin && sp.schoolId ? " (Admin View)" : ""}`}
       role={user.role}

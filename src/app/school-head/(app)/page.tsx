@@ -1,8 +1,9 @@
-import { SCHOOL_HEAD_ROUTES } from "@/lib/routes/school-head";
+import { SCHOOL_HEAD_ROUTES } from "@/legacy/lib/routes/school-head";
 import { resolveSchoolHeadView } from "@/lib/school-head/view";
-import { SchoolHeadPage } from "@/components/school-head/school-head-page";
-import { loadSchoolHeadDashboard } from "@/components/dashboard/school-head/dashboard-body";
+import { SchoolHeadPage } from "@/legacy/components/school-head/school-head-page";
+import { loadSchoolHeadDashboard } from "@/legacy/components/dashboard/school-head/dashboard-body";
 import { teacherBannerSrc } from "@/lib/dashboard/banner";
+import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
@@ -19,9 +20,20 @@ export default async function SchoolHeadDashboard({
     SCHOOL_HEAD_ROUTES.dashboard
   );
 
-  // The Super Admin dashboard's banner art for everyone (owner 2026-12-01),
-  // so the hero no longer depends on the head's profile.
-  const bannerSrc = teacherBannerSrc(null);
+  // Hero art follows the head's own profile; Super Admin gets the documented
+  // fallback (section 3.8). Artwork must never take the dashboard down: a
+  // database the gender migration has not reached yet (CLAUDE.md's
+  // deploy-before-migrate window, spec risk R7) falls back to the default
+  // banner instead of a 500 — the same defensive shape
+  // `src/app/teacher/(app)/(dashboard)/page.tsx` uses for `TeacherProfile.gender`.
+  // Started here and awaited inside `loadSchoolHeadDashboard`, in parallel
+  // with its own queries; the `.catch` keeps it from ever rejecting.
+  const bannerSrc: Promise<string> = view.isSuperAdminView
+    ? Promise.resolve(teacherBannerSrc(null))
+    : prisma.schoolHeadProfile
+        .findUnique({ where: { userId: user.id }, select: { gender: true } })
+        .then((p) => teacherBannerSrc(p?.gender ?? null))
+        .catch(() => teacherBannerSrc(null));
 
   const displayName = view.isSuperAdminView
     ? view.schoolName ?? "Unknown school"
@@ -43,7 +55,6 @@ export default async function SchoolHeadDashboard({
       hero={hero ?? undefined}
       title={view.isSuperAdminView ? `Dashboard - ${displayName}` : `Welcome, ${user.firstName}`}
       view={view}
-      framed={false}
     >
       {body}
     </SchoolHeadPage>

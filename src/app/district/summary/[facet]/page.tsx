@@ -1,10 +1,10 @@
 import { notFound, redirect } from "next/navigation";
 import { requireAdminScope } from "@/lib/auth/district-scope";
 import { SUMMARY_FACET_META, isSummaryFacetId } from "@/lib/summary/facet-meta";
-import { AppShell } from "@/components/app-shell";
+import { AppShell } from "@/legacy/components/app-shell";
 import { PageSlide } from "@/components/ui/page-slide";
-import { SummaryFacetView } from "@/components/summary/summary-facet-view";
-import { SummaryPageHero } from "@/components/summary/summary-page-hero";
+import { SummaryFacetView } from "@/legacy/components/summary/summary-facet-view";
+import { SummaryPageHero } from "@/legacy/components/summary/summary-page-hero";
 import { describeScope } from "@/components/district/scope-label";
 
 export const dynamic = "force-dynamic";
@@ -38,7 +38,7 @@ export default async function DistrictSummaryFacetPage({
 
   const meta = SUMMARY_FACET_META[facet];
   return (
-    <AppShell framed
+    <AppShell
       title={meta.label}
       subtitle={meta.description}
       role={user.role}

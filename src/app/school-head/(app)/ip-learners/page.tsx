@@ -1,8 +1,8 @@
-import { SCHOOL_HEAD_ROUTES } from "@/lib/routes/school-head";
+import { SCHOOL_HEAD_ROUTES } from "@/legacy/lib/routes/school-head";
 import { resolveSchoolHeadView } from "@/lib/school-head/view";
-import { SchoolHeadPage } from "@/components/school-head/school-head-page";
-import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
-import { StatCard } from "@/components/dashboard/teacher/stat-cards";
+import { SchoolHeadPage } from "@/legacy/components/school-head/school-head-page";
+import { SchoolHeadHero } from "@/legacy/components/school-head/school-head-hero";
+import { StatCard } from "@/legacy/components/dashboard/teacher/stat-cards";
 import { getSchoolHeadIpMetrics } from "@/lib/dashboard/aggregates";
 import {
   Table,
@@ -12,8 +12,8 @@ import {
   TableHeader,
   TableRow,
   NoValue,
-} from "@/components/ui/table";
-import { ResponsiveTable, StackedList, StackedRow } from "@/components/ui/responsive-table";
+} from "@/legacy/components/ui/table";
+import { ResponsiveTable, StackedList, StackedRow } from "@/legacy/components/ui/responsive-table";
 import { Surface, SurfaceHeader, SurfaceBody } from "@/components/ui/surface";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { Users, GraduationCap, Percent } from "lucide-react";
@@ -51,7 +51,7 @@ export default async function SchoolHeadIpLearnersPage({ searchParams }: PagePro
           eyebrow="IP Learners"
           eyebrowIcon={Users}
           title="IP learners"
-          subtitle="IP learners in your school."
+          subtitle="Every grade/section with an enrolled learner, and every IP group in your school."
           stats={
             <>
               <StatCard

@@ -6,14 +6,13 @@ import { resolveScopeSchools } from "@/lib/summary/scope-schools";
 import { listMyBroadcasts } from "@/lib/actions/district-announcements";
 import { schoolToday } from "@/lib/date-keys";
 import { formatLongDate } from "@/lib/week-range";
-import { AppShell } from "@/components/app-shell";
+import { AppShell } from "@/legacy/components/app-shell";
 import { Surface, SurfaceBody, SurfaceHeader } from "@/components/ui/surface";
-import { ComposeCardSkeleton } from "@/components/district/district-skeletons";
-import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
+import { SchoolHeadHero } from "@/legacy/components/school-head/school-head-hero";
 import { EmptyState } from "@/components/dashboard/empty-state";
-import { ListCardSkeleton } from "@/components/loading";
-import { BroadcastComposer } from "@/components/district/broadcast-composer";
-import { BroadcastList } from "@/components/district/broadcast-list";
+import { ListCardSkeleton } from "@/legacy/components/loading";
+import { BroadcastComposer } from "@/legacy/components/district/broadcast-composer";
+import { BroadcastList } from "@/legacy/components/district/broadcast-list";
 import { NoDistrictsState } from "@/components/district/no-districts-state";
 import { describeScope, hasNoDistricts } from "@/components/district/scope-label";
 
@@ -23,7 +22,7 @@ export default async function DistrictAnnouncementsPage() {
   const { user, scope } = await requireAdminScope();
 
   return (
-    <AppShell framed
+    <AppShell
       title="Announcements"
       subtitle={describeScope(scope)}
       role={user.role}
@@ -35,7 +34,7 @@ export default async function DistrictAnnouncementsPage() {
           eyebrow="Announcements"
           eyebrowIcon={Megaphone}
           title="Announcements"
-          subtitle="Notices to your schools."
+          subtitle="Send a notice to your schools. It shows on each school's Announcements page."
           meta={describeScope(scope)}
           variant="compact"
         />
@@ -46,7 +45,7 @@ export default async function DistrictAnnouncementsPage() {
         // Stacked until xl: the composer's district and school pickers need
         // more width than half of a laptop's content column gives them.
         <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
-          <Suspense fallback={<ComposeCardSkeleton />}>
+          <Suspense fallback={<ListCardSkeleton items={4} className="rounded-lg" />}>
             <ComposeCard scope={scope} />
           </Suspense>
           <Suspense fallback={<ListCardSkeleton items={4} className="rounded-lg" />}>

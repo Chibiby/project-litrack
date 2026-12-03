@@ -5,17 +5,17 @@ import type { Prisma } from "@prisma/client";
 import { BookOpen, Heart } from "lucide-react";
 import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
-import { AppShell } from "@/components/app-shell";
+import { AppShell } from "@/legacy/components/app-shell";
 import { Surface } from "@/components/ui/surface";
-import { TableSectionSkeleton } from "@/components/loading";
-import { ListNavigationProvider } from "@/components/nav/list-navigation";
+import { TableSectionSkeleton } from "@/legacy/components/loading";
+import { ListNavigationProvider } from "@/legacy/components/nav/list-navigation";
 import { listKey } from "@/lib/nav/list-params";
-import { ProfilingHero } from "@/components/aral/profiling-hero";
-import { ProfilingStatCards } from "@/components/aral/profiling-stat-cards";
-import { ProfilingToolbar } from "@/components/aral/profiling-toolbar";
-import { ProfilingList, type ProfilingListRow } from "@/components/aral/profiling-list";
+import { ProfilingHero } from "@/legacy/components/aral/profiling-hero";
+import { ProfilingStatCards } from "@/legacy/components/aral/profiling-stat-cards";
+import { ProfilingToolbar } from "@/legacy/components/aral/profiling-toolbar";
+import { ProfilingList, type ProfilingListRow } from "@/legacy/components/aral/profiling-list";
 import { GRADE_LEVEL_LABELS } from "@/lib/constants/enum-labels";
-import { ARAL_PROFILING_HREF } from "@/lib/nav/nav-config";
+import { ARAL_PROFILING_HREF } from "@/legacy/lib/nav/nav-config";
 import { aralLearnerScope } from "@/lib/teachers/scope";
 import { getGradeSections } from "@/lib/cache/grade-sections";
 import {
@@ -246,7 +246,7 @@ export default async function AralProfilingPage({ searchParams }: PageProps) {
   const subtitle = `${pendingCount} of ${allCount} ARAL learner${allCount === 1 ? "" : "s"} still need a profile${isSuperAdmin && sp.schoolId ? " (Admin View)" : ""}`;
 
   return (
-    <AppShell framed
+    <AppShell
       title="ARAL Profiling"
       subtitle={subtitle}
       role={user.role}

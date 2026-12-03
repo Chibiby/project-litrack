@@ -1,5 +1,5 @@
-import { RouteLoadingOverlay } from "@/components/loading/route-loading-overlay";
-import { TermsReportRouteSkeleton } from "@/components/terms/terms-report-skeleton";
+import { RouteLoadingOverlay } from "@/legacy/components/loading/route-loading-overlay";
+import { TermsReportRouteSkeleton } from "@/legacy/components/terms/terms-report-skeleton";
 
 /**
  * Busy state for the End of Terms sheet.

@@ -1,12 +1,12 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
-import { AppShell } from "@/components/app-shell";
-import { EmptyState } from "@/components/dashboard";
-import { TermsReportHero } from "@/components/terms/terms-report-hero";
-import { TermsReportBody } from "@/components/terms/terms-report-body";
-import { TermsAdvisoryHeroControl } from "@/components/terms/terms-advisory-hero-control";
-import { TermsReportBodySkeleton } from "@/components/terms/terms-report-skeleton";
+import { AppShell } from "@/legacy/components/app-shell";
+import { EmptyState } from "@/legacy/components/dashboard";
+import { TermsReportHero } from "@/legacy/components/terms/terms-report-hero";
+import { TermsReportBody } from "@/legacy/components/terms/terms-report-body";
+import { TermsAdvisoryHeroControl } from "@/legacy/components/terms/terms-advisory-hero-control";
+import { TermsReportBodySkeleton } from "@/legacy/components/terms/terms-report-skeleton";
 import { getTeacherShellContext } from "@/lib/dashboard/aggregates";
 import { getActiveSchoolYear } from "@/lib/cache/school-year";
 import { getAdvisoryPlacements } from "@/lib/teachers/advisory";
@@ -75,7 +75,7 @@ export default async function TeacherTermsReportsPage({ searchParams }: PageProp
 
   const userName = user.fullName || `${user.firstName} ${user.lastName}`;
   const refuse = (card: React.ComponentProps<typeof EmptyState>) => (
-    <AppShell framed title="End of Terms Reports" role={user.role} userName={userName}>
+    <AppShell title="End of Terms Reports" role={user.role} userName={userName}>
       <EmptyState {...card} />
     </AppShell>
   );
@@ -188,7 +188,7 @@ export default async function TeacherTermsReportsPage({ searchParams }: PageProp
   const advisories = placements.map((p) => ({ id: p.sectionId, label: labelOf(p) }));
 
   return (
-    <AppShell framed title="End of Terms Reports" role={user.role} userName={userName} hideTitle>
+    <AppShell title="End of Terms Reports" role={user.role} userName={userName} hideTitle>
       <TermsReportHero
         title={title}
         subtitle={`${activeWindow.label} (${activeWindow.rangeLabel}) · SY ${schoolYear.label}`}

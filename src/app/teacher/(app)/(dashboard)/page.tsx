@@ -1,13 +1,14 @@
 import { Suspense } from "react";
+import { DashboardGlass } from "@/components/dashboard/dashboard-glass";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
 import { teacherBannerSrc } from "@/lib/dashboard/banner";
 import { isAralVolunteerDesignation } from "@/lib/teachers/scope";
 import { getSchoolName } from "@/lib/cache/school";
-import { AppShell } from "@/components/app-shell";
-import { TeacherDashboardBody } from "@/components/dashboard/teacher/dashboard-body";
-import { TeacherDashboardSkeleton } from "@/components/dashboard/teacher/dashboard-skeleton";
+import { AppShell } from "@/legacy/components/app-shell";
+import { TeacherDashboardBody } from "@/legacy/components/dashboard/teacher/dashboard-body";
+import { TeacherDashboardSkeleton } from "@/legacy/components/dashboard/teacher/dashboard-skeleton";
 
 export const dynamic = "force-dynamic";
 
@@ -49,13 +50,11 @@ export default async function TeacherDashboard({
           select: { gender: true, designation: true },
         })
   ).catch(() => null);
-  const bannerSrc: Promise<string> = profile.then((p) =>
-    teacherBannerSrc(p?.gender ?? null),
-  );
+  const bannerSrc: Promise<string> = profile.then((p) => teacherBannerSrc(p?.gender ?? null));
   // A Non-DepEd ARAL Volunteer gets the ARAL-only dashboard. A failed read
   // falls back to the ordinary one, like the banner does.
   const isAralVolunteer: Promise<boolean> = profile.then((p) =>
-    isAralVolunteerDesignation(p?.designation),
+    isAralVolunteerDesignation(p?.designation)
   );
 
   return (
@@ -63,32 +62,31 @@ export default async function TeacherDashboard({
       // The dashboard opens with its own greeting and date, so the shell's
       // generic title block would only repeat it.
       hideTitle
-      framed
       title={
-        isSuperAdmin
-          ? `Teacher View - ${schoolName || "Unknown"}`
-          : `Hi, ${user.firstName}`
+        isSuperAdmin ? `Teacher View - ${schoolName || "Unknown"}` : `Hi, ${user.firstName}`
       }
       role={user.role}
       userName={user.fullName || `${user.firstName} ${user.lastName}`}
       isSuperAdminView={isSuperAdmin && !!params.schoolId}
       viewedSchoolName={schoolName ?? undefined}
     >
-      <Suspense fallback={<TeacherDashboardSkeleton />}>
-        <TeacherDashboardBody
-          bannerSrc={bannerSrc}
-          isAralVolunteer={isAralVolunteer}
-          schoolId={targetSchoolId}
-          teacherId={user.id}
-          isSuperAdmin={isSuperAdmin}
-          firstName={isSuperAdmin ? "Admin" : user.firstName}
-          subtitle={
-            isSuperAdmin
-              ? `Super Admin view of ${schoolName || "this school"} — every grade level, not one teacher's care list.`
-              : undefined
-          }
-        />
-      </Suspense>
+      <DashboardGlass>
+        <Suspense fallback={<TeacherDashboardSkeleton />}>
+          <TeacherDashboardBody
+            bannerSrc={bannerSrc}
+            isAralVolunteer={isAralVolunteer}
+            schoolId={targetSchoolId}
+            teacherId={user.id}
+            isSuperAdmin={isSuperAdmin}
+            firstName={isSuperAdmin ? "Admin" : user.firstName}
+            subtitle={
+              isSuperAdmin
+                ? `Super Admin view of ${schoolName || "this school"} — every grade level, not one teacher's care list.`
+                : undefined
+            }
+          />
+        </Suspense>
+      </DashboardGlass>
     </AppShell>
   );
 }

@@ -1,6 +1,6 @@
-import { TableSectionSkeleton } from "@/components/loading";
-import { SchoolHeadPageSkeleton } from "@/components/school-head/page-skeleton";
-import { RouteLoadingOverlay } from "@/components/loading/route-loading-overlay";
+import { TableSectionSkeleton } from "@/legacy/components/loading";
+import { SchoolHeadPageSkeleton } from "@/legacy/components/school-head/page-skeleton";
+import { RouteLoadingOverlay } from "@/legacy/components/loading/route-loading-overlay";
 
 /**
  * Content-slot skeleton for the IP learners page: two stacked table panels,
@@ -10,7 +10,7 @@ import { RouteLoadingOverlay } from "@/components/loading/route-loading-overlay"
 export default function SchoolHeadIpLearnersLoading() {
   return (
     <RouteLoadingOverlay>
-      <SchoolHeadPageSkeleton heroStats={3}>
+      <SchoolHeadPageSkeleton hero>
         <div className="space-y-6">
           <TableSectionSkeleton rows={6} columns={5} />
           <TableSectionSkeleton rows={4} columns={3} />

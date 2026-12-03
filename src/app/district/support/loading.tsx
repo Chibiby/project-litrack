@@ -1,11 +1,11 @@
-import { TableSectionSkeleton } from "@/components/loading";
-import { RouteLoadingOverlay } from "@/components/loading/route-loading-overlay";
-import { SchoolHeadPageSkeleton } from "@/components/school-head/page-skeleton";
+import { TableSectionSkeleton } from "@/legacy/components/loading";
+import { RouteLoadingOverlay } from "@/legacy/components/loading/route-loading-overlay";
+import { SchoolHeadPageSkeleton } from "@/legacy/components/school-head/page-skeleton";
 
 export default function DistrictSupportLoading() {
   return (
     <RouteLoadingOverlay>
-      <SchoolHeadPageSkeleton compactHero>
+      <SchoolHeadPageSkeleton hero>
         <TableSectionSkeleton rows={6} columns={3} className="rounded-lg" />
       </SchoolHeadPageSkeleton>
     </RouteLoadingOverlay>

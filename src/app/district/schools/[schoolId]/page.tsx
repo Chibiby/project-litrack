@@ -14,13 +14,13 @@ import { isAppError } from "@/lib/errors/app-error";
 import { reportError } from "@/lib/errors/report";
 import { DISTRICT_ROUTES, DISTRICT_SUMMARY_FACETS } from "@/lib/routes/district";
 import { cn } from "@/lib/utils";
-import { AppShell } from "@/components/app-shell";
+import { AppShell } from "@/legacy/components/app-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Surface } from "@/components/ui/surface";
-import { SchoolActiveToggle } from "@/components/admin/school-active-toggle";
+import { SchoolActiveToggle } from "@/legacy/components/admin/school-active-toggle";
 import { DistrictSchoolForm } from "@/components/district/district-school-form";
-import { SchoolHeadReset } from "@/components/district/school-head-reset";
+import { SchoolHeadReset } from "@/legacy/components/district/school-head-reset";
 
 export const dynamic = "force-dynamic";
 
@@ -98,7 +98,7 @@ export default async function DistrictSchoolPage({ params }: PageProps) {
   }
 
   return (
-    <AppShell framed
+    <AppShell
       title={school.name}
       subtitle={`School ID ${school.schoolIdCode}${school.district ? ` · ${school.district}` : ""}`}
       role={user.role}

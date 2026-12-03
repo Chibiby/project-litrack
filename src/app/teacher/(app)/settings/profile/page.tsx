@@ -2,13 +2,16 @@ import { requireSchoolUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
 import { isSyntheticEmail } from "@/lib/auth/synthetic-email";
 import { getSchoolName } from "@/lib/cache/school";
+import { teacherBannerSrc } from "@/lib/dashboard/banner";
 import { TEACHER_POSITION_LABELS } from "@/lib/constants/enum-labels";
 import { computeProfileCompletion } from "@/lib/teachers/profile-completion";
 import { designationLabel } from "@/lib/validators/profile.schema";
 import { markProfilePhotoRemovalsRead } from "@/lib/notifications";
-import { ProfilePhotoCard } from "@/components/profile-photo/profile-photo-card";
-import { TeacherProfileForm } from "@/components/forms/teacher-profile-form";
+import { AppShell } from "@/legacy/components/app-shell";
+import { ProfilePhotoCard } from "@/legacy/components/profile-photo/profile-photo-card";
+import { TeacherProfileForm } from "@/legacy/components/forms/teacher-profile-form";
 import { TeacherProfileSummary } from "@/components/settings/teacher-profile-summary";
+import { TeacherSettingsShell } from "@/legacy/components/settings/teacher-settings-shell";
 import { readTestLabSession } from "@/lib/auth/test-lab";
 
 export const dynamic = "force-dynamic";
@@ -66,7 +69,13 @@ export default async function TeacherSettingsProfilePage() {
   const completion = computeProfileCompletion(defaultValues);
 
   return (
-    <>
+    <AppShell
+      title="Profile Settings"
+      role={user.role}
+      userName={user.fullName || `${user.firstName} ${user.lastName}`}
+      hideTitle
+    >
+      <TeacherSettingsShell active="profile" bannerSrc={teacherBannerSrc(profile?.gender)}>
         <ProfilePhotoCard
           name={user.fullName || `${user.firstName} ${user.lastName}`}
           avatarPath={user.avatarPath}
@@ -86,6 +95,7 @@ export default async function TeacherSettingsProfilePage() {
             />
           }
         />
-    </>
+      </TeacherSettingsShell>
+    </AppShell>
   );
 }

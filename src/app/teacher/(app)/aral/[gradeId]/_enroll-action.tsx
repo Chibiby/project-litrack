@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { Skeleton } from "@/components/ui/skeleton";
-import { EnrollToAralDialog } from "@/components/aral/enroll-to-aral-dialog";
+import { EnrollToAralDialog } from "@/legacy/components/aral/enroll-to-aral-dialog";
 import { listAralTeachers } from "@/lib/teachers/aral-teacher";
 
 /**

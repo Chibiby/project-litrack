@@ -3,13 +3,13 @@ import Link from "next/link";
 import type { Prisma } from "@prisma/client";
 import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
-import { AppShell } from "@/components/app-shell";
+import { AppShell } from "@/legacy/components/app-shell";
 import { AralUpdateForm } from "@/components/forms/aral-update-form";
 import { Button } from "@/components/ui/button";
 import { NavPrefetcher } from "@/components/nav-prefetcher";
 import { getAralActionWarmHrefs } from "@/lib/nav/warm-hrefs";
 import { aralLearnerScope } from "@/lib/teachers/scope";
-import { ARAL_PROFILING_HREF } from "@/lib/nav/nav-config";
+import { ARAL_PROFILING_HREF } from "@/legacy/lib/nav/nav-config";
 import { ArrowLeft } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -51,7 +51,7 @@ export default async function UpdateAralDataPage({
   const nestedWarmKey = `teacher:aral-action:${learner.id}:nested`;
 
   return (
-    <AppShell framed
+    <AppShell
       title={`ARAL Profile — ${learner.fullName}`}
       subtitle={`ARAL profile, Sections C to E${isSuperAdmin && sp.schoolId ? " (Admin View)" : ""}`}
       role={user.role}

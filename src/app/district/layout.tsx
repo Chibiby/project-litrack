@@ -1,9 +1,9 @@
 import { requireAdminScope } from "@/lib/auth/district-scope";
 import { getDistrictNotifications } from "@/lib/district/notifications";
-import { getDistrictNavBadges } from "@/lib/nav/badges";
-import { RoleShell } from "@/components/role-shell";
+import { getDistrictNavBadges } from "@/legacy/lib/nav/badges";
+import { RoleShell } from "@/legacy/components/role-shell";
 import { loadHeaderSchoolYearGate } from "@/lib/school-year/header-gate";
-import { ImpersonationNotice } from "@/components/admin/impersonation-notice";
+import { ImpersonationNotice } from "@/legacy/components/admin/impersonation-notice";
 import { readImpersonation } from "@/lib/auth/impersonation-session";
 
 export const dynamic = "force-dynamic";

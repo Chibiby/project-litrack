@@ -1,7 +1,7 @@
 import { requireSchoolUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
 import { isSyntheticEmail } from "@/lib/auth/synthetic-email";
-import { TeacherProfileForm } from "@/components/forms/teacher-profile-form";
+import { TeacherProfileForm } from "@/legacy/components/forms/teacher-profile-form";
 import { ARAL_VOLUNTEER_DESIGNATION } from "@/lib/validators/profile.schema";
 import { readTestLabSession } from "@/lib/auth/test-lab";
 

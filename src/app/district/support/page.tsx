@@ -3,10 +3,10 @@ import { LifeBuoy } from "lucide-react";
 import { requireAdminScope } from "@/lib/auth/district-scope";
 import type { AdminScope } from "@/lib/auth/admin-scope";
 import { listInboxTickets } from "@/lib/support/queries";
-import { AppShell } from "@/components/app-shell";
+import { AppShell } from "@/legacy/components/app-shell";
 import { Surface } from "@/components/ui/surface";
-import { TableSectionSkeleton } from "@/components/loading";
-import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
+import { TableSectionSkeleton } from "@/legacy/components/loading";
+import { SchoolHeadHero } from "@/legacy/components/school-head/school-head-hero";
 import { SupportInbox } from "@/components/support/support-inbox";
 import { NoDistrictsState } from "@/components/district/no-districts-state";
 import { describeScope, hasNoDistricts } from "@/components/district/scope-label";
@@ -21,7 +21,7 @@ export default async function DistrictSupportPage() {
   const { user, scope } = await requireAdminScope();
 
   return (
-    <AppShell framed
+    <AppShell
       title="Support"
       subtitle={`Help requests · ${describeScope(scope)}`}
       role={user.role}
@@ -33,7 +33,7 @@ export default async function DistrictSupportPage() {
           eyebrow="Help desk"
           eyebrowIcon={LifeBuoy}
           title="Support"
-          subtitle="Help requests from your schools."
+          subtitle="Help requests from teachers and School Heads in your schools."
           meta={describeScope(scope)}
           variant="compact"
         />

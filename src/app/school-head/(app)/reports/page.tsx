@@ -1,13 +1,13 @@
 import { Suspense } from "react";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth/session";
-import { SCHOOL_HEAD_ROUTES } from "@/lib/routes/school-head";
+import { SCHOOL_HEAD_ROUTES } from "@/legacy/lib/routes/school-head";
 import { resolveSchoolHeadView } from "@/lib/school-head/view";
-import { SchoolHeadPage } from "@/components/school-head/school-head-page";
-import { ReportsHub } from "@/components/reports/reports-hub";
+import { SchoolHeadPage } from "@/legacy/components/school-head/school-head-page";
+import { ReportsHub } from "@/legacy/components/reports/reports-hub";
 import { GRADE_LEVEL_LABELS } from "@/lib/constants/enum-labels";
 import { loadRecentReports } from "@/lib/reports/recent";
-import { ReportsHubSkeleton } from "@/components/reports/reports-hub-skeleton";
+import { TableSectionSkeleton } from "@/legacy/components/loading";
 
 export const dynamic = "force-dynamic";
 
@@ -76,7 +76,7 @@ export default async function SchoolHeadReportsPage({ searchParams }: Props) {
       description="Download attendance, reading level and grade reports for the school."
       view={view}
     >
-      <Suspense fallback={<ReportsHubSkeleton />}>
+      <Suspense fallback={<TableSectionSkeleton rows={8} columns={5} />}>
         <SchoolHeadReportBody schoolId={view.schoolId} userId={user.id} />
       </Suspense>
     </SchoolHeadPage>

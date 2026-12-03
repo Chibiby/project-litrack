@@ -1,13 +1,13 @@
 import { Suspense } from "react";
-import { SCHOOL_HEAD_ROUTES } from "@/lib/routes/school-head";
+import { TriangleAlert } from "lucide-react";
+import { SCHOOL_HEAD_ROUTES } from "@/legacy/lib/routes/school-head";
 import { resolveSchoolHeadView, type SchoolHeadView } from "@/lib/school-head/view";
 import { getDiscrepancySummary } from "@/lib/monitoring/discrepancies";
 import type { DiscrepancySummary } from "@/lib/monitoring/discrepancy-kinds";
-import { schoolHeadHref } from "@/components/school-head/school-head-page";
-import { SectionPage } from "@/components/school-head/section-frame";
-import { ComplianceStatGroups } from "@/components/school-head/monitoring/compliance-frame";
-import { DiscrepancyList } from "@/components/school-head/monitoring/discrepancy-list";
-import { DiscrepancyListSkeleton } from "@/components/school-head/monitoring/discrepancy-list-skeleton";
+import { SchoolHeadPage, schoolHeadHref } from "@/legacy/components/school-head/school-head-page";
+import { SchoolHeadHero } from "@/legacy/components/school-head/school-head-hero";
+import { DiscrepancyList } from "@/legacy/components/school-head/monitoring/discrepancy-list";
+import { MetricsGridSkeleton, TableSectionSkeleton } from "@/legacy/components/loading";
 
 export const dynamic = "force-dynamic";
 
@@ -44,12 +44,28 @@ export default async function MonitoringDiscrepanciesPage({ searchParams }: Page
   const { schoolId } = await searchParams;
   const { view } = await resolveSchoolHeadView(schoolId, SCHOOL_HEAD_ROUTES.monitoringDiscrepancies);
   return (
-    <SectionPage view={view} superAdminTop={<ComplianceStatGroups schoolId={view.schoolId} />}>
+    <SchoolHeadPage
+      title="Discrepancies"
+      view={view}
+      hero={
+        <SchoolHeadHero
+          eyebrow="Monitoring"
+          eyebrowIcon={TriangleAlert}
+          title="Discrepancies"
+          subtitle="Learners with no adviser or section, ARAL learners with no ARAL tutor, enrollments that do not match, and sections without an adviser."
+        />
+      }
+    >
       <Suspense
-        fallback={<DiscrepancyListSkeleton />}
+        fallback={
+          <div className="space-y-4">
+            <MetricsGridSkeleton className="mb-0" count={5} />
+            <TableSectionSkeleton rows={8} columns={3} />
+          </div>
+        }
       >
         <Body view={view} />
       </Suspense>
-    </SectionPage>
+    </SchoolHeadPage>
   );
 }

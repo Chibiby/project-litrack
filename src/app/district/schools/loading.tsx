@@ -1,13 +1,12 @@
-import { RouteLoadingOverlay } from "@/components/loading/route-loading-overlay";
-import { SchoolHeadPageSkeleton } from "@/components/school-head/page-skeleton";
-import { DistrictSchoolsSkeleton } from "@/components/district/district-skeletons";
+import { TableSectionSkeleton } from "@/legacy/components/loading";
+import { RouteLoadingOverlay } from "@/legacy/components/loading/route-loading-overlay";
+import { SchoolHeadPageSkeleton } from "@/legacy/components/school-head/page-skeleton";
 
-/** Content-slot skeleton: the compact hero, then the schools list card. */
 export default function DistrictSchoolsLoading() {
   return (
     <RouteLoadingOverlay>
-      <SchoolHeadPageSkeleton compactHero>
-        <DistrictSchoolsSkeleton />
+      <SchoolHeadPageSkeleton hero>
+        <TableSectionSkeleton rows={8} columns={5} className="rounded-lg" />
       </SchoolHeadPageSkeleton>
     </RouteLoadingOverlay>
   );

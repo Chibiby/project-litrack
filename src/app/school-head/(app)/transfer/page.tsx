@@ -1,55 +1,18 @@
 import { Suspense } from "react";
 import { ArrowRightLeft } from "lucide-react";
-import { SCHOOL_HEAD_ROUTES } from "@/lib/routes/school-head";
+import { SCHOOL_HEAD_ROUTES } from "@/legacy/lib/routes/school-head";
 import { resolveSchoolHeadView } from "@/lib/school-head/view";
-import {
-  countTransferTotals,
-  listScopeTransfers,
-  parseTransferKind,
-  type ScopeTransferRow,
-  type TransferKindParam,
-  type TransferTotals,
-} from "@/lib/transfers/queries";
-import type { SchoolHeadView } from "@/lib/school-head/view";
-import { SchoolHeadPage, schoolHeadHref } from "@/components/school-head/school-head-page";
-import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
-import { TransferBoardSkeleton } from "@/components/transfers/transfer-board-skeleton";
-import { TransferPanel } from "@/components/transfers/transfer-panel";
+import { parseTransferKind } from "@/lib/transfers/queries";
+import { SchoolHeadPage, schoolHeadHref } from "@/legacy/components/school-head/school-head-page";
+import { SchoolHeadHero } from "@/legacy/components/school-head/school-head-hero";
+import { TableSectionSkeleton } from "@/legacy/components/loading";
+import { TransferPanel } from "@/legacy/components/transfers/transfer-panel";
 import { MarkTransferNoticesRead } from "@/components/transfers/mark-transfer-notices-read";
 
 export const dynamic = "force-dynamic";
 
 interface PageProps {
   searchParams: Promise<{ schoolId?: string; kind?: string }>;
-}
-
-/**
- * This school's totals and history, then the shared transfer board locked to
- * it. Settled apart, so one failed query does not blank the other.
- */
-async function SchoolTransferBoard({ view, kindParam }: { view: SchoolHeadView; kindParam: TransferKindParam }) {
-  const ids = [view.schoolId];
-  const [totalsResult, historyResult] = await Promise.allSettled([countTransferTotals(ids), listScopeTransfers(ids)]);
-  if (totalsResult.status === "rejected") console.error("[SchoolHeadTransferPage] failed to count transfers:", totalsResult.reason);
-  if (historyResult.status === "rejected") console.error("[SchoolHeadTransferPage] failed to load history:", historyResult.reason);
-  const totals: TransferTotals =
-    totalsResult.status === "fulfilled" ? totalsResult.value : { total: 0, waiting: 0, accepted: 0, declined: 0 };
-  const history: ScopeTransferRow[] = historyResult.status === "fulfilled" ? historyResult.value : [];
-  const keepQuery = view.isSuperAdminView ? `schoolId=${encodeURIComponent(view.schoolId)}` : undefined;
-  return (
-    <TransferPanel
-      schoolId={view.schoolId}
-      kindParam={kindParam}
-      kindHref={(p) => schoolHeadHref(view, `${SCHOOL_HEAD_ROUTES.transfer}?kind=${p}`)}
-      board={{
-        basePath: SCHOOL_HEAD_ROUTES.transfer,
-        schools: [{ id: view.schoolId, name: view.schoolName ?? "This school" }],
-        totals,
-        history,
-        lockedSchool: { keepQuery },
-      }}
-    />
-  );
 }
 
 /**
@@ -71,14 +34,18 @@ export default async function SchoolHeadTransferPage({ searchParams }: PageProps
           eyebrow="Management"
           eyebrowIcon={ArrowRightLeft}
           title="Transfer"
-          subtitle="Move people to another school."
+          subtitle="Send learners, teachers and ARAL volunteers to another school in your division. Nobody moves until that school accepts."
         />
       }
     >
       {/* Opening the page answers the bell, in the browser only; a Super Admin's look leaves it alone. */}
       {view.isSuperAdminView ? null : <MarkTransferNoticesRead />}
-      <Suspense key={param} fallback={<TransferBoardSkeleton />}>
-        <SchoolTransferBoard view={view} kindParam={param} />
+      <Suspense key={param} fallback={<TableSectionSkeleton rows={8} columns={4} />}>
+        <TransferPanel
+          schoolId={view.schoolId}
+          kindParam={param}
+          kindHref={(p) => schoolHeadHref(view, `${SCHOOL_HEAD_ROUTES.transfer}?kind=${p}`)}
+        />
       </Suspense>
     </SchoolHeadPage>
   );

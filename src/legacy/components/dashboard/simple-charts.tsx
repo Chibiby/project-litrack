@@ -1,0 +1,427 @@
+"use client";
+
+import { useLayoutEffect, useState, useSyncExternalStore } from "react";
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+  LabelList,
+  LineChart,
+  Line,
+  PieChart,
+  Pie,
+  Cell,
+  Legend,
+} from "recharts";
+
+type Point = { name?: string; date?: string; value: number };
+
+const tooltipStyle = {
+  borderRadius: 8,
+  border: "1px solid hsl(var(--border))",
+  fontSize: 12,
+};
+
+const PHONE_QUERY = "(max-width: 639px)";
+
+function subscribePhone(onChange: () => void): () => void {
+  const mql = window.matchMedia(PHONE_QUERY);
+  mql.addEventListener("change", onChange);
+  return () => mql.removeEventListener("change", onChange);
+}
+
+/** True below `sm`. The server snapshot is false, so tablet and desktop never change. */
+function useIsPhone(): boolean {
+  return useSyncExternalStore(
+    subscribePhone,
+    () => window.matchMedia(PHONE_QUERY).matches,
+    () => false
+  );
+}
+
+/** Tracks an element's content width; 0 until the first measurement. */
+function useElementWidth(): [(node: HTMLDivElement | null) => void, number] {
+  const [node, setNode] = useState<HTMLDivElement | null>(null);
+  const [value, setValue] = useState(0);
+  useLayoutEffect(() => {
+    if (!node) return;
+    const observer = new ResizeObserver((entries) => {
+      const w = entries[0]?.contentRect.width;
+      if (w) setValue(w);
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [node]);
+  return [setNode, value];
+}
+
+/** Narrow-chart category label: long reading-level names clipped so angled ticks stay inside the card. */
+function clipTick(label: string): string {
+  return label.length > 12 ? `${label.slice(0, 11)}…` : label;
+}
+
+const HORIZONTAL_ROW_HEIGHT = 40;
+const HORIZONTAL_CHART_PADDING = 32;
+const LABEL_COL_MIN = 110;
+const LABEL_COL_MAX = 200;
+/** Rough advance width of one character at the 12px tick size, for wrapping the label column. */
+const LABEL_CHAR_PX = 6.4;
+
+/** Greedily wraps `label` onto lines no wider than `maxCharsPerLine`, capped at 3 lines. */
+function wrapChartLabel(label: string, maxCharsPerLine: number): string[] {
+  const words = label.split(" ");
+  const lines: string[] = [];
+  let current = "";
+  for (const word of words) {
+    const next = current ? `${current} ${word}` : word;
+    if (next.length > maxCharsPerLine && current) {
+      lines.push(current);
+      current = word;
+    } else {
+      current = next;
+    }
+  }
+  if (current) lines.push(current);
+  return lines.length > 0 ? lines.slice(0, 3) : [label];
+}
+
+/** Recharts clones this with `x`/`y`/`payload`, keeping the `labelColWidth` already on the element. */
+function CategoryAxisTick(props: {
+  x?: number;
+  y?: number;
+  payload?: { value: string };
+  labelColWidth: number;
+}) {
+  const { x = 0, y = 0, payload, labelColWidth } = props;
+  const maxChars = Math.max(8, Math.floor((labelColWidth - 8) / LABEL_CHAR_PX));
+  const lines = wrapChartLabel(String(payload?.value ?? ""), maxChars);
+  const lineHeight = 14;
+  const firstDy = -((lines.length - 1) * lineHeight) / 2 + 4;
+  return (
+    <text x={x} y={y} textAnchor="end" fontSize={12} fill="hsl(var(--muted-foreground))">
+      {lines.map((line, i) => (
+        <tspan key={i} x={x} dy={i === 0 ? firstDy : lineHeight}>
+          {line}
+        </tspan>
+      ))}
+    </text>
+  );
+}
+
+export function DashboardBarChart({
+  data,
+  color = "hsl(var(--primary))",
+  height = 220,
+  horizontal = false,
+}: {
+  data: Point[];
+  color?: string;
+  height?: number;
+  /**
+   * Categories on the y-axis with full (wrapped) labels and values on the
+   * x-axis — for a single-choice distribution, where a handful of long
+   * reading-level names never fit as angled x-axis ticks. Height then scales
+   * with the number of bars instead of using `height`.
+   */
+  horizontal?: boolean;
+}) {
+  const keyed = data.map((d) => ({
+    label: d.name ?? d.date ?? "",
+    value: d.value,
+  }));
+  const isPhone = useIsPhone();
+  const [widthRef, width] = useElementWidth();
+
+  if (horizontal) {
+    const labelColWidth = Math.min(
+      LABEL_COL_MAX,
+      Math.max(LABEL_COL_MIN, width > 0 ? Math.round(width * 0.4) : LABEL_COL_MIN)
+    );
+    const chartHeight = keyed.length * HORIZONTAL_ROW_HEIGHT + HORIZONTAL_CHART_PADDING;
+    return (
+      <div ref={widthRef} className="w-full" style={{ height: chartHeight }}>
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart
+            data={keyed}
+            layout="vertical"
+            margin={{ top: 8, right: 24, left: 8, bottom: 8 }}
+          >
+            <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="hsl(var(--border))" />
+            <XAxis type="number" allowDecimals={false} tick={{ fontSize: 12 }} />
+            <YAxis
+              type="category"
+              dataKey="label"
+              width={labelColWidth}
+              interval={0}
+              axisLine={false}
+              tickLine={false}
+              tick={<CategoryAxisTick labelColWidth={labelColWidth} />}
+            />
+            <Tooltip contentStyle={tooltipStyle} />
+            <Bar dataKey="value" fill={color} radius={[0, 6, 6, 0]} maxBarSize={28} />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    );
+  }
+
+  const angled = keyed.length > 4;
+  // At -25° the long reading-level names run off the card's left edge and
+  // into each other whenever a bar gets little width: on phones, and in the
+  // half-width desktop cards. Steeper, clipped and given more room instead.
+  const steepTicks = angled && (isPhone || (width > 0 && width / keyed.length < 90));
+
+  return (
+    <div ref={widthRef} className="w-full" style={{ height: steepTicks ? height + 24 : height }}>
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart
+          data={keyed}
+          margin={{ top: 8, right: 8, left: steepTicks ? 12 : 0, bottom: 0 }}
+        >
+          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+          <XAxis
+            dataKey="label"
+            tick={{ fontSize: steepTicks ? 10 : 11 }}
+            interval={0}
+            angle={steepTicks ? -50 : angled ? -25 : 0}
+            textAnchor={angled ? "end" : "middle"}
+            height={steepTicks ? 80 : angled ? 56 : 30}
+            tickFormatter={steepTicks ? clipTick : undefined}
+          />
+          <YAxis allowDecimals={false} tick={{ fontSize: 11 }} width={32} />
+          <Tooltip contentStyle={tooltipStyle} />
+          <Bar dataKey="value" fill={color} radius={[6, 6, 0, 0]} maxBarSize={48} />
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+/**
+ * Learners per grade level for the teacher dashboard.
+ *
+ * Differs from DashboardBarChart in three ways the approved design calls for:
+ * the value sits above each bar so the figure is readable without hovering
+ * (which a touch user cannot do at all), the axis is violet to key the chart to
+ * the ARAL accent, and zero-value grades still render their label so the
+ * distribution reads against the school's whole grade ladder.
+ */
+/** Phone-width axis label: "Grade 3" → "G3", "Kinder" → "K"; anything else unchanged. */
+export function shortGradeLabel(label: string): string {
+  if (label === "Kinder") return "K";
+  const m = /^Grade (\d+)$/.exec(label);
+  return m ? `G${m[1]}` : label;
+}
+
+/** Roughly what a full grade label ("Grade 1") needs at the axis's 12px type, plus the gap that keeps adjacent labels from touching. */
+const FULL_LABEL_PX = 52;
+
+export function GradeLevelBarChart({
+  data,
+  height = 260,
+  shortLabels = false,
+}: {
+  data: { name: string; value: number }[];
+  /** Accepts "100%" so the chart can fill a card stretched by its grid row. */
+  height?: number | string;
+  /** Force abbreviated axis labels regardless of measured width. */
+  shortLabels?: boolean;
+}) {
+  // The card this chart sits in is a different width at every breakpoint
+  // (full-width on tablet and lg, squeezed beside a fixed-width rail from xl
+  // to a bit past it, roomier again past that). Measuring the plot directly
+  // means the labels never overlap, whichever layout put the card there.
+  const [containerRef, containerWidth] = useElementWidth();
+  const useShortLabels =
+    shortLabels || (containerWidth > 0 && containerWidth < data.length * FULL_LABEL_PX);
+
+  const max = Math.max(...data.map((d) => d.value), 0);
+  // Round the axis up to a clean ceiling so the tallest bar never touches the
+  // top of the plot and the labels above it always have room.
+  const step = max <= 8 ? 2 : max <= 20 ? 4 : Math.ceil(max / 5);
+  const ceiling = Math.max(Math.ceil((max + step / 2) / step) * step, step * 2);
+  const ticks = Array.from(
+    { length: Math.floor(ceiling / step) + 1 },
+    (_, i) => i * step
+  );
+
+  return (
+    <div ref={containerRef} className="w-full" style={{ height }}>
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={data} margin={{ top: 24, right: 8, left: 0, bottom: 0 }}>
+          <CartesianGrid
+            strokeDasharray="3 3"
+            vertical={false}
+            stroke="hsl(var(--border))"
+          />
+          <XAxis
+            dataKey="name"
+            tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }}
+            tickLine={false}
+            axisLine={{ stroke: "hsl(var(--border))" }}
+            interval={0}
+            {...(useShortLabels ? { tickFormatter: shortGradeLabel } : {})}
+          />
+          <YAxis
+            allowDecimals={false}
+            domain={[0, ceiling]}
+            ticks={ticks}
+            tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }}
+            tickLine={false}
+            axisLine={false}
+            width={32}
+          />
+          <Tooltip
+            contentStyle={{
+              ...tooltipStyle,
+              background: "hsl(var(--popover))",
+              color: "hsl(var(--popover-foreground))",
+            }}
+            cursor={{ fill: "hsl(var(--muted))", opacity: 0.5 }}
+            formatter={(value) => [`${Number(value ?? 0)} learners`, ""]}
+          />
+          <Bar
+            dataKey="value"
+            fill="hsl(var(--aral))"
+            radius={[6, 6, 0, 0]}
+            maxBarSize={56}
+          >
+            <LabelList
+              dataKey="value"
+              position="top"
+              offset={8}
+              style={{
+                fontSize: 12,
+                fontWeight: 600,
+                fill: "hsl(var(--foreground))",
+              }}
+            />
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+/**
+ * Slice palette for categorical pies: shades of the blue primary, lightest
+ * first, in the style of the shadcn "Pie Chart - Legend". Violet stays out —
+ * it is reserved for ARAL.
+ */
+const PIE_COLORS = [
+  "hsl(213 94% 78%)",
+  "hsl(214 92% 66%)",
+  "hsl(217 91% 56%)",
+  "hsl(221 83% 48%)",
+  "hsl(224 76% 40%)",
+  "hsl(226 71% 32%)",
+  "hsl(228 66% 25%)",
+];
+
+type PieLegendEntry = { value?: string; color?: string };
+
+/** Centred, wrapping legend: a small square swatch and the name, no values. */
+function PieLegend({ payload }: { payload?: readonly PieLegendEntry[] }) {
+  if (!payload?.length) return null;
+  return (
+    <ul className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 pt-3 text-xs text-foreground">
+      {payload.map((entry) => (
+        <li key={entry.value} className="flex items-center gap-1.5">
+          <span
+            className="size-2.5 shrink-0 rounded-[2px]"
+            style={{ backgroundColor: entry.color }}
+            aria-hidden
+          />
+          {entry.value}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function DashboardPieChart({
+  data,
+  height = 280,
+}: {
+  data: { name: string; value: number }[];
+  height?: number;
+}) {
+  return (
+    <div className="w-full" style={{ height }}>
+      <ResponsiveContainer width="100%" height="100%">
+        <PieChart>
+          <Tooltip
+            contentStyle={{
+              ...tooltipStyle,
+              background: "hsl(var(--popover))",
+              color: "hsl(var(--popover-foreground))",
+            }}
+            formatter={(value, name) => [Number(value ?? 0).toLocaleString(), name]}
+          />
+          <Legend verticalAlign="bottom" content={<PieLegend />} />
+          <Pie
+            data={data}
+            dataKey="value"
+            nameKey="name"
+            outerRadius="90%"
+            label={false}
+            labelLine={false}
+            isAnimationActive={false}
+          >
+            {data.map((d, i) => (
+              <Cell
+                key={d.name}
+                fill={PIE_COLORS[i % PIE_COLORS.length]}
+                stroke={PIE_COLORS[i % PIE_COLORS.length]}
+                strokeWidth={1}
+              />
+            ))}
+          </Pie>
+        </PieChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+export function DashboardLineChart({
+  data,
+  color = "hsl(var(--primary))",
+  height = 220,
+  tickFontSize = 11,
+}: {
+  data: Point[];
+  color?: string;
+  height?: number;
+  /** Summary charts need every tick at 12px; dashboards keep their existing 11px. */
+  tickFontSize?: number;
+}) {
+  const keyed = data.map((d) => ({
+    label: d.name ?? d.date ?? "",
+    value: d.value,
+  }));
+
+  return (
+    <div className="w-full" style={{ height }}>
+      <ResponsiveContainer width="100%" height="100%">
+        <LineChart data={keyed} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+          <XAxis dataKey="label" tick={{ fontSize: tickFontSize }} />
+          <YAxis allowDecimals={false} tick={{ fontSize: tickFontSize }} width={32} />
+          <Tooltip contentStyle={tooltipStyle} />
+          <Line
+            type="monotone"
+            dataKey="value"
+            stroke={color}
+            strokeWidth={2}
+            dot={{ r: 3 }}
+            activeDot={{ r: 5 }}
+          />
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}

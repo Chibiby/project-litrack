@@ -1,7 +1,7 @@
 import { Suspense } from "react";
-import { UserCheck } from "lucide-react";
+import { UserCheck, Users } from "lucide-react";
 import { prismaFresh } from "@/lib/prisma";
-import { SCHOOL_HEAD_ROUTES } from "@/lib/routes/school-head";
+import { SCHOOL_HEAD_ROUTES } from "@/legacy/lib/routes/school-head";
 import { resolveSchoolHeadView, type SchoolHeadView } from "@/lib/school-head/view";
 import {
   TEACHER_ROSTER_STATE,
@@ -10,20 +10,22 @@ import {
   teacherTabCounts,
   toManagedRow,
 } from "@/lib/teachers/roster";
-import { TeachersListFrame, teacherTabsStrip } from "@/components/school-head/teachers-list-frame";
-import { schoolHeadHref } from "@/components/school-head/school-head-page";
+import {
+  SchoolHeadPage,
+  schoolHeadHref,
+} from "@/legacy/components/school-head/school-head-page";
+import { SchoolHeadHero } from "@/legacy/components/school-head/school-head-hero";
 import {
   TEACHER_TABS,
-  type TeacherTabCounts,
-} from "@/components/school-head/workspace-tabs";
+  teacherWorkspaceTabs,
+} from "@/legacy/components/school-head/workspace-tabs";
 import {
   TeachersInactiveTable,
   type ActiveTeacherRow,
-} from "@/components/teachers-active-table";
+} from "@/legacy/components/teachers-active-table";
+import { Surface, SurfaceBody } from "@/components/ui/surface";
 import { EmptyState } from "@/components/dashboard/empty-state";
-import { TableSectionSkeleton } from "@/components/loading";
-import { SchoolHeadTeachersStatGroup } from "@/components/school-head/teachers-stat-group";
-import { SectionPage } from "@/components/school-head/section-frame";
+import { TableSectionSkeleton } from "@/legacy/components/loading";
 
 export const dynamic = "force-dynamic";
 
@@ -31,13 +33,7 @@ interface InactiveTeachersPageProps {
   searchParams: Promise<{ schoolId?: string }>;
 }
 
-async function InactiveTeachersBody({
-  view,
-  counts,
-}: {
-  view: SchoolHeadView;
-  counts: TeacherTabCounts;
-}) {
+async function InactiveTeachersBody({ view }: { view: SchoolHeadView }) {
   const inactiveTeachers = await prismaFresh.user.findMany({
     where: {
       ...teacherRosterScope(view.schoolId),
@@ -51,28 +47,24 @@ async function InactiveTeachersBody({
 
   if (inactiveRows.length === 0) {
     return (
-      <TeachersListFrame view={view} counts={counts} active={TEACHER_TABS.inactive}>
-        <div className="px-4 pb-4">
+      <Surface as="section">
+        <SurfaceBody>
           <EmptyState
             title="No inactive teachers"
-            description="Every approved teacher can currently sign in. Deactivate one from the All teachers tab to pause their access."
+            description="Every approved teacher can currently sign in. Deactivate one from the Active tab to pause their access."
             icon={UserCheck}
             actionHref={schoolHeadHref(view, SCHOOL_HEAD_ROUTES.teachers)}
             actionLabel="View active teachers"
           />
-        </div>
-      </TeachersListFrame>
+        </SurfaceBody>
+      </Surface>
     );
   }
 
   // The table shows each teacher's learner counts, which is the point of this
   // panel: deactivating does not hand their learners to anyone else.
   return (
-    <TeachersInactiveTable
-      rows={inactiveRows}
-      readOnly={view.isSuperAdminView}
-      tabs={teacherTabsStrip(view, counts, TEACHER_TABS.inactive)}
-    />
+    <TeachersInactiveTable rows={inactiveRows} readOnly={view.isSuperAdminView} />
   );
 }
 
@@ -88,16 +80,23 @@ export default async function InactiveTeachersPage({
   const counts = await teacherTabCounts(view.schoolId);
 
   return (
-    <SectionPage view={view} superAdminTop={<SchoolHeadTeachersStatGroup view={view} />}>
-      <Suspense
-        fallback={
-          <TeachersListFrame view={view} counts={counts} active={TEACHER_TABS.inactive}>
-            <TableSectionSkeleton rows={4} columns={7} showToolbar={false} />
-          </TeachersListFrame>
-        }
-      >
-        <InactiveTeachersBody view={view} counts={counts} />
+    <SchoolHeadPage
+      title="Teachers"
+      view={view}
+      tabs={teacherWorkspaceTabs(counts)}
+      activeTab={TEACHER_TABS.inactive}
+      hero={
+        <SchoolHeadHero
+          eyebrow="Staff"
+          eyebrowIcon={Users}
+          title="Teachers"
+          subtitle="Approved teachers who cannot sign in right now. Reactivate one to restore access."
+        />
+      }
+    >
+      <Suspense fallback={<TableSectionSkeleton rows={4} columns={7} />}>
+        <InactiveTeachersBody view={view} />
       </Suspense>
-    </SectionPage>
+    </SchoolHeadPage>
   );
 }

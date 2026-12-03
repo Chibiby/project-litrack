@@ -1,24 +1,23 @@
 import { Suspense } from "react";
-import { Skeleton } from "@/components/ui/skeleton";
-import { AralReportStatsSkeleton } from "@/components/aral/aral-report-skeleton";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ClipboardCheck, Info, Lock } from "lucide-react";
 import { requireUser } from "@/lib/auth/session";
-import { AppShell } from "@/components/app-shell";
-import { AralPageHero } from "@/components/aral/aral-page-hero";
-import { MosyStatCards } from "@/components/aral/mosy-stat-cards";
-import { MosyExportButton } from "@/components/aral/mosy-export-button";
-import { MosyToolbar } from "@/components/aral/mosy-toolbar";
-import { MosyTable } from "@/components/aral/mosy-table";
-import { EmptyState } from "@/components/dashboard";
-import { TableSectionSkeleton } from "@/components/loading";
-import { ListNavigationProvider } from "@/components/nav/list-navigation";
+import { AppShell } from "@/legacy/components/app-shell";
+import { AralPageHero } from "@/legacy/components/aral/aral-page-hero";
+import { MosyStatCards } from "@/legacy/components/aral/mosy-stat-cards";
+import { MosyExportButton } from "@/legacy/components/aral/mosy-export-button";
+import { MosyToolbar } from "@/legacy/components/aral/mosy-toolbar";
+import { MosyTable } from "@/legacy/components/aral/mosy-table";
+import { EmptyState } from "@/legacy/components/dashboard";
+import { TableSectionSkeleton } from "@/legacy/components/loading";
+import { ListNavigationProvider } from "@/legacy/components/nav/list-navigation";
 import { Callout } from "@/components/ui/callout";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Surface } from "@/components/ui/surface";
 import { getActiveSchoolYear } from "@/lib/cache/school-year";
 import { listKey } from "@/lib/nav/list-params";
-import { ARAL_MOSY_HREF } from "@/lib/nav/nav-config";
+import { ARAL_MOSY_HREF } from "@/legacy/lib/nav/nav-config";
 import { LEARNER_PAGE_SIZE, type LearnerListSectionFilter } from "@/lib/learners/pagination";
 import { loadMosyPage } from "@/lib/aral/mosy-queries";
 import { resolveMosyAccess } from "@/lib/aral/mosy-access";
@@ -36,7 +35,7 @@ export const MOSY_LIST_KEYS = ["page", "status", "q", "grade", "section"] as con
 
 const TITLE = "MOSY Report";
 const SUBTITLE =
-  "Mid-year reading levels and decisions.";
+  "Update reading levels and decide whether ARAL learners stay in or move out of the program.";
 
 function parseSectionFilter(raw: string | undefined): LearnerListSectionFilter {
   const trimmed = (raw ?? "").trim();
@@ -83,25 +82,16 @@ async function MosyToolbarSlot({
   grade,
   section,
   status,
-  canExport,
 }: {
   data: Promise<MosyData>;
   q: string;
   grade: string;
   section: string;
   status: MosyStatusFilter;
-  canExport: boolean;
 }) {
   const { gradeOptions } = await data;
   return (
-    <MosyToolbar
-      q={q}
-      grade={grade}
-      section={section}
-      status={status}
-      grades={gradeOptions}
-      actions={canExport ? <MosyExportButton /> : null}
-    />
+    <MosyToolbar q={q} grade={grade} section={section} status={status} grades={gradeOptions} />
   );
 }
 
@@ -199,7 +189,7 @@ export default async function AralMosyPage({ searchParams }: PageProps) {
   const schoolYear = await getActiveSchoolYear(schoolId);
   if (!schoolYear) {
     return (
-      <AppShell framed {...shellProps}>
+      <AppShell {...shellProps}>
         <AralPageHero
           eyebrow={TITLE}
           eyebrowIcon={ClipboardCheck}
@@ -223,7 +213,7 @@ export default async function AralMosyPage({ searchParams }: PageProps) {
     const access = await resolveMosyAccess({ id: user.id, role: user.role, schoolId });
     if (!access.ok) {
       return (
-        <AppShell framed {...shellProps}>
+        <AppShell {...shellProps}>
           <AralPageHero
             eyebrow={TITLE}
             eyebrowIcon={ClipboardCheck}
@@ -267,7 +257,7 @@ export default async function AralMosyPage({ searchParams }: PageProps) {
   };
 
   return (
-    <AppShell framed {...shellProps}>
+    <AppShell {...shellProps}>
       <AralPageHero
         eyebrow={TITLE}
         eyebrowIcon={ClipboardCheck}
@@ -278,7 +268,13 @@ export default async function AralMosyPage({ searchParams }: PageProps) {
       <div className="mt-4 space-y-4">
         <Suspense
           key={key}
-          fallback={<AralReportStatsSkeleton />}
+          fallback={
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-5">
+              {Array.from({ length: 5 }, (_, i) => (
+                <Skeleton key={i} className="h-24 rounded-lg" />
+              ))}
+            </div>
+          }
         >
           <MosyStats data={data} />
         </Suspense>
@@ -297,20 +293,14 @@ export default async function AralMosyPage({ searchParams }: PageProps) {
 
         <ListNavigationProvider>
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <Suspense key={key} fallback={<Skeleton aria-hidden className="h-10 w-full max-w-md" />}>
+            <Suspense key={key} fallback={<div className="h-10" aria-hidden />}>
               <MosyStatusTabs data={data} status={status} hrefExtra={hrefExtra} />
             </Suspense>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
-              <Suspense fallback={<Skeleton aria-hidden className="h-11 w-full sm:w-64 lg:h-9" />}>
-                <MosyToolbarSlot
-                  data={data}
-                  q={q}
-                  grade={grade}
-                  section={sectionFilter}
-                  status={status}
-                  canExport={!isSuperAdmin}
-                />
+              <Suspense fallback={<div className="h-11 lg:h-9" aria-hidden />}>
+                <MosyToolbarSlot data={data} q={q} grade={grade} section={sectionFilter} status={status} />
               </Suspense>
+              {!isSuperAdmin ? <MosyExportButton /> : null}
             </div>
           </div>
 

@@ -1,26 +1,27 @@
 import { Suspense } from "react";
+import { Users } from "lucide-react";
 import { prismaFresh } from "@/lib/prisma";
-import { SCHOOL_HEAD_ROUTES } from "@/lib/routes/school-head";
+import { SCHOOL_HEAD_ROUTES } from "@/legacy/lib/routes/school-head";
 import { resolveSchoolHeadView, type SchoolHeadView } from "@/lib/school-head/view";
 import {
   TEACHER_ROSTER_STATE,
   teacherRosterScope,
   teacherTabCounts,
 } from "@/lib/teachers/roster";
-import { TeachersListFrame } from "@/components/school-head/teachers-list-frame";
+import { SchoolHeadPage } from "@/legacy/components/school-head/school-head-page";
+import { SchoolHeadHero } from "@/legacy/components/school-head/school-head-hero";
 import {
   TEACHER_TABS,
-} from "@/components/school-head/workspace-tabs";
+  teacherWorkspaceTabs,
+} from "@/legacy/components/school-head/workspace-tabs";
 import { Callout } from "@/components/ui/callout";
 import {
   TeachersPendingTable,
   type PendingTeacherRow,
-} from "@/components/teachers-pending-table";
-import { TableSectionSkeleton } from "@/components/loading";
-import { ListPager, PageOutOfRangeState } from "@/components/admin/management/list-pager";
+} from "@/legacy/components/teachers-pending-table";
+import { TableSectionSkeleton } from "@/legacy/components/loading";
+import { ListPager, PageOutOfRangeState } from "@/legacy/components/admin/management/list-pager";
 import { parseListPage } from "@/lib/nav/list-params";
-import { SchoolHeadTeachersStatGroup } from "@/components/school-head/teachers-stat-group";
-import { SectionPage } from "@/components/school-head/section-frame";
 
 const PENDING_PAGE_SIZE = 25;
 
@@ -63,14 +64,12 @@ async function PendingTeachersBody({ view, page }: { view: SchoolHeadView; page:
     <>
       {/* The one place the registration flow needs explaining is the tab where
           you act on it. */}
-      <div className="px-3 sm:px-4">
       <Callout variant="info">
         Teachers self-register from the login page and verify their email once.
         Approving one lets them sign in with their email and password and pick
         their own grade and section during profiling — you can change that from
-        the All teachers tab at any time.
+        the Active tab at any time.
       </Callout>
-      </div>
 
       {pendingRows.length === 0 && totalCount > 0 ? (
         <PageOutOfRangeState
@@ -84,7 +83,6 @@ async function PendingTeachersBody({ view, page }: { view: SchoolHeadView; page:
         <TeachersPendingTable rows={pendingRows} readOnly={view.isSuperAdminView} />
       )}
       {totalPages > 1 ? (
-        <div className="px-3 pb-3 sm:px-4">
         <ListPager
           basePath={SCHOOL_HEAD_ROUTES.teachersPending}
           page={page}
@@ -93,7 +91,6 @@ async function PendingTeachersBody({ view, page }: { view: SchoolHeadView; page:
           totalCount={totalCount}
           noun="requests"
         />
-        </div>
       ) : null}
     </>
   );
@@ -111,12 +108,23 @@ export default async function PendingTeachersPage({
   const counts = await teacherTabCounts(view.schoolId);
 
   return (
-    <SectionPage view={view} superAdminTop={<SchoolHeadTeachersStatGroup view={view} />}>
-      <TeachersListFrame view={view} counts={counts} active={TEACHER_TABS.pending}>
+    <SchoolHeadPage
+      title="Teachers"
+      view={view}
+      tabs={teacherWorkspaceTabs(counts)}
+      activeTab={TEACHER_TABS.pending}
+      hero={
+        <SchoolHeadHero
+          eyebrow="Staff"
+          eyebrowIcon={Users}
+          title="Teachers"
+          subtitle="Registration requests waiting on your decision."
+        />
+      }
+    >
       <Suspense fallback={<TableSectionSkeleton rows={4} columns={4} />}>
         <PendingTeachersBody view={view} page={parseListPage(params.page)} />
       </Suspense>
-      </TeachersListFrame>
-    </SectionPage>
+    </SchoolHeadPage>
   );
 }
