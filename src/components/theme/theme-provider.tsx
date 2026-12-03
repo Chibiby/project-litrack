@@ -6,6 +6,7 @@ import { playThemeWaves } from "@/components/theme/theme-waves";
 import {
   DEFAULT_THEME,
   THEME_STORAGE_KEY,
+  defaultThemeFor,
   resolveInitialTheme,
   shouldApplyDark,
   type Theme,
@@ -27,9 +28,10 @@ export type ThemeOrigin = { x: number; y: number };
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-type ThemeSnapshot = { theme: Theme; hydrated: boolean };
+/** `explicit`: the user picked a theme (stored), so it wins over the per-path default. */
+type ThemeSnapshot = { theme: Theme; hydrated: boolean; explicit: boolean };
 
-const SERVER_THEME_SNAPSHOT: ThemeSnapshot = { theme: DEFAULT_THEME, hydrated: false };
+const SERVER_THEME_SNAPSHOT: ThemeSnapshot = { theme: DEFAULT_THEME, hydrated: false, explicit: false };
 
 /**
  * Module store backing the read side of `theme`. `themeSnapshotStale` starts
@@ -62,7 +64,11 @@ function getThemeSnapshot(): ThemeSnapshot {
     } catch {
       // Private mode / blocked storage — keep the default.
     }
-    themeSnapshot = { theme: resolveInitialTheme(stored, window.location.pathname), hydrated: true };
+    themeSnapshot = {
+      theme: resolveInitialTheme(stored, window.location.pathname),
+      hydrated: true,
+      explicit: stored === "dark" || stored === "light",
+    };
   }
   return themeSnapshot;
 }
@@ -101,14 +107,16 @@ function applyTheme(next: Theme): void {
  * and the client to disagree on at hydration time.
  */
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const { theme: storedTheme, hydrated } = useSyncExternalStore(
+  const { theme: storedTheme, hydrated, explicit } = useSyncExternalStore(
     subscribeTheme,
     getThemeSnapshot,
     getServerThemeSnapshot
   );
   const [override, setOverride] = useState<Theme | null>(null);
-  const theme = override ?? storedTheme;
   const pathname = usePathname();
+  // No stored choice: follow the default of the page now shown, so a client
+  // navigation from the admin console (dark) into a role page (light) switches.
+  const theme = override ?? (explicit || !hydrated ? storedTheme : defaultThemeFor(pathname ?? window.location.pathname));
 
   // Client navigation into or out of an always-light screen (signing in,
   // signing out) re-derives the class; the stored choice is untouched.

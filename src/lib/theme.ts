@@ -4,17 +4,17 @@
  * Deliberately DOM-free so it is unit-testable in the node vitest env and
  * importable from both server and client components.
  *
- * Dark is the default (owner 2026-12-03; was light under spec R9), whatever
- * the OS prefers — LITRACK is used on shared school desktops whose OS theme is
- * not the user's choice. A user who picks light in the header keeps light: the
- * stored choice always wins.
+ * Light is the default everywhere except the admin console, which defaults to
+ * dark (owner 2026-12-03). The OS preference is never consulted — LITRACK is
+ * used on shared school desktops whose OS theme is not the user's choice. A
+ * stored choice from the header toggle always wins over the default.
  */
 
 export type Theme = "light" | "dark";
 
 export const THEME_STORAGE_KEY = "litrack.theme";
 
-export const DEFAULT_THEME: Theme = "dark";
+export const DEFAULT_THEME: Theme = "light";
 
 /**
  * Screens that always render light, whatever the stored theme: the two sign-in
@@ -36,17 +36,16 @@ export function shouldApplyDark(theme: Theme, pathname: string | null | undefine
 }
 
 /**
- * Roles still on the previous release (teacher, School Head, District admin)
- * keep its light default until they take the new look. Mirrored inline in
- * ThemeScript, which cannot import.
+ * Path prefixes whose default (nothing stored) is dark: only the admin console
+ * (owner 2026-12-03). Mirrored inline in ThemeScript, which cannot import.
  */
-export const LIGHT_DEFAULT_PREFIXES: readonly string[] = ["/teacher", "/school-head", "/district"];
+export const DARK_DEFAULT_PREFIXES: readonly string[] = ["/admin"];
 
 /** The theme a user who never picked one gets on this path. */
 export function defaultThemeFor(pathname: string | null | undefined): Theme {
   if (!pathname) return DEFAULT_THEME;
-  return LIGHT_DEFAULT_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + "/"))
-    ? "light"
+  return DARK_DEFAULT_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + "/"))
+    ? "dark"
     : DEFAULT_THEME;
 }
 

@@ -19,10 +19,21 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("ThemeProvider", () => {
-  it("starts dark with no stored preference", () => {
+  it("starts light with no stored preference outside the admin console", () => {
     render(<ThemeProvider><Probe /></ThemeProvider>);
-    expect(screen.getByTestId("probe").textContent).toBe("dark");
-    expect(document.documentElement.classList.contains("dark")).toBe(true);
+    expect(screen.getByTestId("probe").textContent).toBe("light");
+    expect(document.documentElement.classList.contains("dark")).toBe(false);
+  });
+
+  it("starts dark with no stored preference in the admin console", () => {
+    window.history.pushState({}, "", "/admin/learners");
+    try {
+      render(<ThemeProvider><Probe /></ThemeProvider>);
+      expect(screen.getByTestId("probe").textContent).toBe("dark");
+      expect(document.documentElement.classList.contains("dark")).toBe(true);
+    } finally {
+      window.history.pushState({}, "", "/");
+    }
   });
 
   it("keeps a stored light preference", () => {
