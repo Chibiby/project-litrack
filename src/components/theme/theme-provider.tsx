@@ -62,7 +62,7 @@ function getThemeSnapshot(): ThemeSnapshot {
     } catch {
       // Private mode / blocked storage — keep the default.
     }
-    themeSnapshot = { theme: resolveInitialTheme(stored), hydrated: true };
+    themeSnapshot = { theme: resolveInitialTheme(stored, window.location.pathname), hydrated: true };
   }
   return themeSnapshot;
 }

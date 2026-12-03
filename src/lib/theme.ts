@@ -35,7 +35,22 @@ export function shouldApplyDark(theme: Theme, pathname: string | null | undefine
   return theme === "dark" && !isAlwaysLightPath(pathname);
 }
 
+/**
+ * Roles still on the previous release (teacher, School Head, District admin)
+ * keep its light default until they take the new look. Mirrored inline in
+ * ThemeScript, which cannot import.
+ */
+export const LIGHT_DEFAULT_PREFIXES: readonly string[] = ["/teacher", "/school-head", "/district"];
+
+/** The theme a user who never picked one gets on this path. */
+export function defaultThemeFor(pathname: string | null | undefined): Theme {
+  if (!pathname) return DEFAULT_THEME;
+  return LIGHT_DEFAULT_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + "/"))
+    ? "light"
+    : DEFAULT_THEME;
+}
+
 /** Narrow an untrusted localStorage value to a Theme. */
-export function resolveInitialTheme(stored: string | null): Theme {
-  return stored === "dark" || stored === "light" ? stored : DEFAULT_THEME;
+export function resolveInitialTheme(stored: string | null, pathname?: string | null): Theme {
+  return stored === "dark" || stored === "light" ? stored : defaultThemeFor(pathname);
 }

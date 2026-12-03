@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { AppSidebar } from "@/legacy/components/app-sidebar";
 import { AssistantWidget } from "@/legacy/components/assistant/assistant-widget";
 import { NavPathProvider } from "@/components/nav/nav-path";
@@ -124,6 +125,14 @@ export function RoleShell({
   const { expanded, toggle, hydrated } = useSidebarExpanded();
   const badges = useNavBadges(navBadges, pollNavBadges);
 
+  // Portalled dialogs and menus sit outside this shell: mark the page too.
+  useEffect(() => {
+    document.documentElement.dataset.release = "prod";
+    return () => {
+      delete document.documentElement.dataset.release;
+    };
+  }, []);
+
   return (
     <RoleShellContext.Provider value={true}>
       {/* Wraps the rail and the header together: they are the two consumers of
@@ -131,7 +140,7 @@ export function RoleShell({
           {children} stays server-rendered either way — the provider is a client
           boundary, not a client subtree. */}
       <NavPathProvider>
-        <div className="min-h-screen bg-background">
+        <div data-release="prod" className="min-h-screen bg-background">
           <AppSidebar
             role={role}
             userName={userName}

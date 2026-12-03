@@ -1,4 +1,4 @@
-import { ALWAYS_LIGHT_PATHS, DEFAULT_THEME, THEME_STORAGE_KEY } from "@/lib/theme";
+import { ALWAYS_LIGHT_PATHS, DEFAULT_THEME, LIGHT_DEFAULT_PREFIXES, THEME_STORAGE_KEY } from "@/lib/theme";
 
 /**
  * Blocking inline script that applies the stored theme before first paint.
@@ -15,9 +15,11 @@ import { ALWAYS_LIGHT_PATHS, DEFAULT_THEME, THEME_STORAGE_KEY } from "@/lib/them
 export function ThemeScript() {
   const js = `(function(){try{var t=localStorage.getItem(${JSON.stringify(
     THEME_STORAGE_KEY
-  )});if(t!=="dark"&&t!=="light")t=${JSON.stringify(
+  )});var p=location.pathname;if(p.length>1)p=p.replace(/\\/+$/,"");if(t!=="dark"&&t!=="light"){t=${JSON.stringify(
     DEFAULT_THEME
-  )};var p=location.pathname;if(p.length>1)p=p.replace(/\\/+$/,"");if(t==="dark"&&${JSON.stringify(
+  )};${JSON.stringify(
+    LIGHT_DEFAULT_PREFIXES
+  )}.forEach(function(x){if(p===x||p.indexOf(x+"/")===0)t="light";});}if(t==="dark"&&${JSON.stringify(
     ALWAYS_LIGHT_PATHS
   )}.indexOf(p)<0)document.documentElement.classList.add("dark");}catch(e){}})();`;
 
