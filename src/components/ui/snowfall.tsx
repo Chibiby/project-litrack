@@ -101,6 +101,14 @@ const LAYERS = {
   back: SNOW.filter((f) => f.id % 10 >= FRONT_SHARE),
 } as const;
 
+/**
+ * Less snow on phones (owner 2026-12-07): below 768px only 2 of every 5 flakes
+ * fall. Picked by the tens digit of the id, so both layers and every tier keep
+ * their share. Hidden flakes are display:none, so their animations stop too.
+ */
+const PHONE_KEEP = 2; // of every 5
+const phoneHidden = (id: number) => Math.floor(id / 10) % 5 >= PHONE_KEEP;
+
 function SnowflakeShape({ size }: { size: number }) {
   return (
     <svg
@@ -138,7 +146,7 @@ export function Snowfall({
       {LAYERS[layer].map((f) => (
         <span
           key={f.id}
-          className="snow-fall absolute -top-6 block"
+          className={cn("snow-fall absolute -top-6 block", phoneHidden(f.id) && "max-md:hidden")}
           style={
             {
               left: `${f.left}%`,
