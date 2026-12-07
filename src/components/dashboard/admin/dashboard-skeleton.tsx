@@ -5,7 +5,7 @@ import { ChartCardSkeleton } from "@/components/loading";
 /**
  * Mirrors the Super Admin dashboard block for block (`loadAdminDashboard`):
  * the banner, the bento (enrolled box + four compliance tiles), learners by
- * grade beside the ARAL load list, the calendar / attention / quick-actions
+ * grade beside the ARAL load list, the Needs your attention
  * rail, then the attendance and reading-level charts stacked full width.
  */
 
@@ -108,17 +108,6 @@ export function AdminDashboardSkeleton() {
         </div>
 
         <div className="flex min-w-0 flex-col gap-4 xl:-mt-4">
-          <Surface as="section" className="rounded-lg">
-            <div className="flex items-center gap-3 px-4 pt-4 sm:px-5">
-              <Skeleton className="size-10 rounded-md" />
-              <Skeleton className="h-5 w-32" />
-            </div>
-            <div className="grid grid-cols-2 gap-2.5 px-4 pb-4 pt-3 sm:gap-3 sm:px-5 sm:pb-5 lg:grid-cols-4 xl:grid-cols-1">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <Skeleton key={i} className="h-12 rounded-lg" />
-              ))}
-            </div>
-          </Surface>
           <Surface as="section" className="rounded-lg p-4 sm:p-5 xl:flex-1">
             <div className="flex items-center gap-3">
               <Skeleton className="size-10 rounded-md" />

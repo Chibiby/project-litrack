@@ -12,7 +12,6 @@ import {
   AdminLearnerMixSection,
 } from "@/components/dashboard/admin-dashboard-sections";
 import { AdminChartsSkeleton, AdminLearnerMixSkeleton } from "./dashboard-skeleton";
-import { AdminQuickActionsPanel } from "./quick-actions-panel";
 import { buildAdminAttention } from "./attention";
 import { AdminBentoStats } from "./bento-stats";
 
@@ -25,12 +24,9 @@ import { AdminBentoStats } from "./bento-stats";
  */
 export async function loadAdminDashboard({
   firstName,
-  isDeveloperAdmin,
   schoolYear,
 }: {
   firstName: string;
-  /** Picks the fourth Quick Action; see `AdminQuickActionsPanel`. */
-  isDeveloperAdmin: boolean;
   /** The School Year picker's choice (`?sy=`); the current year when absent or unknown. */
   schoolYear?: string | null;
 }): Promise<{ hero: ReactNode; body: ReactNode }> {
@@ -79,12 +75,9 @@ export async function loadAdminDashboard({
         </div>
 
         <aside className="flex min-w-0 flex-col gap-4">
-          {/* No calendar (owner 2026-11-29): Quick Actions take the top, and
-              Needs your attention grows to the bottom of the row on desktop,
-              so the rail leaves no empty space beside the stats. */}
-          <IntroFade stage={3}>
-            <AdminQuickActionsPanel isDeveloperAdmin={isDeveloperAdmin} />
-          </IntroFade>
+          {/* No calendar (owner 2026-11-29) and no Quick Actions (owner
+              2026-12-07): Needs your attention fills the rail to the bottom of
+              the row on desktop, so it leaves no empty space beside the stats. */}
           <IntroFade stage={3}>
             <SchoolAttentionPanel
               items={buildAdminAttention(metrics)}

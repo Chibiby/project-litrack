@@ -135,6 +135,27 @@ export type ReleaseWelcome = {
  */
 export const RELEASES: readonly Release[] = [
   {
+    version: "2.88.4",
+    date: "2026-12-07",
+    title: "A simpler dashboard",
+    announce: true,
+    fixes: [
+      "Your dashboard no longer has a Quick Actions card. The side menu takes you to the same pages.",
+      {
+        text: "Needs your attention now fills the space beside your figures.",
+        roles: ["SUPER_ADMIN"],
+      },
+      {
+        text: "The dashboard keeps to blue: Active schools, finished checks and rising trends no longer show in green.",
+        roles: ["SUPER_ADMIN"],
+      },
+      {
+        text: "Cards cut off by the header or the bottom of the window no longer flicker.",
+        roles: ["SUPER_ADMIN"],
+      },
+    ],
+  },
+  {
     version: "2.88.3",
     date: "2026-12-03",
     title: "A better-looking Santa hat on the logo",

@@ -20,7 +20,7 @@ import {
 import { GreetingHero } from "@/legacy/components/dashboard/teacher/greeting-hero";
 import { StatCard, StatCardRow } from "@/legacy/components/dashboard/teacher/stat-cards";
 import { AttendanceOverviewPanel, ReadingOverviewPanel } from "@/legacy/components/dashboard/teacher/overview-panels";
-import { UpcomingTasksPanel, QuickActionsPanel, aralQuickActions } from "@/legacy/components/dashboard/teacher/tasks-panel";
+import { UpcomingTasksPanel } from "@/legacy/components/dashboard/teacher/tasks-panel";
 import { CalendarCard } from "@/legacy/components/dashboard/teacher/calendar-card";
 import {
   aralAttendanceHref,
@@ -52,8 +52,6 @@ const VOLUNTEER_EMPTY_CARD = {
   actionLabel: "Open ARAL Program",
 } as const;
 
-/** Adding a learner happens from the roster's add menu; there is no deep link to the dialog. */
-const ADD_LEARNER_HREF = "/teacher/learners";
 
 /**
  * The whole dashboard reads from one cached snapshot, so the stat cards, the
@@ -284,33 +282,15 @@ export async function TeacherDashboardBody({
         </aside>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,32rem)]">
-        <GradeChartCard
-          // Phones and tablets: after Quick Actions. Desktop: beside it.
-          className="order-2 flex xl:order-none"
-          chartData={chartData}
-          schoolYearLabel={data.schoolYearLabel}
-          totalLearners={data.totalLearners}
-          gradeCount={data.gradeCount}
-        />
-        <div className="order-1 xl:order-none">
-          <QuickActionsPanel
-            attendanceHref={attendanceHref}
-            addLearnerHref={ADD_LEARNER_HREF}
-            reportsHref={reportsHref}
-            {...(isAralVolunteer
-              ? {
-                  actions: aralQuickActions({
-                    attendance: attendanceHref,
-                    reading: readingHref,
-                    profiling: aralProfilingHref(),
-                    roster: rosterHref,
-                  }),
-                }
-              : {})}
-          />
-        </div>
-      </div>
+      {/* No Quick Actions on any dashboard (owner 2026-12-07): the chart
+          takes the full row. */}
+      <GradeChartCard
+        className="flex"
+        chartData={chartData}
+        schoolYearLabel={data.schoolYearLabel}
+        totalLearners={data.totalLearners}
+        gradeCount={data.gradeCount}
+      />
     </div>
   );
 }

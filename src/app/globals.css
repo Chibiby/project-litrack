@@ -477,6 +477,11 @@
   box-shadow: var(--lg-shadow);
   /* Via Tailwind: a raw backdrop-filter here is dropped by the CSS build. */
   @apply backdrop-blur-[6px] backdrop-saturate-150;
+  /* Its own GPU layer: without it Chrome flickers the blur and shadow of a
+     card cut off by the glass header or the bottom of the window (owner
+     2026-12-07). transform-gpu keeps any translate utility working. */
+  @apply transform-gpu;
+  backface-visibility: hidden;
 }
 .dark .dashboard-glass .shadow-card {
   @apply backdrop-saturate-100;

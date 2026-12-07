@@ -74,7 +74,7 @@ export function SchoolAttentionPanel({
           const row = (
             <>
               {item.done ? (
-                <CircleCheck aria-hidden className="size-5 shrink-0 text-success-strong" />
+                <CircleCheck aria-hidden className="size-5 shrink-0 text-primary dark:text-blue-400" />
               ) : (
                 <span
                   aria-hidden

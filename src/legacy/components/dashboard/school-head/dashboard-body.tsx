@@ -29,7 +29,7 @@ import {
 import { SchoolHeadGreetingHero } from "@/legacy/components/dashboard/school-head/greeting-hero";
 import { SchoolHeadStatRow } from "@/legacy/components/dashboard/school-head/stat-row";
 import { AralCoveragePanel, IpCoveragePanel, SchoolAttendancePanel } from "@/legacy/components/dashboard/school-head/overview-panels";
-import { SchoolAttentionPanel, SchoolQuickActionsPanel } from "@/legacy/components/dashboard/school-head/attention-panel";
+import { SchoolAttentionPanel } from "@/legacy/components/dashboard/school-head/attention-panel";
 import { transferHref,
   ipLearnersHref,
   teachersHref,
@@ -38,10 +38,7 @@ import { transferHref,
   aralHref,
   schoolYearsHref,
   profilingHref,
-  announcementsHref,
-  learnersHref,
   transferRequestsHref,
-  reportsHref,
   monitoringNonComplianceHref,
   monitoringAralHref,
   monitoringDiscrepanciesHref,
@@ -373,14 +370,7 @@ export async function loadSchoolHeadDashboard({
         </aside>
       </div>
 
-      <SchoolQuickActionsPanel
-        isSuperAdminView={view.isSuperAdminView}
-        announcementsHref={announcementsHref(view)}
-        transferHref={learnersHref(view)}
-        teachersHref={teachersHref(view)}
-        reportsHref={reportsHref(view)}
-      />
-
+      {/* No Quick Actions on any dashboard (owner 2026-12-07). */}
       <Suspense
         fallback={
           <>
