@@ -6,6 +6,7 @@ import { getSheetSubjects } from "@/lib/terms/subjects-db";
 import {
   computeSheetStats,
   sliceSheetPage,
+  topAverageEntries,
   type SheetStats,
 } from "@/lib/terms/sheet-view";
 import {
@@ -70,6 +71,8 @@ export type SheetGroup = {
 export type SheetData = {
   groups: SheetGroup[];
   stats: SheetStats;
+  /** The ring beside the figures: the four highest general averages, then "Other". */
+  averageEntries: { name: string; value: number; hint?: string }[];
   page: number;
   pageCount: number;
   totalCount: number;
@@ -133,7 +136,7 @@ export async function loadTermSheet(args: {
     // The figures' denominator: every learner in scope, search ignored.
     prisma.learner.findMany({
       where: scopeWhere,
-      select: { id: true, gradeLevelId: true },
+      select: { id: true, gradeLevelId: true, fullName: true },
     }),
     prisma.termGrade.findMany({
       where: {
@@ -223,7 +226,12 @@ export async function loadTermSheet(args: {
     };
   });
 
-  return { groups, stats, page, pageCount, totalCount };
+  const averageEntries = topAverageEntries(
+    stats.learnerAverages,
+    new Map(everyone.map((l) => [l.id, l.fullName]))
+  );
+
+  return { groups, stats, averageEntries, page, pageCount, totalCount };
 }
 
 /**

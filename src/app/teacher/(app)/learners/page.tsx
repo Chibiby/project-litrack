@@ -51,7 +51,6 @@ import { formatListingNameFromRecord } from "@/lib/names";
 import { listKey } from "@/lib/nav/list-params";
 import { Sparkles } from "lucide-react";
 import { PageHero } from "@/components/shell/page-hero";
-import { LEARNER_QUOTES, pickQuote } from "@/lib/dashboard/quotes";
 import type { AdvisoryOption } from "@/components/learners/learner-list-toolbar";
 import {
   listTeacherTransferRequests,
@@ -522,8 +521,6 @@ export default async function TeacherLearnersPage({
   }
 
   const assignedGradeIds = assignedGrades.map((g) => g.id);
-  // force-dynamic: a fresh pick per request never mismatches on hydration.
-  const quote = pickQuote(Math.random, LEARNER_QUOTES);
 
   return (
     <AppShell framed
@@ -548,10 +545,6 @@ export default async function TeacherLearnersPage({
           Manage and view all learners in your advisories.
           {isSuperAdmin && sp.schoolId ? " (Admin View)" : ""}
         </p>
-        <blockquote className="mt-4 hidden max-w-lg text-sm italic leading-relaxed text-slate-600 dark:text-slate-300 lg:block">
-          &ldquo;{quote.text}&rdquo;
-          <footer className="not-italic">— {quote.author}</footer>
-        </blockquote>
       </PageHero>
 
       {assignedGrades.length === 0 ? (

@@ -51,6 +51,8 @@ export type SheetStats = {
    * none. Grade 1 (letter marks) has no general average and is excluded.
    */
   classAverage: number | null;
+  /** Each complete learner's general average: the figures `classAverage` is the mean of. */
+  learnerAverages: { learnerId: string; average: number }[];
 };
 
 /**
@@ -95,7 +97,7 @@ export function computeSheetStats(input: {
   }
 
   let complete = 0;
-  const averages: number[] = [];
+  const learnerAverages: { learnerId: string; average: number }[] = [];
   for (const learner of input.learners) {
     const subjectIds = input.subjectIdsByGrade.get(learner.gradeLevelId) ?? [];
     if (subjectIds.length === 0) continue;
@@ -109,7 +111,7 @@ export function computeSheetStats(input: {
       input.gradeTypeByGrade.get(learner.gradeLevelId) ?? "",
       rowCells
     );
-    if (average !== null) averages.push(average);
+    if (average !== null) learnerAverages.push({ learnerId: learner.id, average });
   }
 
   const total = input.learners.length;
@@ -117,8 +119,35 @@ export function computeSheetStats(input: {
     total,
     complete,
     completionPct: total === 0 ? 0 : Math.round((complete / total) * 100),
-    classAverage: generalAverage(averages),
+    classAverage: generalAverage(learnerAverages.map((a) => a.average)),
+    learnerAverages,
   };
+}
+
+/** How many learners the ring names before the rest become "Other". */
+const TOP_AVERAGES = 4;
+
+/**
+ * The End of Terms ring (owner request 2026-12-07): the four highest general
+ * averages by learner name, then one "Other" entry holding the mean of the
+ * rest, with how many learners it covers. Ties go by name so the order holds
+ * still between visits.
+ */
+export function topAverageEntries(
+  averages: readonly { learnerId: string; average: number }[],
+  names: ReadonlyMap<string, string>
+): { name: string; value: number; hint?: string }[] {
+  const ranked = averages
+    .map((a) => ({ name: names.get(a.learnerId) ?? "Learner", value: a.average }))
+    .sort((x, y) => y.value - x.value || x.name.localeCompare(y.name));
+  const top = ranked.slice(0, TOP_AVERAGES);
+  const rest = ranked.slice(TOP_AVERAGES);
+  if (rest.length === 0) return top;
+  const value = generalAverage(rest.map((r) => r.value)) ?? 0;
+  return [
+    ...top,
+    { name: "Other", value, hint: rest.length === 1 ? "1 learner" : `${rest.length} learners` },
+  ];
 }
 
 export type SheetSlice = {

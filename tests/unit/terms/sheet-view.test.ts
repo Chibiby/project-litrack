@@ -4,6 +4,7 @@ import {
   sliceSheetPage,
   subjectAbbreviation,
   subjectWindow,
+  topAverageEntries,
 } from "@/lib/terms/sheet-view";
 
 describe("computeSheetStats", () => {
@@ -30,7 +31,13 @@ describe("computeSheetStats", () => {
         { learnerId: "c", termSubjectId: "fil4", score: 99 },
       ],
     });
-    expect(stats).toEqual({ total: 3, complete: 1, completionPct: 33, classAverage: 85 });
+    expect(stats).toEqual({
+      total: 3,
+      complete: 1,
+      completionPct: 33,
+      classAverage: 85,
+      learnerAverages: [{ learnerId: "a", average: 85 }],
+    });
   });
 
   it("averages the complete learners' general averages across grades", () => {
@@ -75,7 +82,7 @@ describe("computeSheetStats", () => {
       gradeTypeByGrade: new Map(),
       scores: [],
     });
-    expect(stats).toEqual({ total: 1, complete: 0, completionPct: 0, classAverage: null });
+    expect(stats).toEqual({ total: 1, complete: 0, completionPct: 0, classAverage: null, learnerAverages: [] });
   });
 
   it("reports zeros and no average for an empty scope", () => {
@@ -86,7 +93,7 @@ describe("computeSheetStats", () => {
         gradeTypeByGrade: new Map(),
         scores: [],
       })
-    ).toEqual({ total: 0, complete: 0, completionPct: 0, classAverage: null });
+    ).toEqual({ total: 0, complete: 0, completionPct: 0, classAverage: null, learnerAverages: [] });
   });
 
   describe("Grade 1 (letter marks) via gradeTypeByGrade", () => {
@@ -206,5 +213,70 @@ describe("subjectWindow", () => {
   it("clamps per list, so a shorter grade stays on its only window", () => {
     expect(subjectWindow(4, 1)).toEqual({ start: 0, end: 4, windows: 1 });
     expect(subjectWindow(0, 3)).toEqual({ start: 0, end: 0, windows: 1 });
+  });
+});
+
+describe("topAverageEntries", () => {
+  const names = new Map([
+    ["a", "Ana"],
+    ["b", "Ben"],
+    ["c", "Cy"],
+    ["d", "Di"],
+    ["e", "Ed"],
+    ["f", "Fe"],
+  ]);
+
+  it("lists the four highest general averages, then the rest's mean as Other", () => {
+    const entries = topAverageEntries(
+      [
+        { learnerId: "a", average: 80 },
+        { learnerId: "b", average: 95 },
+        { learnerId: "c", average: 90 },
+        { learnerId: "d", average: 85 },
+        { learnerId: "e", average: 88 },
+        { learnerId: "f", average: 76 },
+      ],
+      names
+    );
+    expect(entries).toEqual([
+      { name: "Ben", value: 95 },
+      { name: "Cy", value: 90 },
+      { name: "Ed", value: 88 },
+      { name: "Di", value: 85 },
+      { name: "Other", value: 78, hint: "2 learners" },
+    ]);
+  });
+
+  it("leaves Other out when four or fewer learners have an average", () => {
+    const entries = topAverageEntries(
+      [
+        { learnerId: "a", average: 80 },
+        { learnerId: "b", average: 95 },
+      ],
+      names
+    );
+    expect(entries).toEqual([
+      { name: "Ben", value: 95 },
+      { name: "Ana", value: 80 },
+    ]);
+  });
+
+  it("orders ties by name and says '1 learner' for a single remainder", () => {
+    const entries = topAverageEntries(
+      [
+        { learnerId: "e", average: 90 },
+        { learnerId: "a", average: 90 },
+        { learnerId: "c", average: 90 },
+        { learnerId: "b", average: 90 },
+        { learnerId: "d", average: 70 },
+      ],
+      names
+    );
+    expect(entries.map((e) => e.name)).toEqual(["Ana", "Ben", "Cy", "Ed", "Other"]);
+    expect(entries[4]).toEqual({ name: "Other", value: 70, hint: "1 learner" });
+  });
+
+  it("returns nothing when no learner has an average", () => {
+    expect(topAverageEntries([], names)).toEqual([]);
   });
 });

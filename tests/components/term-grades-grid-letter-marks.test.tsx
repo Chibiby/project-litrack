@@ -175,17 +175,17 @@ describe("AralTermGradesGridForm — letter-mark legend", () => {
 });
 
 describe("TermsReportSummary — letter-scale class average hint", () => {
-  const stats = { total: 1, complete: 1, completionPct: 100, classAverage: null };
+  const stats = { total: 1, complete: 1, completionPct: 100, classAverage: null, learnerAverages: [] };
 
   it("shows the letter-marks hint when every scope in view is Grade 1", () => {
     render(<TermsReportSummary stats={stats} allLetterScale />);
-    expect(screen.getByText("Not computed for letter marks")).toBeTruthy();
-    expect(screen.queryByText("Based on saved grades")).toBeNull();
+    expect(screen.getByText(/^Not computed for letter marks/)).toBeTruthy();
+    expect(screen.queryByText(/^Based on saved grades/)).toBeNull();
   });
 
   it("keeps the numeric hint otherwise", () => {
     render(<TermsReportSummary stats={stats} allLetterScale={false} />);
-    expect(screen.getByText("Based on saved grades")).toBeTruthy();
-    expect(screen.queryByText("Not computed for letter marks")).toBeNull();
+    expect(screen.getByText(/^Based on saved grades/)).toBeTruthy();
+    expect(screen.queryByText(/^Not computed for letter marks/)).toBeNull();
   });
 });

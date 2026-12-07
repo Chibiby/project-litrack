@@ -1,5 +1,11 @@
-import { BarChart3, FileCheck2, Lock, Trophy, Users } from "lucide-react";
-import { StatCard, StatCardRow } from "@/components/dashboard/teacher/stat-cards";
+import { BarChart3, FileCheck2, FileX2, Lock, Trophy } from "lucide-react";
+import { Surface } from "@/components/ui/surface";
+import { CountUp } from "@/components/ui/count-up";
+import {
+  GroupMiniCard,
+  NoTrend,
+  RankedRingCard,
+} from "@/components/admin/management/summary-cards";
 import { TermsReportPanel } from "@/components/terms/terms-report-panel";
 import { loadTermSheet, type SheetScope } from "@/lib/terms/sheet-data";
 import { termGradingScale } from "@/lib/terms/grading-scale";
@@ -7,7 +13,7 @@ import type { SheetStats, SheetUrlState } from "@/lib/terms/sheet-view";
 import type { TermGradesExportInput } from "@/lib/validators/term-grade.schema";
 
 /**
- * Everything under the banner: the four figures, the auto-lock notice and the
+ * Everything under the banner: the figures, the auto-lock notice and the
  * table panel. One async component behind one Suspense boundary, because the
  * figures and the grid come out of the same score read and must agree.
  *
@@ -58,7 +64,11 @@ export async function TermsReportBody({
 
   return (
     <>
-      <TermsReportSummary stats={stats} allLetterScale={allLetterScale} />
+      <TermsReportSummary
+        stats={stats}
+        averageEntries={data.averageEntries}
+        allLetterScale={allLetterScale}
+      />
 
       <div className="mt-3 sm:mt-4">
         <TermsReportPanel
@@ -81,53 +91,75 @@ export async function TermsReportBody({
   );
 }
 
-/** The four figures and the auto-lock notice. */
+/**
+ * The figures and the auto-lock notice. The figures use the teacher Learners
+ * page's stat-group shape (owner request 2026-12-07): learners in scope as the
+ * headline with four breakdown cards (6/10), beside a ring of the class
+ * average and the four highest general averages (4/10).
+ */
 export function TermsReportSummary({
   stats,
+  averageEntries = [],
   /** Every scope in view is Grade 1 (letter marks) — the class average has nothing to compute. */
   allLetterScale = false,
 }: {
   stats: SheetStats;
+  averageEntries?: { name: string; value: number; hint?: string }[];
   allLetterScale?: boolean;
 }) {
+  const classAverage = stats.classAverage === null ? "—" : stats.classAverage.toFixed(2);
   return (
     <>
-      <div className="mt-3 sm:mt-4">
-        <StatCardRow>
-          <StatCard
-            title="Total Learners"
-            value={stats.total}
-            hint="All enrolled learners"
-            icon={Users}
-            tone="violet"
-            denseOnPhone
-          />
-          <StatCard
-            title="Grades Saved"
-            value={`${stats.complete} / ${stats.total}`}
-            hint="Learners with complete grades"
-            icon={FileCheck2}
-            tone="emerald"
-            denseOnPhone
-            progress={stats.completionPct}
-          />
-          <StatCard
-            title="Completion Rate"
-            value={`${stats.completionPct}%`}
-            hint={`${stats.complete} of ${stats.total} learners`}
-            icon={BarChart3}
-            tone="primary"
-            denseOnPhone
-          />
-          <StatCard
-            title="Class Average"
-            value={stats.classAverage === null ? "—" : stats.classAverage.toFixed(2)}
-            hint={allLetterScale ? "Not computed for letter marks" : "Based on saved grades"}
-            icon={Trophy}
-            tone="amber"
-            denseOnPhone
-          />
-        </StatCardRow>
+      <div className="mt-3 grid min-w-0 gap-4 sm:mt-4 lg:grid-cols-10">
+        <div className="min-w-0 lg:col-span-6">
+          <Surface
+            as="section"
+            aria-label="Learners"
+            className="flex min-w-0 flex-col gap-4 p-4 sm:p-5 lg:h-full"
+          >
+            <h2 className="pt-1 text-sm font-medium text-muted-foreground">Learners</h2>
+            <div className="flex flex-col gap-2">
+              <p className="text-4xl font-bold tabular-nums tracking-tight sm:text-[2.75rem]">
+                <CountUp value={stats.total} />
+              </p>
+              <NoTrend />
+            </div>
+            <div className="glass-card rounded-xl border border-foreground/[0.08] p-2.5 dark:border-white/10">
+              <p className="px-1 pb-2 text-xs font-medium text-muted-foreground">Breakdown</p>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <GroupMiniCard
+                  accent
+                  label="Grades saved"
+                  value={`${stats.complete} / ${stats.total}`}
+                  icon={FileCheck2}
+                />
+                <GroupMiniCard
+                  label="Grades missing"
+                  value={stats.total - stats.complete}
+                  icon={FileX2}
+                />
+                <GroupMiniCard
+                  label="Completion rate"
+                  value={`${stats.completionPct}%`}
+                  icon={BarChart3}
+                />
+                <GroupMiniCard label="Class average" value={classAverage} icon={Trophy} />
+              </div>
+            </div>
+          </Surface>
+        </div>
+        <RankedRingCard
+          title="Class average and top learners"
+          entries={averageEntries}
+          centre={classAverage}
+          centreLabel="class average"
+          format={(v) => v.toFixed(2)}
+          footnote={
+            allLetterScale
+              ? "Not computed for letter marks: Grade 1 has no general average."
+              : "Based on saved grades: only learners with every subject graded count. Other is the average of the rest."
+          }
+        />
       </div>
 
       <div className="mt-3 flex items-center gap-3 rounded-lg border border-aral-200 bg-aral-50/70 p-3 dark:border-aral-900/60 dark:bg-aral-950/30 sm:mt-4 sm:p-4">

@@ -80,7 +80,8 @@ export function GroupMiniCard({
   accent = false,
 }: {
   label: string;
-  value: number;
+  /** A count, or a ready-made figure such as "3 / 5" or "88.50". */
+  value: number | string;
   icon: LucideIcon;
   accent?: boolean;
 }) {
