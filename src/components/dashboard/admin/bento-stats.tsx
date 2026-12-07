@@ -177,7 +177,7 @@ export function Figure({
 }
 
 const CHIP_TONE: Record<GrowthChip["tone"], string> = {
-  good: "bg-success-500/12 text-success-strong",
+  good: "bg-blue-500/12 text-blue-700 dark:text-blue-300",
   bad: "bg-danger-500/12 text-danger-strong",
   neutral: "bg-muted text-muted-foreground",
 };
@@ -304,7 +304,8 @@ export type RowTone = "primary" | "success" | "warning";
 
 const ROW_TONE: Record<RowTone, { icon: string; bar: string }> = {
   primary: { icon: "bg-primary text-white dark:bg-blue-600", bar: "bg-primary dark:bg-blue-500" },
-  success: { icon: "bg-success-500/15 text-success-strong", bar: "bg-success-500" },
+  // Blue, not green (owner 2026-12-07): the console keeps to its blue family.
+  success: { icon: "bg-blue-500/15 text-blue-700 dark:text-blue-300", bar: "bg-blue-500" },
   warning: { icon: "bg-warning-500/15 text-warning-strong", bar: "bg-warning-500" },
 };
 

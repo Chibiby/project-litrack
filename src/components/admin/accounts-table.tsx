@@ -291,17 +291,8 @@ function AccountsTableInner({ rows, list, role, basePath, filters }: AccountsTab
     // (RoleAccountsPage). Search and filters sit in the table's title row.
     <ListLayout
       tabs={teachers ? <TeacherListTabs basePath={basePath} /> : undefined}
-      // Teachers: the tabs above name the list (owner decision 2026-11-26).
-      heading={
-        teachers ? undefined : (
-          <h2 className="text-base font-semibold">
-            {copy.plural}{" "}
-            <span className="text-muted-foreground">
-              ({list.totalCount.toLocaleString()})
-            </span>
-          </h2>
-        )
-      }
+      // No title beside the search: the page heading already names the list,
+      // as on Learners and Teachers (owner decisions 2026-11-26, 2026-12-03).
       search={
           <div role="search" aria-label={`Find ${plural}`}>
             <ListFilterBar

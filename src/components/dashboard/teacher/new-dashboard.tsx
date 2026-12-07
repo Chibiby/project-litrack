@@ -6,10 +6,8 @@ import {
   CalendarCheck,
   CircleCheck,
   ClipboardList,
-  FileText,
   Settings2,
   Sparkles,
-  UserPlus,
   UserRound,
 } from "lucide-react";
 import { Surface } from "@/components/ui/surface";
@@ -19,7 +17,6 @@ import { PrefetchLink } from "@/components/nav/prefetch-link";
 import { ChartCard } from "@/components/dashboard/chart-card";
 import { AttendanceTrendCard } from "@/components/dashboard/admin/attendance-trend-card";
 import { FadeScrollList } from "@/components/dashboard/admin/fade-scroll-list";
-import { QuickActionsCard } from "@/components/dashboard/admin/quick-actions-panel";
 import {
   ChipLine,
   ComplianceRow,
@@ -108,12 +105,6 @@ export function TeacherNewDashboard({
   const hasReading = (bento?.reading ?? []).some(
     (p) => p.tier1 + p.tier2 + p.tier3 + p.tier4 > 0,
   );
-  const quickActions = [
-    { id: "attendance", label: "Take attendance", icon: CalendarCheck, href: hrefs.attendance },
-    { id: "reading", label: "Record reading levels", icon: BookOpen, href: hrefs.reading },
-    { id: "add-learner", label: "Add a learner", icon: UserPlus, href: hrefs.learners },
-    { id: "reports", label: "Open reports", icon: FileText, href: hrefs.reports },
-  ];
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
@@ -311,9 +302,6 @@ export function TeacherNewDashboard({
         </div>
 
         <aside className="flex min-w-0 flex-col gap-4">
-          <IntroFade stage={3}>
-            <QuickActionsCard actions={quickActions} />
-          </IntroFade>
           <IntroFade stage={3}>
             <SchoolAttentionPanel
               items={attention}

@@ -135,6 +135,111 @@ export type ReleaseWelcome = {
  */
 export const RELEASES: readonly Release[] = [
   {
+    version: "2.88.4",
+    date: "2026-12-07",
+    title: "A simpler dashboard",
+    announce: true,
+    fixes: [
+      "Your dashboard no longer has a Quick Actions card. The side menu takes you to the same pages.",
+      {
+        text: "Needs your attention now fills the space beside your figures.",
+        roles: ["SUPER_ADMIN"],
+      },
+      {
+        text: "The dashboard keeps to blue: Active schools, finished checks and rising trends no longer show in green.",
+        roles: ["SUPER_ADMIN"],
+      },
+      {
+        text: "Cards cut off by the header or the bottom of the window no longer flicker.",
+        roles: ["SUPER_ADMIN"],
+      },
+    ],
+  },
+  {
+    version: "2.88.3",
+    date: "2026-12-03",
+    title: "A better-looking Santa hat on the logo",
+    // A tiny visual touch: listed at /releases, no pop-up for anyone.
+    announce: false,
+    fixes: [
+      {
+        text: "Nothing changes on your pages in this update; it only touches the Super Admin console.",
+        roles: ["TEACHER", "SCHOOL_HEAD", "DISTRICT_ADMIN"],
+      },
+      {
+        text: "The Santa hat on the LITRACK logo is redrawn: a round red crown with a floppy tip, a fur brim and a pom-pom.",
+        roles: ["SUPER_ADMIN"],
+      },
+    ],
+  },
+  {
+    version: "2.88.2",
+    date: "2026-12-03",
+    title: "The logo's Santa hat faces the other way",
+    // A tiny visual touch: listed at /releases, no pop-up for anyone.
+    announce: false,
+    fixes: [
+      {
+        text: "Nothing changes on your pages in this update; it only touches the Super Admin console.",
+        roles: ["TEACHER", "SCHOOL_HEAD", "DISTRICT_ADMIN"],
+      },
+      {
+        text: "The Santa hat on the LITRACK logo now tips the other way.",
+        roles: ["SUPER_ADMIN"],
+      },
+    ],
+  },
+  {
+    version: "2.88.1",
+    date: "2026-12-03",
+    title: "Holiday touches in the Super Admin console",
+    // Small visual touches: listed at /releases, no pop-up for anyone.
+    announce: false,
+    fixes: [
+      {
+        text: "Nothing changes on your pages in this update; it only touches the Super Admin console.",
+        roles: ["TEACHER", "SCHOOL_HEAD", "DISTRICT_ADMIN"],
+      },
+      {
+        text: "The School Heads and District Admins lists no longer repeat the page name beside the search box, like Learners and Teachers.",
+        roles: ["SUPER_ADMIN"],
+      },
+      {
+        text: "More snow falls behind the console, and the LITRACK logo wears a Santa hat for the holidays.",
+        roles: ["SUPER_ADMIN"],
+      },
+    ],
+  },
+  {
+    version: "2.88.0",
+    date: "2026-12-03",
+    title: "A new look for the Super Admin console",
+    announce: true,
+    fixes: [
+      "If you open the sign-in page while you are still signed in, LITRACK now takes you straight to your home page.",
+      {
+        text: "The dashboard has a new layout: enrolment and ARAL figures with trend chips, a progress chart, an attendance trend you can switch between this month, this week and this school year, and Quick Actions at the top.",
+        roles: ["SUPER_ADMIN"],
+      },
+      {
+        text: "Learners, Teachers, School Heads, Schools, District Admins and Transfers share one layout: figures and a chart on top, tabs over the list, and a panel beside the list that shows the person or school you click.",
+        roles: ["SUPER_ADMIN"],
+      },
+      {
+        text: "Every list has search, filters, sort, column choice, rows per page, a compact row spacing switch and Export to Excel in one toolbar.",
+        roles: ["SUPER_ADMIN"],
+      },
+      {
+        text: "The header, side menu and cards are clear glass, and the console opens in dark mode unless you picked light.",
+        roles: ["SUPER_ADMIN"],
+      },
+      {
+        text: "Pages show their real shape while they load, and the demo school no longer appears in any admin list or count.",
+        roles: ["SUPER_ADMIN"],
+      },
+    ],
+  },
+  {
     version: "2.87.1",
     date: "2026-11-25",
     title: "Faster summaries and learner lists",

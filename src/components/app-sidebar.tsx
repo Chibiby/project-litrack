@@ -26,6 +26,7 @@ import { NavPrefetcher } from "@/components/nav-prefetcher";
 import { UserAccountMenu } from "@/components/user-account-menu";
 import { SignOutButton } from "@/components/sign-out-button";
 import { ApsparkMark } from "@/components/brand/apspark-mark";
+import { SantaHat } from "@/components/brand/santa-hat";
 import { APSPARK_NAME, APSPARK_URL } from "@/lib/brand/apspark";
 import { logoutAction } from "@/lib/actions/auth";
 import { APP_VERSION } from "@/lib/releases";
@@ -366,13 +367,16 @@ export function AppSidebar({
             )}
             aria-label="LITRACK home"
           >
-            <Image
-              src="/logo.webp"
-              alt="ARAL Program logo"
-              width={36}
-              height={48}
-              className="h-12 w-auto shrink-0"
-            />
+            <span className="relative shrink-0">
+              <Image
+                src="/logo.webp"
+                alt="ARAL Program logo"
+                width={36}
+                height={48}
+                className="h-12 w-auto"
+              />
+              <SantaHat className="absolute -right-[6px] -top-[14px] h-7 w-8 -scale-x-100 rotate-[10deg] drop-shadow-sm" />
+            </span>
             {!isCollapsed && (
               <div className="flex min-w-0 flex-col">
                 <span className="text-lg font-extrabold leading-tight tracking-tight text-foreground">LITRACK</span>

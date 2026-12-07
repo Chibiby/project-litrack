@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import {
   BookOpenCheck,
   CircleCheck,
@@ -89,7 +88,6 @@ export function SchoolHeadNewDashboard({
   monitoring,
   trend,
   attention,
-  quickActions,
   hrefs,
 }: {
   /** Null when the figures failed to load; the layout still renders with dashes. */
@@ -98,7 +96,6 @@ export function SchoolHeadNewDashboard({
   /** "Since last week" chips; empty until the school has a week-old snapshot. */
   trend: SchoolTrendChips;
   attention: AttentionItem[];
-  quickActions: ReactNode;
   hrefs: SchoolHeadNewDashboardHrefs;
 }) {
   const hasReading = (bento?.reading ?? []).some(
@@ -343,7 +340,6 @@ export function SchoolHeadNewDashboard({
         </div>
 
         <aside className="flex min-w-0 flex-col gap-4">
-          <IntroFade stage={3}>{quickActions}</IntroFade>
           <IntroFade stage={3}>
             <SchoolAttentionPanel
               items={attention}

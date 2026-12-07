@@ -37,8 +37,8 @@ function seededRandom(seed: number): () => number {
   };
 }
 
-const SNOW_COUNT = 60;
-const FLAKE_COUNT = 8;
+const SNOW_COUNT = 140;
+const FLAKE_COUNT = 16;
 
 function createSnow(): Flake[] {
   const random = seededRandom(0x5e0f);

@@ -15,7 +15,6 @@ import { countIncomingTransfers } from "@/lib/transfers/notify";
 import { AdviserlessSectionsNotice } from "@/components/school-head/adviserless-sections-notice";
 import type { SchoolHeadView } from "@/components/school-head/school-head-page";
 import { SchoolHeadGreetingHero } from "./greeting-hero";
-import { SchoolQuickActionsPanel } from "./attention-panel";
 import { SchoolHeadNewDashboard } from "./new-dashboard";
 import { recordAndCompareSchoolTrend, schoolTrendCounts } from "@/lib/dashboard/school-trend";
 import { transferHref,
@@ -26,10 +25,8 @@ import { transferHref,
   aralTeachersHref,
   schoolYearsHref,
   profilingHref,
-  announcementsHref,
   learnersHref,
   transferRequestsHref,
-  reportsHref,
   monitoringNonComplianceHref,
   monitoringAralHref,
   monitoringDiscrepanciesHref,
@@ -221,16 +218,6 @@ export async function loadSchoolHeadDashboard({
     />
   );
 
-  const quickActions = (
-    <SchoolQuickActionsPanel
-      isSuperAdminView={view.isSuperAdminView}
-      announcementsHref={announcementsHref(view)}
-      transferHref={learnersHref(view)}
-      teachersHref={teachersHref(view)}
-      reportsHref={reportsHref(view)}
-    />
-  );
-
   const body = (
     <div className="flex flex-col gap-4">
       {!view.isSuperAdminView ? (
@@ -261,7 +248,6 @@ export async function loadSchoolHeadDashboard({
         monitoring={monitoring}
         trend={trend}
         attention={attentionItems}
-        quickActions={quickActions}
         hrefs={{
           learners: learnersHref(view),
           aral: aralHref(view),

@@ -21,7 +21,7 @@ import {
 import { GreetingHero } from "./greeting-hero";
 import { StatCard, StatCardRow } from "./stat-cards";
 import { AttendanceOverviewPanel, ReadingOverviewPanel } from "./overview-panels";
-import { UpcomingTasksPanel, QuickActionsPanel, aralQuickActions } from "./tasks-panel";
+import { UpcomingTasksPanel } from "./tasks-panel";
 import { CalendarCard } from "./calendar-card";
 import { TeacherNewDashboard, type TeacherDashboardFigures } from "./new-dashboard";
 import { getTeacherBento, recordAndCompareTeacherTrend } from "@/lib/dashboard/teacher-bento";
@@ -404,35 +404,15 @@ export async function TeacherDashboardBody({
         </aside>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,32rem)]">
-        <GradeChartCard
-          // Phones and tablets: after Quick Actions. Desktop: beside it.
-          className="order-2 flex xl:order-none"
-          chartData={chartData}
-          schoolYearLabel={data.schoolYearLabel}
-          totalLearners={data.totalLearners}
-          gradeCount={data.gradeCount}
-        />
-        <div className="order-1 xl:order-none">
-          <IntroFade stage={3}>
-          <QuickActionsPanel
-            attendanceHref={attendanceHref}
-            addLearnerHref={ADD_LEARNER_HREF}
-            reportsHref={reportsHref}
-            {...(isAralVolunteer
-              ? {
-                  actions: aralQuickActions({
-                    attendance: attendanceHref,
-                    reading: readingHref,
-                    profiling: aralProfilingHref(),
-                    roster: rosterHref,
-                  }),
-                }
-              : {})}
-          />
-          </IntroFade>
-        </div>
-      </div>
+      {/* No Quick Actions on any dashboard (owner 2026-12-07): the chart
+          takes the full row. */}
+      <GradeChartCard
+        className="flex"
+        chartData={chartData}
+        schoolYearLabel={data.schoolYearLabel}
+        totalLearners={data.totalLearners}
+        gradeCount={data.gradeCount}
+      />
     </div>
   );
 }
