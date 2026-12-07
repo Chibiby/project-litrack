@@ -17,15 +17,15 @@ import { useEffect } from "react";
 /**
  * The snow moves relative to you, as if the page were a camera in a snowstorm
  * (owner 2026-12-07). Scrolling up climbs through the snow: it rushes past,
- * up to 5x. Scrolling down outruns it: the snow falls slower, and on a fast
+ * up to 10x. Scrolling down outruns it: the snow falls slower, and on a fast
  * scroll it is left behind and drifts up (a negative rate plays the fall
  * backwards, from where each flake already is).
  */
-const MIN_RATE = -0.8;
-const MAX_RATE = 5;
+const MIN_RATE = -3;
+const MAX_RATE = 10;
 /** Tempo change per px-per-frame of scroll speed (smoothed). Climbing reads stronger. */
-const UP_SENSITIVITY = 0.16;
-const DOWN_SENSITIVITY = 0.07;
+const UP_SENSITIVITY = 0.45;
+const DOWN_SENSITIVITY = 0.2;
 /** Share of the gap to the target closed each frame: quick to react, slow to settle, like inertia. */
 const EASE_IN = 0.25;
 const EASE_OUT = 0.07;
