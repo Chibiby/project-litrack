@@ -1,5 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
-import { STAT_GRID } from "@/components/dashboard/teacher/stat-cards";
+import { StatGroupSkeleton } from "@/components/admin/management/summary-cards";
 import { TableSectionSkeleton } from "@/components/loading";
 
 /**
@@ -8,15 +8,9 @@ import { TableSectionSkeleton } from "@/components/loading";
  * differently shaped second before the content arrives.
  */
 
-/** The stat cards, in the cards' own STAT_GRID at the loaded card height. */
-export function AralReportStatsSkeleton({ count = 5 }: { count?: number }) {
-  return (
-    <div aria-hidden className={STAT_GRID}>
-      {Array.from({ length: count }, (_, i) => (
-        <Skeleton key={i} className="h-[7.625rem] rounded-lg" />
-      ))}
-    </div>
-  );
+/** The stat group: headline with four breakdown cards beside the ring, at the loaded height. */
+export function AralReportStatsSkeleton() {
+  return <StatGroupSkeleton variant="teachers" />;
 }
 
 /**

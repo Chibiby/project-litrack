@@ -62,3 +62,23 @@ describe("BOSY tiers", () => {
     ]);
   });
 });
+
+describe("bosyRingEntries", () => {
+  it("lists the four tiers, then the learners with no BOSY level", async () => {
+    const { bosyRingEntries } = await import("@/lib/aral/bosy");
+    const cards = computeBosyStats({ all: 10, tier1: 1, tier2: 2, tier3: 3, tier4: 2 });
+    expect(bosyRingEntries(cards)).toEqual([
+      { name: "Low Emergent", value: 1 },
+      { name: "High Emergent", value: 2 },
+      { name: "Developing", value: 3 },
+      { name: "Grade Ready", value: 2 },
+      { name: "No BOSY level", value: 2 },
+    ]);
+  });
+
+  it("leaves out the no-level entry when every learner has a tier", async () => {
+    const { bosyRingEntries } = await import("@/lib/aral/bosy");
+    const cards = computeBosyStats({ all: 4, tier1: 1, tier2: 1, tier3: 1, tier4: 1 });
+    expect(bosyRingEntries(cards).map((e) => e.name)).not.toContain("No BOSY level");
+  });
+});

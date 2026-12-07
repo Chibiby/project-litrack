@@ -502,3 +502,24 @@ export function resolveMosySave(input: MosySaveInput): MosySaveResult {
     transition: "NONE",
   };
 }
+
+/** Share of the MOSY scope with a MOSY level saved, rounded; 0 when nobody is in scope. */
+export function mosyUpdatedPct(stats: MosyStats): number {
+  return stats.total === 0 ? 0 : Math.round((stats.updated / stats.total) * 100);
+}
+
+/**
+ * The MOSY ring (owner request 2026-12-07). The cards overlap ("For MOSY
+ * decision" includes the learners not updated yet), so the ring splits the
+ * scope into four groups that do not: no level yet, level saved but no
+ * decision, staying, and moved out. They add up to the total.
+ */
+export function mosyRingEntries(stats: MosyStats): { name: string; value: number }[] {
+  const notUpdated = Math.max(0, stats.total - stats.updated);
+  return [
+    { name: "Not updated", value: notUpdated },
+    { name: "Waiting for decision", value: Math.max(0, stats.forDecision - notUpdated) },
+    { name: "Stay in ARAL", value: stats.stay },
+    { name: "Moved out", value: stats.movedOut },
+  ];
+}

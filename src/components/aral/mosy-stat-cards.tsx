@@ -1,44 +1,28 @@
-import { cn } from "@/lib/utils";
-import {
-  CheckCircle2,
-  ClipboardCheck,
-  DoorOpen,
-  Hourglass,
-  Users,
-  type LucideIcon,
-} from "lucide-react";
-import { StatCard, type StatTone, STAT_GRID } from "@/components/dashboard/teacher/stat-cards";
-import type { MosyStatCard, MosyStats } from "@/lib/aral/mosy";
+import { CheckCircle2, ClipboardCheck, DoorOpen, Hourglass } from "lucide-react";
+import { AralReportStatGroup } from "@/components/aral/aral-report-stat-group";
+import { mosyRingEntries, mosyUpdatedPct, type MosyStats } from "@/lib/aral/mosy";
 
-const CARD_STYLE: Record<
-  MosyStatCard["key"],
-  { icon: LucideIcon; tone: StatTone }
-> = {
-  total: { icon: Users, tone: "violet" },
-  updated: { icon: ClipboardCheck, tone: "primary" },
-  forDecision: { icon: Hourglass, tone: "amber" },
-  movedOut: { icon: DoorOpen, tone: "neutral" },
-  stay: { icon: CheckCircle2, tone: "emerald" },
-};
-
-/** The five MOSY summary cards, from `computeMosyStats`. Same `StatCard` as Profiling. */
+/** The MOSY figures: total ARAL learners, the four status cards, and the progress ring. */
 export function MosyStatCards({ stats }: { stats: MosyStats }) {
+  const total = stats.cards.find((c) => c.key === "total");
   return (
-    <div className={cn(STAT_GRID, "[&>*:last-child]:max-sm:col-span-2")}>
-      {stats.cards.map((card) => {
-        const style = CARD_STYLE[card.key];
-        return (
-          <StatCard
-            key={card.key}
-            title={card.label}
-            value={card.value}
-            hint={card.hint}
-            icon={style.icon}
-            tone={style.tone}
-            denseOnPhone
-          />
-        );
-      })}
-    </div>
+    <AralReportStatGroup
+      title={total?.label ?? "Total ARAL learners"}
+      total={stats.total}
+      hint={total?.hint ?? ""}
+      cards={[
+        { label: "Updated MOSY level", value: `${stats.updated} / ${stats.total}`, icon: ClipboardCheck },
+        { label: "For MOSY decision", value: stats.forDecision, icon: Hourglass },
+        { label: "Moved out", value: stats.movedOut, icon: DoorOpen },
+        { label: "Stay in ARAL", value: stats.stay, icon: CheckCircle2 },
+      ]}
+      ring={{
+        title: "MOSY progress",
+        entries: mosyRingEntries(stats),
+        centre: `${mosyUpdatedPct(stats)}%`,
+        centreLabel: "MOSY level saved",
+        footnote: "Waiting for decision: level saved, move out or stay not chosen yet.",
+      }}
+    />
   );
 }

@@ -83,3 +83,16 @@ export function computeBosyStats(counts: Record<BosyTierFilter, number>): BosySt
     })),
   ];
 }
+
+/**
+ * The BOSY ring (owner request 2026-12-07): one slice per Filipino tier, then
+ * the learners with no BOSY level yet, so the slices add up to the total.
+ */
+export function bosyRingEntries(cards: BosyStatCard[]): { name: string; value: number }[] {
+  const total = cards.find((c) => c.key === "total")?.value ?? 0;
+  const tiers = cards
+    .filter((c) => c.key !== "total")
+    .map((c) => ({ name: c.label, value: c.value }));
+  const missing = Math.max(0, total - tiers.reduce((sum, t) => sum + t.value, 0));
+  return missing > 0 ? [...tiers, { name: "No BOSY level", value: missing }] : tiers;
+}

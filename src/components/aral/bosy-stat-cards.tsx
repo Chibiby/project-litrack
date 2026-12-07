@@ -1,34 +1,32 @@
-import { cn } from "@/lib/utils";
-import { BookOpen, Sprout, TrendingUp, Trophy, Users, type LucideIcon } from "lucide-react";
-import { StatCard, type StatTone, STAT_GRID } from "@/components/dashboard/teacher/stat-cards";
-import type { BosyStatCard } from "@/lib/aral/bosy";
+import { BookOpen, Sprout, TrendingUp, Trophy, type LucideIcon } from "lucide-react";
+import { AralReportStatGroup } from "@/components/aral/aral-report-stat-group";
+import { bosyRingEntries, type BosyStatCard, type BosyTier } from "@/lib/aral/bosy";
 
-const CARD_STYLE: Record<BosyStatCard["key"], { icon: LucideIcon; tone: StatTone }> = {
-  total: { icon: Users, tone: "violet" },
-  tier1: { icon: Sprout, tone: "amber" },
-  tier2: { icon: BookOpen, tone: "primary" },
-  tier3: { icon: TrendingUp, tone: "pink" },
-  tier4: { icon: Trophy, tone: "emerald" },
+const TIER_ICON: Record<BosyTier, LucideIcon> = {
+  tier1: Sprout,
+  tier2: BookOpen,
+  tier3: TrendingUp,
+  tier4: Trophy,
 };
 
-/** The five BOSY summary cards. Same `StatCard` and grid as the MOSY page. */
+/** The BOSY figures: total ARAL learners, one card per Filipino tier, and the tier ring. */
 export function BosyStatCards({ cards }: { cards: BosyStatCard[] }) {
+  const total = cards.find((c) => c.key === "total");
   return (
-    <div className={cn(STAT_GRID, "[&>*:last-child]:max-sm:col-span-2")}>
-      {cards.map((card) => {
-        const style = CARD_STYLE[card.key];
-        return (
-          <StatCard
-            key={card.key}
-            title={card.label}
-            value={card.value}
-            hint={card.hint}
-            icon={style.icon}
-            tone={style.tone}
-            denseOnPhone
-          />
-        );
-      })}
-    </div>
+    <AralReportStatGroup
+      title={total?.label ?? "Total ARAL learners"}
+      total={total?.value ?? 0}
+      hint={total?.hint ?? ""}
+      cards={cards
+        .filter((c): c is BosyStatCard & { key: BosyTier } => c.key !== "total")
+        .map((c) => ({ label: c.label, value: c.value, icon: TIER_ICON[c.key] }))}
+      ring={{
+        title: "BOSY reading levels",
+        entries: bosyRingEntries(cards),
+        centre: String(total?.value ?? 0),
+        centreLabel: "ARAL learners",
+        footnote: "Grouped by the Filipino level recorded at enrolment.",
+      }}
+    />
   );
 }

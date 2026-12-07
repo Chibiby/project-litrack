@@ -1225,3 +1225,25 @@ describe("formatBosyLevel", () => {
     expect(out.filipino).toBe("Developing or Transitioning — needs update");
   });
 });
+
+describe("mosyRingEntries", () => {
+  it("splits the scope into four groups that add up to the total", async () => {
+    const { mosyRingEntries } = await import("@/lib/aral/mosy");
+    // for_decision is a superset of not_updated: 3 have no level, 2 have a level but no decision.
+    const stats = computeMosyStats({ total: 10, notUpdated: 3, forDecision: 5, movedOut: 1, stay: 4 });
+    const entries = mosyRingEntries(stats);
+    expect(entries).toEqual([
+      { name: "Not updated", value: 3 },
+      { name: "Waiting for decision", value: 2 },
+      { name: "Stay in ARAL", value: 4 },
+      { name: "Moved out", value: 1 },
+    ]);
+    expect(entries.reduce((s, e) => s + e.value, 0)).toBe(10);
+  });
+
+  it("gives the share of learners with a MOSY level saved", async () => {
+    const { mosyUpdatedPct } = await import("@/lib/aral/mosy");
+    expect(mosyUpdatedPct(computeMosyStats({ total: 8, notUpdated: 2, forDecision: 2, movedOut: 0, stay: 6 }))).toBe(75);
+    expect(mosyUpdatedPct(computeMosyStats({ total: 0, notUpdated: 0, forDecision: 0, movedOut: 0, stay: 0 }))).toBe(0);
+  });
+});
