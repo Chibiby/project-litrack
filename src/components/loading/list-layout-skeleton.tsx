@@ -46,7 +46,8 @@ export function ListLayoutSkeleton({
           <Skeleton className="h-9 min-w-0 flex-1 basis-full sm:basis-0" />
           <Skeleton className="ml-auto h-9 w-40" />
         </div>
-        <div className="px-1 sm:px-2">
+        {/* Same floor as ListLayout's table area, so a short list lands without a jump. */}
+        <div className="min-h-[32rem] px-1 sm:px-2">
           <div className="flex gap-3 border-b border-border/60 px-3 py-3">
             {Array.from({ length: columns }, (_, i) => (
               <Skeleton key={i} className={cn("h-3.5 min-w-[60px] flex-1", i === 0 && "flex-[2]")} />

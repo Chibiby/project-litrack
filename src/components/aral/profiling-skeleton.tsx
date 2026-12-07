@@ -39,7 +39,10 @@ export function ProfilingListSkeleton() {
           <Skeleton className="h-11 w-full sm:w-80 lg:h-9" />
           <Skeleton className="h-11 w-full sm:w-48 lg:h-9" />
         </div>
-        <TableSectionSkeleton rows={8} columns={6} showToolbar={false} />
+        {/* ListLayout's table-area floor, so the list lands without a jump. */}
+        <div className="min-h-[32rem]">
+          <TableSectionSkeleton rows={8} columns={6} showToolbar={false} />
+        </div>
       </div>
       <div className="hidden min-h-48 rounded-lg border border-border/60 bg-card p-4 lg:col-span-3 lg:block">
         <Skeleton className="h-3 w-16" />

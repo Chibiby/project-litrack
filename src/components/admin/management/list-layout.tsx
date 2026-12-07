@@ -72,7 +72,16 @@ export function ListLayout({
         ) : null}
         {bulk ? <div className="flex flex-wrap items-center gap-2 px-3 sm:px-4">{bulk}</div> : null}
         {notice ? <div className="px-3 sm:px-4">{notice}</div> : null}
-        {children}
+        {/*
+          Table area floor (owner 2026-12-07): a list holding a few rows keeps
+          the height of a default 10-row page, so the card and the footer under
+          it stay put instead of collapsing the page. There is no cap: picking
+          more rows per page grows the list past it. Keep the table area of
+          list-layout-skeleton.tsx at the same floor.
+        */}
+        <div data-slot="list-body" className="min-h-[32rem]">
+          {children}
+        </div>
         {footer}
       </section>
       {preview ? (
