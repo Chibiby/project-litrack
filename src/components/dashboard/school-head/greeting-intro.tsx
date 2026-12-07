@@ -120,30 +120,34 @@ export function GreetingIntro({
         row.style.opacity = "";
       });
 
-      // Draw the greeting large on the name's line, as wide as its column allows.
+      // Draw the greeting large in the middle of the screen (owner
+      // 2026-12-07): centred on the page's content column, so the sidebar
+      // never covers it, and half way down the window. It is as wide as that
+      // column allows, then shrinks into its own place.
       const range = document.createRange();
       range.selectNodeContents(greeting);
-      const textWidth =
-        range.getBoundingClientRect().width || greeting.offsetWidth;
-      // The name's column: on phones it stops short of the hero art.
-      const room = name.getBoundingClientRect().width * 0.95;
+      const textRect = range.getBoundingClientRect();
+      const textWidth = textRect.width || greeting.offsetWidth;
+      const textLeft = textRect.width ? textRect.left : greeting.getBoundingClientRect().left;
+      const column = (group.parentElement ?? group).getBoundingClientRect();
+      const room = column.width * 0.9;
       const scale = Math.max(
         1.1,
         Math.min(GREETING_MAX_SCALE, room / Math.max(1, textWidth)),
       );
-      const dy =
-        name.offsetTop +
-        name.offsetHeight / 2 -
-        (greeting.offsetTop + greeting.offsetHeight / 2);
-      const big = `translateY(${dy}px) scale(${scale})`;
+      const own = greeting.getBoundingClientRect();
+      const dx = column.left + column.width / 2 - (textLeft + textWidth / 2);
+      const dy = window.innerHeight / 2 - (own.top + own.height / 2);
+      const big = `translate(${dx}px, ${dy}px) scale(${scale})`;
 
-      greeting.style.transformOrigin = "left center";
+      // Grow and shrink around the text's own centre.
+      greeting.style.transformOrigin = `${textLeft - own.left + textWidth / 2}px center`;
       anims.push(
         greeting.animate(
           [
             {
               opacity: 0,
-              transform: `translateY(${dy + 12}px) scale(${scale * 0.94})`,
+              transform: `translate(${dx}px, ${dy + 12}px) scale(${scale * 0.94})`,
               easing: FADE_EASE,
             },
             {
