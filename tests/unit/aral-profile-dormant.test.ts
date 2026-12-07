@@ -77,7 +77,10 @@ describe("ARAL Profile — asked for in one place only", () => {
       );
     }
     const page = read("src/app/teacher/(app)/aral/profiling/page.tsx");
-    expect(page).toContain("learners/${l.id}/update");
+    // The form opens in the page's own Preview panel (owner 2026-12-07), not a
+    // separate /update route.
+    expect(page).toContain("<ProfilingList");
+    expect(read("src/components/aral/profiling-list.tsx")).toContain("<AralUpdateForm");
     // Same teacher scope as saveAralProfile, so no button can only fail.
     expect(page).toContain("aralLearnerScope");
   });
