@@ -10,7 +10,7 @@ import { PageTitleSkeleton } from "@/components/loading/page-title-skeleton";
  * rail, then the attendance and reading-level charts stacked full width.
  */
 
-function EnrolledBoxSkeleton() {
+export function EnrolledBoxSkeleton() {
   return (
     <Surface as="section" className="flex min-w-0 flex-col gap-4 p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
@@ -44,7 +44,7 @@ function EnrolledBoxSkeleton() {
   );
 }
 
-function ComplianceTilesSkeleton() {
+export function ComplianceTilesSkeleton() {
   return (
     <Surface as="section" className="grid min-w-0 grid-cols-2 gap-2.5 p-2.5 sm:gap-3 sm:p-3">
       {Array.from({ length: 4 }).map((_, i) => (
@@ -62,9 +62,14 @@ function ComplianceTilesSkeleton() {
 }
 
 /** Learners by grade beside the ARAL load list (`AdminLearnerMixSection`). */
-export function AdminLearnerMixSkeleton() {
+export function AdminLearnerMixSkeleton({
+  columns = "grid-cols-1 lg:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2",
+}: {
+  /** The row's grid columns; the teacher dashboard uses a 2:1 split. */
+  columns?: string;
+}) {
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2" aria-hidden>
+    <div className={`grid gap-4 ${columns}`} aria-hidden>
       <ChartCardSkeleton chartHeight={290} className="rounded-lg" />
       <Surface as="section" className="rounded-lg">
         <div className="flex items-center justify-between gap-3 border-b border-border/60 px-5 py-4">

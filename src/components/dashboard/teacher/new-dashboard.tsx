@@ -108,9 +108,11 @@ export function TeacherNewDashboard({
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
+      {/* Owner 2026-12-07: My learners and Progress chart split the row about
+          evenly; the row below gives Learners by grade two thirds. Below xl the
+          attention list sits between the two rows; from xl it is the right rail. */}
       <div className="relative z-10 grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="flex min-w-0 flex-col gap-4">
-          <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <div className="grid min-w-0 gap-4 lg:grid-cols-2 xl:col-start-1 xl:row-start-1">
             <IntroFade stage={1}>
               <Surface
                 as="section"
@@ -228,8 +230,18 @@ export function TeacherNewDashboard({
             </ProgressChart>
           </div>
 
-          {/* Same 2:1 split as the row above, so the columns line up. */}
-          <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <aside className="flex min-w-0 flex-col gap-4 xl:col-start-2 xl:row-span-2 xl:row-start-1">
+          <IntroFade stage={3}>
+            <SchoolAttentionPanel
+              items={attention}
+              iconClassName="border-transparent bg-warning-400 text-warning-950 shadow-sm dark:border-transparent dark:bg-warning-400"
+              className="xl:flex-1"
+              fillColumn
+            />
+          </IntroFade>
+        </aside>
+
+          <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:col-start-1 xl:row-start-2">
             <ChartCard
               title="Learners by grade"
               action={
@@ -300,18 +312,6 @@ export function TeacherNewDashboard({
               )}
             </ChartCard>
           </div>
-        </div>
-
-        <aside className="flex min-w-0 flex-col gap-4">
-          <IntroFade stage={3}>
-            <SchoolAttentionPanel
-              items={attention}
-              iconClassName="border-transparent bg-warning-400 text-warning-950 shadow-sm dark:border-transparent dark:bg-warning-400"
-              className="xl:flex-1"
-              fillColumn
-            />
-          </IntroFade>
-        </aside>
       </div>
 
       <div className="flex min-w-0 flex-col gap-4">

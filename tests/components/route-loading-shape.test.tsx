@@ -79,10 +79,17 @@ describe("teacher route loading boundaries", () => {
   it("the dashboard boundary mirrors the dashboard's first paint", () => {
     const { container } = render(<TeacherDashboardLoading />);
 
-    // Same four cards the page's own Suspense fallback draws, and no table.
+    // The greeting, then the bento rows (owner 2026-12-07): no stat cards, no table.
+    expect(
+      container.querySelectorAll('[data-slot="hero-skeleton"]')
+    ).toHaveLength(1);
+    expect(container.querySelector(".lg\\:grid-cols-2")).not.toBeNull();
+    expect(
+      container.querySelector(".lg\\:grid-cols-\\[minmax\\(0\\,2fr\\)_minmax\\(0\\,1fr\\)\\]")
+    ).not.toBeNull();
     expect(
       container.querySelectorAll('[data-slot="stat-card-skeleton"]')
-    ).toHaveLength(4);
+    ).toHaveLength(0);
     expect(
       container.querySelectorAll('[data-slot="table-skeleton"]')
     ).toHaveLength(0);
