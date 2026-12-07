@@ -1,6 +1,5 @@
 import { CalendarDays } from "lucide-react";
 import { SCHOOL_TIME_ZONE, parseLocalDateKey } from "@/lib/date-keys";
-import type { DashboardQuote } from "@/lib/dashboard/quotes";
 import { PageHero } from "@/components/shell/page-hero";
 
 function greetingFor(hour: number): string {
@@ -11,23 +10,21 @@ function greetingFor(hour: number): string {
 
 /**
  * v2 dashboard hero. The banner art is right-anchored behind the text; its
- * left half is soft cloud, so the greeting stays legible over it. Desktop
- * carries the rotating quote; mobile carries the date chip instead, because
- * the mobile header has no date.
+ * left half is soft cloud, so the greeting stays legible over it. Mobile
+ * carries the date chip, because the mobile header has no date. No quote
+ * (owner 2026-12-07).
  */
 export function GreetingHero({
   firstName,
   todayKey,
   subtitle,
   bannerSrc,
-  quote,
 }: {
   firstName: string;
   /** `YYYY-MM-DD`; the snapshot crosses a JSON cache, so it is never a Date. */
   todayKey: string;
   subtitle?: string;
   bannerSrc: string;
-  quote: DashboardQuote;
 }) {
   const hour = Number(
     new Intl.DateTimeFormat("en-PH", {
@@ -83,10 +80,6 @@ export function GreetingHero({
       <p className="mt-2 line-clamp-2 max-w-52 text-base max-[439px]:max-w-[52%] max-[439px]:line-clamp-3 leading-snug lg:line-clamp-none text-slate-600 dark:text-slate-300 sm:max-w-md lg:text-lg lg:text-slate-800 lg:max-xl:max-w-80">
         {subtitle ?? "Here's what's happening with your class today."}
       </p>
-      <blockquote className="mt-4 hidden max-w-lg text-sm italic leading-relaxed lg:max-xl:max-w-80 text-slate-600 dark:text-slate-300 lg:block">
-        &ldquo;{quote.text}&rdquo;
-        <footer className="not-italic">— {quote.author}</footer>
-      </blockquote>
       <p className="mt-4 inline-flex w-fit items-center gap-2 rounded-md border border-border/80 bg-card/90 px-3 py-2 text-sm font-semibold text-foreground lg:hidden">
         <CalendarDays aria-hidden className="size-4 text-muted-foreground" />
         {dateLabel}

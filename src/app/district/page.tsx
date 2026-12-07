@@ -5,7 +5,7 @@ import { requireAdminScope } from "@/lib/auth/district-scope";
 import type { AdminScope, SummaryScope } from "@/lib/auth/admin-scope";
 import { resolveSummaryScope } from "@/lib/auth/admin-scope";
 import { formatLocalDateKey, schoolToday } from "@/lib/date-keys";
-import { DASHBOARD_QUOTES, pickQuote } from "@/lib/dashboard/quotes";
+import { pickQuote } from "@/lib/dashboard/quotes";
 import { teacherBannerSrc } from "@/lib/dashboard/banner";
 import { getDistrictNotifications } from "@/lib/district/notifications";
 import { SUMMARY_FACETS } from "@/lib/summary/facets";
@@ -190,10 +190,7 @@ export default async function DistrictOverviewPage() {
     };
   });
 
-  const quote = pickQuote();
-  // The calendar shows the next quote in the list, so it never repeats the hero.
-  const calendarQuote =
-    DASHBOARD_QUOTES[(DASHBOARD_QUOTES.indexOf(quote) + 1) % DASHBOARD_QUOTES.length];
+  const calendarQuote = pickQuote();
   const firstName = user.firstName.trim() || user.fullName.trim().split(/\s+/)[0] || "there";
 
   return (
@@ -211,7 +208,6 @@ export default async function DistrictOverviewPage() {
           firstName={firstName}
           todayKey={todayKey}
           bannerSrc={teacherBannerSrc(null)}
-          quote={quote}
           subtitle={
             scope.kind === "division"
               ? "Here's how the division's schools are doing."

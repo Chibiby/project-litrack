@@ -1,6 +1,5 @@
 import { CalendarDays, CalendarRange } from "lucide-react";
 import { SCHOOL_TIME_ZONE, parseLocalDateKey } from "@/lib/date-keys";
-import type { DashboardQuote } from "@/lib/dashboard/quotes";
 import { PageHero } from "@/components/shell/page-hero";
 import { GreetingIntro } from "./greeting-intro";
 
@@ -22,7 +21,6 @@ export function SchoolHeadGreetingHero({
   firstName,
   todayKey,
   bannerSrc,
-  quote,
   subtitle,
   meta,
   isSuperAdminView = false,
@@ -34,8 +32,6 @@ export function SchoolHeadGreetingHero({
   /** `YYYY-MM-DD`; the snapshot crosses a JSON cache, so it is never a Date. */
   todayKey: string;
   bannerSrc: string;
-  /** Omit to show no quote (the Super Admin dashboard). */
-  quote?: DashboardQuote;
   subtitle?: string;
   /** Third line: active school year, grade-level count and section count. */
   meta?: string;
@@ -116,12 +112,6 @@ export function SchoolHeadGreetingHero({
             <CalendarRange aria-hidden className="size-3.5 shrink-0 text-muted-foreground sm:size-4" />
             {meta}
           </p>
-        ) : null}
-        {quote ? (
-          <blockquote className="mt-4 hidden max-w-lg text-sm italic leading-relaxed text-slate-600 dark:text-slate-300 lg:block">
-            &ldquo;{quote.text}&rdquo;
-            <footer className="not-italic">— {quote.author}</footer>
-          </blockquote>
         ) : null}
         <p className="mt-4 inline-flex w-fit items-center gap-2 rounded-md border border-border/80 bg-card/90 px-3 py-2 text-sm font-semibold text-foreground lg:hidden">
           <CalendarDays aria-hidden className="size-4 text-muted-foreground" />

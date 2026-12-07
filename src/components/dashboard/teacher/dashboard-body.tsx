@@ -8,7 +8,7 @@ import { IntroFade } from "@/components/ui/intro-fade";
 import { FLOATING_TEACHER_CARD } from "@/lib/teachers/floating-copy";
 import { GRADE_LEVEL_LABELS } from "@/lib/constants/enum-labels";
 import { GradeLevelBarChart } from "@/components/dashboard/lazy-charts";
-import { DASHBOARD_QUOTES, pickQuote } from "@/lib/dashboard/quotes";
+import { pickQuote } from "@/lib/dashboard/quotes";
 import { cn } from "@/lib/utils";
 import {
   BarChart3,
@@ -177,7 +177,6 @@ export async function TeacherDashboardBody({
           todayKey={data.todayKey}
           subtitle={heroSubtitle}
           bannerSrc={resolvedBannerSrc}
-          quote={pickQuote()}
         />
         <Surface as="section" className="mt-4 rounded-lg px-5 py-10 text-center">
           <h1 className="text-base font-semibold text-foreground">
@@ -197,10 +196,7 @@ export async function TeacherDashboardBody({
     );
   }
 
-  const quote = pickQuote();
-  // The calendar shows the next quote in the list, so it never repeats the hero.
-  const calendarQuote =
-    DASHBOARD_QUOTES[(DASHBOARD_QUOTES.indexOf(quote) + 1) % DASHBOARD_QUOTES.length];
+  const calendarQuote = pickQuote();
 
   // Advisers get the admin/School Head layout (owner 2026-12-03), on
   // placeholder figures for now. Volunteers keep the ARAL-only layout below.
@@ -282,7 +278,6 @@ export async function TeacherDashboardBody({
         todayKey={data.todayKey}
         subtitle={heroSubtitle}
         bannerSrc={resolvedBannerSrc}
-        quote={quote}
       />
 
       <div className="relative z-10 grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
