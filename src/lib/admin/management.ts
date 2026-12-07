@@ -622,6 +622,85 @@ export async function getDistrictTeachersPage(
   };
 }
 
+/** One row of a district admin's School Heads list. No password, sign-in or contact field. */
+export type DistrictSchoolHeadRow = {
+  id: string;
+  listingName: string;
+  school: { id: string; name: string; schoolIdCode: string | null; district: string | null } | null;
+  isActive: boolean;
+  lastLoginAt: Date | null;
+  profileCompleted: boolean;
+  avatarPath: string | null;
+};
+
+/**
+ * A district admin's School Heads list: live School Heads of live schools
+ * inside `districts` (from `requireAdminScope`, never the request). Selects
+ * no password, sign-in or contact field. Two Prisma calls.
+ */
+export async function getDistrictSchoolHeadsPage(
+  districts: readonly string[],
+  params: AccountsParams
+): Promise<{ rows: DistrictSchoolHeadRow[]; totalCount: number }> {
+  const base = peopleBase(
+    "SCHOOL_HEAD",
+    { district: params.district, schoolId: params.schoolId, districts },
+    true
+  );
+  const q = params.q.trim();
+  const where: Prisma.UserWhereInput = q
+    ? {
+        AND: [
+          base,
+          {
+            OR: [
+              { fullName: { contains: q, mode: "insensitive" } },
+              { school: { name: { contains: q, mode: "insensitive" } } },
+              { school: { schoolIdCode: { contains: q, mode: "insensitive" } } },
+            ],
+          },
+        ],
+      }
+    : base;
+  const [users, totalCount] = await Promise.all([
+    prisma.user.findMany({
+      where,
+      orderBy:
+        params.sort === "alphabetical"
+          ? [{ lastName: "asc" }, { firstName: "asc" }, { id: "asc" }]
+          : accountsListOrderBy(params.sort),
+      skip: params.skip,
+      take: params.take,
+      select: {
+        id: true,
+        fullName: true,
+        firstName: true,
+        middleName: true,
+        lastName: true,
+        isActive: true,
+        lastLoginAt: true,
+        profileCompleted: true,
+        avatarPath: true,
+        school: { select: { id: true, name: true, schoolIdCode: true, district: true } },
+      },
+    }),
+    prisma.user.count({ where }),
+  ]);
+  return {
+    totalCount,
+    rows: users.map((u) => ({
+      id: u.id,
+      listingName:
+        formatListingNameFromRecord(u) || u.fullName || `${u.firstName} ${u.lastName}`.trim(),
+      school: u.school,
+      isActive: u.isActive,
+      lastLoginAt: u.lastLoginAt,
+      profileCompleted: u.profileCompleted,
+      avatarPath: u.avatarPath,
+    })),
+  };
+}
+
 export type SchoolHeadsSummary = {
   /** Every live School Head in scope — the dashboard's `schoolHeadCount`. */
   total: number;
@@ -732,14 +811,16 @@ export type SchoolHeadActivity = {
  * lag a fresh sign-in by the short cache lifetime.
  */
 export async function getSchoolHeadActivity(
-  filter: Pick<PeopleSummaryFilter, "district" | "schoolId"> = {}
+  filter: Pick<PeopleSummaryFilter, "district" | "schoolId"> & { districts?: readonly string[] } = {}
 ): Promise<SchoolHeadActivity> {
   // Admin views never list or count the demo tenant, demo session or not (owner
   // decision 2026-11-27): it belongs to Page Test Lab and the demo accounts only.
-  const demoVisible = false;
+  // A district fence decides the demo school itself, as on the Teachers summary.
+  const demoVisible = filter.districts !== undefined;
   const f = {
     district: cleanFilterText(filter.district),
     schoolId: cleanFilterId(filter.schoolId),
+    districts: fenceKey(filter.districts) ?? undefined,
   };
   return cachedQuery(
     async () => {

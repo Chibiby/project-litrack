@@ -553,35 +553,33 @@ describe("getNavGroups — school head", () => {
 });
 
 describe("getNavGroups — district admin", () => {
-  it("opens with an unlabelled Dashboard row, then Management, Monitoring, Operations; no Settings", () => {
+  it("opens with Overview → Dashboard, then Management, Monitoring, Operations; no Settings", () => {
     const groups = getNavGroups("DISTRICT_ADMIN");
-    expect(groups.map((g) => g.label)).toEqual([undefined, "Management", "Monitoring", "Operations"]);
+    expect(groups.map((g) => g.label)).toEqual(["Overview", "Management", "Monitoring", "Operations"]);
     expect(groups[0].items.map((i) => [i.label, i.href])).toEqual([["Dashboard", "/district"]]);
     expect(flattenNavGroups(groups).some((i) => i.href.startsWith("/district/settings"))).toBe(false);
   });
 
-  it("orders Operations as Announcements, Transfers, Deleted learners, Revision access, Support", () => {
+  it("orders Operations as Announcements, Revision access", () => {
     const groups = getNavGroups("DISTRICT_ADMIN");
     const operations = groups.find((g) => g.label === "Operations");
-    expect(operations?.items.map((i) => i.label)).toEqual([
-      "Announcements",
-      "Transfers",
-      "Deleted learners",
-      "Revision access",
-      "Support",
-    ]);
+    expect(operations?.items.map((i) => i.label)).toEqual(["Announcements", "Revision access"]);
   });
 
-  it("lists Deleted Records under Monitoring for both Super Admin tiers, Deleted learners for the district admin", () => {
+  it("lists Deleted Records under Monitoring for both Super Admin tiers; the district admin has no deleted or IP row", () => {
     for (const options of [{}, { isDeveloperAdmin: true }]) {
       const monitoring = getNavGroups("SUPER_ADMIN", [], options).find((g) => g.label === "Monitoring");
       const row = monitoring?.items.find((i) => i.id === "admin-deleted-records");
       expect(row).toMatchObject({ label: "Deleted Records", href: "/admin/monitoring/deleted-records", heavy: true });
     }
-    const district = flattenNavGroups(getNavGroups("DISTRICT_ADMIN")).find(
-      (i) => i.id === "district-deleted-learners"
-    );
-    expect(district).toMatchObject({ label: "Deleted learners", href: "/district/deleted-learners" });
+    const items = flattenNavGroups(getNavGroups("DISTRICT_ADMIN"));
+    expect(items.some((i) => i.href === "/district/deleted-learners" || i.href === "/district/ip-learners")).toBe(false);
+  });
+
+  it("highlights Learners on the old IP and deleted pages, now Learners tabs", () => {
+    const items = flattenNavGroups(getNavGroups("DISTRICT_ADMIN"));
+    expect(resolveActiveHref("/district/ip-learners", items)).toBe("/district/learners");
+    expect(resolveActiveHref("/district/deleted-learners", items)).toBe("/district/learners");
   });
 
   it("labels the unlocks row 'Revision access', matching the page's H1", () => {
@@ -591,14 +589,20 @@ describe("getNavGroups — district admin", () => {
     expect(unlocks?.href).toBe("/district/unlocks");
   });
 
-  it("lists Management as Schools, Learners, Teachers, IP Learners", () => {
+  it("lists Management in the division's order: Learners, Teachers, School Heads, Schools, Transfers", () => {
     const management = getNavGroups("DISTRICT_ADMIN").find((g) => g.label === "Management");
     expect(management?.items.map((i) => [i.label, i.href])).toEqual([
-      ["Schools", "/district/schools"],
       ["Learners", "/district/learners"],
       ["Teachers", "/district/teachers"],
-      ["IP Learners", "/district/ip-learners"],
+      ["School Heads", "/district/school-heads"],
+      ["Schools", "/district/schools"],
+      ["Transfers", "/district/transfers"],
     ]);
+  });
+
+  it("lists Monitoring as District Summary, Support Inbox", () => {
+    const monitoring = getNavGroups("DISTRICT_ADMIN").find((g) => g.label === "Monitoring");
+    expect(monitoring?.items.map((i) => i.label)).toEqual(["District Summary", "Support Inbox"]);
   });
 
   it("has one District Summary row under Monitoring, not a row per facet", () => {

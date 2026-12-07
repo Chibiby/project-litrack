@@ -13,7 +13,6 @@ import {
   FileBarChart,
   FileCheck2,
   FileText,
-  Feather,
   FlaskConical,
   GraduationCap,
   LayoutDashboard,
@@ -28,7 +27,6 @@ import {
   Sparkles,
   Unlock,
   UserCog,
-  UserX,
   Users,
 } from "lucide-react";
 import type { UserRole } from "@prisma/client";
@@ -433,37 +431,44 @@ export function getNavGroups(
     case "DISTRICT_ADMIN":
       return [
         {
-          // No heading: Dashboard sits on its own above the groups.
+          // The division menu's shape, inside the admin's districts.
+          label: "Overview",
           items: [
             { id: "district-dashboard", label: "Dashboard", href: DISTRICT_ROUTES.home, icon: LayoutDashboard },
           ],
         },
         {
-          // Mirrors the division's Management group, inside the admin's districts.
+          // The division's Management rows, in its order. IP Learners and Deleted learners are tabs on Learners.
           label: "Management",
           items: [
+            {
+              id: "district-learners",
+              label: "Learners",
+              href: DISTRICT_ROUTES.learners,
+              icon: GraduationCap,
+              // The old IP and deleted pages, now Learners tabs, keep their URLs.
+              alsoOwns: /^\/district\/(ip-learners|deleted-learners)(\/|$)/,
+            },
+            { id: "district-teachers", label: "Teachers", href: DISTRICT_ROUTES.teachers, icon: Users, heavy: true },
+            { id: "district-school-heads", label: "School Heads", href: DISTRICT_ROUTES.schoolHeads, icon: ShieldCheck, heavy: true },
             { id: "district-schools", label: "Schools", href: DISTRICT_ROUTES.schools, icon: School },
-            { id: "district-learners", label: "Learners", href: DISTRICT_ROUTES.learners, icon: GraduationCap },
-            { id: "district-teachers", label: "Teachers", href: DISTRICT_ROUTES.teachers, icon: Users },
-            { id: "district-ip-learners", label: "IP Learners", href: DISTRICT_ROUTES.ipLearners, icon: Feather },
+            { id: "district-transfers", label: "Transfers", href: DISTRICT_ROUTES.transfers, icon: ArrowRightLeft },
           ],
         },
         {
-          // One row, like the division's Monitoring → Division Summary: the
-          // summary index lists every facet, so the sidebar does not.
+          // The division's Monitoring: summary and support inbox.
           label: "Monitoring",
           items: [
             { id: "district-summary", label: "District Summary", href: DISTRICT_ROUTES.summaryIndex, icon: BarChart3 },
+            { id: "district-support", label: "Support Inbox", href: DISTRICT_ROUTES.support, icon: LifeBuoy },
           ],
         },
         {
+          // District-only tools the division menu has no row for.
           label: "Operations",
           items: [
             { id: "district-announcements", label: "Announcements", href: DISTRICT_ROUTES.announcements, icon: Megaphone },
-            { id: "district-transfers", label: "Transfers", href: DISTRICT_ROUTES.transfers, icon: ArrowRightLeft },
-            { id: "district-deleted-learners", label: "Deleted learners", href: DISTRICT_ROUTES.deletedLearners, icon: UserX, heavy: true },
             { id: "district-unlocks", label: "Revision access", href: DISTRICT_ROUTES.unlocks, icon: Unlock },
-            { id: "district-support", label: "Support", href: DISTRICT_ROUTES.support, icon: LifeBuoy },
           ],
         },
         // Settings lives in the account menu (avatar), not the side menu.

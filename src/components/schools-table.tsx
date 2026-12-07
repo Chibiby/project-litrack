@@ -71,6 +71,7 @@ import { Tip } from "@/components/ui/tip";
 import { SchoolSidePanel } from "@/components/admin/school-side-panel";
 import { REGIONS } from "@/components/admin/school-regions";
 import { exportAdminSchoolsList } from "@/lib/actions/admin-list-export";
+import { exportDistrictSchoolsList } from "@/lib/actions/scoped-list-export";
 import { TableFloor } from "@/components/ui/table-floor";
 
 export type SchoolRow = {
@@ -125,6 +126,10 @@ export type SchoolsTableCapabilities = {
   singleDistrict?: boolean;
   basePath: string;
   emptyMessage: string;
+  /** The toolbar's "New school" button (division only). */
+  create: boolean;
+  /** Which export the toolbar's "Export to Excel" runs; each re-checks its own scope. */
+  exportList: "division" | "district";
 };
 
 // Not exported: a Server Component importing a value from this client module
@@ -138,6 +143,8 @@ const ADMIN_SCHOOLS_TABLE_CAPABILITIES: SchoolsTableCapabilities = {
   columns: "admin",
   basePath: ADMIN_ROUTES.schools,
   emptyMessage: "No schools found. Create your first school to get started.",
+  create: true,
+  exportList: "division",
 };
 
 export type SchoolsTableList = {
@@ -238,18 +245,31 @@ const SCHOOLS_COLUMNS: readonly ListColumn[] = [
   { key: "users", label: "Users" },
   { key: "learners", label: "Learners" },
 ];
+/** The district admin's Schools toolbar: its own memory, District instead of Region and Division. */
+const DISTRICT_SCHOOLS_LIST = "district-schools";
+const DISTRICT_SCHOOLS_COLUMNS: readonly ListColumn[] = [
+  { key: "district", label: "District" },
+  { key: "users", label: "Users" },
+  { key: "learners", label: "Learners" },
+];
 
 /** The filters the toolbar layout offers, as URL-backed fields. */
-function schoolFilterFields(list: SchoolsTableList, districtOptions?: string[]): ListFilterField[] {
-  const fields: ListFilterField[] = [
-    {
-      key: "region",
-      label: "Region",
-      allLabel: "All regions",
-      value: list.region,
-      options: REGIONS.map((r) => ({ value: r.value, label: r.label })),
-    },
-  ];
+function schoolFilterFields(
+  list: SchoolsTableList,
+  districtOptions: string[] | undefined,
+  region: boolean
+): ListFilterField[] {
+  const fields: ListFilterField[] = region
+    ? [
+        {
+          key: "region",
+          label: "Region",
+          allLabel: "All regions",
+          value: list.region,
+          options: REGIONS.map((r) => ({ value: r.value, label: r.label })),
+        },
+      ]
+    : [];
   if (districtOptions) {
     fields.push({
       key: "district",
@@ -274,8 +294,8 @@ function schoolFilterFields(list: SchoolsTableList, districtOptions?: string[]):
 }
 
 /** The plain table, or the toolbar list table that follows its row spacing. */
-function SchoolsTableShell({ toolbar, children }: { toolbar: boolean; children: React.ReactNode }) {
-  return toolbar ? <ListTable list={SCHOOLS_LIST}>{children}</ListTable> : <Table>{children}</Table>;
+function SchoolsTableShell({ toolbar, list, children }: { toolbar: boolean; list: string; children: React.ReactNode }) {
+  return toolbar ? <ListTable list={list}>{children}</ListTable> : <Table>{children}</Table>;
 }
 
 function hrefFor(list: SchoolsTableList, page: number, basePath: string): string {
@@ -366,7 +386,8 @@ function SchoolsTableInner({
   // way to `lg` rather than the 36px `size="sm"` collapses to from `sm` up.
   const mobileTouch = "h-11";
   const navigate = useListNavigate();
-  const hidden = useListHiddenColumns(SCHOOLS_LIST);
+  const listName = isAdminColumns ? SCHOOLS_LIST : DISTRICT_SCHOOLS_LIST;
+  const hidden = useListHiddenColumns(listName);
   // Only the toolbar layout has the column picker.
   const show = (column: string) => !toolbar || !hidden.includes(column);
   // Toolbar layout: a row click shows that school's details and controls in a
@@ -638,9 +659,10 @@ function SchoolsTableInner({
               searchLabel="Search schools"
               labelVisible={false}
               searchPlaceholder="School name or ID…"
-              fields={schoolFilterFields(list, districtOptions)}
+              fields={schoolFilterFields(list, districtOptions, isAdminColumns)}
               // Was the hero's "New school" button; sits after search, before Filter (owner request 2026-11-27).
               beforeFilter={
+                caps.create ? (
                 <Tip label="New school">
                   <Button asChild variant="outline" className={LIST_TOOLBAR_BUTTON}>
                     <Link href={ADMIN_ROUTES.newSchool} prefetch={true} aria-label="New school">
@@ -648,16 +670,21 @@ function SchoolsTableInner({
                     </Link>
                   </Button>
                 </Tip>
+                ) : undefined
               }
               toolbar={
                 <ListToolbarControls
-                  list={SCHOOLS_LIST}
+                  list={listName}
                   basePath={basePath}
                   sort={list.sort && list.sortOptions ? { value: list.sort, options: list.sortOptions } : undefined}
-                  columns={SCHOOLS_COLUMNS}
+                  columns={
+                    isAdminColumns
+                      ? SCHOOLS_COLUMNS
+                      : DISTRICT_SCHOOLS_COLUMNS.filter((c) => c.key !== "district" || showDistrictColumn)
+                  }
                   defaultPageSize={list.pageSize}
                   noun="schools"
-                  onExport={exportAdminSchoolsList}
+                  onExport={caps.exportList === "district" ? exportDistrictSchoolsList : exportAdminSchoolsList}
                 />
               }
             />
@@ -829,7 +856,7 @@ function SchoolsTableInner({
             breakpoint={toolbar ? 900 : isAdminColumns ? 1100 : 700}
             table={
               <div className={toolbar ? undefined : "overflow-hidden rounded-xl border border-border/80 bg-card shadow-card"}>
-                <SchoolsTableShell toolbar={toolbar}>
+                <SchoolsTableShell toolbar={toolbar} list={listName}>
                   <TableHeader className={toolbar ? "[&_tr]:border-t [&_th]:h-8" : undefined}>
                     <TableRow className={toolbar ? undefined : "border-border/60 bg-muted/40 hover:bg-muted/40"}>
                       <TableHead className={cn(toolbar && "pl-4")}>School Name</TableHead>
@@ -841,9 +868,13 @@ function SchoolsTableInner({
                           {show("users") ? <TableHead numeric>Users</TableHead> : null}
                           {show("learners") ? <TableHead numeric>Learners</TableHead> : null}
                         </>
-                      ) : showDistrictColumn ? (
-                        <TableHead>District</TableHead>
-                      ) : null}
+                      ) : (
+                        <>
+                          {showDistrictColumn && show("district") ? <TableHead>District</TableHead> : null}
+                          {toolbar && show("users") ? <TableHead numeric>Users</TableHead> : null}
+                          {toolbar && show("learners") ? <TableHead numeric>Learners</TableHead> : null}
+                        </>
+                      )}
                       <TableHead className={cn(toolbar && "pr-4")}>Status</TableHead>
                       {toolbar ? null : (
                         <TableHead>
@@ -904,11 +935,17 @@ function SchoolsTableInner({
                             {show("users") ? <TableCell numeric>{(school.users ?? 0).toLocaleString()}</TableCell> : null}
                             {show("learners") ? <TableCell numeric>{(school.learners ?? 0).toLocaleString()}</TableCell> : null}
                           </>
-                        ) : showDistrictColumn ? (
-                          <TableCell className="text-muted-foreground">
-                            {school.district || <NoValue />}
-                          </TableCell>
-                        ) : null}
+                        ) : (
+                          <>
+                            {showDistrictColumn && show("district") ? (
+                              <TableCell className="text-muted-foreground">
+                                {school.district || <NoValue />}
+                              </TableCell>
+                            ) : null}
+                            {toolbar && show("users") ? <TableCell numeric>{(school.users ?? 0).toLocaleString()}</TableCell> : null}
+                            {toolbar && show("learners") ? <TableCell numeric>{(school.learners ?? 0).toLocaleString()}</TableCell> : null}
+                          </>
+                        )}
                         <TableCell className={cn(toolbar && "pr-4")}>
                           <SchoolStatusBadge active={school.isActive} />
                         </TableCell>

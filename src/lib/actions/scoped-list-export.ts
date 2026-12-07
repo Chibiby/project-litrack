@@ -6,15 +6,19 @@ import { writeAudit, AUDIT_ACTIONS } from "@/lib/audit";
 import { action } from "@/lib/errors/action";
 import {
   getDistrictLearnersPage,
+  getDistrictSchoolHeadsPage,
   getDistrictTeachersPage,
   getSchoolLearnersPage,
   parseLearnersHubParams,
   parseSchoolLearnersParams,
+  parseSchoolHeadsParams,
   parseTeachersParams,
   type LearnersHubSearchParams,
   type PeopleSearchParams,
 } from "@/lib/admin/management";
 import { districtListContext } from "@/lib/district/management";
+import { getDistrictSchoolsPage } from "@/lib/district/schools-list";
+import { parseSchoolsListParams } from "@/lib/cache/schools-list";
 import { formatLocalDateKey } from "@/lib/date-keys";
 import { BATCH, cleanParams, learnerSheet, readAllPages, toXlsx } from "@/lib/export/list-sheet";
 
@@ -125,4 +129,65 @@ export const exportDistrictTeachersList = action(
     return { ok: true as const, data: { base64, filename: fileName("teachers") } };
   },
   { verb: "export the teacher list" }
+);
+
+/** The district admin's School Heads list as filtered on screen, every page, one sheet. No sign-in or contact column. */
+export const exportDistrictSchoolHeadsList = action(
+  "exportDistrictSchoolHeadsList",
+  async (raw: unknown) => {
+    const { user, scope } = await requireAdminScope();
+    const sp = cleanParams(raw) as PeopleSearchParams;
+    const ctx = await districtListContext(scope, { district: sp.district, schoolId: sp.schoolId });
+    const params = parseSchoolHeadsParams({ ...sp, page: "1", district: ctx.district, schoolId: ctx.schoolId }, BATCH);
+
+    const all = await readAllPages(
+      (skip, take) => getDistrictSchoolHeadsPage(ctx.districts, { ...params, skip, take }),
+      "School Heads"
+    );
+    const base64 = await toXlsx("School Heads", {
+      headers: ["Name", "School", "School ID", "District", "Last sign-in", "Status"],
+      rows: all.map((r) => [
+        r.listingName,
+        r.school?.name ?? "",
+        r.school?.schoolIdCode ?? "",
+        r.school?.district ?? "",
+        r.lastLoginAt ? formatLocalDateKey(r.lastLoginAt) : "Never",
+        r.isActive ? "Active" : "Inactive",
+      ]),
+    });
+
+    await writeAudit({
+      userId: user.id,
+      action: AUDIT_ACTIONS.SCHOOL_HEAD_LIST_EXPORT,
+      resource: "User",
+      metadata: { source: "district-school-heads-list", rows: all.length },
+    });
+    return { ok: true as const, data: { base64, filename: fileName("school-heads") } };
+  },
+  { verb: "export the School Head list" }
+);
+
+/** The district admin's Schools list as filtered on screen, every page, one sheet. */
+export const exportDistrictSchoolsList = action(
+  "exportDistrictSchoolsList",
+  async (raw: unknown) => {
+    const { scope } = await requireAdminScope();
+    const sp = cleanParams(raw);
+    // One read: the district list is the admin's own schools, already capped by scope.
+    const params = parseSchoolsListParams({ ...sp, page: "1" }, Number.MAX_SAFE_INTEGER);
+    const { rows } = await getDistrictSchoolsPage(scope, params);
+    const base64 = await toXlsx("Schools", {
+      headers: ["School", "School ID", "District", "Users", "Learners", "Status"],
+      rows: rows.map((r) => [
+        r.name,
+        r.schoolIdCode,
+        r.district ?? "",
+        r.users,
+        r.learners,
+        r.isActive ? "Active" : "Inactive",
+      ]),
+    });
+    return { ok: true as const, data: { base64, filename: fileName("schools") } };
+  },
+  { verb: "export the school list" }
 );

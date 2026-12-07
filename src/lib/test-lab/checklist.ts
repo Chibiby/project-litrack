@@ -151,6 +151,8 @@ export function buildTestLabChecklist(fixtures: TestLabChecklistFixtures): TestL
     { id: "d-ip-learners", role: "DISTRICT_ADMIN", group: "People", label: "IP learners", href: "/district/ip-learners" },
     { id: "d-deleted-learners", role: "DISTRICT_ADMIN", group: "People", label: "Deleted learners", href: "/district/deleted-learners" },
     { id: "d-teachers", role: "DISTRICT_ADMIN", group: "People", label: "Teachers", href: "/district/teachers" },
+    { id: "d-school-heads", role: "DISTRICT_ADMIN", group: "People", label: "School Heads", href: "/district/school-heads" },
+    { id: "d-aral-tutors", role: "DISTRICT_ADMIN", group: "People", label: "ARAL tutors", href: "/district/aral-tutors" },
     { id: "d-transfers", role: "DISTRICT_ADMIN", group: "Requests", label: "Transfers", href: "/district/transfers" },
     { id: "d-unlocks", role: "DISTRICT_ADMIN", group: "Requests", label: "Unlocks", href: "/district/unlocks" },
     { id: "d-summary", role: "DISTRICT_ADMIN", group: "Summary", label: "Summary", href: "/district/summary" },
