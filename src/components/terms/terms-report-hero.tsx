@@ -13,7 +13,7 @@ export type TermTab = {
   locked: boolean;
 };
 
-/** "September - November" → "Sep - Nov", for the phone-width term tabs. */
+/** "September - November" → "Sep - Nov", for the term tabs at every width (owner 2026-12-07). */
 function shortRangeLabel(rangeLabel: string): string {
   return rangeLabel
     .split(" - ")
@@ -100,11 +100,7 @@ export function TermsReportHero({
                   active ? "text-white/85" : "text-muted-foreground"
                 )}
               >
-                {/* Phones: "September - November" clips inside a 3-column
-                    grid this narrow, so show short month abbreviations there
-                    and the full range from sm up. */}
-                <span className="sm:hidden">{shortRangeLabel(tab.rangeLabel)}</span>
-                <span className="max-sm:hidden">{tab.rangeLabel}</span>
+                {shortRangeLabel(tab.rangeLabel)}
               </span>
             </Link>
           );
