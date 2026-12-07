@@ -89,7 +89,7 @@ export function ProfilingToolbar({
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+    <div className="flex flex-wrap items-center gap-2">
       {/* One joined toolbar: search, then Filter (Status). The advisory
           picker is the page's scope, so it stays in view beside it. */}
       <TooltipProvider delayDuration={300}>

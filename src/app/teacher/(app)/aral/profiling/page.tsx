@@ -1,13 +1,11 @@
-import { Suspense } from "react";
-import Link from "next/link";
+import { Suspense, type ReactNode } from "react";
 import { redirect } from "next/navigation";
 import type { Prisma } from "@prisma/client";
-import { BookOpen, Heart } from "lucide-react";
 import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
 import { AppShell } from "@/components/app-shell";
-import { Surface } from "@/components/ui/surface";
-import { TableSectionSkeleton } from "@/components/loading";
+import { ListLinkTabs } from "@/components/admin/management/list-tabs";
+import { ProfilingListSkeleton } from "@/components/aral/profiling-skeleton";
 import { ListNavigationProvider } from "@/components/nav/list-navigation";
 import { listKey } from "@/lib/nav/list-params";
 import { ProfilingHero } from "@/components/aral/profiling-hero";
@@ -32,7 +30,6 @@ import {
   PROFILING_STATUS_LABELS,
   type ProfilingStatusFilter,
 } from "@/lib/aral/profiling-stats";
-import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -99,6 +96,8 @@ interface PageProps {
 }
 
 async function ProfilingRows({
+  tabs,
+  toolbar,
   where,
   totalCount,
   page,
@@ -109,6 +108,8 @@ async function ProfilingRows({
   q,
   sectionParam,
 }: {
+  tabs: ReactNode;
+  toolbar: ReactNode;
   where: Prisma.LearnerWhereInput;
   totalCount: number;
   page: number;
@@ -128,7 +129,22 @@ async function ProfilingRows({
       gradeLevelId: true,
       gradeLevel: { select: { type: true } },
       section: { select: { name: true } },
-      aralProfile: { select: { updatedAt: true } },
+      aralProfile: {
+        select: {
+          updatedAt: true,
+          letterRecognition: true,
+          letterSoundCorrespondence: true,
+          wordRecognition: true,
+          homeLiteracyEnvironment: true,
+          parentalSupport: true,
+          classroomEnvironment: true,
+          languageConsiderations: true,
+          suggestedInterventions: true,
+          lsenObservations: true,
+          furtherAssessment: true,
+          furtherAssessmentOther: true,
+        },
+      },
     },
     orderBy: [{ fullName: "asc" }, { id: "asc" }],
     skip: (page - 1) * LEARNER_PAGE_SIZE,
@@ -142,12 +158,16 @@ async function ProfilingRows({
     sectionName: l.section?.name ?? null,
     done: l.aralProfile !== null,
     lastUpdatedDisplay: l.aralProfile ? dateFormat.format(l.aralProfile.updatedAt) : "—",
-    updateHref: `/teacher/aral/${l.gradeLevelId}/learners/${l.id}/update`,
+    profile: l.aralProfile
+      ? (({ updatedAt: _updatedAt, ...answers }) => answers)(l.aralProfile)
+      : null,
   }));
 
   return (
     <ProfilingList
       rows={rows}
+      tabs={tabs}
+      toolbar={toolbar}
       totalCount={totalCount}
       page={page}
       pageSize={LEARNER_PAGE_SIZE}
@@ -261,36 +281,27 @@ export default async function AralProfilingPage({ searchParams }: PageProps) {
       </div>
 
       <ListNavigationProvider>
-        <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <nav aria-label="Profile status" className="flex flex-wrap gap-2">
-            {PROFILING_STATUSES.map((s) => (
-              <Link
-                key={s}
-                href={statusHref(s, { schoolId: sp.schoolId, q, section: sectionFilter })}
-                aria-current={s === status ? "page" : undefined}
-                className={cn(
-                  "inline-flex h-11 items-center gap-2 rounded-full border px-3 text-sm font-medium transition-colors lg:h-9",
-                  s === status
-                    ? "border-aral bg-aral-soft text-aral"
-                    : "border-border text-muted-foreground hover:bg-muted"
-                )}
-              >
-                {PROFILING_STATUS_LABELS[s]}
-                <span className="rounded-md bg-muted px-1.5 text-xs tabular-nums text-foreground">
-                  {counts[s]}
-                </span>
-              </Link>
-            ))}
-          </nav>
-
-          <ProfilingToolbar q={q} section={sectionFilter} advisories={advisories} status={status} />
-        </div>
 
         <Suspense
           key={listKey(sp, PROFILING_LIST_KEYS)}
-          fallback={<TableSectionSkeleton rows={8} columns={7} />}
+          fallback={<ProfilingListSkeleton />}
         >
           <ProfilingRows
+            tabs={
+              <ListLinkTabs
+                label="Profile status"
+                current={status}
+                tabs={PROFILING_STATUSES.map((s) => ({
+                  key: s,
+                  label: PROFILING_STATUS_LABELS[s],
+                  href: statusHref(s, { schoolId: sp.schoolId, q, section: sectionFilter }),
+                  count: counts[s],
+                }))}
+              />
+            }
+            toolbar={
+              <ProfilingToolbar q={q} section={sectionFilter} advisories={advisories} status={status} />
+            }
             where={listWhere}
             totalCount={filteredTotalCount}
             page={page}
@@ -304,25 +315,6 @@ export default async function AralProfilingPage({ searchParams }: PageProps) {
         </Suspense>
       </ListNavigationProvider>
 
-      <Surface as="section" className="mt-4 flex flex-col gap-2 rounded-lg p-4 sm:p-5">
-        <div className="flex items-center gap-2.5">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl icon-glass text-aral-strong">
-            <BookOpen className="size-4" aria-hidden />
-          </span>
-          <h2 className="text-sm font-semibold text-foreground sm:text-base">
-            About ARAL Profiling
-          </h2>
-        </div>
-        <p className="text-sm text-muted-foreground">
-          Sections C to E cover reading behavior, outside factors and suggested
-          interventions for every ARAL learner. Absences are not asked here —
-          Weekly Attendance already records them.
-        </p>
-        <p className="flex items-center gap-1 text-xs font-medium text-aral-700 dark:text-aral-300">
-          Same Learners, Brighter Tomorrows
-          <Heart className="size-3 shrink-0 fill-current" aria-hidden />
-        </p>
-      </Surface>
     </AppShell>
   );
 }

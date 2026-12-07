@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ProfilingList, type ProfilingListRow } from "@/components/aral/profiling-list";
 
@@ -6,8 +6,9 @@ import { ProfilingList, type ProfilingListRow } from "@/components/aral/profilin
 // PrefetchLink, which calls useRouter()/usePathname() eagerly — real
 // next/navigation throws outside an app router, so it needs a mock here the
 // same as every other list-navigation consumer test.
+vi.mock("@/lib/actions/aral", () => ({ saveAralProfile: vi.fn() }));
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn(), prefetch: vi.fn() }),
+  useRouter: () => ({ refresh: vi.fn(), back: vi.fn(), push: vi.fn(), prefetch: vi.fn() }),
   usePathname: () => "/teacher/aral/profiling",
   useSearchParams: () => new URLSearchParams(""),
 }));
@@ -29,12 +30,14 @@ function row(overrides: Partial<ProfilingListRow> & { id: string }): ProfilingLi
     sectionName: "Narra",
     done: false,
     lastUpdatedDisplay: "—",
-    updateHref: `/teacher/aral/g5/learners/${overrides.id}/update`,
+    profile: null,
     ...overrides,
   };
 }
 
 const baseProps = {
+  tabs: null,
+  toolbar: null,
   totalCount: 1,
   page: 1,
   pageSize: 20,
@@ -66,71 +69,47 @@ describe("ProfilingList", () => {
     expect(within(list).getByText("22")).toBeTruthy();
   });
 
-  it("shows Completed and an Update profile link for a saved profile", () => {
-    const rows = [
-      row({
-        id: "a",
-        fullName: "Ana Cruz",
-        done: true,
-        lastUpdatedDisplay: "Jan 15, 2026",
-        updateHref: "/teacher/aral/g5/learners/a/update",
-      }),
-    ];
+  it("shows Completed and an Update profile button for a saved profile", () => {
+    const rows = [row({ id: "a", fullName: "Ana Cruz", done: true, lastUpdatedDisplay: "Jan 15, 2026" })];
     render(<ProfilingList {...baseProps} rows={rows} totalCount={1} />);
 
     const table = within(screen.getByRole("table"));
     expect(table.getByText("Completed")).toBeTruthy();
-    const tableLink = table.getByRole("link", { name: "Update profile" }) as HTMLAnchorElement;
-    expect(tableLink.getAttribute("href")).toBe("/teacher/aral/g5/learners/a/update");
-
-    const list = screen.getByRole("list", { name: "ARAL learners" });
-    const listWithin = within(list);
-    expect(listWithin.getByText("Completed")).toBeTruthy();
-    const listLink = listWithin.getByRole("link", { name: "Update profile" }) as HTMLAnchorElement;
-    expect(listLink.getAttribute("href")).toBe("/teacher/aral/g5/learners/a/update");
+    expect(table.getByRole("button", { name: "Update profile" })).toBeTruthy();
+    expect(within(screen.getByRole("list", { name: "ARAL learners" })).getByText("Completed")).toBeTruthy();
   });
 
-  it("shows Pending and a Complete profile link for a learner with no saved profile", () => {
-    const rows = [
-      row({
-        id: "b",
-        fullName: "Ben Reyes",
-        done: false,
-        updateHref: "/teacher/aral/g5/learners/b/update",
-      }),
-    ];
+  it("opens the profile form with its Save button in the Preview panel when a learner is picked", () => {
+    const rows = [row({ id: "b", fullName: "Ben Reyes", done: false })];
     render(<ProfilingList {...baseProps} rows={rows} totalCount={1} />);
 
-    const table = within(screen.getByRole("table"));
-    expect(table.getByText("Pending")).toBeTruthy();
-    const tableLink = table.getByRole("link", { name: "Complete profile" }) as HTMLAnchorElement;
-    expect(tableLink.getAttribute("href")).toBe("/teacher/aral/g5/learners/b/update");
+    expect(screen.getByText("No learner selected")).toBeTruthy();
+    fireEvent.click(within(screen.getByRole("table")).getByRole("button", { name: "Complete profile" }));
 
-    const list = screen.getByRole("list", { name: "ARAL learners" });
-    const listWithin = within(list);
-    expect(listWithin.getByText("Pending")).toBeTruthy();
-    const listLink = listWithin.getByRole("link", { name: "Complete profile" }) as HTMLAnchorElement;
-    expect(listLink.getAttribute("href")).toBe("/teacher/aral/g5/learners/b/update");
+    const panel = within(screen.getByRole("complementary", { name: "Selected learner" }));
+    expect(panel.getByText("Ben Reyes")).toBeTruthy();
+    expect(panel.getByRole("button", { name: "Save ARAL profile" })).toBeTruthy();
   });
 
-  it("renders no action column and no profile links when canEdit is false", () => {
+  it("opens the profile read-only, with no Save button, when canEdit is false", () => {
     const rows = [row({ id: "a", fullName: "Ana", done: true })];
     render(<ProfilingList {...baseProps} rows={rows} totalCount={1} canEdit={false} />);
 
-    expect(screen.queryByRole("columnheader", { name: "Action" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "Update profile" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "Complete profile" })).toBeNull();
+    fireEvent.click(within(screen.getByRole("table")).getByRole("button", { name: "View profile" }));
+    const panel = within(screen.getByRole("complementary", { name: "Selected learner" }));
+    expect(panel.queryByRole("button", { name: "Save ARAL profile" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Complete profile" })).toBeNull();
   });
 
-  it("shows an em dash in the table for a section-less learner", () => {
+  it("shows an em dash under the grade for a section-less learner", () => {
     const rows = [row({ id: "a", fullName: "Ana", sectionName: null })];
     render(<ProfilingList {...baseProps} rows={rows} totalCount={1} />);
 
     const table = within(screen.getByRole("table"));
     const dataRow = table.getAllByRole("row")[1];
     const cells = within(dataRow).getAllByRole("cell");
-    // Columns: #, Learner, Grade, Section, Profile Status, Last Updated, Action.
-    expect(cells[3].textContent).toMatch(/^—(Not set)?$/);
+    // Columns: #, Learner, Grade (section under it), Profile Status, Last Updated, Action.
+    expect(cells[2].textContent).toMatch(/^Grade 5—(Not set)?$/);
   });
 
   it("renders the EmptyState and no table when totalCount is 0", () => {

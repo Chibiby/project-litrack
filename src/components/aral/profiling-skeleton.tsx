@@ -1,14 +1,12 @@
 import { Skeleton } from "@/components/ui/skeleton";
-import { Surface } from "@/components/ui/surface";
 import { TableSectionSkeleton } from "@/components/loading";
 import { StatGroupSkeleton } from "@/components/admin/management/summary-cards";
 
 /**
- * The ARAL Profiling page as it first paints: the hero band, the stat
- * group (headline, four breakdown cards and the ring), the
- * status pills beside search and the section filter, the table, then the
- * "About ARAL Profiling" note. Server-safe, CSS only. Keep it in step with
- * the profiling page.
+/**
+ * The ARAL Profiling page as it first paints: the hero band, the stat group,
+ * then the list card (tabs, toolbar, table) beside the Preview panel. Server-
+ * safe, CSS only. Keep it in step with the profiling page.
  */
 export function ProfilingRouteSkeleton() {
   return (
@@ -19,30 +17,35 @@ export function ProfilingRouteSkeleton() {
         <div>
           <StatGroupSkeleton variant="teachers" />
         </div>
-        <div className="mt-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap gap-2">
-            <Skeleton className="h-11 w-[4.5rem] rounded-full lg:h-9" />
-            <Skeleton className="h-11 w-28 rounded-full lg:h-9" />
-            <Skeleton className="h-11 w-32 rounded-full lg:h-9" />
-          </div>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <Skeleton className="h-11 w-full sm:w-64 lg:h-9" />
-            <Skeleton className="h-11 w-full sm:w-56 lg:h-9" />
-            <Skeleton className="h-11 w-full sm:w-40 lg:h-9" />
-          </div>
-        </div>
         <div className="mt-4">
-          <TableSectionSkeleton rows={8} columns={7} />
+          <ProfilingListSkeleton />
         </div>
-        <Surface className="mt-4 space-y-3 rounded-lg p-4 sm:p-5">
-          <div className="flex items-center gap-2.5">
-            <Skeleton className="size-9 rounded-xl" />
-            <Skeleton className="h-5 w-40" />
-          </div>
-          <Skeleton className="h-3.5 w-full" />
-          <Skeleton className="h-3.5 w-2/3" />
-          <Skeleton className="h-3 w-48" />
-        </Surface>
+      </div>
+    </div>
+  );
+}
+
+/** The list card beside the Preview panel, as `ListLayout` lays them out at 7/3. */
+export function ProfilingListSkeleton() {
+  return (
+    <div aria-hidden className="grid gap-4 lg:grid-cols-10 lg:items-start">
+      <div className="min-w-0 space-y-3 rounded-lg border border-border/60 bg-card pb-3 lg:col-span-7">
+        <div className="flex gap-4 border-b border-border/70 px-3 py-3 sm:px-4">
+          <Skeleton className="h-5 w-12" />
+          <Skeleton className="h-5 w-20" />
+          <Skeleton className="h-5 w-24" />
+        </div>
+        <div className="flex flex-wrap gap-2 px-3 sm:px-4">
+          <Skeleton className="h-11 w-full sm:w-80 lg:h-9" />
+          <Skeleton className="h-11 w-full sm:w-48 lg:h-9" />
+        </div>
+        <TableSectionSkeleton rows={8} columns={6} showToolbar={false} />
+      </div>
+      <div className="hidden min-h-48 rounded-lg border border-border/60 bg-card p-4 lg:col-span-3 lg:block">
+        <Skeleton className="h-3 w-16" />
+        <Skeleton className="mx-auto mt-10 size-6 rounded-full" />
+        <Skeleton className="mx-auto mt-3 h-4 w-36" />
+        <Skeleton className="mx-auto mt-2 h-3.5 w-52" />
       </div>
     </div>
   );

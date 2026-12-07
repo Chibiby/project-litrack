@@ -25,8 +25,9 @@ import { ProfilingList, type ProfilingListRow } from "@/components/aral/profilin
  */
 
 const push = vi.fn();
+vi.mock("@/lib/actions/aral", () => ({ saveAralProfile: vi.fn() }));
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push, prefetch: vi.fn() }),
+  useRouter: () => ({ refresh: vi.fn(), back: vi.fn(), push, prefetch: vi.fn() }),
   usePathname: () => "/teacher/aral/profiling",
   useSearchParams: () => new URLSearchParams(""),
 }));
@@ -52,7 +53,7 @@ function row(overrides: Partial<ProfilingListRow> & { id: string }): ProfilingLi
     sectionName: "Narra",
     done: false,
     lastUpdatedDisplay: "—",
-    updateHref: `/teacher/aral/g5/learners/${overrides.id}/update`,
+    profile: null,
     ...overrides,
   };
 }
@@ -61,6 +62,8 @@ function row(overrides: Partial<ProfilingListRow> & { id: string }): ProfilingLi
 // `LinkStatusPulse`) is actually on the page — that link is the observable
 // path used to drive the shared pending flag below.
 const baseProps = {
+  tabs: null,
+  toolbar: null,
   totalCount: 1,
   page: 1,
   pageSize: 20,
