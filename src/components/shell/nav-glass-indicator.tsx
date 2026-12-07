@@ -55,23 +55,33 @@ export function NavGlassIndicator({
     const reduceMotion =
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    place(placed.current && !reduceMotion);
-    placed.current = true;
+    const canObserve = typeof ResizeObserver !== "undefined";
+
+    // The first placement waits for the ResizeObserver's first callback, which
+    // runs after layout and before paint: the pill still appears in place on
+    // the first frame, but measuring there is free. Measuring here, during
+    // hydration, forced a layout of the whole page on every page load.
+    const first = !placed.current;
+    if (!first || !canObserve) {
+      place(placed.current && !reduceMotion);
+      placed.current = true;
+    }
 
     // Re-place only when the list's height changes (group labels hiding as
     // the rail collapses, a group reflowing). Width changes need nothing: the
     // pill stretches with CSS. The pill stays visible and snaps in place, so
     // it never blinks while the rail slides. ResizeObserver also fires once
-    // right after observe(); that call must not snap the pill mid-slide, so it
-    // is skipped.
-    if (typeof ResizeObserver === "undefined") return;
-    let lastHeight = list.offsetHeight;
+    // right after observe(); after a click that call must not snap the pill
+    // mid-slide, so it is skipped unless it is the first placement.
+    if (!canObserve) return;
+    let lastHeight = first ? -1 : list.offsetHeight;
     const observer = new ResizeObserver(() => {
       // Layout is already clean when the observer runs, so this read is free.
       const height = list.offsetHeight;
       if (height === lastHeight) return;
       lastHeight = height;
       place(false);
+      placed.current = true;
     });
     observer.observe(list);
     return () => observer.disconnect();
