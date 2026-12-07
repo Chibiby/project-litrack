@@ -173,7 +173,7 @@ export function ProfilingList({
           </div>
         ) : (
           <ResponsiveTable
-            breakpoint={700}
+            breakpoint={900}
             table={
               <Table>
                 <TableHeader className="[&_tr]:border-t [&_th]:h-8">
