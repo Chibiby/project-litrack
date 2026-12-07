@@ -56,9 +56,9 @@ export function GreetingHero({
   return (
     <PageHero
       bannerSrc={bannerSrc}
-      // Phones: grow past 15rem when the subtitle wraps, instead of clipping
-      // its last line under the date chip.
-      className="h-auto"
+      // The dashboard greeting is larger than a page title and keeps more
+      // room under it before the cards (owner 2026-12-07).
+      className="pb-4 lg:pb-6"
       artClassName="right-[calc(18%-272px)] sm:right-[calc(23%-272px)]"
       // lg only (1024–1279): the hero box is narrowest here (sidebar takes a
       // quarter of the viewport, and the art is still full-size and
@@ -68,10 +68,10 @@ export function GreetingHero({
       // used to do this, and washed out the banner behind it.)
       phoneMaskClassName="max-[439px]:[&>img]:[mask-image:linear-gradient(to_right,transparent_63%,black_65%),linear-gradient(to_bottom,transparent_49%,black_53%)] lg:max-xl:[&>img]:[mask-image:linear-gradient(to_right,transparent_57%,black_67%)]"
     >
-      <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+      <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl lg:text-4xl">
         {greeting}, {firstName}!&nbsp;<span aria-hidden>👋</span>
       </h1>
-      <p className="mt-0.5 text-sm text-muted-foreground">
+      <p className="mt-1.5 text-sm text-muted-foreground sm:text-base">
         {subtitle ?? "Here's what's happening with your class today."}
       </p>
       <p className="mt-2 inline-flex w-fit items-center gap-1.5 text-xs font-medium text-muted-foreground lg:hidden">

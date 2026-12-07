@@ -1,6 +1,7 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Surface } from "@/components/ui/surface";
 import { SummaryFacetIndexSkeleton } from "@/components/summary/summary-facet-index";
+import { PageTitleSkeleton } from "@/components/loading/page-title-skeleton";
 
 /**
  * One headline tile while its figure streams, at `StatCard`'s loaded height.
@@ -61,7 +62,7 @@ export function DistrictOverviewSkeleton() {
     <div aria-busy="true" aria-live="polite" className="flex flex-col gap-4">
       <span className="sr-only">Loading your overview</span>
 
-      <Skeleton className="mb-2 mt-2 h-60 w-full rounded-lg lg:h-[14.5rem]" aria-hidden />
+      <PageTitleSkeleton variant="greeting" />
 
       <div className="relative z-10 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col gap-4">

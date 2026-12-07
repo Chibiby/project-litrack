@@ -6,7 +6,22 @@ import { cn } from "@/lib/utils";
  * is breadcrumb, title and one line, with no card): three bars the size of
  * `PageHero` / `CompactPageHeader` / the shell's title block.
  */
-export function PageTitleSkeleton({ className }: { className?: string }) {
+export function PageTitleSkeleton({
+  className,
+  variant = "page",
+}: {
+  className?: string;
+  /** `greeting`: a dashboard's larger greeting, with no breadcrumb and more room under it. */
+  variant?: "page" | "greeting";
+}) {
+  if (variant === "greeting") {
+    return (
+      <div aria-hidden data-slot="hero-skeleton" className={cn("w-full pb-4 lg:pb-6", className)}>
+        <Skeleton className="h-8 w-64 max-w-full sm:h-9 lg:h-10" />
+        <Skeleton className="mt-2 h-5 w-80 max-w-full sm:h-6" />
+      </div>
+    );
+  }
   return (
     <div aria-hidden data-slot="hero-skeleton" className={cn("w-full", className)}>
       <Skeleton className="h-4 w-40" />

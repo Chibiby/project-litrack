@@ -50,7 +50,7 @@ export function TeacherDashboardSkeleton() {
     <div aria-busy="true" aria-live="polite" className="flex flex-col gap-4">
       <span className="sr-only">Loading your dashboard</span>
 
-      <PageTitleSkeleton />
+      <PageTitleSkeleton variant="greeting" />
 
       <div className="relative z-10 grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col gap-4">

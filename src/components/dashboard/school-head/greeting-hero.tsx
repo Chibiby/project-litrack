@@ -84,7 +84,7 @@ export function SchoolHeadGreetingHero({
         {/* Narrow phones show the art right of 63%; keep the title left of it.
             A school name (Super Admin view) is longer than a first name, so it
             is set smaller and wraps instead of running into the character. */}
-        <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl lg:text-4xl">
           {isSuperAdminView ? (
             firstName
           ) : (
@@ -93,7 +93,7 @@ export function SchoolHeadGreetingHero({
             </>
           )}
         </h1>
-        <p className="mt-0.5 text-sm text-muted-foreground">
+        <p className="mt-1.5 text-sm text-muted-foreground sm:text-base">
           {resolvedSubtitle}
         </p>
         {meta ? (
@@ -113,13 +113,15 @@ export function SchoolHeadGreetingHero({
   if (!art) {
     return (
       // Plain title, like every page (owner 2026-12-07).
-      <section>{content}</section>
+      <section className="pb-4 lg:pb-6">{content}</section>
     );
   }
 
   return (
     <PageHero
       bannerSrc={bannerSrc}
+      // Larger than a page title, with more room under it (owner 2026-12-07).
+      className="pb-4 lg:pb-6"
       artClassName="right-[calc(18%-272px)] sm:right-[calc(23%-272px)]"
       phoneMaskClassName="max-[439px]:[&>img]:[mask-image:linear-gradient(to_right,transparent_63%,black_65%),linear-gradient(to_bottom,transparent_49%,black_53%)]"
     >
