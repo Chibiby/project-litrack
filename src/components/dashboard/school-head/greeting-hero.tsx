@@ -77,43 +77,32 @@ export function SchoolHeadGreetingHero({
    */
   const content = (
     <>
-      <GreetingIntro className={art ? "lg:max-xl:relative lg:max-xl:z-10 lg:max-xl:max-w-[22rem] lg:max-xl:rounded-lg lg:max-xl:bg-card/90 lg:max-xl:p-4 lg:max-xl:shadow-card lg:max-xl:backdrop-blur-md" : undefined}>
-        <p className="hidden text-xs font-semibold uppercase tracking-[0.14em] text-slate-600 dark:text-slate-300 lg:block">
-          {eyebrow}
-        </p>
-        <p
-          className={`font-semibold text-blue-600 dark:text-blue-300 lg:hidden ${
-            isSuperAdminView ? "text-lg sm:text-2xl" : "text-2xl"
-          }`}
-        >
-          {eyebrow}
-        </p>
+      <GreetingIntro>
+        {isSuperAdminView ? (
+          <p className="text-xs font-semibold text-muted-foreground">{eyebrow}</p>
+        ) : null}
         {/* Narrow phones show the art right of 63%; keep the title left of it.
             A school name (Super Admin view) is longer than a first name, so it
             is set smaller and wraps instead of running into the character. */}
-        <h1
-          className={`mt-0.5 font-extrabold tracking-tight text-slate-950 text-balance dark:text-white max-[439px]:max-w-[62%] lg:text-4xl ${
-            "text-3xl leading-tight sm:text-4xl"
-          }`}
-        >
+        <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
           {isSuperAdminView ? (
             firstName
           ) : (
             <>
-              {firstName}!{wave ? <>&nbsp;<span aria-hidden>👋</span></> : null}
+              {eyebrow} {firstName}!{wave ? <>&nbsp;<span aria-hidden>👋</span></> : null}
             </>
           )}
         </h1>
-        <p className="mt-2 line-clamp-2 max-w-52 text-base max-[439px]:max-w-[52%] max-[439px]:line-clamp-3 leading-snug lg:line-clamp-none text-slate-600 dark:text-slate-300 sm:max-w-md lg:text-lg lg:text-slate-800">
+        <p className="mt-0.5 text-sm text-muted-foreground">
           {resolvedSubtitle}
         </p>
         {meta ? (
-          <p className="mt-2 inline-flex w-fit items-center max-[439px]:max-w-[62%] gap-2 rounded-md border border-border/80 bg-card/90 px-3 py-1.5 text-xs font-medium text-foreground sm:text-sm">
+          <p className="mt-2 inline-flex w-fit items-center gap-1.5 text-xs font-medium text-muted-foreground sm:text-sm">
             <CalendarRange aria-hidden className="size-3.5 shrink-0 text-muted-foreground sm:size-4" />
             {meta}
           </p>
         ) : null}
-        <p className="mt-4 inline-flex w-fit items-center gap-2 rounded-md border border-border/80 bg-card/90 px-3 py-2 text-sm font-semibold text-foreground lg:hidden">
+        <p className="mt-2 inline-flex w-fit items-center gap-1.5 text-xs font-medium text-muted-foreground lg:hidden">
           <CalendarDays aria-hidden className="size-4 text-muted-foreground" />
           {dateLabel}
         </p>
@@ -123,8 +112,8 @@ export function SchoolHeadGreetingHero({
 
   if (!art) {
     return (
-      // Liquid glass, like the cards below it (owner 2026-12-03).
-      <section className="liquid-glass mt-2 rounded-xl px-5 py-5 lg:px-8 lg:py-6">{content}</section>
+      // Plain title, like every page (owner 2026-12-07).
+      <section>{content}</section>
     );
   }
 

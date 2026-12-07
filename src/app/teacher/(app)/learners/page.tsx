@@ -538,10 +538,10 @@ export default async function TeacherLearnersPage({
         contentClassName="lg:min-h-[9.5rem] lg:py-4"
       >
         <PageBreadcrumb current="Learners" />
-        <h1 className="text-4xl font-extrabold tracking-tight text-slate-950 dark:text-white lg:text-4xl">
+        <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
           Learners
         </h1>
-        <p className="mt-2 max-w-[10.5rem] text-base leading-snug text-slate-600 dark:text-slate-300 sm:max-w-64 lg:max-w-md lg:text-lg lg:text-slate-800">
+        <p className="mt-0.5 text-sm text-muted-foreground">
           Manage and view all learners in your advisories.
           {isSuperAdmin && sp.schoolId ? " (Admin View)" : ""}
         </p>

@@ -1,5 +1,6 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatGroupSkeleton } from "@/components/admin/management/summary-cards";
+import { PageTitleSkeleton } from "@/components/loading/page-title-skeleton";
 
 /**
  * The End of Terms busy states, shared by the routes' `loading.tsx` and the
@@ -25,8 +26,7 @@ export function TermsReportRouteSkeleton() {
   return (
     <div className="w-full p-4 pt-1 lg:p-6 lg:pt-1" aria-busy="true" aria-live="polite">
       <span className="sr-only">Loading end of terms reports</span>
-      {/* The v2 banner: same box as the page's PageHero (15rem, lg 17rem). */}
-      <Skeleton className="mt-2 h-[15rem] rounded-lg lg:h-[17rem]" />
+      <PageTitleSkeleton />
       <TermsReportBodySkeleton />
     </div>
   );

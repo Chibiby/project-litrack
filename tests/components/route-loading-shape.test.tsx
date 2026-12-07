@@ -513,16 +513,16 @@ function tabSkeletonCountOf(container: HTMLElement): number {
 
 describe("School Head hero route loading boundaries", () => {
   for (const route of SCHOOL_HEAD_HERO_ROUTES) {
-    it(`the ${route.label} boundary draws the banded hero, not the compact title block`, () => {
+    it(`the ${route.label} boundary draws the plain page title`, () => {
       const { container } = render(<route.Boundary />);
       const node = heroOrTitleNodeOf(container);
-      // A hero with stat tiles in its band draws them (`heroStats`); a plain
-      // hero is a single leaf.
+      // Every page title is plain since owner 2026-12-07: breadcrumb, title and
+      // one line (three bars), then the hero's stat tiles when it has them.
+      expect(node.dataset.slot).toBe("hero-skeleton");
       if (route.heroStats) {
-        expect(node.dataset.slot).toBe("hero-skeleton");
         expect(node.querySelectorAll(".skeleton-shimmer").length).toBeGreaterThanOrEqual(3 + route.heroStats);
       } else {
-        expect(node.children).toHaveLength(0);
+        expect(node.children).toHaveLength(3);
       }
     });
   }
@@ -573,11 +573,12 @@ describe("School Head hero route loading boundaries", () => {
 
 describe("School Head compact route loading boundaries", () => {
   for (const route of SCHOOL_HEAD_COMPACT_ROUTES) {
-    it(`the ${route.label} boundary keeps the compact title block, not a hero`, () => {
+    it(`the ${route.label} boundary draws the plain page title`, () => {
       const { container } = render(<route.Boundary />);
-      // Two children: the title-text `Skeleton` and the description-text
-      // `Skeleton` this route's page still renders instead of a hero.
-      expect(heroOrTitleNodeOf(container).children).toHaveLength(2);
+      // Breadcrumb, title and description: the shell's title block.
+      const node = heroOrTitleNodeOf(container);
+      expect(node.dataset.slot).toBe("hero-skeleton");
+      expect(node.children).toHaveLength(3);
     });
   }
 });

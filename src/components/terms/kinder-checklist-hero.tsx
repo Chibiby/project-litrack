@@ -101,11 +101,11 @@ export function KinderChecklistHero({
         contentClassName="justify-start gap-0 px-4 py-4 sm:px-5 sm:py-6 lg:min-h-[9.5rem] lg:justify-center lg:py-4 lg:px-8"
       >
         <PageBreadcrumb current={title} />
-        <h1 className="text-balance text-[1.1875rem] font-extrabold leading-tight tracking-tight text-slate-950 dark:text-white sm:text-3xl lg:text-4xl">
+        <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
           {/* Non-breaking hyphens: "End-of-Term" never splits across lines. */}
           {title.replace(/-/g, "\u2011")}
         </h1>
-        <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold leading-snug text-slate-700 dark:text-slate-200 sm:gap-2 sm:text-base lg:text-lg">
+        <p className="mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground">
           <FileText className="size-3.5 shrink-0 sm:size-4" aria-hidden />
           {subtitle}
         </p>

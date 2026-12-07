@@ -1,6 +1,6 @@
-import { Skeleton } from "@/components/ui/skeleton";
 import { TableSectionSkeleton } from "@/components/loading";
 import { StatGroupSkeleton } from "@/components/admin/management/summary-cards";
+import { PageTitleSkeleton } from "@/components/loading/page-title-skeleton";
 
 /**
  * The roster's busy state, shared by the route's `loading.tsx` and the page's
@@ -27,11 +27,9 @@ export function LearnerRosterSkeleton() {
     <div className="w-full p-4 pt-1 lg:p-6 lg:pt-1" aria-busy="true" aria-live="polite">
       <span className="sr-only">Loading learners</span>
 
-      {/* The v2 hero band: same box as the Learners PageHero (15rem; 196px from lg, where its quote shows). */}
-      <Skeleton
-        className="mt-2 h-[15rem] rounded-xl lg:h-[12.25rem]"
-        data-slot="roster-header-skeleton"
-      />
+      <div data-slot="roster-header-skeleton">
+        <PageTitleSkeleton />
+      </div>
 
       <div className="relative z-10 mt-4">
         <StatGroupSkeleton variant="teachers" />

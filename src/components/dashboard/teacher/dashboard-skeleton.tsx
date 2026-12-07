@@ -1,5 +1,6 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Surface } from "@/components/ui/surface";
+import { PageTitleSkeleton } from "@/components/loading/page-title-skeleton";
 
 /**
  * Mirrors the v2 dashboard's geometry — hero, four stat cards, two donut
@@ -49,7 +50,7 @@ export function TeacherDashboardSkeleton() {
     <div aria-busy="true" aria-live="polite" className="flex flex-col gap-4">
       <span className="sr-only">Loading your dashboard</span>
 
-      <Skeleton className="mt-2 h-60 w-full rounded-xl lg:h-[11.875rem]" />
+      <PageTitleSkeleton />
 
       <div className="relative z-10 grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col gap-4">

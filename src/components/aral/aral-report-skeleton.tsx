@@ -1,6 +1,7 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatGroupSkeleton } from "@/components/admin/management/summary-cards";
 import { TableSectionSkeleton } from "@/components/loading";
+import { PageTitleSkeleton } from "@/components/loading/page-title-skeleton";
 
 /**
  * The MOSY and BOSY Report busy states, shared by each route's `loading.tsx`
@@ -21,7 +22,7 @@ export function AralReportRouteSkeleton({ columns }: { columns: number }) {
   return (
     <div className="w-full p-4 pt-1 lg:p-6 lg:pt-1" aria-busy="true" aria-live="polite">
       <span className="sr-only">Loading report</span>
-      <Skeleton aria-hidden className="mt-2 h-[9.625rem] rounded-xl" />
+      <PageTitleSkeleton />
       <div aria-hidden className="mt-4 space-y-4">
         <AralReportStatsSkeleton />
         <Skeleton className="h-[2.875rem] rounded-lg" />

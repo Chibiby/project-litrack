@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { PageFrame } from "@/components/shell/page-frame";
 import { Skeleton } from "@/components/ui/skeleton";
 import { STAT_GRID } from "@/components/dashboard/teacher/stat-cards";
+import { PageTitleSkeleton } from "@/components/loading/page-title-skeleton";
 
 /**
  * Busy state matching `SchoolHeadPage`'s chrome.
@@ -44,14 +45,8 @@ export function SchoolHeadPageSkeleton({
   const body = (
     <>
       {heroStats > 0 ? (
-        <div
-          aria-hidden
-          data-slot="hero-skeleton"
-          className="mb-4 mt-2 rounded-xl border border-border/60 bg-card/45 px-4 py-4 sm:px-5 sm:py-6 lg:px-8 lg:py-4"
-        >
-          <Skeleton className="h-3.5 w-40" />
-          <Skeleton className="mt-2 h-7 w-56 max-w-[52%] lg:h-10" />
-          <Skeleton className="mt-2 h-4 w-72 max-w-[52%]" />
+        <div aria-hidden data-slot="hero-skeleton" className="mb-4">
+          <PageTitleSkeleton />
           <div className={`${STAT_GRID} mt-3 max-w-full sm:mt-4 lg:max-w-[46rem]`}>
             {Array.from({ length: heroStats }, (_, i) => (
               <Skeleton key={i} className="h-[7.625rem] rounded-xl" />
@@ -60,28 +55,13 @@ export function SchoolHeadPageSkeleton({
         </div>
       ) : compactHero ? (
         // SchoolHeadHero variant="compact" (CompactPageHeader): breadcrumb,
-        // title and one line in a plain card, under the page's mb-6.
-        <div
-          aria-hidden
-          data-slot="hero-skeleton"
-          className="mb-6 mt-2 rounded-lg border border-border/70 bg-card px-4 py-4 sm:px-5 sm:py-5"
-        >
-          <Skeleton className="mb-1 h-5 w-48" />
-          <Skeleton className="h-7 w-40 sm:h-8" />
-          <Skeleton className="mt-1 h-[1.1875rem] w-72 max-w-full" />
-        </div>
+        // title and one line, under the page's mb-6.
+        <PageTitleSkeleton className="mb-6" />
       ) : hero ? (
-        // The banded hero's loaded height: 117px on a phone (title and a
-        // subtitle that wraps to two lines), 134px from sm, 154px from lg.
-        <Skeleton
-          className={framed ? "mb-4 mt-2 h-[7.3125rem] w-full rounded-xl sm:h-[8.375rem] lg:h-[9.625rem]" : "mb-6 mt-2 h-60 w-full rounded-lg lg:h-[19rem]"}
-          aria-hidden
-        />
+        // The page header: breadcrumb, title and one line, no card.
+        <PageTitleSkeleton className={framed ? "mb-4" : "mb-6"} />
       ) : (
-        <div className={framed ? "mb-4" : "mb-6"} aria-hidden>
-          <Skeleton className="h-7 w-52" />
-          <Skeleton className="mt-2 h-4 w-80 max-w-full" />
-        </div>
+        <PageTitleSkeleton className={framed ? "mb-4" : "mb-6"} />
       )}
 
       {tabs > 0 ? (

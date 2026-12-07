@@ -4,6 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { TERM_PERIODS } from "@/lib/terms/windows";
 import { cn } from "@/lib/utils";
 import { StatGroupSkeleton } from "@/components/admin/management/summary-cards";
+import { PageTitleSkeleton } from "@/components/loading/page-title-skeleton";
 
 /**
  * Busy state for the three ARAL weekly/monthly grid sheets.
@@ -430,8 +431,8 @@ const ACTION_ENROLL: AralRouteAction = { width: 153 };
 function AralPageHeaderSkeleton({ actions }: { actions: AralRouteAction[] }) {
   return (
     <div className="mb-4" data-slot="aral-header-skeleton" aria-hidden>
-      <Skeleton className="mt-2 h-[12.125rem] rounded-xl" />
-      <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+      <PageTitleSkeleton />
+      <div className="mt-3 flex flex-wrap items-center gap-2 sm:justify-end">
         {actions.map((action, i) => (
           <Skeleton
             key={i}

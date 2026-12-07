@@ -58,7 +58,7 @@ export function GreetingHero({
       bannerSrc={bannerSrc}
       // Phones: grow past 15rem when the subtitle wraps, instead of clipping
       // its last line under the date chip.
-      className="max-sm:h-auto max-sm:min-h-[15rem]"
+      className="h-auto"
       artClassName="right-[calc(18%-272px)] sm:right-[calc(23%-272px)]"
       // lg only (1024–1279): the hero box is narrowest here (sidebar takes a
       // quarter of the viewport, and the art is still full-size and
@@ -68,19 +68,13 @@ export function GreetingHero({
       // used to do this, and washed out the banner behind it.)
       phoneMaskClassName="max-[439px]:[&>img]:[mask-image:linear-gradient(to_right,transparent_63%,black_65%),linear-gradient(to_bottom,transparent_49%,black_53%)] lg:max-xl:[&>img]:[mask-image:linear-gradient(to_right,transparent_57%,black_67%)]"
     >
-      <p className="hidden text-xs font-semibold uppercase tracking-[0.14em] text-slate-600 dark:text-slate-300 lg:block">
-        {greeting},
-      </p>
-      <p className="text-2xl font-semibold text-blue-600 dark:text-blue-300 lg:hidden">
-        {greeting},
-      </p>
-      <h1 className="mt-0.5 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl text-slate-950 dark:text-white lg:text-4xl">
-        {firstName}!&nbsp;<span aria-hidden>👋</span>
+      <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+        {greeting}, {firstName}!&nbsp;<span aria-hidden>👋</span>
       </h1>
-      <p className="mt-2 line-clamp-2 max-w-52 text-base max-[439px]:max-w-[52%] max-[439px]:line-clamp-3 leading-snug lg:line-clamp-none text-slate-600 dark:text-slate-300 sm:max-w-md lg:text-lg lg:text-slate-800 lg:max-xl:max-w-80">
+      <p className="mt-0.5 text-sm text-muted-foreground">
         {subtitle ?? "Here's what's happening with your class today."}
       </p>
-      <p className="mt-4 inline-flex w-fit items-center gap-2 rounded-md border border-border/80 bg-card/90 px-3 py-2 text-sm font-semibold text-foreground lg:hidden">
+      <p className="mt-2 inline-flex w-fit items-center gap-1.5 text-xs font-medium text-muted-foreground lg:hidden">
         <CalendarDays aria-hidden className="size-4 text-muted-foreground" />
         {dateLabel}
       </p>

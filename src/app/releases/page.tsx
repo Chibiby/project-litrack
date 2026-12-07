@@ -45,7 +45,7 @@ export default async function ReleasesPage() {
             Back to LITRACK
           </Link>
         </Button>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+        <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
           What&apos;s new
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">

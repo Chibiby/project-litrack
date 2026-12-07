@@ -30,10 +30,10 @@ export function AralPageHero({
     >
       <div className="relative z-10">
         <PageBreadcrumb current={title} />
-        <h1 className="text-balance text-[1.1875rem] font-extrabold leading-tight tracking-tight text-slate-950 dark:text-white sm:text-3xl lg:text-4xl">
+        <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
           {title}
         </h1>
-        <p className="mt-1 text-xs leading-snug text-slate-600 dark:text-slate-300 sm:text-sm lg:text-lg">
+        <p className="mt-0.5 text-sm text-muted-foreground">
           {subtitle}
         </p>
       </div>

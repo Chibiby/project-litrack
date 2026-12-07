@@ -1,6 +1,7 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Surface } from "@/components/ui/surface";
 import { ChartCardSkeleton } from "@/components/loading";
+import { PageTitleSkeleton } from "@/components/loading/page-title-skeleton";
 
 /**
  * Mirrors the Super Admin dashboard block for block (`loadAdminDashboard`):
@@ -95,8 +96,7 @@ export function AdminDashboardSkeleton() {
     <div aria-busy="true" aria-live="polite" className="flex flex-col gap-4">
       <span className="sr-only">Loading the dashboard</span>
 
-      {/* Banner: PageHero's height (15rem, 9.5rem on desktop). */}
-      <Skeleton className="mt-2 h-[15rem] w-full rounded-xl lg:h-[9.5rem]" />
+      <PageTitleSkeleton />
 
       <div className="relative z-10 grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col gap-4">
