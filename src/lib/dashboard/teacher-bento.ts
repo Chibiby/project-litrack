@@ -81,10 +81,16 @@ export async function getTeacherBento(opts: TeacherOpts): Promise<TeacherBento> 
       const today = schoolToday();
       const { start: weekStart, end: weekEnd } = weekBounds(today);
       const { start: monthStart, end: monthEnd } = monthBounds(today);
-      const [grades, year] = await Promise.all([
+      const [grades, schoolGrades, year] = await Promise.all([
         prisma.gradeLevel.findMany({
           where: teacherGradeFilter(opts),
           select: { id: true },
+        }),
+        // Every grade the school runs, so "Learners by grade" shows the
+        // teacher's empty grades at 0 instead of leaving them off the chart.
+        prisma.gradeLevel.findMany({
+          where: { schoolId, deletedAt: null, type: { not: "FLOATING" } },
+          select: { type: true },
         }),
         prisma.schoolYear.findFirst({
           where: { schoolId, isActive: true },
@@ -93,9 +99,18 @@ export async function getTeacherBento(opts: TeacherOpts): Promise<TeacherBento> 
       ]);
       const gradeIds = grades.map((g) => g.id);
       const yearStartKey = year ? formatLocalDateKey(year.startDate) : null;
+      // Kinder first, then G1, G2 … G12 by number.
+      const gradeOrder = (type: string) =>
+        type === "KINDER" ? -1 : Number(type.replace(/\D/g, "")) || 99;
+      const byGrade = new Map<string, { aral: number; other: number }>();
+      for (const g of schoolGrades) byGrade.set(g.type, { aral: 0, other: 0 });
+      const toGradeRows = () =>
+        [...byGrade.entries()]
+          .sort(([a], [b]) => gradeOrder(a) - gradeOrder(b))
+          .map(([type, n]) => ({ name: gradeName(type), ...n }));
       const empty: TeacherBento = {
         attendanceMarked: 0,
-        grades: [],
+        grades: toGradeRows(),
         followUp: [],
         attendance: shapeAttendanceTrend(new Map(), today, yearStartKey),
         reading: [],
@@ -168,19 +183,13 @@ export async function getTeacherBento(opts: TeacherOpts): Promise<TeacherBento> 
           : Promise.resolve([] as ReadingTrendRow[]),
       ]);
 
-      // Kinder first, then G1, G2 … G12 by number.
-      const gradeOrder = (type: string) =>
-        type === "KINDER" ? -1 : Number(type.replace(/\D/g, "")) || 99;
-      const byGrade = new Map<string, { aral: number; other: number }>();
       for (const l of learners) {
         const row = byGrade.get(l.gradeLevel.type) ?? { aral: 0, other: 0 };
         if (l.isAralLearner) row.aral += 1;
         else row.other += 1;
         byGrade.set(l.gradeLevel.type, row);
       }
-      const gradeRows = [...byGrade.entries()]
-        .sort(([a], [b]) => gradeOrder(a) - gradeOrder(b))
-        .map(([type, n]) => ({ name: gradeName(type), ...n }));
+      const gradeRows = toGradeRows();
 
       // ARAL learners only: attendance, reading levels and profiles are ARAL work.
       const absent: FollowUpLearner[] = [];

@@ -130,11 +130,14 @@ export async function getSchoolHeadBento(
         prisma.$queryRaw<
           { type: string; total: number; aral: number }[]
         >(Prisma.sql`
-            SELECT g."type"::text AS type, COUNT(*)::int AS total,
-                   COUNT(*) FILTER (WHERE l."isAralLearner")::int AS aral
-              FROM "Learner" l
-              JOIN "GradeLevel" g ON g."id" = l."gradeLevelId"
-             WHERE l."schoolId" = ${schoolId} AND ${ACTIVE_ENROLLED_LEARNER_SQL}
+            SELECT g."type"::text AS type, COUNT(l."id")::int AS total,
+                   COUNT(l."id") FILTER (WHERE l."isAralLearner")::int AS aral
+              FROM "GradeLevel" g
+              -- Every grade the school runs, at 0 when it has no learners.
+              LEFT JOIN "Learner" l
+                ON l."gradeLevelId" = g."id" AND l."schoolId" = ${schoolId}
+               AND ${ACTIVE_ENROLLED_LEARNER_SQL}
+             WHERE g."schoolId" = ${schoolId} AND g."deletedAt" IS NULL
                AND g."type" <> 'FLOATING'
              GROUP BY g."type"
              ORDER BY g."type"`),

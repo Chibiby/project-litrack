@@ -228,7 +228,8 @@ export function TeacherNewDashboard({
             </ProgressChart>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
+          {/* Same 2:1 split as the row above, so the columns line up. */}
+          <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <ChartCard
               title="Learners by grade"
               action={

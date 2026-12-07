@@ -18,7 +18,9 @@ import {
   Legend,
   Rectangle,
   type BarShapeProps,
+  type XAxisTickContentProps,
 } from "recharts";
+import { ZeroAwareTick } from "@/components/dashboard/zero-aware-tick";
 import { afterIntroHold, shouldPlayChartIntro } from "@/components/ui/count-up";
 import type { SectionStackRow } from "@/lib/school-head/school-stats";
 
@@ -132,6 +134,13 @@ export function StackedBarChart({
 }) {
   const last = series.length - 1;
   const intro = useChartIntro();
+  // A column whose series add up to 0 still gets a marker at the baseline, so
+  // a grade with no learners reads as "0", not as a missing grade.
+  const zero = new Set(
+    data
+      .filter((d) => series.every((s) => !Number(d[s.key])))
+      .map((d) => d.name),
+  );
   return (
     <div className="w-full" style={{ height }}>
       <IntroBox attach={intro.attach} ready={intro.ready}>
@@ -151,13 +160,17 @@ export function StackedBarChart({
             interval={0}
             tickLine={false}
             axisLine={false}
-            tick={{ ...AXIS_TICK, fontSize: 11 }}
+            tick={(props: XAxisTickContentProps) => (
+              <ZeroAwareTick {...props} isZero={zero.has(String(props.payload?.value))} fill={AXIS_TICK.fill} />
+            )}
           />
           <YAxis
             allowDecimals={false}
             tickLine={false}
             axisLine={false}
             width={40}
+            // All zero would leave one "0" tick; keep a scale to read against.
+            domain={[0, (max: number) => Math.max(max, 4)]}
             tick={{ ...AXIS_TICK, fontSize: 11 }}
           />
           <Tooltip
