@@ -201,7 +201,14 @@ export function GreetingIntro({
   }, []);
 
   return (
-    <div ref={ref} data-greeting-intro="" {...props}>
+    // Above the dashboard's cards (their grid is z-10): the big greeting
+    // reaches down over them while it shrinks into place (owner 2026-12-07).
+    <div
+      ref={ref}
+      data-greeting-intro=""
+      {...props}
+      className={["relative z-20", props.className].filter(Boolean).join(" ")}
+    >
       {children}
     </div>
   );
