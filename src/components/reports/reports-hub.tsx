@@ -401,105 +401,109 @@ export function ReportsHub({
     <div className="space-y-5">
       {/* No heading here: the shell's title block is the page's single <h1>. */}
 
-      {/* Which classes. Shown only when there is a real choice to make. */}
-      {hasClassFilters && (
-        <section
-          aria-label="Classes to include"
-          className="rounded-lg border border-border bg-card p-4"
-        >
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
-            {showYear && (
-              <Field label="School year" id="report-year">
-                <Select value={schoolYearId} onValueChange={setSchoolYearId}>
-                  <SelectTrigger id="report-year">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={ALL}>All school years</SelectItem>
-                    {schoolYears.map((y) => (
-                      <SelectItem key={y.id} value={y.id}>
-                        {y.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-            )}
+      {/* One card holds the class choice and the reports it applies to
+          (owner 2026-12-07), so the filter reads as part of every export. */}
+      <div className="rounded-lg border border-border bg-card">
+        {/* Which classes. Shown only when there is a real choice to make. */}
+        {hasClassFilters && (
+          <section
+            aria-label="Classes to include"
+            className="border-b border-border p-4"
+          >
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
+              {showYear && (
+                <Field label="School year" id="report-year">
+                  <Select value={schoolYearId} onValueChange={setSchoolYearId}>
+                    <SelectTrigger id="report-year">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={ALL}>All school years</SelectItem>
+                      {schoolYears.map((y) => (
+                        <SelectItem key={y.id} value={y.id}>
+                          {y.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </Field>
+              )}
 
-            {showGrade && (
-              <Field label="Grade" id="report-grade">
-                <Select
-                  value={gradeLevelId}
-                  onValueChange={(v) => {
-                    setGradeLevelId(v);
-                    // The chosen section may not belong to the new grade.
-                    setSectionId(ALL);
-                  }}
-                >
-                  <SelectTrigger id="report-grade">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={ALL}>All grades</SelectItem>
-                    {grades.map((g) => (
-                      <SelectItem key={g.id} value={g.id}>
-                        {g.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-            )}
+              {showGrade && (
+                <Field label="Grade" id="report-grade">
+                  <Select
+                    value={gradeLevelId}
+                    onValueChange={(v) => {
+                      setGradeLevelId(v);
+                      // The chosen section may not belong to the new grade.
+                      setSectionId(ALL);
+                    }}
+                  >
+                    <SelectTrigger id="report-grade">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={ALL}>All grades</SelectItem>
+                      {grades.map((g) => (
+                        <SelectItem key={g.id} value={g.id}>
+                          {g.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </Field>
+              )}
 
-            {showSection && (
-              <Field label="Section" id="report-section">
-                <Select value={sectionId} onValueChange={setSectionId}>
-                  <SelectTrigger id="report-section">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={ALL}>All sections</SelectItem>
-                    {visibleSections.map((s) => (
-                      <SelectItem key={s.id} value={s.id}>
-                        {sectionLabel(s)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-            )}
+              {showSection && (
+                <Field label="Section" id="report-section">
+                  <Select value={sectionId} onValueChange={setSectionId}>
+                    <SelectTrigger id="report-section">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={ALL}>All sections</SelectItem>
+                      {visibleSections.map((s) => (
+                        <SelectItem key={s.id} value={s.id}>
+                          {sectionLabel(s)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </Field>
+              )}
 
-            {narrowed && (
-              <Button type="button" variant="ghost" onClick={clearFilters}>
-                <X aria-hidden />
-                Clear
-              </Button>
-            )}
-          </div>
-          <p className="mt-3 text-xs text-muted-foreground" aria-live="polite">
-            Every report below covers:{" "}
-            <span className="font-medium text-foreground">{coverage}</span>
-          </p>
-        </section>
-      )}
+              {narrowed && (
+                <Button type="button" variant="ghost" onClick={clearFilters}>
+                  <X aria-hidden />
+                  Clear
+                </Button>
+              )}
+            </div>
+            <p className="mt-3 text-xs text-muted-foreground" aria-live="polite">
+              Every report below covers:{" "}
+              <span className="font-medium text-foreground">{coverage}</span>
+            </p>
+          </section>
+        )}
 
-      {/* The reports. One Export control each, the same as Division Summary. */}
-      <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-label="Reports">
-        {REPORT_CARDS.map((card) => (
-          <ReportCardItem
-            key={card.kind}
-            card={card}
-            lockReason={locks[card.kind]}
-            last={lastByKind.get(card.kind)}
-            format={format}
-            onFormat={setFormat}
-            busy={busy}
-            onExport={(dates, done) =>
-              run(card.kind, { ...classFilters, ...dates }, format, card.kind, done)
-            }
-          />
-        ))}
-      </ul>
+        {/* The reports. One Export control each, the same as Division Summary. */}
+        <ul className="grid gap-4 p-4 sm:grid-cols-2 xl:grid-cols-3" aria-label="Reports">
+          {REPORT_CARDS.map((card) => (
+            <ReportCardItem
+              key={card.kind}
+              card={card}
+              lockReason={locks[card.kind]}
+              last={lastByKind.get(card.kind)}
+              format={format}
+              onFormat={setFormat}
+              busy={busy}
+              onExport={(dates, done) =>
+                run(card.kind, { ...classFilters, ...dates }, format, card.kind, done)
+              }
+            />
+          ))}
+        </ul>
+      </div>
 
       {/* Recent downloads */}
       <section
