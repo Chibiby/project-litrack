@@ -47,7 +47,7 @@ export function TeacherDashboardSkeleton() {
         </div>
 
         <div className="min-w-0 xl:col-start-1 xl:row-start-2">
-          <AdminLearnerMixSkeleton columns="grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]" />
+          <AdminLearnerMixSkeleton />
         </div>
       </div>
 

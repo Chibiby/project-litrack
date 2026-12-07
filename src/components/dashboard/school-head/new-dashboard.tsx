@@ -109,9 +109,11 @@ export function SchoolHeadNewDashboard({
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
+      {/* Same layout as the teacher dashboard (owner 2026-12-07): the top row
+          splits evenly, the row below gives its chart two thirds, and below
+          xl the attention list sits between the two rows. */}
       <div className="relative z-10 grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="flex min-w-0 flex-col gap-4">
-          <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <div className="grid min-w-0 gap-4 lg:grid-cols-2 xl:col-start-1 xl:row-start-1">
             <IntroFade stage={1}>
             <Surface
               as="section"
@@ -245,7 +247,18 @@ export function SchoolHeadNewDashboard({
             </ProgressChart>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
+        <aside className="flex min-w-0 flex-col gap-4 xl:col-start-2 xl:row-span-2 xl:row-start-1">
+          <IntroFade stage={3}>
+            <SchoolAttentionPanel
+              items={attention}
+              iconClassName="border-transparent bg-warning-400 text-warning-950 shadow-sm dark:border-transparent dark:bg-warning-400"
+              className="xl:flex-1"
+              fillColumn
+            />
+          </IntroFade>
+        </aside>
+
+          <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:col-start-1 xl:row-start-2">
             <IntroFade stage={3}>
             <ChartCard
               title="Learners by grade"
@@ -343,18 +356,6 @@ export function SchoolHeadNewDashboard({
             </ChartCard>
             </IntroFade>
           </div>
-        </div>
-
-        <aside className="flex min-w-0 flex-col gap-4">
-          <IntroFade stage={3}>
-            <SchoolAttentionPanel
-              items={attention}
-              iconClassName="border-transparent bg-warning-400 text-warning-950 shadow-sm dark:border-transparent dark:bg-warning-400"
-              className="xl:flex-1"
-              fillColumn
-            />
-          </IntroFade>
-        </aside>
       </div>
 
       <div className="flex min-w-0 flex-col gap-4">

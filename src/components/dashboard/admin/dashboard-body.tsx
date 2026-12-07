@@ -65,16 +65,16 @@ export async function loadAdminDashboard({
         </Callout>
       ) : null}
 
+      {/* Same layout as the teacher dashboard (owner 2026-12-07): below xl the
+          attention list sits between the stats and the charts row. */}
       <div className="relative z-10 grid grid-cols-1 min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="flex min-w-0 flex-col gap-4">
-          {bento ? <AdminBentoStats bento={bento} /> : null}
+        {bento ? (
+          <div className="min-w-0 xl:col-start-1 xl:row-start-1">
+            <AdminBentoStats bento={bento} />
+          </div>
+        ) : null}
 
-          <Suspense fallback={<AdminLearnerMixSkeleton />}>
-            <AdminLearnerMixSection />
-          </Suspense>
-        </div>
-
-        <aside className="flex min-w-0 flex-col gap-4">
+        <aside className="flex min-w-0 flex-col gap-4 xl:col-start-2 xl:row-span-2 xl:row-start-1">
           {/* No calendar (owner 2026-11-29) and no Quick Actions (owner
               2026-12-07): Needs your attention fills the rail to the bottom of
               the row on desktop, so it leaves no empty space beside the stats. */}
@@ -87,6 +87,12 @@ export async function loadAdminDashboard({
             />
           </IntroFade>
         </aside>
+
+        <div className="min-w-0 xl:col-start-1 xl:row-start-2">
+          <Suspense fallback={<AdminLearnerMixSkeleton />}>
+            <AdminLearnerMixSection />
+          </Suspense>
+        </div>
       </div>
 
       <Suspense fallback={<AdminChartsSkeleton />}>

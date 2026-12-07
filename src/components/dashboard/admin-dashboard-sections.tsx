@@ -11,6 +11,7 @@ import { READING_TIERS } from "@/lib/dashboard/admin-bento-shape";
 import { ADMIN_ROUTES } from "@/lib/routes/admin";
 import { Button } from "@/components/ui/button";
 import { ChartCard } from "@/components/dashboard/chart-card";
+import { IntroFade } from "@/components/ui/intro-fade";
 import { AttendanceTrendCard } from "@/components/dashboard/admin/attendance-trend-card";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import {
@@ -48,7 +49,10 @@ export async function AdminChartsSection() {
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <AttendanceTrendCard trend={trend} />
+      <IntroFade stage={3}>
+        <AttendanceTrendCard trend={trend} />
+      </IntroFade>
+      <IntroFade stage={3}>
       <ChartCard
         title={`Reading levels by month${reading?.schoolYearLabel ? ` (S.Y. ${reading.schoolYearLabel})` : ""}`}
         className="min-w-0 rounded-lg"
@@ -66,6 +70,7 @@ export async function AdminChartsSection() {
           />
         )}
       </ChartCard>
+      </IntroFade>
     </div>
   );
 }
@@ -84,13 +89,6 @@ const MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Se
 function monthLabel(key: string): string {
   const [y, m] = key.split("-");
   return `${MONTH_SHORT[Number(m) - 1] ?? m} ${y}`;
-}
-
-/** Axis label: "Grade 3" → "G3", "Kinder" → "K". Local: the charts module is client-only. */
-function shortGradeLabel(label: string): string {
-  if (label === "Kinder") return "K";
-  const m = /^Grade (\d+)$/.exec(label);
-  return m ? `G${m[1]}` : label;
 }
 
 /**
@@ -117,14 +115,16 @@ export async function AdminLearnerMixSection() {
 
   const grades = (summary?.byGrade ?? [])
     .filter((g) => g.grade !== "UNASSIGNED")
-    .map((g) => ({ name: shortGradeLabel(g.label), aral: g.aral, other: g.count - g.aral }));
+    // Full grade names, as on the teacher dashboard; the axis shortens them
+    // to "K" / "G3" when the columns are narrow (ZeroAwareTick).
+    .map((g) => ({ name: g.label, aral: g.aral, other: g.count - g.aral }));
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
 
-      {/* One-up at xl, where the attention rail narrows this column; two-up
-          again at 2xl once it is wide enough for a table beside a chart. */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
+      {/* The chart takes two thirds, as on the teacher dashboard (owner 2026-12-07). */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <IntroFade stage={3}>
         <ChartCard
           title="Learners by grade"
           action={
@@ -132,7 +132,9 @@ export async function AdminLearnerMixSection() {
               <PrefetchLink href={ADMIN_ROUTES.learners}>View all</PrefetchLink>
             </Button>
           }
-          className="min-w-0 rounded-lg"
+          className="flex min-w-0 flex-col rounded-lg"
+          // The chart fills the card to the bottom, as tall as the list beside it.
+          contentClassName="min-h-[304px] flex-1 p-5"
         >
           {grades.length === 0 ? (
             <EmptyState
@@ -143,7 +145,7 @@ export async function AdminLearnerMixSection() {
           ) : (
             <StackedBarChart
               data={grades}
-              height={264}
+              height="100%"
               series={[
                 { key: "other", label: "Non-ARAL", color: "hsl(222 80% 42%)" },
                 { key: "aral", label: "ARAL", color: "hsl(var(--primary))" },
@@ -151,6 +153,8 @@ export async function AdminLearnerMixSection() {
             />
           )}
         </ChartCard>
+        </IntroFade>
+        <IntroFade stage={3}>
         <ChartCard
           title="Most ARAL learners per tutor"
           action={
@@ -173,6 +177,7 @@ export async function AdminLearnerMixSection() {
             <TutorLoadList rows={aralLoad} />
           )}
         </ChartCard>
+        </IntroFade>
       </div>
     </div>
   );

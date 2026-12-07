@@ -40,10 +40,10 @@ export function AdminBentoStats({ bento }: { bento: AdminBento }) {
   const complianceHref = (flag: string) =>
     `${ADMIN_ROUTES.divisionSummaryFacet("compliance")}?flag=${flag}`;
 
-  // The enrolled box takes the wider share; the compliance rows are compact
-  // enough for a third (owner 2026-11-29).
+  // The enrolled box and the progress chart split the row evenly, as on the
+  // teacher dashboard (owner 2026-12-07).
   return (
-    <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+    <div className="grid min-w-0 gap-4 lg:grid-cols-2">
       <IntroFade stage={1}>
       <Surface as="section" aria-labelledby="bento-enrolled" className="flex min-w-0 flex-col gap-4 p-4 sm:p-5">
         <div className="flex items-start justify-between gap-3">

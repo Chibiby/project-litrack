@@ -63,9 +63,9 @@ export function ComplianceTilesSkeleton() {
 
 /** Learners by grade beside the ARAL load list (`AdminLearnerMixSection`). */
 export function AdminLearnerMixSkeleton({
-  columns = "grid-cols-1 lg:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2",
+  columns = "grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]",
 }: {
-  /** The row's grid columns; the teacher dashboard uses a 2:1 split. */
+  /** The row's grid columns: the chart takes two thirds on every dashboard (owner 2026-12-07). */
   columns?: string;
 }) {
   return (
@@ -104,15 +104,14 @@ export function AdminDashboardSkeleton() {
       <PageTitleSkeleton variant="greeting" />
 
       <div className="relative z-10 grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="flex min-w-0 flex-col gap-4">
-          <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-            <EnrolledBoxSkeleton />
-            <ComplianceTilesSkeleton />
-          </div>
-          <AdminLearnerMixSkeleton />
+        {/* Same layout as the dashboards (owner 2026-12-07): even top row,
+            attention between the rows below xl, a 2:1 row under it. */}
+        <div className="grid min-w-0 gap-4 lg:grid-cols-2 xl:col-start-1 xl:row-start-1">
+          <EnrolledBoxSkeleton />
+          <ComplianceTilesSkeleton />
         </div>
 
-        <div className="flex min-w-0 flex-col gap-4 xl:-mt-4">
+        <div className="flex min-w-0 flex-col gap-4 xl:col-start-2 xl:row-span-2 xl:row-start-1">
           <Surface as="section" className="rounded-lg p-4 sm:p-5 xl:flex-1">
             <div className="flex items-center gap-3">
               <Skeleton className="size-10 rounded-md" />
@@ -120,6 +119,10 @@ export function AdminDashboardSkeleton() {
             </div>
             <Skeleton className="mt-4 h-12 w-full" />
           </Surface>
+        </div>
+
+        <div className="min-w-0 xl:col-start-1 xl:row-start-2">
+          <AdminLearnerMixSkeleton />
         </div>
       </div>
 
