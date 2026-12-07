@@ -196,7 +196,13 @@ export default async function AralMosyPage({ searchParams }: PageProps) {
     hideTitle: true,
   } as const;
 
-  const schoolYear = await getActiveSchoolYear(schoolId);
+  // Independent reads, started together: each was a database round trip that
+  // waited for the one before it.
+  const [schoolYear, mosyAccess, locked] = await Promise.all([
+    getActiveSchoolYear(schoolId),
+    isSuperAdmin ? null : resolveMosyAccess({ id: user.id, role: user.role, schoolId }),
+    isMosySubmissionLockedForDisplay(),
+  ]);
   if (!schoolYear) {
     return (
       <AppShell framed {...shellProps}>
@@ -219,8 +225,8 @@ export default async function AralMosyPage({ searchParams }: PageProps) {
   // A Super Admin advises nothing and sees the whole school; a teacher sees only
   // the sections they advise, and volunteers/floating/no-advisory are refused.
   let sectionIds: string[] | null = null;
-  if (!isSuperAdmin) {
-    const access = await resolveMosyAccess({ id: user.id, role: user.role, schoolId });
+  if (mosyAccess) {
+    const access = mosyAccess;
     if (!access.ok) {
       return (
         <AppShell framed {...shellProps}>
@@ -239,7 +245,6 @@ export default async function AralMosyPage({ searchParams }: PageProps) {
     sectionIds = access.sectionIds;
   }
 
-  const locked = await isMosySubmissionLockedForDisplay();
 
   const status = parseMosyStatus(sp.status);
   const q = (sp.q ?? "").trim();

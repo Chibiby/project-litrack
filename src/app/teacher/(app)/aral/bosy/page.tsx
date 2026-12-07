@@ -194,7 +194,12 @@ export default async function AralBosyPage({ searchParams }: PageProps) {
     <AralPageHero eyebrow={TITLE} eyebrowIcon={ClipboardList} title={TITLE} subtitle={SUBTITLE} />
   );
 
-  const schoolYear = await getActiveSchoolYear(schoolId);
+  // Independent reads, started together: each was a database round trip that
+  // waited for the one before it.
+  const [schoolYear, mosyAccess] = await Promise.all([
+    getActiveSchoolYear(schoolId),
+    isSuperAdmin ? null : resolveMosyAccess({ id: user.id, role: user.role, schoolId }),
+  ]);
   if (!schoolYear) {
     return (
       <AppShell framed {...shellProps}>
@@ -212,8 +217,8 @@ export default async function AralBosyPage({ searchParams }: PageProps) {
   // Same gate and scope as the MOSY Report: a teacher sees only the sections
   // they advise; volunteers, floating and no-advisory teachers are refused.
   let sectionIds: string[] | null = null;
-  if (!isSuperAdmin) {
-    const access = await resolveMosyAccess({ id: user.id, role: user.role, schoolId });
+  if (mosyAccess) {
+    const access = mosyAccess;
     if (!access.ok) {
       return (
         <AppShell framed {...shellProps}>
