@@ -158,14 +158,10 @@ describe("AralTermGradesGridForm — Grade 1 letter marks", () => {
   });
 });
 
-describe("AralTermGradesGridForm — letter-mark legend", () => {
-  it("G1: lists all five marks under the sheet", () => {
+describe("AralTermGradesGridForm — no letter-mark legend (owner 2026-12-07)", () => {
+  it("G1: shows no legend under the sheet", () => {
     renderGrid();
-    for (const mark of ["ADVANCING", "BENCHMARKING", "CONNECTING", "DEVELOPING", "EMERGING"] as const) {
-      // Outside the table: the legend sits below it, so a match here is the
-      // legend rather than a cell's selected value.
-      expect(screen.getAllByText(termMarkText(mark)).length).toBeGreaterThan(0);
-    }
+    expect(screen.queryByText(termMarkText("ADVANCING"))).toBeNull();
   });
 
   it("G3: shows no letter legend", () => {

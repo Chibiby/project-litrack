@@ -38,7 +38,6 @@ import {
 import { LearnerListFooter } from "@/components/learners/learner-list-footer";
 import { ReadingLevelStatCards } from "@/components/aral/reading-level-stat-cards";
 import type { StatTone } from "@/components/dashboard/teacher/stat-cards";
-import { ReadingLevelLegend } from "@/components/aral/reading-level-legend";
 import { fetchAralReadingLevelForMonth } from "@/lib/actions/aral-grid";
 import { callAction } from "@/lib/ui/call-action";
 import { toastFailure } from "@/lib/ui/toast-failure";
@@ -604,10 +603,6 @@ export function AralMonthlyReadingLevelPanel({
               </span>
             </div>
           )}
-
-          <div className="px-4">
-            <ReadingLevelLegend gradeType={gradeType} />
-          </div>
 
           <LearnerListFooter
             basePath={basePath}

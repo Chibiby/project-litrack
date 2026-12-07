@@ -691,28 +691,10 @@ export const AralTermGradesGridForm = forwardRef<AralTermGradesGridFormHandle, P
           </ul>
         </div>
 
-        {scale === "LETTER" && <TermMarkLegend />}
       </div>
     );
   }
 );
-
-/** The five letter marks and their colour, once per LETTER-scale grid. */
-function TermMarkLegend() {
-  return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-border/60 px-4 py-3 text-xs text-muted-foreground">
-      {TERM_MARK_OPTIONS.map((option) => (
-        <span key={option.value} className="inline-flex items-center gap-1.5">
-          <span
-            className={cn("size-2.5 shrink-0 rounded-full", TERM_MARK_TONE[option.value].dot)}
-            aria-hidden
-          />
-          <span className={TERM_MARK_TONE[option.value].text}>{termMarkText(option.value)}</span>
-        </span>
-      ))}
-    </div>
-  );
-}
 
 /**
  * The phone row: number, name, the five-subject block, the chevron. The block

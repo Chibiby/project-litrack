@@ -35,7 +35,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { addDays, formatLocalDateKey, parseLocalDateKey, schoolToday } from "@/lib/date-keys";
-import { cn } from "@/lib/utils";
 import { saveAralWeeklyAttendance } from "@/lib/actions/attendance";
 import { callAction } from "@/lib/ui/call-action";
 import { toastFailure } from "@/lib/ui/toast-failure";
@@ -44,8 +43,6 @@ import { useAutosave } from "@/lib/ui/use-autosave";
 import { AutosaveStatusLine } from "@/components/aral/autosave-status";
 import { AttendanceGridRow } from "@/components/forms/aral-weekly-attendance-grid-row";
 import {
-  CELL_LETTER,
-  CELL_TONE,
   DETAILS_MAX,
   FRIDAY_LOCK_REASON,
   REASON_OPTIONS,
@@ -751,13 +748,6 @@ export const AralWeeklyAttendanceGridForm = forwardRef<
       </div>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/60 p-4 text-sm text-muted-foreground">
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <Legend status="PRESENT" label="Present" />
-          <Legend status="ABSENT" label="Absent" />
-          <Legend status="EXCUSED" label="Excused" />
-          <Legend status="" label="No Class" />
-        </span>
-        <span aria-hidden className="hidden h-4 w-px bg-border sm:block" />
         <span className="rounded-full bg-muted px-2.5 py-1 font-medium text-foreground">
           Summary ({learners.length} learner{learners.length === 1 ? "" : "s"})
         </span>
@@ -928,19 +918,3 @@ function BulkItem({ label, onClick }: { label: string; onClick: () => void }) {
   );
 }
 
-function Legend({ status, label }: { status: CellStatus; label: string }) {
-  return (
-    <span className="flex items-center gap-1.5">
-      <span
-        className={cn(
-          "inline-flex h-5 w-5 items-center justify-center rounded border text-xs font-semibold",
-          CELL_TONE[status]
-        )}
-        aria-hidden
-      >
-        {CELL_LETTER[status]}
-      </span>
-      {label}
-    </span>
-  );
-}
