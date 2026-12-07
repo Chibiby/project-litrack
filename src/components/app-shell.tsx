@@ -8,6 +8,7 @@ import { useSidebarExpanded } from "@/hooks/use-sidebar-expanded";
 import { CONTENT_OFFSET_CLASS } from "@/lib/sidebar-layout";
 import { APP_RAY_PALETTE, LightRays } from "@/components/ui/light-rays";
 import { Snowfall } from "@/components/ui/snowfall";
+import { SnowScrollTempo } from "@/components/ui/snow-scroll-tempo";
 import { cn } from "@/lib/utils";
 import { PageFrame } from "@/components/shell/page-frame";
 import type { UserRole } from "@prisma/client";
@@ -176,6 +177,9 @@ function AppShellFallback({
             {children}
           </main>
         </div>
+        {/* Most of the snow falls in front, over the sidebar too, as in RoleShell. */}
+        <Snowfall layer="front" className="fixed inset-0 z-[45]" />
+        <SnowScrollTempo />
       </div>
     </NavPathProvider>
   );

@@ -14,6 +14,7 @@ import type { NavBadges } from "@/lib/nav/nav-config";
 import { CONTENT_OFFSET_CLASS } from "@/lib/sidebar-layout";
 import { APP_RAY_PALETTE, LightRays } from "@/components/ui/light-rays";
 import { Snowfall } from "@/components/ui/snowfall";
+import { SnowScrollTempo } from "@/components/ui/snow-scroll-tempo";
 import { cn } from "@/lib/utils";
 import type { UserRole } from "@prisma/client";
 import { TeacherPresenceHeartbeat } from "@/components/presence/teacher-presence-heartbeat";
@@ -200,6 +201,13 @@ export function RoleShell({
               {children}
             </div>
           </div>
+
+          {/* Most of the snow falls in front (owner 2026-12-07): over the cards,
+              the header and the sidebar (z-40), under menus, dialogs and
+              toasts (z-50). Outside the content panel, whose isolate would
+              otherwise keep it under the sidebar. */}
+          <Snowfall layer="front" className="fixed inset-0 z-[45]" />
+          <SnowScrollTempo />
 
           {/* Outside the offset wrapper: the widget is fixed to the viewport, so
               it must not sit inside a node whose margin animates with the rail.

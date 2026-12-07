@@ -37,22 +37,47 @@ function seededRandom(seed: number): () => number {
   };
 }
 
-const SNOW_COUNT = 140;
+const SNOW_COUNT = 131;
 const FLAKE_COUNT = 16;
+/**
+ * A very few bigger snowflakes (owner 2026-12-07), taken from the dots so the
+ * total stays 156 and the cost the same. They sit "nearest", so they fall fastest.
+ */
+const MEDIUM_FLAKE_COUNT = 6;
+const LARGE_FLAKE_COUNT = 3;
+const TOTAL = SNOW_COUNT + FLAKE_COUNT + MEDIUM_FLAKE_COUNT + LARGE_FLAKE_COUNT;
+
+type Tier = "dot" | "small" | "medium" | "large";
+
+function tierOf(id: number): Tier {
+  if (id < SNOW_COUNT) return "dot";
+  if (id < SNOW_COUNT + FLAKE_COUNT) return "small";
+  if (id < TOTAL - LARGE_FLAKE_COUNT) return "medium";
+  return "large";
+}
+
+/** Fall time (seconds) as min + spread, size (px) as min + spread, opacity as min + spread. */
+const STAR_TIERS = {
+  small: { fall: [32, 14], size: [8, 5], opacity: [0.45, 0.2] },
+  medium: { fall: [24, 6], size: [15, 4], opacity: [0.45, 0.15] },
+  large: { fall: [18, 4], size: [22, 6], opacity: [0.4, 0.15] },
+} as const;
 
 function createSnow(): Flake[] {
   const random = seededRandom(0x5e0f);
-  return Array.from({ length: SNOW_COUNT + FLAKE_COUNT }, (_, id) => {
-    const star = id >= SNOW_COUNT;
+  return Array.from({ length: TOTAL }, (_, id) => {
+    const tier = tierOf(id);
+    const star = tier !== "dot";
     // Bigger dots sit "nearer": they fall faster.
     const depth = random();
+    const t = star ? STAR_TIERS[tier] : null;
     // Slow and light (owner 2026-12-03): 22-46s to cross the screen.
-    const fall = star ? 32 + random() * 14 : 22 + (1 - depth) * 24;
+    const fall = t ? t.fall[0] + random() * t.fall[1] : 22 + (1 - depth) * 24;
     return {
       id,
       left: random() * 100,
-      size: star ? 8 + random() * 5 : 1.5 + depth * 3,
-      opacity: star ? 0.45 + random() * 0.2 : 0.3 + depth * 0.35,
+      size: t ? t.size[0] + random() * t.size[1] : 1.5 + depth * 3,
+      opacity: t ? t.opacity[0] + random() * t.opacity[1] : 0.3 + depth * 0.35,
       fall,
       delay: -random() * fall,
       sway: 12 + random() * 28,
@@ -63,6 +88,18 @@ function createSnow(): Flake[] {
 }
 
 const SNOW = createSnow();
+
+/**
+ * Snow falls on both sides of the page (owner 2026-12-07): 70% of the flakes
+ * in front of the cards, 30% behind them, the same flakes and count as before,
+ * split. Splitting by the last digit of the id keeps both layers evenly spread. Front flakes
+ * also cost less: a frosted card re-blurs only what moves behind it.
+ */
+const FRONT_SHARE = 7; // of every 10
+const LAYERS = {
+  front: SNOW.filter((f) => f.id % 10 < FRONT_SHARE),
+  back: SNOW.filter((f) => f.id % 10 >= FRONT_SHARE),
+} as const;
 
 function SnowflakeShape({ size }: { size: number }) {
   return (
@@ -85,13 +122,20 @@ function SnowflakeShape({ size }: { size: number }) {
   );
 }
 
-export function Snowfall({ className }: { className?: string }) {
+export function Snowfall({
+  className,
+  layer = "back",
+}: {
+  className?: string;
+  /** Which share of the flakes this layer draws: behind the page or over it. */
+  layer?: "back" | "front";
+}) {
   return (
     <div
       aria-hidden
       className={cn("snowfall pointer-events-none absolute inset-0 overflow-hidden", className)}
     >
-      {SNOW.map((f) => (
+      {LAYERS[layer].map((f) => (
         <span
           key={f.id}
           className="snow-fall absolute -top-6 block"
