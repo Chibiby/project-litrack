@@ -130,7 +130,8 @@ export function StackedBarChart({
 }: {
   data: StackedPoint[];
   series: StackedSeries[];
-  height?: number;
+  /** Pixels, or "100%" to fill a parent with a definite height. */
+  height?: number | string;
 }) {
   const last = series.length - 1;
   const intro = useChartIntro();

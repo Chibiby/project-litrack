@@ -159,7 +159,7 @@ export function SchoolHeadNewDashboard({
                 </Button>
               </div>
               <div className="glass-card rounded-xl border p-2.5 shadow-card">
-                <p className="px-1 pb-2 text-xs font-medium text-muted-foreground">
+                <p className="px-1 pb-3.5 text-xs font-medium text-muted-foreground">
                   ARAL
                 </p>
                 <div className="grid grid-cols-3 gap-2">
@@ -259,7 +259,9 @@ export function SchoolHeadNewDashboard({
                   <PrefetchLink href={hrefs.learners}>View all</PrefetchLink>
                 </Button>
               }
-              className="min-w-0 rounded-lg"
+              className="flex min-w-0 flex-col rounded-lg"
+              // The chart fills the card to the bottom, as tall as the list beside it.
+              contentClassName="min-h-[304px] flex-1 p-5"
             >
               {!bento || bento.grades.length === 0 ? (
                 <EmptyState
@@ -270,7 +272,7 @@ export function SchoolHeadNewDashboard({
               ) : (
                 <StackedBarChart
                   data={bento.grades}
-                  height={264}
+                  height="100%"
                   series={[
                     {
                       key: "other",
