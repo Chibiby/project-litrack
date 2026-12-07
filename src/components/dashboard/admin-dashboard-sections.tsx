@@ -8,7 +8,9 @@ import {
   type AralLoadRow,
 } from "@/lib/dashboard/admin-bento";
 import { READING_TIERS } from "@/lib/dashboard/admin-bento-shape";
-import { ADMIN_ROUTES } from "@/lib/routes/admin";
+import type { AdminScope } from "@/lib/auth/admin-scope";
+import { DIVISION_SCOPE } from "@/lib/dashboard/admin-fence";
+import { DIVISION_DASHBOARD_LINKS, type AdminDashboardLinks } from "@/lib/dashboard/admin-links";
 import { Button } from "@/components/ui/button";
 import { ChartCard } from "@/components/dashboard/chart-card";
 import { IntroFade } from "@/components/ui/intro-fade";
@@ -31,13 +33,13 @@ import {
  * actions live in `src/components/dashboard/admin/dashboard-body.tsx`.
  */
 
-export async function AdminChartsSection() {
+export async function AdminChartsSection({ scope = DIVISION_SCOPE }: { scope?: AdminScope } = {}) {
   const [activity, reading] = await Promise.all([
-    getAdminActivitySeries().catch((err) => {
+    getAdminActivitySeries(scope).catch((err) => {
       console.error("[AdminChartsSection] failed to load attendance:", err);
       return null;
     }),
-    getReadingLevelTrend().catch((err) => {
+    getReadingLevelTrend(scope).catch((err) => {
       console.error("[AdminChartsSection] failed to load reading levels:", err);
       return null;
     }),
@@ -101,13 +103,16 @@ const ARAL_LOAD_ROWS = 30;
  * Learners by grade, and the schools carrying the most ARAL learners per
  * tutor. IP figures live on Management → IP Learners.
  */
-export async function AdminLearnerMixSection() {
+export async function AdminLearnerMixSection({
+  scope = DIVISION_SCOPE,
+  links = DIVISION_DASHBOARD_LINKS,
+}: { scope?: AdminScope; links?: AdminDashboardLinks } = {}) {
   const [aralLoad, summary] = await Promise.all([
-    getAralLoadBySchool(ARAL_LOAD_ROWS).catch((err) => {
+    getAralLoadBySchool(ARAL_LOAD_ROWS, scope).catch((err) => {
       console.error("[AdminLearnerMixSection] failed to load ARAL load:", err);
       return [] as AralLoadRow[];
     }),
-    getLearnersSummary().catch((err) => {
+    getLearnersSummary(scope.kind === "districts" ? { districts: scope.districts } : {}).catch((err) => {
       console.error("[AdminLearnerMixSection] failed to load learners:", err);
       return null;
     }),
@@ -129,7 +134,7 @@ export async function AdminLearnerMixSection() {
           title="Learners by grade"
           action={
             <Button asChild size="sm" variant="outline" className="rounded-full border-transparent bg-card shadow-sm hover:bg-muted lg:h-9">
-              <PrefetchLink href={ADMIN_ROUTES.learners}>View all</PrefetchLink>
+              <PrefetchLink href={links.learners}>View all</PrefetchLink>
             </Button>
           }
           className="flex min-w-0 flex-col rounded-lg"
@@ -159,7 +164,7 @@ export async function AdminLearnerMixSection() {
           title="Most ARAL learners per tutor"
           action={
             <Button asChild size="sm" variant="outline" className="rounded-full border-transparent bg-card shadow-sm hover:bg-muted lg:h-9">
-              <PrefetchLink href={ADMIN_ROUTES.aralTeachers}>Tutors</PrefetchLink>
+              <PrefetchLink href={links.aralTutors}>Tutors</PrefetchLink>
             </Button>
           }
           className="min-w-0 rounded-lg"

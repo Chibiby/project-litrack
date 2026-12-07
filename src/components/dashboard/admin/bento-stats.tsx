@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import { CountUp, type IntroStage } from "@/components/ui/count-up";
 import { IntroBar } from "@/components/ui/intro-bar";
 import { IntroFade } from "@/components/ui/intro-fade";
-import { ADMIN_ROUTES } from "@/lib/routes/admin";
+import { DIVISION_DASHBOARD_LINKS, type AdminDashboardLinks } from "@/lib/dashboard/admin-links";
 import type { GrowthChip } from "@/lib/dashboard/admin-bento-shape";
 import type { AdminBento } from "@/lib/dashboard/admin-bento";
 import { cn } from "@/lib/utils";
@@ -31,14 +31,21 @@ import { EnrolledExportButton, SchoolYearPicker } from "./bento-controls";
  * figure carries a "vs last week" chip from the daily snapshot
  * (`src/lib/dashboard/admin-bento.ts`).
  */
-export function AdminBentoStats({ bento }: { bento: AdminBento }) {
+export function AdminBentoStats({
+  bento,
+  links = DIVISION_DASHBOARD_LINKS,
+}: {
+  bento: AdminBento;
+  /** Which portal the cards open (Division or District Admin). */
+  links?: AdminDashboardLinks;
+}) {
   const { counts, chips, schoolYear, isCurrent } = bento;
   const perTutor = bento.learnersPerTutor;
   // What a figure without a chip says instead.
   // The snapshot starts with this release, so the first week has no chips.
   const noChip = isCurrent ? "No trend yet" : schoolYear ? `End of S.Y. ${schoolYear}` : "";
   const complianceHref = (flag: string) =>
-    `${ADMIN_ROUTES.divisionSummaryFacet("compliance")}?flag=${flag}`;
+    `${links.summaryFacet("compliance")}?flag=${flag}`;
 
   // The enrolled box and the progress chart split the row evenly, as on the
   // teacher dashboard (owner 2026-12-07).
@@ -65,7 +72,7 @@ export function AdminBentoStats({ bento }: { bento: AdminBento }) {
             asChild
             className="min-w-28 max-w-44 flex-1 rounded-full shadow-sm"
           >
-            <Link href={ADMIN_ROUTES.learners}>
+            <Link href={links.learners}>
               <Settings2 aria-hidden />
               Manage
             </Link>
@@ -114,7 +121,7 @@ export function AdminBentoStats({ bento }: { bento: AdminBento }) {
           total={bento.checkedSchools}
           chip={chips.completeDataSchools}
           fallback={noChip}
-          href={ADMIN_ROUTES.divisionSummaryFacet("full-compliance")}
+          href={links.summaryFacet("full-compliance")}
         />
         <ComplianceRow
           title="Active schools"
@@ -123,7 +130,7 @@ export function AdminBentoStats({ bento }: { bento: AdminBento }) {
           value={bento.schools.active}
           total={bento.schools.live}
           fallback={inactiveLine(bento.schools.live - bento.schools.active)}
-          href={ADMIN_ROUTES.schools}
+          href={links.schools}
         />
         <ComplianceRow
           title="Not updated"

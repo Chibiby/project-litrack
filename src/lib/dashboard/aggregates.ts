@@ -17,6 +17,8 @@ import { SCHOOL_HEAD_ROUTES } from "@/lib/routes/school-head";
 import { demoSchoolFilter } from "@/lib/settings/system-settings";
 import { completeAssessmentWhereForGrades } from "@/lib/reading/policy";
 import { ACTIVE_ENROLLED_LEARNER } from "@/lib/learners/population";
+import type { AdminScope } from "@/lib/auth/admin-scope";
+import { DIVISION_SCOPE, dashboardFence } from "@/lib/dashboard/admin-fence";
 import {
   adminDashboard,
   schoolsList,
@@ -73,11 +75,12 @@ export function adminPopulationScope(demoVisible: boolean): {
  * count is filtered, not only the school ones — a demo School Head inflating
  * `schoolHeadCount` is the same untruth in a smaller font.
  */
-export async function getAdminMetricCounts() {
-  // Admin views never list or count the demo tenant, demo session or not (owner
-  // decision 2026-11-27): it belongs to Page Test Lab and the demo accounts only.
-  const demoVisible = false;
-  const { schoolScope, viaSchool } = adminPopulationScope(demoVisible);
+export async function getAdminMetricCounts(scope: AdminScope = DIVISION_SCOPE) {
+  // Admin views never list or count the demo tenant (owner decision
+  // 2026-11-27); the fence decides, the same one every dashboard read uses.
+  const fence = await dashboardFence(scope);
+  const schoolScope = fence.schoolWhere;
+  const viaSchool = { school: fence.schoolWhere };
   return cachedQuery(
     async () => {
       const [
@@ -90,9 +93,9 @@ export async function getAdminMetricCounts() {
         aralCount,
         pendingTeacherApprovals,
       ] = await Promise.all([
-        prisma.school.count({ where: { deletedAt: null, ...schoolScope } }),
-        prisma.school.count({ where: { deletedAt: null, isActive: true, ...schoolScope } }),
-        prisma.school.count({ where: { deletedAt: null, isActive: false, ...schoolScope } }),
+        prisma.school.count({ where: schoolScope }),
+        prisma.school.count({ where: { AND: [schoolScope, { isActive: true }] } }),
+        prisma.school.count({ where: { AND: [schoolScope, { isActive: false }] } }),
         prisma.user.count({ where: { role: "SCHOOL_HEAD", deletedAt: null, ...viaSchool } }),
         prisma.user.count({
           where: { role: "TEACHER", deletedAt: null, isActive: true, ...viaSchool },
@@ -126,7 +129,7 @@ export async function getAdminMetricCounts() {
       };
     },
     {
-      keyParts: ["admin-metric-counts", `demo:${demoVisible}`],
+      keyParts: ["admin-metric-counts", "demo:false", fence.key],
       tags: [adminDashboard],
       revalidate: ADMIN_DASHBOARD_TTL,
     }
@@ -147,13 +150,11 @@ export async function getAdminMetricCounts() {
  * Attendance saves do not bust `adminDashboard`; the series refreshes at the
  * `aggregate` profile's TTL, which is fine for a day-bucketed trend.
  */
-export async function getAdminActivitySeries() {
-  // Admin views never list or count the demo tenant, demo session or not (owner
-  // decision 2026-11-27): it belongs to Page Test Lab and the demo accounts only.
-  const demoVisible = false;
-  const viaLearnerSchool = demoVisible
-    ? {}
-    : ({ learner: { school: { isDemo: false } } } as const);
+export async function getAdminActivitySeries(scope: AdminScope = DIVISION_SCOPE) {
+  // Admin views never list or count the demo tenant (owner decision
+  // 2026-11-27); the fence decides, the same one every dashboard read uses.
+  const fence = await dashboardFence(scope);
+  const viaLearnerSchool = { learner: { school: fence.schoolWhere } };
   return cachedQuery(
     async () => {
       const today = schoolToday();
@@ -164,8 +165,7 @@ export async function getAdminActivitySeries() {
                to_char(MIN(sy."startDate"), 'YYYY-MM-DD') AS start
           FROM "SchoolYear" sy
           JOIN "School" s ON s."id" = sy."schoolId"
-         WHERE sy."isActive" = true AND s."deletedAt" IS NULL
-               ${demoVisible ? Prisma.empty : Prisma.sql`AND s."isDemo" = false`}
+         WHERE sy."isActive" = true AND s."deletedAt" IS NULL ${fence.sql}
          GROUP BY sy."label"`);
       const current = pickCurrentSchoolYear(
         years.map((y) => ({ label: y.label, schools: Number(y.schools) }))
@@ -197,8 +197,8 @@ export async function getAdminActivitySeries() {
     },
     {
       keyParts: [
-        "admin-activity-series-v6",
-        `demo:${demoVisible}`,
+        "admin-activity-series-v7",
+        fence.key,
         // The window above ends at `schoolToday()`; the key is derived
         // from the same call, so it can never name a different day than the
         // window it caches. Admin-scoped read — no tenant discriminator exists

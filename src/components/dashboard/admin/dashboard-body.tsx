@@ -2,6 +2,9 @@ import { Suspense, type ReactNode } from "react";
 import { getAdminMetricCounts } from "@/lib/dashboard/aggregates";
 import { getAdminBento, type AdminBento } from "@/lib/dashboard/admin-bento";
 import { formatLocalDateKey, schoolToday } from "@/lib/date-keys";
+import type { AdminScope } from "@/lib/auth/admin-scope";
+import { DIVISION_SCOPE } from "@/lib/dashboard/admin-fence";
+import { DIVISION_DASHBOARD_LINKS, type AdminDashboardLinks } from "@/lib/dashboard/admin-links";
 import { teacherBannerSrc } from "@/lib/dashboard/banner";
 import { Callout } from "@/components/ui/callout";
 import { IntroFade } from "@/components/ui/intro-fade";
@@ -25,16 +28,24 @@ import { AdminBentoStats } from "./bento-stats";
 export async function loadAdminDashboard({
   firstName,
   schoolYear,
+  scope = DIVISION_SCOPE,
+  links = DIVISION_DASHBOARD_LINKS,
+  subtitle = "Here's how every school is doing today.",
 }: {
   firstName: string;
   /** The School Year picker's choice (`?sy=`); the current year when absent or unknown. */
   schoolYear?: string | null;
+  /** Whose schools every figure counts: the division, or a District Admin's districts. */
+  scope?: AdminScope;
+  /** Which portal the cards and rows open. */
+  links?: AdminDashboardLinks;
+  subtitle?: string;
 }): Promise<{ hero: ReactNode; body: ReactNode }> {
   let metrics: Awaited<ReturnType<typeof getAdminMetricCounts>> | null = null;
   let bento: AdminBento | null = null;
   const [metricsResult, bentoResult] = await Promise.allSettled([
-    getAdminMetricCounts(),
-    getAdminBento(schoolYear),
+    getAdminMetricCounts(scope),
+    getAdminBento(schoolYear, scope),
   ]);
   if (metricsResult.status === "fulfilled") metrics = metricsResult.value;
   else console.error("[loadAdminDashboard] failed to load:", metricsResult.reason);
@@ -50,7 +61,7 @@ export async function loadAdminDashboard({
       bannerSrc={teacherBannerSrc(null)}
       art={false}
       wave={false}
-      subtitle="Here's how every school is doing today."
+      subtitle={subtitle}
     />
   );
 
@@ -70,7 +81,7 @@ export async function loadAdminDashboard({
       <div className="relative z-10 grid grid-cols-1 min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
         {bento ? (
           <div className="min-w-0 xl:col-start-1 xl:row-start-1">
-            <AdminBentoStats bento={bento} />
+            <AdminBentoStats bento={bento} links={links} />
           </div>
         ) : null}
 
@@ -80,7 +91,7 @@ export async function loadAdminDashboard({
               the row on desktop, so it leaves no empty space beside the stats. */}
           <IntroFade stage={3}>
             <SchoolAttentionPanel
-              items={buildAdminAttention(metrics)}
+              items={buildAdminAttention(metrics, links)}
               iconClassName="border-transparent bg-warning-400 text-warning-950 shadow-sm dark:border-transparent dark:bg-warning-400"
               className="xl:flex-1"
               fillColumn
@@ -90,13 +101,13 @@ export async function loadAdminDashboard({
 
         <div className="min-w-0 xl:col-start-1 xl:row-start-2">
           <Suspense fallback={<AdminLearnerMixSkeleton />}>
-            <AdminLearnerMixSection />
+            <AdminLearnerMixSection scope={scope} links={links} />
           </Suspense>
         </div>
       </div>
 
       <Suspense fallback={<AdminChartsSkeleton />}>
-        <AdminChartsSection />
+        <AdminChartsSection scope={scope} />
       </Suspense>
     </div>
   );

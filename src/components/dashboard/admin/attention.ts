@@ -1,5 +1,5 @@
 import type { AttentionItem } from "@/lib/dashboard/school-head-overview";
-import { ADMIN_ROUTES } from "@/lib/routes/admin";
+import { DIVISION_DASHBOARD_LINKS, type AdminDashboardLinks } from "@/lib/dashboard/admin-links";
 
 /** The subset of `getAdminMetricCounts()` the attention rail reads. */
 export type AdminAttentionCounts = {
@@ -9,10 +9,10 @@ export type AdminAttentionCounts = {
 };
 
 export const ADMIN_ATTENTION_HREFS = {
-  newSchool: ADMIN_ROUTES.newSchool,
-  schools: ADMIN_ROUTES.schools,
-  inactiveSchools: `${ADMIN_ROUTES.schools}?status=inactive`,
-  teacherAccounts: ADMIN_ROUTES.teachers,
+  newSchool: DIVISION_DASHBOARD_LINKS.newSchool,
+  schools: DIVISION_DASHBOARD_LINKS.schools,
+  inactiveSchools: DIVISION_DASHBOARD_LINKS.inactiveSchools,
+  teacherAccounts: DIVISION_DASHBOARD_LINKS.teachers,
 } as const;
 
 function plural(n: number, one: string, many: string): string {
@@ -23,9 +23,12 @@ function plural(n: number, one: string, many: string): string {
  * The Super Admin dashboard's "Needs your attention" rows, in the
  * `AttentionItem` shape `SchoolAttentionPanel` already renders. `null` counts
  * mean the figures failed to load: say so rather than claiming "all clear".
+ * `links` picks the portal the rows open; a reader who cannot add schools
+ * (`newSchool: null`) is told the division office registers them.
  */
 export function buildAdminAttention(
-  counts: AdminAttentionCounts | null
+  counts: AdminAttentionCounts | null,
+  links: AdminDashboardLinks = DIVISION_DASHBOARD_LINKS
 ): AttentionItem[] {
   if (!counts) {
     return [
@@ -45,9 +48,11 @@ export function buildAdminAttention(
   if (counts.schoolsTotal === 0) {
     items.push({
       id: "no-schools",
-      label: "Add your first school",
-      detail: "No schools are registered yet",
-      href: ADMIN_ATTENTION_HREFS.newSchool,
+      label: links.newSchool ? "Add your first school" : "No schools yet",
+      detail: links.newSchool
+        ? "No schools are registered yet"
+        : "The division office registers the schools in your districts",
+      href: links.newSchool ?? "",
       badge: null,
       tone: "primary",
     });
@@ -58,7 +63,7 @@ export function buildAdminAttention(
       id: "inactive-schools",
       label: "Inactive schools",
       detail: `${plural(counts.schoolsInactive, "school is", "schools are")} switched off`,
-      href: ADMIN_ATTENTION_HREFS.inactiveSchools,
+      href: links.inactiveSchools,
       badge: String(counts.schoolsInactive),
       tone: "amber",
     });
@@ -69,7 +74,7 @@ export function buildAdminAttention(
       id: "pending-teachers",
       label: "Teacher registrations waiting",
       detail: "Awaiting their School Head's approval",
-      href: ADMIN_ATTENTION_HREFS.teacherAccounts,
+      href: links.teachers,
       badge: String(counts.pendingTeacherApprovals),
       tone: "amber",
     });
@@ -88,15 +93,15 @@ export function buildAdminAttention(
   });
   if (counts.schoolsTotal > 0) {
     items.push(
-      done("schools", "Schools registered", plural(counts.schoolsTotal, "school is", "schools are") + " in LITRACK", ADMIN_ATTENTION_HREFS.schools)
+      done("schools", "Schools registered", plural(counts.schoolsTotal, "school is", "schools are") + " in LITRACK", links.schools)
     );
   }
   if (counts.schoolsTotal > 0 && counts.schoolsInactive === 0) {
-    items.push(done("active", "Every school is switched on", "No inactive schools", ADMIN_ATTENTION_HREFS.schools));
+    items.push(done("active", "Every school is switched on", "No inactive schools", links.schools));
   }
   if (counts.pendingTeacherApprovals === 0) {
     items.push(
-      done("approvals", "No registrations waiting", "Every teacher registration has a decision", ADMIN_ATTENTION_HREFS.teacherAccounts)
+      done("approvals", "No registrations waiting", "Every teacher registration has a decision", links.teachers)
     );
   }
 

@@ -6,6 +6,8 @@ import { adminDashboard } from "@/lib/cache/tags";
 import { formatLocalDateKey, schoolToday } from "@/lib/date-keys";
 import { ACTIVE_ENROLLED_LEARNER_SQL } from "@/lib/summary/queries/population";
 import { ADMIN_DASHBOARD_TTL } from "@/lib/dashboard/aggregates";
+import type { AdminScope } from "@/lib/auth/admin-scope";
+import { DIVISION_SCOPE, dashboardFence, type DashboardFence } from "@/lib/dashboard/admin-fence";
 import { countLiveSchools, getSchoolActivityRows } from "@/lib/admin/school-activity";
 import { isSchoolActive } from "@/lib/admin/school-activity-shape";
 import {
@@ -28,34 +30,36 @@ import {
  * The Super Admin dashboard's headline figures and the daily snapshot behind
  * their growth chips. Pure rules live in `admin-bento-shape.ts`.
  *
- * Every figure counts live schools only, and leaves the demo tenant out unless
- * the request carries a demo session — the same rule as `adminPopulationScope`.
- * The snapshot always leaves it out, so chips are hidden while demo is visible.
+ * Every figure counts live schools only, inside one `DashboardFence`: the
+ * whole division for the Division Admin, their districts for a District
+ * Admin. Every helper takes the fence's SQL (`AND …` on the `s` alias). The
+ * daily snapshot is division-wide, so a district view shows no growth chips
+ * and no snapshot figures for a past year.
  */
 
-const demoSql = (demoVisible: boolean) =>
-  demoVisible ? Prisma.empty : Prisma.sql`AND s."isDemo" = false`;
+/** The division's fence, for the daily snapshot (real schools only). */
+const DIVISION_SQL = Prisma.sql`AND s."isDemo" = false`;
 
 /** Active school-year labels with how many live schools have each active. */
 async function activeSchoolYearLabels(
-  demoVisible: boolean
+  fence: Prisma.Sql
 ): Promise<{ label: string; schools: number }[]> {
   const rows = await prisma.$queryRaw<{ label: string; schools: number }[]>(Prisma.sql`
     SELECT sy."label", COUNT(*)::int AS schools
       FROM "SchoolYear" sy
       JOIN "School" s ON s."id" = sy."schoolId"
-     WHERE sy."isActive" = true AND s."deletedAt" IS NULL ${demoSql(demoVisible)}
+     WHERE sy."isActive" = true AND s."deletedAt" IS NULL ${fence}
      GROUP BY sy."label"`);
   return rows.map((r) => ({ label: r.label, schools: Number(r.schools) }));
 }
 
 /** Every school-year label the division knows, from schools and the Division Admin's durations. */
-async function knownSchoolYearLabels(demoVisible: boolean): Promise<string[]> {
+async function knownSchoolYearLabels(fence: Prisma.Sql): Promise<string[]> {
   const rows = await prisma.$queryRaw<{ label: string }[]>(Prisma.sql`
     SELECT DISTINCT sy."label"
       FROM "SchoolYear" sy
       JOIN "School" s ON s."id" = sy."schoolId"
-     WHERE s."deletedAt" IS NULL ${demoSql(demoVisible)}
+     WHERE s."deletedAt" IS NULL ${fence}
     UNION
     SELECT "label" FROM "DivisionSchoolYear"`);
   return rows.map((r) => r.label);
@@ -66,7 +70,7 @@ async function knownSchoolYearLabels(demoVisible: boolean): Promise<string[]> {
  * or COMPLETED enrollment in a school year of that label. Transferred and
  * archived (dropped out, moved out) enrollments are not counted.
  */
-async function countEnrolled(label: string, demoVisible: boolean): Promise<number> {
+async function countEnrolled(label: string, fence: Prisma.Sql): Promise<number> {
   const [row] = await prisma.$queryRaw<{ n: number }[]>(Prisma.sql`
     SELECT COUNT(DISTINCT e."learnerId")::int AS n
       FROM "Enrollment" e
@@ -76,7 +80,7 @@ async function countEnrolled(label: string, demoVisible: boolean): Promise<numbe
      WHERE sy."label" = ${label}
        AND e."status" IN ('ACTIVE', 'COMPLETED')
        AND l."deletedAt" IS NULL
-       AND s."deletedAt" IS NULL ${demoSql(demoVisible)}`);
+       AND s."deletedAt" IS NULL ${fence}`);
   return Number(row?.n ?? 0);
 }
 
@@ -86,7 +90,7 @@ async function countEnrolled(label: string, demoVisible: boolean): Promise<numbe
  * from each live, active school's state at the last daily check.
  */
 async function countCurrent(
-  demoVisible: boolean
+  fence: Prisma.Sql
 ): Promise<Omit<BentoCounts, "enrolledLearners">> {
   const [row] = await prisma.$queryRaw<Record<string, number>[]>(Prisma.sql`
     WITH aral AS (
@@ -95,13 +99,13 @@ async function countCurrent(
         JOIN "School" s ON s."id" = l."schoolId"
        WHERE ${ACTIVE_ENROLLED_LEARNER_SQL}
          AND l."isAralLearner" = true
-         AND s."deletedAt" IS NULL ${demoSql(demoVisible)}
+         AND s."deletedAt" IS NULL ${fence}
     ),
     compliance AS (
       SELECT cs."status", cs."flags"
         FROM "SchoolComplianceState" cs
         JOIN "School" s ON s."id" = cs."schoolId"
-       WHERE s."deletedAt" IS NULL AND s."isActive" = true ${demoSql(demoVisible)}
+       WHERE s."deletedAt" IS NULL AND s."isActive" = true ${fence}
     )
     SELECT
       (SELECT COUNT(*) FROM aral)::int AS "aralLearners",
@@ -125,12 +129,12 @@ async function countCurrent(
 }
 
 /** Live, active schools that have a compliance state: the whole the compliance counts are part of. */
-async function countCheckedSchools(demoVisible: boolean): Promise<number> {
+async function countCheckedSchools(fence: Prisma.Sql): Promise<number> {
   const [row] = await prisma.$queryRaw<{ n: number }[]>(Prisma.sql`
     SELECT COUNT(*)::int AS n
       FROM "SchoolComplianceState" cs
       JOIN "School" s ON s."id" = cs."schoolId"
-     WHERE s."deletedAt" IS NULL AND s."isActive" = true ${demoSql(demoVisible)}`);
+     WHERE s."deletedAt" IS NULL AND s."isActive" = true ${fence}`);
   return Number(row?.n ?? 0);
 }
 
@@ -140,9 +144,14 @@ async function countCheckedSchools(demoVisible: boolean): Promise<number> {
  * accounts signed in, and at least half of its learners have complete data.
  * Same loaders as that page, so the two numbers always agree. Never the demo tenant.
  */
-async function countSchools(): Promise<{ live: number; active: number }> {
-  const [rows, live] = await Promise.all([getSchoolActivityRows(), countLiveSchools()]);
-  return { live, active: rows.filter((r) => isSchoolActive(r, "30d")).length };
+async function countSchools(fence: DashboardFence): Promise<{ live: number; active: number }> {
+  const ids = fence.schoolIds;
+  const [rows, live] = await Promise.all([
+    getSchoolActivityRows(),
+    ids ? Promise.resolve(ids.size) : countLiveSchools(),
+  ]);
+  const inScope = ids ? rows.filter((r) => ids.has(r.schoolId)) : rows;
+  return { live, active: inScope.filter((r) => isSchoolActive(r, "30d")).length };
 }
 
 /** A learner's ARAL tutor counts only when approved, active and not deleted (alias `u`). */
@@ -154,7 +163,7 @@ const COUNTED_TUTOR_SQL = Prisma.sql`
  * ARAL learners assigned to a counted tutor: the numerator of "learners per
  * tutor", so learners with no tutor, or a pending one, do not inflate it.
  */
-async function countAssignedAralLearners(demoVisible: boolean): Promise<number> {
+async function countAssignedAralLearners(fence: Prisma.Sql): Promise<number> {
   const [row] = await prisma.$queryRaw<{ n: number }[]>(Prisma.sql`
     SELECT COUNT(*)::int AS n
       FROM "Learner" l
@@ -162,7 +171,7 @@ async function countAssignedAralLearners(demoVisible: boolean): Promise<number> 
       JOIN "User" u ON u."id" = l."aralTeacherId"
      WHERE ${ACTIVE_ENROLLED_LEARNER_SQL}
        AND l."isAralLearner" = true
-       AND s."deletedAt" IS NULL ${demoSql(demoVisible)}
+       AND s."deletedAt" IS NULL ${fence}
        AND ${COUNTED_TUTOR_SQL}`);
   return Number(row?.n ?? 0);
 }
@@ -215,22 +224,26 @@ export type AdminBento = {
  * The bento stat area for one school year (`requested`), or the current one.
  *
  * Current year: live figures, with chips against the snapshot taken
- * `GROWTH_WINDOW_DAYS` ago (none while demo is visible, since the snapshot
- * leaves the demo tenant out). Past year: enrolled learners from that year's
+ * `GROWTH_WINDOW_DAYS` ago. Past year: enrolled learners from that year's
  * enrollments; every other figure from the last snapshot taken in that year,
  * or null when there is none. Past years show no chips.
+ *
+ * The snapshot is division-wide, so a district scope gets live figures with
+ * no chips, and only enrolled learners for a past year.
  */
-export async function getAdminBento(requested?: string | null): Promise<AdminBento> {
-  // Admin views never list or count the demo tenant, demo session or not (owner
-  // decision 2026-11-27): it belongs to Page Test Lab and the demo accounts only.
-  const demoVisible = false;
+export async function getAdminBento(
+  requested?: string | null,
+  scope: AdminScope = DIVISION_SCOPE
+): Promise<AdminBento> {
+  const fence = await dashboardFence(scope);
+  const division = scope.kind === "division";
   return cachedQuery(
     async () => {
       const todayKey = formatLocalDateKey(schoolToday());
       const [active, known, schools] = await Promise.all([
-        activeSchoolYearLabels(demoVisible),
-        knownSchoolYearLabels(demoVisible),
-        countSchools(),
+        activeSchoolYearLabels(fence.sql),
+        knownSchoolYearLabels(fence.sql),
+        countSchools(fence),
       ]);
       const current = pickCurrentSchoolYear(active);
       const options = schoolYearOptions(known, current);
@@ -244,13 +257,13 @@ export async function getAdminBento(requested?: string | null): Promise<AdminBen
 
       if (isCurrent) {
         const [enrolledLearners, rest, assigned, checkedSchools, baseline] = await Promise.all([
-          countEnrolled(schoolYear, demoVisible),
-          countCurrent(demoVisible),
-          countAssignedAralLearners(demoVisible),
-          countCheckedSchools(demoVisible),
-          demoVisible
-            ? Promise.resolve(null)
-            : findSnapshot({ onOrBefore: growthBaselineKey(todayKey) }),
+          countEnrolled(schoolYear, fence.sql),
+          countCurrent(fence.sql),
+          countAssignedAralLearners(fence.sql),
+          countCheckedSchools(fence.sql),
+          division
+            ? findSnapshot({ onOrBefore: growthBaselineKey(todayKey) })
+            : Promise.resolve(null),
         ]);
         const counts = { enrolledLearners, ...rest };
         const perTutor = perTutorChip(counts, baseline);
@@ -268,8 +281,8 @@ export async function getAdminBento(requested?: string | null): Promise<AdminBen
       }
 
       const [enrolledLearners, last] = await Promise.all([
-        countEnrolled(schoolYear, demoVisible),
-        findSnapshot({ schoolYear }),
+        countEnrolled(schoolYear, fence.sql),
+        division ? findSnapshot({ schoolYear }) : Promise.resolve(null),
       ]);
       const counts = last
         ? { ...last, enrolledLearners }
@@ -281,7 +294,7 @@ export async function getAdminBento(requested?: string | null): Promise<AdminBen
       return { schoolYear, schoolYearOptions: options, isCurrent, counts, chips: {}, learnersPerTutor: perTutor, checkedSchools: null, schools };
     },
     {
-      keyParts: ["admin-bento-v3", `sy:${requested ?? ""}`, `demo:${demoVisible}`],
+      keyParts: ["admin-bento-v4", `sy:${requested ?? ""}`, fence.key],
       tags: [adminDashboard],
       revalidate: ADMIN_DASHBOARD_TTL,
     }
@@ -308,10 +321,10 @@ function emptyCounts(): { [K in BentoKey]: number | null } {
 export async function recordDivisionSnapshot(
   todayKey: string = formatLocalDateKey(schoolToday())
 ): Promise<{ dateKey: string; schoolYearLabel: string | null }> {
-  const schoolYearLabel = pickCurrentSchoolYear(await activeSchoolYearLabels(false));
+  const schoolYearLabel = pickCurrentSchoolYear(await activeSchoolYearLabels(DIVISION_SQL));
   const [enrolledLearners, rest] = await Promise.all([
-    schoolYearLabel ? countEnrolled(schoolYearLabel, false) : Promise.resolve(0),
-    countCurrent(false),
+    schoolYearLabel ? countEnrolled(schoolYearLabel, DIVISION_SQL) : Promise.resolve(0),
+    countCurrent(DIVISION_SQL),
   ]);
   const data = { schoolYearLabel, enrolledLearners, ...rest };
   await prisma.divisionDailySnapshot.upsert({
@@ -325,7 +338,7 @@ export async function recordDivisionSnapshot(
 /** Enrolled learners per school for one school-year label, for the Export button. */
 export async function enrolledBySchool(
   label: string,
-  demoVisible: boolean
+  fence: Prisma.Sql
 ): Promise<{ district: string; school: string; enrolled: number }[]> {
   const rows = await prisma.$queryRaw<{ district: string | null; school: string; enrolled: number }[]>(
     Prisma.sql`
@@ -335,7 +348,7 @@ export async function enrolledBySchool(
         LEFT JOIN "Enrollment" e ON e."schoolYearId" = sy."id"
           AND e."status" IN ('ACTIVE', 'COMPLETED')
           AND EXISTS (SELECT 1 FROM "Learner" l WHERE l."id" = e."learnerId" AND l."deletedAt" IS NULL)
-       WHERE s."deletedAt" IS NULL ${demoSql(demoVisible)}
+       WHERE s."deletedAt" IS NULL ${fence}
        GROUP BY s."id", s."district", s."name"
        ORDER BY s."district" NULLS LAST, s."name"`
   );
@@ -359,10 +372,11 @@ export type AralLoadRow = {
  * learners assigned to an approved, active tutor, and only tutors with at
  * least one such learner: the same rule as the dashboard's average.
  */
-export async function getAralLoadBySchool(limit = 5): Promise<AralLoadRow[]> {
-  // Admin views never list or count the demo tenant, demo session or not (owner
-  // decision 2026-11-27): it belongs to Page Test Lab and the demo accounts only.
-  const demoVisible = false;
+export async function getAralLoadBySchool(
+  limit = 5,
+  scope: AdminScope = DIVISION_SCOPE
+): Promise<AralLoadRow[]> {
+  const { sql: fence, key } = await dashboardFence(scope);
   return cachedQuery(
     async () => {
       const rows = await prisma.$queryRaw<
@@ -376,7 +390,7 @@ export async function getAralLoadBySchool(limit = 5): Promise<AralLoadRow[]> {
           JOIN "User" u ON u."id" = l."aralTeacherId"
          WHERE ${ACTIVE_ENROLLED_LEARNER_SQL}
            AND l."isAralLearner" = true
-           AND s."deletedAt" IS NULL ${demoSql(demoVisible)}
+           AND s."deletedAt" IS NULL ${fence}
            AND ${COUNTED_TUTOR_SQL}
          GROUP BY s."id", s."name"
          ORDER BY COUNT(*)::float / COUNT(DISTINCT u."id") DESC, s."name"
@@ -390,7 +404,7 @@ export async function getAralLoadBySchool(limit = 5): Promise<AralLoadRow[]> {
       }));
     },
     {
-      keyParts: ["admin-aral-load", `limit:${limit}`, `demo:${demoVisible}`],
+      keyParts: ["admin-aral-load-v2", `limit:${limit}`, key],
       tags: [adminDashboard],
       revalidate: ADMIN_DASHBOARD_TTL,
     }
@@ -403,24 +417,22 @@ export async function getAralLoadBySchool(limit = 5): Promise<AralLoadRow[]> {
  * Monthly records are keyed by the 1st of the month; older weekly rows count
  * toward their month, once per learner.
  */
-export async function getReadingLevelTrend(): Promise<{
+export async function getReadingLevelTrend(scope: AdminScope = DIVISION_SCOPE): Promise<{
   schoolYearLabel: string | null;
   points: ReadingTrendPoint[];
 }> {
-  // Admin views never list or count the demo tenant, demo session or not (owner
-  // decision 2026-11-27): it belongs to Page Test Lab and the demo accounts only.
-  const demoVisible = false;
+  const { sql: fence, key } = await dashboardFence(scope);
   const todayKey = formatLocalDateKey(schoolToday());
   return cachedQuery(
     async () => {
-      const label = pickCurrentSchoolYear(await activeSchoolYearLabels(demoVisible));
+      const label = pickCurrentSchoolYear(await activeSchoolYearLabels(fence));
       if (!label) return { schoolYearLabel: null, points: [] };
       const [start] = await prisma.$queryRaw<{ month: string | null }[]>(Prisma.sql`
         SELECT to_char(MIN(sy."startDate"), 'YYYY-MM') AS month
           FROM "SchoolYear" sy
           JOIN "School" s ON s."id" = sy."schoolId"
          WHERE sy."isActive" = true AND sy."label" = ${label}
-           AND s."deletedAt" IS NULL ${demoSql(demoVisible)}`);
+           AND s."deletedAt" IS NULL ${fence}`);
       if (!start?.month) return { schoolYearLabel: label, points: [] };
       const since = new Date(`${start.month}-01T00:00:00Z`);
       const rows = await prisma.$queryRaw<ReadingTrendRow[]>(Prisma.sql`
@@ -432,7 +444,7 @@ export async function getReadingLevelTrend(): Promise<{
             JOIN "School" s ON s."id" = l."schoolId"
            WHERE r."weekStart" >= ${since}
              AND l."deletedAt" IS NULL
-             AND s."deletedAt" IS NULL ${demoSql(demoVisible)}
+             AND s."deletedAt" IS NULL ${fence}
         )
         SELECT month, 'FILIPINO' AS language, fil AS level, COUNT(DISTINCT "learnerId")::int AS learners
           FROM recs WHERE fil IS NOT NULL GROUP BY month, fil
@@ -449,7 +461,7 @@ export async function getReadingLevelTrend(): Promise<{
       };
     },
     {
-      keyParts: ["admin-reading-trend-v1", `demo:${demoVisible}`, todayKey.slice(0, 7)],
+      keyParts: ["admin-reading-trend-v2", key, todayKey.slice(0, 7)],
       tags: [adminDashboard],
       revalidate: ADMIN_DASHBOARD_TTL,
     }

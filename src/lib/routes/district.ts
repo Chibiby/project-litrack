@@ -21,6 +21,9 @@ export const DISTRICT_ROUTES = {
   learners: "/district/learners",
   teachers: "/district/teachers",
   ipLearners: "/district/ip-learners",
+  /** Read-only School Head and ARAL tutor lists, as on the Division menu. */
+  schoolHeads: "/district/school-heads",
+  aralTutors: "/district/aral-tutors",
 
   support: "/district/support",
   announcements: "/district/announcements",
