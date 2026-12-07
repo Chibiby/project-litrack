@@ -4,6 +4,7 @@ import { classifyError } from "./classify";
 import { runInErrorScope } from "./context";
 import { reportError } from "./report";
 import { toFailure, type ActionFailure } from "./result";
+import { openFreshReadWindow } from "@/lib/db/read-mode";
 
 /**
  * The single handler for server actions.
@@ -31,9 +32,20 @@ export function action<Args extends unknown[], R>(
   return async (...args: Args): Promise<R | ActionFailure> =>
     runInErrorScope(name, async () => {
       try {
-        return await fn(...args);
+        const result = await fn(...args);
+        // Wrapped actions are the writes; read-only fetchers stay unwrapped,
+        // so they never trigger the page refetch a cookie write causes.
+        await openFreshReadWindow();
+        return result;
       } catch (err) {
-        unstable_rethrow(err);
+        try {
+          unstable_rethrow(err);
+        } catch (control) {
+          // redirect() after a write (create, then go to the new page): the
+          // page it lands on must read past the query cache too.
+          await openFreshReadWindow();
+          throw control;
+        }
         const appError = classifyError(err, { verb: options.verb });
         if (appError.severity === "user") return toFailure(appError);
         const ref = reportError(appError, { route: name, routeType: "action" });

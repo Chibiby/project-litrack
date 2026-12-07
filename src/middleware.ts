@@ -7,11 +7,6 @@ import {
   readEdgeSession,
 } from "@/lib/auth/auth-cookies";
 import { loginPath } from "@/lib/auth/session-end";
-import {
-  FRESH_READ_COOKIE,
-  FRESH_READ_WINDOW_SECONDS,
-  isServerActionRequest,
-} from "@/lib/db/read-consistency";
 
 /**
  * Which login a signed-out visitor is sent to. Super Admins and district admins
@@ -106,21 +101,12 @@ export async function middleware(request: NextRequest) {
     return finish(NextResponse.redirect(new URL(gate.redirectTo, request.url)));
   }
 
-  const response = finish(NextResponse.next());
-
-  // A Server Action is a write. Open this browser's read-your-writes window so
-  // the refresh that follows skips Hyperdrive's query cache.
-  if (isServerActionRequest(request.method, (name) => request.headers.get(name))) {
-    response.cookies.set(FRESH_READ_COOKIE, "1", {
-      maxAge: FRESH_READ_WINDOW_SECONDS,
-      path: "/",
-      httpOnly: true,
-      sameSite: "lax",
-      secure: request.nextUrl.protocol === "https:",
-    });
-  }
-
-  return response;
+  // The read-your-writes cookie is not stamped here: a cookie set on a Server
+  // Action's response makes Next refetch the whole page, so stamping every
+  // action turned read-only ones (alert checks) into full re-renders. The
+  // `action()` wrapper opens the window after a write instead
+  // (`openFreshReadWindow` in `@/lib/db/read-mode`).
+  return finish(NextResponse.next());
 }
 
 export const config = {

@@ -7,8 +7,11 @@
  * the page re-render would get the rows from before their own write, and the
  * `revalidate*` tag busts would refill the Data Cache with those same old rows.
  *
- * The fix is a short per-browser window. Middleware stamps `FRESH_READ_COOKIE`
- * on every Server Action response; while it lives, that user's reads go
+ * The fix is a short per-browser window. The `action()` wrapper stamps
+ * `FRESH_READ_COOKIE` after every wrapped (writing) Server Action — not
+ * middleware on every action, because a cookie on an action's response makes
+ * Next refetch the whole page, read-only actions included (`openFreshReadWindow`
+ * in `@/lib/db/read-mode`). While it lives, that user's reads go
  * through `HYPERDRIVE_FRESH`, which has caching disabled. Everyone who has not
  * just written keeps the cached binding. Other users still see a write within
  * the Hyperdrive cache window — the same as before, and not what this fixes.

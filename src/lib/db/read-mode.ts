@@ -1,9 +1,11 @@
 import { cache } from "react";
 import {
   FRESH_READ_COOKIE,
+  FRESH_READ_WINDOW_SECONDS,
   SERVER_ACTION_HEADER,
   shouldReadFresh,
 } from "@/lib/db/read-consistency";
+import { authCookiesSecure } from "@/lib/auth/auth-cookies";
 
 /**
  * Per-request read mode, as `prisma` consults it on every property access.
@@ -37,5 +39,28 @@ export async function primeReadMode(): Promise<void> {
     });
   } catch {
     // No request scope (build, script, unstable_cache revalidation).
+  }
+}
+
+/**
+ * Open this browser's read-your-writes window after a Server Action that
+ * wrote, so the refresh that follows skips Hyperdrive's query cache. Called by
+ * the `action()` wrapper only: setting a cookie makes Next refetch the whole
+ * page, which a write needs anyway and a read-only action must not trigger.
+ * Cloudflare only, like `primeReadMode`. Never throws.
+ */
+export async function openFreshReadWindow(): Promise<void> {
+  if (process.env.LITRACK_DEPLOY_TARGET !== "cloudflare") return;
+  try {
+    const { cookies } = await import("next/headers");
+    (await cookies()).set(FRESH_READ_COOKIE, "1", {
+      maxAge: FRESH_READ_WINDOW_SECONDS,
+      path: "/",
+      httpOnly: true,
+      sameSite: "lax",
+      secure: authCookiesSecure(),
+    });
+  } catch {
+    // Not in a Server Action (no writable cookie store): nothing to open.
   }
 }
