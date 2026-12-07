@@ -1,57 +1,43 @@
 "use client";
 
-import { CalendarDays, CheckCircle2, Percent, Users } from "lucide-react";
-import { StatCard, StatCardRow } from "@/components/dashboard/teacher/stat-cards";
+import { CalendarDays, CheckCircle2, Percent, XCircle } from "lucide-react";
+import { AralReportStatGroup } from "@/components/aral/aral-report-stat-group";
 import type { WeekStats } from "@/lib/attendance/week-stats";
 
 /**
- * The four summary cards above the week-status banner, computed from the week
- * currently loaded in the grid. See `computeWeekStats` for the math. Reuses
- * the app's shared `StatCard`/`StatCardRow` (Learners, End of Terms) rather
- * than bespoke markup, so the phone layout is the same two-up grid those
- * pages already use.
+ * The Weekly Attendance figures, in the Learners page's stat-group shape
+ * (owner request 2026-12-07): ARAL learners in view with four breakdown cards,
+ * beside a ring of the week's marks by status. `marks` comes from
+ * `weekMarkEntries` over the same records as `stats`.
  */
-export function AttendanceWeekStats({ stats }: { stats: WeekStats }) {
+export function AttendanceWeekStats({
+  stats,
+  marks,
+}: {
+  stats: WeekStats;
+  marks: { name: string; value: number }[];
+}) {
   const completionPct =
-    stats.schoolDays > 0
-      ? Math.round((stats.daysRecorded / stats.schoolDays) * 100)
-      : 0;
-
+    stats.schoolDays > 0 ? Math.round((stats.daysRecorded / stats.schoolDays) * 100) : 0;
+  const absent = marks.find((m) => m.name === "Absent")?.value ?? 0;
   return (
-    <StatCardRow>
-      <StatCard
-        title="Total Learners"
-        value={stats.learnerCount}
-        hint="ARAL learners in view"
-        icon={Users}
-        tone="amber"
-        denseOnPhone
-      />
-      <StatCard
-        title="Present Marks"
-        value={stats.presentMarks}
-        hint={`out of ${stats.possible} possible days`}
-        icon={CheckCircle2}
-        tone="emerald"
-        denseOnPhone
-      />
-      <StatCard
-        title="Attendance Rate"
-        value={`${stats.ratePct}%`}
-        hint="This week's rate"
-        icon={Percent}
-        tone="primary"
-        denseOnPhone
-      />
-      <StatCard
-        title="Week Completion"
-        value={`${completionPct}%`}
-        hint={`${stats.daysRecorded} of ${stats.schoolDays} days recorded`}
-        icon={CalendarDays}
-        tone="violet"
-        denseOnPhone
-        progress={completionPct}
-      />
-    </StatCardRow>
+    <AralReportStatGroup
+      title="ARAL learners in view"
+      total={stats.learnerCount}
+      hint={`${stats.schoolDays} school day${stats.schoolDays === 1 ? "" : "s"} this week`}
+      cards={[
+        { label: "Present marks", value: `${stats.presentMarks} / ${stats.possible}`, icon: CheckCircle2 },
+        { label: "Absent marks", value: absent, icon: XCircle },
+        { label: "Attendance rate", value: `${stats.ratePct}%`, icon: Percent },
+        { label: "Week completion", value: `${completionPct}%`, icon: CalendarDays },
+      ]}
+      ring={{
+        title: "This week's marks",
+        entries: marks,
+        centre: `${stats.ratePct}%`,
+        centreLabel: "attendance rate",
+        footnote: `${stats.daysRecorded} of ${stats.schoolDays} days fully recorded. Weekends and holidays are left out.`,
+      }}
+    />
   );
 }

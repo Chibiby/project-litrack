@@ -110,3 +110,44 @@ export function computeWeekStats({
 
   return { learnerCount, schoolDays, possible, presentMarks, ratePct, daysRecorded };
 }
+
+const MARK_LABELS: [string, string][] = [
+  ["PRESENT", "Present"],
+  ["LATE", "Late"],
+  ["ABSENT", "Absent"],
+  ["EXCUSED", "Excused"],
+];
+
+/**
+ * The Weekly Attendance ring (owner request 2026-12-07): the week's marks on
+ * school days by status, then the marks still missing, so the slices add up to
+ * every mark the week can hold. Weekends and holidays never count.
+ */
+export function weekMarkEntries({
+  learnerCount,
+  records,
+  holidayKeys,
+  weekStartKey,
+}: WeekStatsInput): { name: string; value: number }[] {
+  const start = parseLocalDateKey(weekStartKey);
+  const holidays = new Set(holidayKeys);
+  const schoolDays = new Set<string>();
+  for (let i = 0; i < 5; i += 1) {
+    const key = formatLocalDateKey(addDays(start, i));
+    if (!holidays.has(key)) schoolDays.add(key);
+  }
+  const counts = new Map<string, number>();
+  const seen = new Set<string>();
+  for (const r of records) {
+    if (!schoolDays.has(r.dateKey)) continue;
+    const slot = `${r.learnerId}|${r.dateKey}`;
+    if (seen.has(slot)) continue;
+    seen.add(slot);
+    counts.set(String(r.status), (counts.get(String(r.status)) ?? 0) + 1);
+  }
+  const possible = attendancePossibleMarks({ learnerCount, schoolDays: schoolDays.size });
+  return [
+    ...MARK_LABELS.map(([status, name]) => ({ name, value: counts.get(status) ?? 0 })),
+    { name: "Not recorded", value: Math.max(0, possible - seen.size) },
+  ];
+}

@@ -114,3 +114,32 @@ export function computeReadingLevelStats({
 
   return { total, assessed, pending, completionPct, averageLabel };
 }
+
+/**
+ * The Monthly Reading Level ring (owner request 2026-12-07): assessed learners
+ * per level of the grade's scale, low to high. Each learner is placed by the
+ * same rank `computeReadingLevelStats` averages (English and Filipino
+ * averaged, rounded to the nearest level); a record with no ranked value is
+ * left out.
+ */
+export function readingLevelEntries(
+  records: ReadingLevelStatsRecord[],
+  gradeType: string
+): { name: string; value: number }[] {
+  const options = readingProfileOptionsForGrade(gradeType);
+  const rankOf = new Map(options.map((o, index) => [o.value as string, index]));
+  const counts = options.map(() => 0);
+  for (const record of records) {
+    const ranks = [record.englishProfile, record.filipinoProfile]
+      .map((v) => (v == null ? null : reportingBandValue(v, gradeType)))
+      .filter((v): v is NonNullable<typeof v> => v != null && rankOf.has(v as string))
+      .map((v) => rankOf.get(v as string)!);
+    if (ranks.length === 0) continue;
+    const index = Math.min(
+      options.length - 1,
+      Math.max(0, Math.round(ranks.reduce((s, r) => s + r, 0) / ranks.length))
+    );
+    counts[index] += 1;
+  }
+  return options.map((o, i) => ({ name: o.label, value: counts[i] }));
+}

@@ -45,7 +45,7 @@ import {
   UnsavedGridGuard,
 } from "@/components/aral/unsaved-grid-guard";
 import type { MonthlyAssessmentProgress } from "@/lib/aral/reading-level-progress";
-import { computeReadingLevelStats } from "@/lib/aral/reading-level-stats";
+import { computeReadingLevelStats, readingLevelEntries } from "@/lib/aral/reading-level-stats";
 import {
   ARAL_READING_LEVEL_SORTS,
   type AralReadingLevelSort,
@@ -296,6 +296,7 @@ export function AralMonthlyReadingLevelPanel({
     records: existing,
     gradeType,
   });
+  const levelEntries = readingLevelEntries(existing, gradeType);
 
   const filterParams = {
     schoolId,
@@ -458,6 +459,7 @@ export function AralMonthlyReadingLevelPanel({
       <div className="mb-4">
         <ReadingLevelStatCards
           stats={stats}
+          levels={levelEntries}
           statusLabel={status.label}
           statusBody={status.body}
           statusTone={status.tone}

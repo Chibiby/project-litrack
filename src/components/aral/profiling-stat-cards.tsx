@@ -1,52 +1,36 @@
 "use client";
 
-import { CalendarClock, CheckCircle2, ClipboardList, Users } from "lucide-react";
-import { StatCard, StatCardRow } from "@/components/dashboard/teacher/stat-cards";
+import { BarChart3, CalendarClock, CheckCircle2, ClipboardList } from "lucide-react";
+import { AralReportStatGroup } from "@/components/aral/aral-report-stat-group";
 import type { ProfilingStats } from "@/lib/aral/profiling-stats";
 
 /**
- * The four summary cards above the ARAL Profiling tabs, computed by
- * `computeProfilingStats`. Reuses the app's shared `StatCard`/`StatCardRow`
- * (Learners, Weekly Attendance) rather than bespoke markup.
+ * The ARAL Profiling figures, in the Learners page's stat-group shape (owner
+ * request 2026-12-07): ARAL learners with four breakdown cards, beside a ring
+ * of completed and pending profiles.
  */
 export function ProfilingStatCards({ stats }: { stats: ProfilingStats }) {
   return (
-    <StatCardRow>
-      <StatCard
-        title="Total ARAL Learners"
-        value={stats.total}
-        hint="Learners for profiling"
-        icon={Users}
-        tone="violet"
-        denseOnPhone
-      />
-      <StatCard
-        title="Pending Profiles"
-        value={stats.pending}
-        hint="Still need a profile"
-        icon={ClipboardList}
-        tone="amber"
-        denseOnPhone
-      />
-      <StatCard
-        title="Completed Profiles"
-        value={stats.completed}
-        hint="Profiles completed"
-        icon={CheckCircle2}
-        tone="emerald"
-        denseOnPhone
-        progress={stats.completionPct}
-        progressLabel={`${stats.completed} of ${stats.total} ARAL learner${stats.total === 1 ? "" : "s"} profiled`}
-      />
-      <StatCard
-        title="Last Updated"
-        value={stats.lastUpdatedDisplay}
-        hint={stats.hint}
-        icon={CalendarClock}
-        tone="primary"
-        denseOnPhone
-        valueClassName="text-base sm:text-xl"
-      />
-    </StatCardRow>
+    <AralReportStatGroup
+      title="Total ARAL learners"
+      total={stats.total}
+      hint="Learners for profiling"
+      cards={[
+        { label: "Completed profiles", value: `${stats.completed} / ${stats.total}`, icon: CheckCircle2 },
+        { label: "Pending profiles", value: stats.pending, icon: ClipboardList },
+        { label: "Completion rate", value: `${stats.completionPct}%`, icon: BarChart3 },
+        { label: "Last updated", value: stats.lastUpdatedDisplay, icon: CalendarClock },
+      ]}
+      ring={{
+        title: "Profile progress",
+        entries: [
+          { name: "Completed", value: stats.completed },
+          { name: "Pending", value: stats.pending },
+        ],
+        centre: `${stats.completionPct}%`,
+        centreLabel: "profiled",
+        footnote: stats.hint,
+      }}
+    />
   );
 }

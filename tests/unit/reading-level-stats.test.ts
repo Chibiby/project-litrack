@@ -157,3 +157,20 @@ describe("computeReadingLevelStats", () => {
     expect(stats.averageLabel).toBe("Level 2 - CV blending");
   });
 });
+
+describe("readingLevelEntries", () => {
+  it("counts assessed learners per level of the grade's scale, low to high", async () => {
+    const { readingLevelEntries } = await import("@/lib/aral/reading-level-stats");
+    const entries = readingLevelEntries(
+      [
+        { englishProfile: "INSTRUCTIONAL_DEVELOPING", filipinoProfile: "INSTRUCTIONAL_DEVELOPING" },
+        { englishProfile: "INDEPENDENT_GRADE_READY", filipinoProfile: null },
+        { englishProfile: null, filipinoProfile: null },
+      ],
+      GRADE_TYPE
+    );
+    expect(entries).toHaveLength(4);
+    expect(entries.map((e) => e.value)).toEqual([0, 0, 1, 1]);
+    expect(entries[2].name).toBe("Instructional");
+  });
+});

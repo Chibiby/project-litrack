@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { Surface } from "@/components/ui/surface";
 import { CountUp } from "@/components/ui/count-up";
@@ -17,7 +18,7 @@ export function AralReportStatGroup({
 }: {
   title: string;
   total: number;
-  hint: string;
+  hint: ReactNode;
   cards: { label: string; value: number | string; icon: LucideIcon }[];
   ring: {
     title: string;
@@ -40,7 +41,7 @@ export function AralReportStatGroup({
             <p className="text-4xl font-bold tabular-nums tracking-tight sm:text-[2.75rem]">
               <CountUp value={total} />
             </p>
-            <p className="text-xs text-muted-foreground">{hint}</p>
+            <div className="text-xs text-muted-foreground">{hint}</div>
           </div>
           <div className="glass-card rounded-xl border border-foreground/[0.08] p-2.5 dark:border-white/10">
             <p className="px-1 pb-2 text-xs font-medium text-muted-foreground">Breakdown</p>

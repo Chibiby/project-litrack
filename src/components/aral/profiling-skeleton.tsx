@@ -1,10 +1,11 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Surface } from "@/components/ui/surface";
 import { TableSectionSkeleton } from "@/components/loading";
+import { StatGroupSkeleton } from "@/components/admin/management/summary-cards";
 
 /**
- * The ARAL Profiling page as it first paints: the hero band, the four stat
- * cards (Completed carries a progress bar, so its row stands taller), the
+ * The ARAL Profiling page as it first paints: the hero band, the stat
+ * group (headline, four breakdown cards and the ring), the
  * status pills beside search and the section filter, the table, then the
  * "About ARAL Profiling" note. Server-safe, CSS only. Keep it in step with
  * the profiling page.
@@ -15,13 +16,8 @@ export function ProfilingRouteSkeleton() {
       <span className="sr-only">Loading ARAL Profiling</span>
       <div aria-hidden data-slot="profiling-skeleton">
         <Skeleton className="mt-2 h-[9.625rem] rounded-xl" />
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 2xl:grid-cols-4">
-          {Array.from({ length: 4 }, (_, i) => (
-            <Skeleton
-              key={i}
-              className={i < 2 ? "h-[7.625rem] rounded-lg 2xl:h-[9.625rem]" : "h-[9.625rem] rounded-lg"}
-            />
-          ))}
+        <div>
+          <StatGroupSkeleton variant="teachers" />
         </div>
         <div className="mt-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap gap-2">

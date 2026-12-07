@@ -1,79 +1,76 @@
 "use client";
 
-import { BarChart3, CalendarDays, ClipboardList, TrendingUp, Users } from "lucide-react";
-import { StatCard, type StatTone, STAT_GRID } from "@/components/dashboard/teacher/stat-cards";
+import { BarChart3, ClipboardList, TrendingUp, Users } from "lucide-react";
+import { AralReportStatGroup } from "@/components/aral/aral-report-stat-group";
+import type { StatTone } from "@/components/dashboard/teacher/stat-cards";
 import type { ReadingLevelStats } from "@/lib/aral/reading-level-stats";
+import { cn } from "@/lib/utils";
+
+/** The month status pill, coloured by the panel's own `monthStatus().tone`. */
+const STATUS_PILL: Partial<Record<StatTone, string>> = {
+  emerald: "bg-success-500/15 text-success-700 dark:text-success-300",
+  amber: "bg-warning-500/15 text-warning-700 dark:text-warning-300",
+  primary: "bg-primary/15 text-primary dark:text-blue-300",
+  violet: "bg-aral-500/15 text-aral-700 dark:text-aral-200",
+  neutral: "bg-muted text-muted-foreground",
+};
 
 /**
- * The five summary cards above the monthly reading-level toolbar, computed
- * from the month currently loaded in the grid. See `computeReadingLevelStats`
- * for the math. Reuses the app's shared `StatCard` in a 2-up (phone) / 5-up
- * (xl) grid rather than `StatCardRow`, which is 4-up.
+ * The Monthly Reading Level figures, in the Learners page's stat-group shape
+ * (owner request 2026-12-07): learners with the month's status under the
+ * count, four breakdown cards, and a ring of assessed learners per level.
+ * `levels` comes from `readingLevelEntries` over the month's records.
  */
 export function ReadingLevelStatCards({
   stats,
+  levels,
   statusLabel,
   statusBody,
   statusTone,
   monthLabel,
 }: {
   stats: ReadingLevelStats;
-  /** e.g. "Open" / "Locked" / "Past due" / "Upcoming" / "Reopened" — the panel's own `monthStatus().label`. */
+  levels: { name: string; value: number }[];
+  /** e.g. "Open" / "Locked" / "Past due": the panel's own `monthStatus().label`. */
   statusLabel: string;
-  /** The status body text the panel already computes (`monthStatus().body`). */
+  /** The panel's own `monthStatus().body`. */
   statusBody: string;
-  /** The panel's own `monthStatus().tone` — the colour cue the label alone can't carry. */
+  /** The panel's own `monthStatus().tone`: the colour cue the label alone cannot carry. */
   statusTone: StatTone;
-  /** `formatMonthLabel(pickerMonth)` — the month the Completion Rate progressbar announces. */
+  /** `formatMonthLabel(pickerMonth)`. */
   monthLabel: string;
 }) {
+  const withLevel = levels.reduce((sum, l) => sum + l.value, 0);
   return (
-    <div className={STAT_GRID}>
-      <StatCard
-        title="Monthly Status"
-        value={statusLabel}
-        hint={statusBody}
-        icon={CalendarDays}
-        tone={statusTone}
-        denseOnPhone
-      />
-      <StatCard
-        title="Total Learners Assessed"
-        value={`${stats.assessed} / ${stats.total}`}
-        hint={`${stats.completionPct}% assessed`}
-        icon={Users}
-        tone="primary"
-        denseOnPhone
-      />
-      <StatCard
-        title="Pending Assessments"
-        value={stats.pending}
-        hint={`Out of ${stats.total} learners`}
-        icon={ClipboardList}
-        tone="amber"
-        denseOnPhone
-      />
-      <StatCard
-        title="Completion Rate"
-        value={`${stats.completionPct}%`}
-        hint={`${stats.assessed} of ${stats.total} learners`}
-        icon={BarChart3}
-        tone="emerald"
-        progress={stats.completionPct}
-        progressLabel={`${stats.assessed} of ${stats.total} learners assessed in ${monthLabel}`}
-        denseOnPhone
-      />
-      <div className="col-span-2 xl:col-span-1 [&>*]:h-full">
-        <StatCard
-          title="Average Reading Progress"
-          value={stats.averageLabel ?? "—"}
-          hint="Based on assessed learners"
-          icon={TrendingUp}
-          tone="pink"
-          denseOnPhone
-          valueClassName="text-base sm:text-xl lg:text-2xl"
-        />
-      </div>
-    </div>
+    <AralReportStatGroup
+      title="ARAL learners"
+      total={stats.total}
+      hint={
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span
+            className={cn(
+              "rounded-full px-2 py-0.5 text-2xs font-semibold",
+              STATUS_PILL[statusTone] ?? STATUS_PILL.neutral
+            )}
+          >
+            {statusLabel}
+          </span>
+          <span>{statusBody}</span>
+        </p>
+      }
+      cards={[
+        { label: "Assessed", value: `${stats.assessed} / ${stats.total}`, icon: Users },
+        { label: "Pending assessments", value: stats.pending, icon: ClipboardList },
+        { label: "Completion rate", value: `${stats.completionPct}%`, icon: BarChart3 },
+        { label: "Average level", value: stats.averageLabel ?? "—", icon: TrendingUp },
+      ]}
+      ring={{
+        title: `${monthLabel} reading levels`,
+        entries: levels,
+        centre: String(withLevel),
+        centreLabel: "with a level",
+        footnote: "Each learner's English and Filipino levels are averaged to one level.",
+      }}
+    />
   );
 }

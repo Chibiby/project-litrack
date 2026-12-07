@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CalendarDays, Lock, Save } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -18,7 +19,7 @@ import {
   type AralAdvisoryGroup,
 } from "@/components/aral/aral-scope-select";
 import { AttendanceWeekStats } from "@/components/aral/attendance-week-stats";
-import { computeWeekStats } from "@/lib/attendance/week-stats";
+import { computeWeekStats, weekMarkEntries } from "@/lib/attendance/week-stats";
 import {
   ARAL_ATTENDANCE_SORTS,
   sortAttendanceLearners,
@@ -337,12 +338,14 @@ export function AralWeeklyAttendancePanel({
   // The cards track the week currently loaded in the grid, not the one the
   // picker shows mid-fetch, so the numbers only change once the new week's
   // records have actually arrived.
-  const weekStats = computeWeekStats({
+  const weekInput = {
     learnerCount: learners.length,
     records: existing,
     holidayKeys,
     weekStartKey: loadedWeek,
-  });
+  };
+  const weekStats = computeWeekStats(weekInput);
+  const weekMarks = weekMarkEntries(weekInput);
 
   // Weeks the picker offers: this week back through the history, newest first,
   // plus whatever week is on screen if the prev/next buttons walked outside it.
@@ -362,11 +365,12 @@ export function AralWeeklyAttendancePanel({
         onDiscard={() => formRef.current?.discard()}
       />
       <div className="mb-4">
-        <AttendanceWeekStats stats={weekStats} />
+        <AttendanceWeekStats stats={weekStats} marks={weekMarks} />
       </div>
 
+      <TooltipProvider delayDuration={200}>
       <section
-        className="mb-4 rounded-lg border border-aral-200 bg-aral-50/70 p-4 dark:border-aral-900/60 dark:bg-aral-950/30"
+        className="mb-4 rounded-lg border border-aral-200 bg-aral-50/70 px-4 py-3 dark:border-aral-900/60 dark:bg-aral-950/30"
         aria-label="Week status"
       >
         <div
@@ -434,6 +438,7 @@ export function AralWeeklyAttendancePanel({
           )}
         </div>
       </section>
+      </TooltipProvider>
 
       <Card>
         <AralDateNav
@@ -546,6 +551,11 @@ export function AralWeeklyAttendancePanel({
   );
 }
 
+/**
+ * One week-status item: the title only, its explanation in a tooltip (owner
+ * request 2026-12-07). The title is a button so keyboard users can reach the
+ * tooltip, and a tap opens it on touch screens, where there is no hover.
+ */
 function BannerItem({
   icon,
   title,
@@ -555,17 +565,22 @@ function BannerItem({
   title: string;
   body: string;
 }) {
+  const [open, setOpen] = useState(false);
   return (
-    <div className="flex gap-2.5">
+    <div className="flex items-center gap-2">
       <span className="text-aral-strong">{icon}</span>
-      <div className="min-w-0">
-        <p className="text-xs font-semibold text-aral-900 dark:text-aral-100 sm:text-sm">
-          {title}
-        </p>
-        <p className="mt-0.5 text-xs leading-snug text-aral-900/75 dark:text-aral-100/75 sm:text-sm sm:leading-relaxed">
-          {body}
-        </p>
-      </div>
+      <Tooltip open={open} onOpenChange={setOpen}>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            className="min-w-0 cursor-help rounded-sm text-left text-xs font-semibold text-aral-900 underline decoration-aral-400/60 decoration-dotted underline-offset-4 outline-none hover:decoration-aral-500 focus-visible:ring-2 focus-visible:ring-ring dark:text-aral-100 sm:text-sm"
+          >
+            {title}
+          </button>
+        </TooltipTrigger>
+        <TooltipContent className="max-w-xs leading-snug">{body}</TooltipContent>
+      </Tooltip>
     </div>
   );
 }

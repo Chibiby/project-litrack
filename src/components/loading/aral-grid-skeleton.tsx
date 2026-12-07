@@ -3,6 +3,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent } from "@/components/ui/card";
 import { TERM_PERIODS } from "@/lib/terms/windows";
 import { cn } from "@/lib/utils";
+import { StatGroupSkeleton } from "@/components/admin/management/summary-cards";
 
 /**
  * Busy state for the three ARAL weekly/monthly grid sheets.
@@ -79,11 +80,11 @@ export interface AralGridSkeletonProps {
   /** The `LearnerListFooter` pager. Attendance has none — it does not paginate. */
   footer?: boolean;
   /**
-   * The stat cards the sheet opens with, as each card's loaded height class.
-   * They stream inside the same Suspense boundary as the grid, so the preset
-   * draws them too.
+   * The stat group the sheet opens with (headline, four breakdown cards and
+   * the ring). It streams inside the same Suspense boundary as the grid, so
+   * the preset draws it too.
    */
-  stats?: { grid: string; heights: string[] };
+  stats?: boolean;
   className?: string;
 }
 
@@ -104,19 +105,19 @@ function InfoCardSkeleton() {
   );
 }
 
-/** The three-up status banner the attendance sheet opens with. */
+/** The attendance week-status banner: one title line per item (descriptions are tooltips). */
 function BannerItems() {
   return (
-    <section className={BANNER_SHELL} data-slot="aral-grid-banner" aria-hidden>
-      <div className="grid gap-4 sm:grid-cols-3">
+    <section
+      className="mb-4 rounded-lg border border-aral-200 bg-aral-50/70 px-4 py-3 dark:border-aral-900/60 dark:bg-aral-950/30"
+      data-slot="aral-grid-banner"
+      aria-hidden
+    >
+      <div className="grid gap-3 sm:grid-cols-3 sm:gap-4">
         {Array.from({ length: 3 }).map((_, i) => (
-          <div key={i} className="flex gap-2">
-            <Skeleton className="mt-1 size-2.5 shrink-0 rounded-full" />
-            <div className="min-w-0 flex-1">
-              <Skeleton className="mt-0.5 h-4 w-[60%]" />
-              <Skeleton className="mt-3 h-3.5 w-[90%]" />
-              <Skeleton className="mt-2 h-3.5 w-[70%]" />
-            </div>
+          <div key={i} className="flex items-center gap-2">
+            <Skeleton className="size-2.5 shrink-0 rounded-full" />
+            <Skeleton className="h-4 w-[50%]" />
           </div>
         ))}
       </div>
@@ -204,10 +205,8 @@ export function AralGridSkeleton({
   return (
     <div className={className} data-slot="aral-grid-skeleton" aria-hidden>
       {stats ? (
-        <div className={cn("mb-4", stats.grid)} data-slot="aral-stats-skeleton">
-          {stats.heights.map((h, i) => (
-            <Skeleton key={i} className={cn("rounded-lg", h)} />
-          ))}
+        <div className="mb-4" data-slot="aral-stats-skeleton">
+          <StatGroupSkeleton variant="teachers" />
         </div>
       ) : null}
       {banner === "items" ? <BannerItems /> : null}
@@ -372,36 +371,10 @@ export function AralGridSkeleton({
  * Excused/Attendance %, then a wide Remarks column. No pager — the sheet loads
  * the whole ARAL roster for the grade.
  */
-/**
- * Attendance's four cards in `StatCardRow`'s grid: the two rate cards carry a
- * progress bar, so the second row stands taller (and so does the single 2xl row).
- */
-const ATTENDANCE_STATS = {
-  grid: "grid grid-cols-2 gap-3 sm:gap-4 2xl:grid-cols-4",
-  heights: [
-    "h-[7.625rem] 2xl:h-[9.625rem]",
-    "h-[7.625rem] 2xl:h-[9.625rem]",
-    "h-[9.625rem]",
-    "h-[9.625rem]",
-  ],
-};
-
-/** Reading level's five cards in `STAT_GRID`; the last two carry a progress bar. */
-const READING_STATS = {
-  grid: "grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(17rem,1fr))] sm:gap-4",
-  heights: [
-    "h-[8.875rem]",
-    "h-[8.875rem]",
-    "h-[8.875rem]",
-    "h-[9.625rem]",
-    "h-[9.625rem]",
-  ],
-};
-
 export function AralAttendanceSkeleton() {
   return (
     <AralGridSkeleton
-      stats={ATTENDANCE_STATS}
+      stats
       banner="items"
       header="week-nav"
       nameWidth={180}
@@ -422,7 +395,7 @@ export function AralAttendanceSkeleton() {
 export function AralReadingLevelSkeleton() {
   return (
     <AralGridSkeleton
-      stats={READING_STATS}
+      stats
       header="month-nav"
       nameWidth={200}
       dataColumns={5}

@@ -116,3 +116,30 @@ describe("computeWeekStats", () => {
     expect(stats.presentMarks).toBe(1);
   });
 });
+
+describe("weekMarkEntries", () => {
+  it("counts each status on school days and the marks still missing", async () => {
+    const { weekMarkEntries } = await import("@/lib/attendance/week-stats");
+    const entries = weekMarkEntries({
+      learnerCount: 2,
+      records: [
+        { learnerId: "l1", dateKey: "2026-09-14", status: "PRESENT" },
+        { learnerId: "l2", dateKey: "2026-09-14", status: "LATE" },
+        { learnerId: "l1", dateKey: "2026-09-15", status: "ABSENT" },
+        { learnerId: "l1", dateKey: "2026-09-16", status: "EXCUSED" },
+        // Saturday and a holiday never count.
+        { learnerId: "l1", dateKey: "2026-09-19", status: "PRESENT" },
+        { learnerId: "l2", dateKey: "2026-09-18", status: "PRESENT" },
+      ],
+      holidayKeys: ["2026-09-18"],
+      weekStartKey: WEEK_START,
+    });
+    expect(entries).toEqual([
+      { name: "Present", value: 1 },
+      { name: "Late", value: 1 },
+      { name: "Absent", value: 1 },
+      { name: "Excused", value: 1 },
+      { name: "Not recorded", value: 4 },
+    ]);
+  });
+});
