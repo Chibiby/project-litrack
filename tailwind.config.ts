@@ -79,25 +79,16 @@ const config: Config = {
         ring: "hsl(var(--ring))",
         /* Colours by meaning. Raw family names (violet, amber, emerald, rose,
            sky) are not used in components: lint warns on them.
-           aral    = the ARAL accent (was violet). DEFAULT/soft are theme-aware;
-                     the numbered steps are the old violet steps, unchanged.
+           aral    = the ARAL accent, blue since 2026-12-07 (owner; was violet).
+                     DEFAULT/soft are theme-aware; the numbered steps are blue.
            warning = amber, success = emerald, danger = rose, info = sky. */
         aral: {
-          ...twColors.violet,
+          ...twColors.blue,
           DEFAULT: "hsl(var(--aral) / <alpha-value>)",
           foreground: "hsl(var(--aral-foreground) / <alpha-value>)",
           soft: "hsl(var(--aral-soft) / <alpha-value>)",
           "soft-foreground": "hsl(var(--aral-soft-foreground) / <alpha-value>)",
           strong: "hsl(var(--aral-strong) / <alpha-value>)",
-          50: "hsl(255 100% 97%)",
-          100: "hsl(255 96% 94%)",
-          200: "hsl(255 92% 89%)",
-          500: "hsl(255 75% 60%)",
-          600: "hsl(255 68% 53%)",
-          700: "hsl(255 62% 45%)",
-          800: "hsl(255 58% 37%)",
-          900: "hsl(255 54% 28%)",
-          950: "hsl(255 50% 18%)",
         },
         warning: meaning("warning", twColors.amber),
         success: meaning("success", twColors.emerald),

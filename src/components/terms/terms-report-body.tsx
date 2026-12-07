@@ -162,18 +162,18 @@ export function TermsReportSummary({
         />
       </div>
 
-      <div className="mt-3 flex items-center gap-3 rounded-lg border border-blue-200 bg-blue-50/70 p-3 dark:border-blue-900/60 dark:bg-blue-950/30 sm:mt-4 sm:p-4">
+      <div className="mt-3 flex items-center gap-3 rounded-lg border border-warning-200 bg-warning-50/70 p-3 dark:border-warning-900/60 dark:bg-warning-950/30 sm:mt-4 sm:p-4">
         <span
-          className="flex size-9 shrink-0 items-center justify-center rounded-md icon-glass text-blue-700 dark:text-blue-200 sm:size-10"
+          className="flex size-9 shrink-0 items-center justify-center rounded-md icon-glass text-warning-700 dark:text-warning-200 sm:size-10"
           aria-hidden
         >
           <Lock className="size-4 sm:size-5" />
         </span>
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-blue-800 dark:text-blue-100 sm:text-base">
+          <p className="text-sm font-semibold text-warning-800 dark:text-warning-100 sm:text-base">
             Auto-Lock After Term Ends
           </p>
-          <p className="mt-0.5 text-xs leading-snug text-blue-900/75 dark:text-blue-100/75 sm:text-sm sm:leading-relaxed">
+          <p className="mt-0.5 text-xs leading-snug text-warning-900/75 dark:text-warning-100/75 sm:text-sm sm:leading-relaxed">
             This term will be automatically locked once the term duration has passed. Locked
             terms are read-only.
           </p>

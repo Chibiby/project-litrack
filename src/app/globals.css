@@ -144,14 +144,14 @@
     --input: 214 32% 56%;
     --ring: 217 91% 53%;
     --radius: 0.75rem;
-    /* ARAL accent (design mock #6D4AE0 — blue-leaning, hue 255). */
-    --aral: 255 75% 60%;
+    /* ARAL accent: blue since 2026-12-07 (owner); was violet, hue 255. */
+    --aral: 217 91% 60%;
     --aral-foreground: 0 0% 100%;
-    --aral-soft: 255 100% 97%;
-    --aral-soft-foreground: 255 60% 40%;
+    --aral-soft: 214 100% 97%;
+    --aral-soft-foreground: 221 83% 40%;
     /* Colours by meaning: "strong" is the text shade (700 light, 200 dark),
        so text-aral-strong needs no dark: class. aral is HSL, the rest RGB. */
-    --aral-strong: 255 62% 45%;
+    --aral-strong: 224 76% 48%;
     --warning-strong: 180 83 9;
     --success-strong: 4 120 87;
     --danger-strong: 190 18 60;
@@ -233,11 +233,11 @@
     /* Input boundary: 3.25:1 vs --card, 3.51:1 vs --background (was 1.24:1 / 1.34:1, below AA 3:1) */
     --input: 217 33% 45%;
     --ring: 217 91% 60%;
-    --aral: 255 80% 70%;
-    --aral-foreground: 255 60% 12%;
-    --aral-soft: 255 45% 17%;
-    --aral-soft-foreground: 255 85% 88%;
-    --aral-strong: 255 92% 89%;
+    --aral: 213 94% 68%;
+    --aral-foreground: 222 60% 12%;
+    --aral-soft: 217 45% 17%;
+    --aral-soft-foreground: 214 95% 87%;
+    --aral-strong: 213 97% 87%;
     --warning-strong: 253 230 138;
     --success-strong: 167 243 208;
     --danger-strong: 254 205 211;

@@ -11,12 +11,12 @@ import { cn } from "@/lib/utils";
  * coverage — `bg-warning-50` renders as a near-white slab against a dark page.
  *
  * `warning` and `aral` spell out their dark variants because there is no
- * `--warning` token; that follows the stat card's violet tone rather than
+ * `--warning` token; that follows the stat card's tone rather than
  * inventing a new theme variable for one component. `info` is token-only, so it
  * themes for free.
  *
- * `aral` is violet because violet is the reserved ARAL accent (see
- * `tailwind.config.ts`). Use it only on ARAL surfaces.
+ * `aral` is the ARAL page notice. Notices are yellow (owner 2026-12-07), so it
+ * shares the warning colours and keeps its own icon. Use it only on ARAL surfaces.
  *
  * Server component on purpose — no `"use client"`. It ships zero JS.
  *
@@ -32,7 +32,8 @@ const calloutVariants = cva(
         warning:
           "border-warning-200 bg-warning-50 text-warning-900 dark:border-warning-900/60 dark:bg-warning-950/40 dark:text-warning-200",
         info: "border-border/80 bg-muted/40 text-muted-foreground",
-        aral: "border-aral-200 bg-aral-50 text-aral-900 dark:border-aral-900/60 dark:bg-aral-950/40 dark:text-aral-200",
+        // Yellow like warning (owner 2026-12-07: notices are yellow), with its own icon.
+        aral: "border-warning-200 bg-warning-50 text-warning-900 dark:border-warning-900/60 dark:bg-warning-950/40 dark:text-warning-200",
       },
     },
     defaultVariants: { variant: "warning" },

@@ -370,7 +370,7 @@ export function AralWeeklyAttendancePanel({
 
       <TooltipProvider delayDuration={200}>
       <section
-        className="mb-4 rounded-lg border border-aral-200 bg-aral-50/70 px-4 py-3 dark:border-aral-900/60 dark:bg-aral-950/30"
+        className="mb-4 rounded-lg border border-warning-200 bg-warning-50/70 px-4 py-3 dark:border-warning-900/60 dark:bg-warning-950/30"
         aria-label="Week status"
       >
         <div
