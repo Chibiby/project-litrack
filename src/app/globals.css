@@ -840,74 +840,8 @@ html:not(.dark) .light-ray:nth-child(3n) {
   }
 }
 
-/*
- * Snowfall (src/components/ui/snowfall.tsx): the outer span falls from above
- * the viewport to below it at a steady speed; the inner span sways side to
- * side. Two elements, so each animation owns its own transform.
- */
-@keyframes snow-fall {
-  from {
-    transform: translate3d(0, -2rem, 0);
-  }
-  to {
-    transform: translate3d(0, calc(100dvh + 3rem), 0);
-  }
-}
-
-@keyframes snow-sway {
-  from {
-    transform: translateX(calc(var(--snow-sway) * -0.5)) rotate(-20deg);
-  }
-  to {
-    transform: translateX(calc(var(--snow-sway) * 0.5)) rotate(20deg);
-  }
-}
-
-.snow-fall {
-  animation-name: snow-fall;
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
-  will-change: transform;
-}
-
-.snow-sway {
-  animation-name: snow-sway;
-  animation-timing-function: ease-in-out;
-  animation-iteration-count: infinite;
-  animation-direction: alternate;
-}
-
-/* White snow on the pale light-mode ground needs a blue halo to show at all,
-   above all behind frosted glass; on the dark ground a white glow is enough. */
-.snow-sway {
-  opacity: var(--snow-opacity);
-}
-
-/* Light mode: white on a pale ground fades out at dark-mode opacity, so each
-   flake shows stronger and keeps a thin crisp edge rather than a wide glow. */
-html:not(.dark) .snow-sway {
-  opacity: min(0.95, calc(var(--snow-opacity) * 1.6));
-}
-
-.snow-dot {
-  background: #fff;
-  box-shadow:
-    0 0 0 0.75px rgb(71 105 160 / 0.4),
-    0 0 3px rgb(37 99 235 / 0.25);
-}
-
-.snow-star {
-  filter: drop-shadow(0 0 1px rgb(30 64 175 / 0.45)) drop-shadow(0 0 2px rgb(37 99 235 / 0.3));
-}
-
-.dark .snow-dot {
-  box-shadow: 0 0 4px rgb(255 255 255 / 0.45);
-}
-
-.dark .snow-star {
-  filter: drop-shadow(0 0 3px rgb(255 255 255 / 0.5));
-}
-
+/* Snowfall (src/components/ui/snowfall.tsx) draws on canvas; nothing to style
+   but the reduced-motion switch. */
 @media (prefers-reduced-motion: reduce) {
   .snowfall {
     display: none;

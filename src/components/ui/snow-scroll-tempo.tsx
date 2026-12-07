@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { setSnowRate } from "./snow-clock";
 
 /**
  * Scrolling changes the snow's tempo (owner 2026-12-07): scrolling up climbs
@@ -8,10 +9,10 @@ import { useEffect } from "react";
  * normal once the page stops. Renders nothing.
  *
  * Cost: one passive scroll listener, and a requestAnimationFrame loop that runs
- * only while the tempo is away from normal. It changes the `playbackRate` of
- * the existing `snow-fall` CSS animations, so the flakes stay on the compositor
- * and keep their place; it never restarts or re-styles them. Off under
- * `prefers-reduced-motion`, where the snow is hidden anyway.
+ * only while the tempo is away from normal. It sets the shared snow clock
+ * (`snow-clock.ts`); each snow canvas reads it, so flakes keep their place and
+ * nothing re-styles. Off under `prefers-reduced-motion`, where the snow is
+ * hidden anyway.
  */
 
 /**
@@ -47,18 +48,10 @@ export function SnowScrollTempo() {
     let rate = 1;
     let applied = 1;
     let frame = 0;
-    let animations: Animation[] = [];
-
-    const collect = () => {
-      animations = [];
-      document.querySelectorAll<HTMLElement>(".snow-fall").forEach((el) => {
-        for (const a of el.getAnimations()) animations.push(a);
-      });
-    };
 
     const apply = (value: number) => {
       applied = value;
-      for (const a of animations) a.updatePlaybackRate(value);
+      setSnowRate(value);
     };
 
     const tick = () => {
@@ -83,10 +76,7 @@ export function SnowScrollTempo() {
       const y = window.scrollY;
       pending += y - lastY;
       lastY = y;
-      if (!frame) {
-        collect(); // the flakes can remount between bursts (navigation)
-        frame = requestAnimationFrame(tick);
-      }
+      if (!frame) frame = requestAnimationFrame(tick);
     };
 
     window.addEventListener("scroll", onScroll, { passive: true });

@@ -1,15 +1,21 @@
-import type { CSSProperties } from "react";
+"use client";
+
+import { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
+import { getSnowRate, subscribeSnowRate } from "./snow-clock";
+import { snowProgram, type SnowFlakeSpec, type SnowScope } from "./snow-program";
 
 /**
  * Falling snow for the app background, drawn over the light rays (owner
  * 2026-12-03): mostly soft white snow dots, with a few six-armed snowflakes
- * mixed in. Pure CSS (`snow-fall` and `snow-sway` in globals.css), so it
- * costs no JavaScript and animates only `transform` on the compositor.
+ * mixed in. Each layer is one canvas, drawn by `snow-program.ts` in a worker
+ * where the browser allows it. One canvas per layer replaced one CSS-animated
+ * element per flake (2026-12-07): 156 compositor layers held the dashboard
+ * at 30-50fps.
  *
  * Purely decorative (aria-hidden, no pointer events). Positions come from a
- * fixed-seed generator, so the server render and hydration match. Negative
- * delays start every flake part-way down, so the page opens already snowing.
+ * fixed-seed generator, so every page shows the same snow. Negative delays
+ * start every flake part-way down, so the page opens already snowing.
  * Hidden under `prefers-reduced-motion`.
  */
 
@@ -21,7 +27,6 @@ type Flake = {
   fall: number;
   delay: number;
   sway: number;
-  swayTime: number;
   star: boolean;
 };
 
@@ -73,7 +78,7 @@ function createSnow(): Flake[] {
     const t = star ? STAR_TIERS[tier] : null;
     // Slow and light (owner 2026-12-03): 22-46s to cross the screen.
     const fall = t ? t.fall[0] + random() * t.fall[1] : 22 + (1 - depth) * 24;
-    return {
+    const flake = {
       id,
       left: random() * 100,
       size: t ? t.size[0] + random() * t.size[1] : 1.5 + depth * 3,
@@ -81,9 +86,12 @@ function createSnow(): Flake[] {
       fall,
       delay: -random() * fall,
       sway: 12 + random() * 28,
-      swayTime: 5 + random() * 4,
       star,
     };
+    // This draw was each flake's own sway period, before the sway merged into
+    // the fall (2026-12-07). Still drawn, so every flake keeps its seeded place.
+    random();
+    return flake;
   });
 }
 
@@ -104,31 +112,76 @@ const LAYERS = {
 /**
  * Less snow on phones (owner 2026-12-07): below 768px only 2 of every 5 flakes
  * fall. Picked by the tens digit of the id, so both layers and every tier keep
- * their share. Hidden flakes are display:none, so their animations stop too.
+ * their share. The renderer skips them while the canvas is narrower than 768px.
  */
 const PHONE_KEEP = 2; // of every 5
 const phoneHidden = (id: number) => Math.floor(id / 10) % 5 >= PHONE_KEEP;
 
-function SnowflakeShape({ size }: { size: number }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="-12 -12 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.6}
-      strokeLinecap="round"
-    >
-      {[0, 60, 120].map((angle) => (
-        <g key={angle} transform={`rotate(${angle})`}>
-          <path d="M0 -11V11" />
-          <path d="M-3 -8 0 -5 3 -8M-3 8 0 5 3 8" />
-        </g>
-      ))}
-    </svg>
-  );
+const SPECS: Record<"front" | "back", SnowFlakeSpec[]> = {
+  front: LAYERS.front.map(toSpec),
+  back: LAYERS.back.map(toSpec),
+};
+
+function toSpec(f: Flake): SnowFlakeSpec {
+  return {
+    left: f.left,
+    size: f.size,
+    opacity: f.opacity,
+    fall: f.fall,
+    delay: f.delay,
+    sway: f.sway,
+    star: f.star,
+    phoneHidden: phoneHidden(f.id),
+  };
 }
+
+type Port = { post: (data: Record<string, unknown>) => void; close: () => void };
+
+/** Runs the renderer in a worker when the canvas can move there, else here. */
+function startRenderer(canvas: HTMLCanvasElement): Port {
+  if (typeof canvas.transferControlToOffscreen === "function" && typeof Worker === "function") {
+    try {
+      const source = `self.makeCanvas=(w,h)=>new OffscreenCanvas(w,h);(${snowProgram.toString()})(self);`;
+      const url = URL.createObjectURL(new Blob([source], { type: "text/javascript" }));
+      const worker = new Worker(url);
+      URL.revokeObjectURL(url);
+      const offscreen = canvas.transferControlToOffscreen();
+      let first = true;
+      return {
+        post: (data) => {
+          if (first && data.type === "init") {
+            first = false;
+            worker.postMessage({ ...data, canvas: offscreen }, [offscreen]);
+          } else {
+            worker.postMessage(data);
+          }
+        },
+        close: () => worker.terminate(),
+      };
+    } catch {
+      // Fall through to the main thread.
+    }
+  }
+  const scope: SnowScope = {
+    onmessage: null,
+    requestAnimationFrame: (cb) => window.requestAnimationFrame(cb),
+    cancelAnimationFrame: (id) => window.cancelAnimationFrame(id),
+    makeCanvas: (w, h) => {
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      return c;
+    },
+  };
+  snowProgram(scope);
+  return {
+    post: (data) =>
+      scope.onmessage?.({ data: data.type === "init" ? { ...data, canvas } : data }),
+    close: () => scope.onmessage?.({ data: { type: "stop" } }),
+  };
+}
+
+const isDark = () => document.documentElement.classList.contains("dark");
 
 export function Snowfall({
   className,
@@ -138,43 +191,58 @@ export function Snowfall({
   /** Which share of the flakes this layer draws: behind the page or over it. */
   layer?: "back" | "front";
 }) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const host = ref.current;
+    if (!host) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    // A fresh canvas per run: a canvas hands its drawing to a worker only once,
+    // and React may run this effect twice. Snow is decoration: if the browser
+    // refuses any of this, the page simply shows no snow.
+    const canvas = document.createElement("canvas");
+    canvas.className = "block h-full w-full";
+    host.appendChild(canvas);
+    const box = () => ({
+      width: canvas.clientWidth,
+      height: canvas.clientHeight,
+      dpr: Math.min(2, window.devicePixelRatio || 1),
+    });
+    let port: Port;
+    try {
+      port = startRenderer(canvas);
+      port.post({ type: "init", flakes: SPECS[layer], dark: isDark(), ...box() });
+      port.post({ type: "rate", rate: getSnowRate() });
+    } catch {
+      canvas.remove();
+      return;
+    }
+
+    const resize = new ResizeObserver(() => port.post({ type: "resize", ...box() }));
+    resize.observe(canvas);
+    const theme = new MutationObserver(() => port.post({ type: "theme", dark: isDark() }));
+    theme.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    const onVisibility = () =>
+      port.post({ type: "visible", visible: document.visibilityState === "visible" });
+    document.addEventListener("visibilitychange", onVisibility);
+    const unsubscribe = subscribeSnowRate((rate) => port.post({ type: "rate", rate }));
+
+    return () => {
+      resize.disconnect();
+      theme.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+      unsubscribe();
+      port.close();
+      canvas.remove();
+    };
+  }, [layer]);
+
   return (
     <div
+      ref={ref}
       aria-hidden
       className={cn("snowfall pointer-events-none absolute inset-0 overflow-hidden", className)}
-    >
-      {LAYERS[layer].map((f) => (
-        <span
-          key={f.id}
-          className={cn("snow-fall absolute -top-6 block", phoneHidden(f.id) && "max-md:hidden")}
-          style={
-            {
-              left: `${f.left}%`,
-              animationDuration: `${f.fall}s`,
-              animationDelay: `${f.delay}s`,
-            } as CSSProperties
-          }
-        >
-          <span
-            className={cn(
-              "snow-sway block text-white",
-              f.star ? "snow-star" : "snow-dot rounded-full",
-            )}
-            style={
-              {
-                width: f.star ? undefined : `${f.size}px`,
-                height: f.star ? undefined : `${f.size}px`,
-                "--snow-opacity": f.opacity,
-                "--snow-sway": `${f.sway}px`,
-                animationDuration: `${f.swayTime}s`,
-                animationDelay: `${f.delay % f.swayTime}s`,
-              } as CSSProperties
-            }
-          >
-            {f.star ? <SnowflakeShape size={f.size} /> : null}
-          </span>
-        </span>
-      ))}
-    </div>
+    />
   );
 }
