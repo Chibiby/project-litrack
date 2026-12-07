@@ -242,6 +242,7 @@ export function TeacherNewDashboard({
         </aside>
 
           <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:col-start-1 xl:row-start-2">
+            <IntroFade stage={3}>
             <ChartCard
               title="Learners by grade"
               action={
@@ -268,6 +269,8 @@ export function TeacherNewDashboard({
                 />
               )}
             </ChartCard>
+            </IntroFade>
+            <IntroFade stage={3}>
             <ChartCard
               title="Learners to follow up"
               action={
@@ -311,13 +314,17 @@ export function TeacherNewDashboard({
               </FadeScrollList>
               )}
             </ChartCard>
+            </IntroFade>
           </div>
       </div>
 
       <div className="flex min-w-0 flex-col gap-4">
+        <IntroFade stage={3}>
         <AttendanceTrendCard
           trend={bento?.attendance ?? { week: [], month: [], schoolYear: [] }}
         />
+        </IntroFade>
+        <IntroFade stage={3}>
         <ChartCard
           title={`Reading levels by month${schoolYearLabel ? ` (S.Y. ${schoolYearLabel})` : ""}`}
           className="min-w-0 rounded-lg"
@@ -342,6 +349,7 @@ export function TeacherNewDashboard({
             />
           )}
         </ChartCard>
+        </IntroFade>
       </div>
     </div>
   );

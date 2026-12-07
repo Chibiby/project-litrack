@@ -338,11 +338,14 @@ export function ProgressChart({
   children: React.ReactNode;
 }) {
   return (
-    // Same padding and title as the Enrolled learners box beside it.
-    <Surface as="section" aria-label={label} className="flex min-w-0 flex-col gap-3 p-4 sm:p-5">
-      <h2 className="pt-1 text-base font-semibold tracking-tight">Progress chart</h2>
-      <div className="flex flex-1 flex-col gap-2">{children}</div>
-    </Surface>
+    // Same padding and title as the Enrolled learners box beside it. The title
+    // waits for its turn like every card's (IntroFade); each row has its own.
+    <IntroFade stage={1}>
+      <Surface as="section" aria-label={label} className="flex min-w-0 flex-col gap-3 p-4 sm:p-5">
+        <h2 className="pt-1 text-base font-semibold tracking-tight">Progress chart</h2>
+        <div className="flex flex-1 flex-col gap-2">{children}</div>
+      </Surface>
+    </IntroFade>
   );
 }
 

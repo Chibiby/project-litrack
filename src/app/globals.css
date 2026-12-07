@@ -989,7 +989,9 @@ html {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-greeting-ready]) [data-greeting-intro] > * {
+  html:not([data-greeting-ready]) [data-greeting-intro] > *,
+  /* The sidebar menu rows play in with the greeting (GreetingIntro). */
+  html:not([data-greeting-ready]):has([data-greeting-intro]) nav[aria-label="Primary"] > div > * {
     opacity: 0;
     animation: greeting-failsafe 0s linear 10s forwards;
   }

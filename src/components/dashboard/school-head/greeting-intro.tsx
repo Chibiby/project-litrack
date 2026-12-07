@@ -29,6 +29,23 @@ const NAME_AT_MS = GREETING_DELAY_MS + 2100;
 const LINE_GAP_MS = 900;
 /** The largest the greeting is drawn before it shrinks. */
 const GREETING_MAX_SCALE = 3;
+/** Sidebar menu rows: each one's fade, and the gap before the next starts. */
+const MENU_ROW_MS = 450;
+const MENU_ROW_GAP_MS = 60;
+/** A beat after the page appears before the first menu row. */
+const MENU_LEAD_MS = 150;
+/**
+ * The sidebar menu's rows (group labels and links), in reading order. The
+ * active-row pill and the rail's frame are not rows, so they stay. Rows
+ * hidden at this width (the phone drawer, closed) are skipped.
+ */
+const SIDEBAR_MENU_ROWS = 'nav[aria-label="Primary"] > div > *';
+
+function sidebarMenuRows(): HTMLElement[] {
+  return (Array.from(document.querySelectorAll(SIDEBAR_MENU_ROWS)) as HTMLElement[]).filter(
+    (el) => el.getClientRects().length > 0,
+  );
+}
 
 /**
  * The dashboard greeting's intro (owner 2026-11-29), on the first view after
@@ -69,15 +86,40 @@ export function GreetingIntro({
       return;
     }
 
+    // The sidebar menu plays first (owner 2026-12-07): its rows appear one by
+    // one, top to bottom, and the greeting starts as the last row lands.
+    const menuRows = sidebarMenuRows();
+    const lead =
+      menuRows.length > 0
+        ? MENU_LEAD_MS + (menuRows.length - 1) * MENU_ROW_GAP_MS + MENU_ROW_MS
+        : 0;
     // Hold the rest of the page from now. The cap counts from when the splash
     // and the start-up dialogs are gone, so it only has to cover the greeting.
-    const release = holdIntros(NAME_AT_MS + 4 * LINE_GAP_MS + LINE_MS);
+    const release = holdIntros(lead + NAME_AT_MS + 4 * LINE_GAP_MS + LINE_MS);
     const anims: Animation[] = [];
     const timers: number[] = [];
-    for (const el of lines) el.style.opacity = "0";
+    for (const el of [...lines, ...menuRows]) el.style.opacity = "0";
     markReady();
 
     const cancelWait = whenStartupClear(() => {
+      menuRows.forEach((row, i) => {
+        anims.push(
+          row.animate(
+            [
+              { opacity: 0, transform: "translateX(-10px)" },
+              { opacity: 1, transform: "none" },
+            ],
+            {
+              duration: MENU_ROW_MS,
+              delay: MENU_LEAD_MS + i * MENU_ROW_GAP_MS,
+              easing: EASE_OUT,
+              fill: "backwards",
+            },
+          ),
+        );
+        row.style.opacity = "";
+      });
+
       // Draw the greeting large on the name's line, as wide as its column allows.
       const range = document.createRange();
       range.selectNodeContents(greeting);
@@ -117,7 +159,7 @@ export function GreetingIntro({
             },
             { opacity: 1, transform: "none" },
           ],
-          { duration: GREETING_MS, delay: GREETING_DELAY_MS, fill: "backwards" },
+          { duration: GREETING_MS, delay: lead + GREETING_DELAY_MS, fill: "backwards" },
         ),
       );
       greeting.style.opacity = "";
@@ -137,14 +179,14 @@ export function GreetingIntro({
               );
               line.style.opacity = "";
             },
-            NAME_AT_MS + i * LINE_GAP_MS,
+            lead + NAME_AT_MS + i * LINE_GAP_MS,
           ),
         );
       });
 
       // The page's stages start once the subtitle is in (`afterIntroHold`).
       timers.push(
-        window.setTimeout(release, NAME_AT_MS + LINE_GAP_MS + LINE_MS),
+        window.setTimeout(release, lead + NAME_AT_MS + LINE_GAP_MS + LINE_MS),
       );
     });
 
@@ -152,7 +194,7 @@ export function GreetingIntro({
       cancelWait();
       for (const t of timers) window.clearTimeout(t);
       for (const a of anims) a.cancel();
-      for (const el of lines) el.style.opacity = "";
+      for (const el of [...lines, ...menuRows]) el.style.opacity = "";
       greeting.style.transformOrigin = "";
       release();
     };
