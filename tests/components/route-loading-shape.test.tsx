@@ -397,7 +397,8 @@ describe("End of Terms route loading boundaries", () => {
     it(`${label} draws the gutter and announces the wait`, () => {
       const { container } = render(<Boundary />);
       const root = boundaryRootOf(container);
-      expect(paddingClassesOf(root)).toEqual(["p-4", "lg:p-6"]);
+      // The page gutter, with the slim top the owner asked for (2026-12-07).
+      expect(paddingClassesOf(root)).toEqual(["p-4", "pt-1", "lg:p-6", "lg:pt-1"]);
       expect(root.getAttribute("aria-busy")).toBe("true");
       expect(root.querySelector(".sr-only")?.textContent).toBe("Loading end of terms reports");
     });

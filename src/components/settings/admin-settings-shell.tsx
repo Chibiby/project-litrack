@@ -74,7 +74,7 @@ export function AdminSettingsShell({
   const rows = showDemo ? ROWS : ROWS.filter((r) => r.href !== DEMO_HREF);
 
   return (
-    <main id="main-content" className="w-full p-4 lg:p-6">
+    <main id="main-content" className="w-full p-4 pt-1 lg:p-6 lg:pt-1">
       <PageFrame>
         <PageHero
           bannerSrc={teacherBannerSrc(null)}

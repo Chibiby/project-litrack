@@ -52,7 +52,7 @@ export function AppShell({
   // the title block and main content.
   if (inRoleShell) {
     return (
-      <main id="main-content" className="w-full p-4 pb-24 lg:p-6 lg:pb-24">
+      <main id="main-content" className="w-full p-4 pb-24 pt-1 lg:p-6 lg:pb-24 lg:pt-1">
         {!hideTitle ? (
           <PageTitleBlock title={title} subtitle={subtitle} actions={actions} />
         ) : null}
@@ -165,7 +165,7 @@ function AppShellFallback({
             onToggleSidebar={toggle}
           />
 
-          <main id="main-content" className="w-full p-4 pb-24 lg:p-6 lg:pb-24">
+          <main id="main-content" className="w-full p-4 pb-24 pt-1 lg:p-6 lg:pb-24 lg:pt-1">
             {!hideTitle ? (
               <PageTitleBlock
                 title={title}

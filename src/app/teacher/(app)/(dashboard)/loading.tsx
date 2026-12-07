@@ -16,7 +16,7 @@ import { RouteLoadingOverlay } from "@/components/loading/route-loading-overlay"
 export default function TeacherDashboardLoading() {
   return (
     <RouteLoadingOverlay>
-      <div className="w-full p-4 lg:p-6">
+      <div className="w-full p-4 pt-1 lg:p-6 lg:pt-1">
         <TeacherDashboardSkeleton />
       </div>
     </RouteLoadingOverlay>

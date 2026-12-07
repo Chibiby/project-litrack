@@ -11,7 +11,7 @@ export default function DistrictLoading() {
   return (
     <PostLoginLoadingBridge>
       <RouteLoadingOverlay>
-        <div className="w-full p-4 lg:p-6">
+        <div className="w-full p-4 pt-1 lg:p-6 lg:pt-1">
           <DistrictOverviewSkeleton />
         </div>
       </RouteLoadingOverlay>

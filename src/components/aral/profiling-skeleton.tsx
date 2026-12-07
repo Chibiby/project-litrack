@@ -11,7 +11,7 @@ import { TableSectionSkeleton } from "@/components/loading";
  */
 export function ProfilingRouteSkeleton() {
   return (
-    <div className="w-full p-4 lg:p-6" aria-busy="true" aria-live="polite">
+    <div className="w-full p-4 pt-1 lg:p-6 lg:pt-1" aria-busy="true" aria-live="polite">
       <span className="sr-only">Loading ARAL Profiling</span>
       <div aria-hidden data-slot="profiling-skeleton">
         <Skeleton className="mt-2 h-[9.625rem] rounded-xl" />

@@ -49,7 +49,7 @@ function FieldSkeleton({ hint = false }: { hint?: boolean }) {
 export default function DistrictSchoolLoading() {
   return (
     <RouteLoadingOverlay>
-      <div className="w-full p-4 pb-24 lg:p-6 lg:pb-24" aria-busy="true" aria-live="polite">
+      <div className="w-full p-4 pb-24 pt-1 lg:p-6 lg:pb-24 lg:pt-1" aria-busy="true" aria-live="polite">
         <span className="sr-only">Loading school</span>
         <PageFrame>
           <div aria-hidden>

@@ -25,7 +25,7 @@ export function AralReportStatsSkeleton({ count = 5 }: { count?: number }) {
  */
 export function AralReportRouteSkeleton({ columns }: { columns: number }) {
   return (
-    <div className="w-full p-4 lg:p-6" aria-busy="true" aria-live="polite">
+    <div className="w-full p-4 pt-1 lg:p-6 lg:pt-1" aria-busy="true" aria-live="polite">
       <span className="sr-only">Loading report</span>
       <Skeleton aria-hidden className="mt-2 h-[9.625rem] rounded-xl" />
       <div aria-hidden className="mt-4 space-y-4">

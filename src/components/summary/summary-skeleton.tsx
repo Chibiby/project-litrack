@@ -32,7 +32,7 @@ export function SummaryResultsSkeleton() {
  */
 export function SummaryFacetSkeleton() {
   return (
-    <div className="w-full p-4 lg:p-6" aria-busy="true" aria-live="polite">
+    <div className="w-full p-4 pt-1 lg:p-6 lg:pt-1" aria-busy="true" aria-live="polite">
       <span className="sr-only">Loading summary</span>
       <Skeleton className="mb-6 mt-2 h-32 w-full rounded-xl lg:h-[9.875rem]" aria-hidden />
       <div className="space-y-4" aria-hidden>

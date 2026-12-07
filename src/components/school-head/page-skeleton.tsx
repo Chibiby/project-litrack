@@ -100,7 +100,7 @@ export function SchoolHeadPageSkeleton({
   );
   return (
     <div
-      className="w-full p-4 lg:p-6"
+      className="w-full p-4 pt-1 lg:p-6 lg:pt-1"
       aria-busy="true"
       aria-live="polite"
     >

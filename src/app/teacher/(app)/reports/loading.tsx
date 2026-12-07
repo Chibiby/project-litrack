@@ -10,7 +10,7 @@ import { RouteLoadingOverlay } from "@/components/loading/route-loading-overlay"
 export default function TeacherReportsLoading() {
   return (
     <RouteLoadingOverlay>
-      <div className="w-full p-4 lg:p-6" aria-busy="true" aria-live="polite">
+      <div className="w-full p-4 pt-1 lg:p-6 lg:pt-1" aria-busy="true" aria-live="polite">
         <span className="sr-only">Loading reports</span>
         <div aria-hidden className="mb-4 lg:mb-6">
           <Skeleton className="h-4 w-36 sm:h-5" />

@@ -28,7 +28,7 @@ export function TitledCardStackSkeleton({
   tightTitle?: boolean;
 }) {
   return (
-    <div className="w-full p-4 lg:p-6" aria-busy="true" aria-live="polite">
+    <div className="w-full p-4 pt-1 lg:p-6 lg:pt-1" aria-busy="true" aria-live="polite">
       <span className="sr-only">{label}</span>
       <div aria-hidden data-slot="titled-card-stack-skeleton">
         <div className={tightTitle ? "mb-4" : "mb-4 lg:mb-6"}>

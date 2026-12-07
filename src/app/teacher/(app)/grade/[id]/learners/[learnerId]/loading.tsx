@@ -19,7 +19,7 @@ const CARD_HEIGHTS = [
 export default function TeacherLearnerDetailLoading() {
   return (
     <RouteLoadingOverlay>
-      <div className="w-full p-4 lg:p-6" aria-busy="true" aria-live="polite">
+      <div className="w-full p-4 pt-1 lg:p-6 lg:pt-1" aria-busy="true" aria-live="polite">
         <span className="sr-only">Loading learner</span>
         <div aria-hidden data-slot="learner-detail-skeleton">
           <div className="mb-4 lg:mb-6">

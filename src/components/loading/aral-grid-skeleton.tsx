@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
  * The split is the padding contract. `loading.tsx` replaces the page whole,
  * `AppShell` included, so it owns the gutter and has to draw the header
  * itself. The fallback lands *inside* `AppShell`'s already-padded
- * `<main className="w-full p-4 lg:p-6">`, below the real hero and links — so
+ * `<main className="w-full p-4 pt-1 lg:p-6 lg:pt-1">`, below the real hero and links — so
  * the bare preset must carry neither. Give padding to the shared piece instead
  * and one of the two paths double-pads; draw no header in the boundary and the
  * sheet sits about 250px too high, then jumps down the moment the page
@@ -490,7 +490,7 @@ function AralRouteSkeleton({
   children: ReactNode;
 }) {
   return (
-    <div className="w-full p-4 lg:p-6" aria-busy="true" aria-live="polite">
+    <div className="w-full p-4 pt-1 lg:p-6 lg:pt-1" aria-busy="true" aria-live="polite">
       <span className="sr-only">{label}</span>
       <AralPageHeaderSkeleton actions={actions} />
       {children}

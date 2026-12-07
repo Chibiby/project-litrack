@@ -101,7 +101,7 @@ export function SettingsShell({
 
   return (
     // Matches AppShell's content gutters (header is full-bleed, outside this panel).
-    <div className="w-full p-4 lg:p-6">
+    <div className="w-full p-4 pt-1 lg:p-6 lg:pt-1">
       <div className="mb-4 lg:mb-6">
         <h1 className="truncate text-xl font-bold tracking-tight text-foreground sm:text-2xl">
           {title}

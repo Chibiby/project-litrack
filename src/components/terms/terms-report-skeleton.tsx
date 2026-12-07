@@ -23,7 +23,7 @@ export function TermsReportBodySkeleton() {
 /** The whole page as it first paints: gutter, banner, then the body. */
 export function TermsReportRouteSkeleton() {
   return (
-    <div className="w-full p-4 lg:p-6" aria-busy="true" aria-live="polite">
+    <div className="w-full p-4 pt-1 lg:p-6 lg:pt-1" aria-busy="true" aria-live="polite">
       <span className="sr-only">Loading end of terms reports</span>
       {/* The v2 banner: same box as the page's PageHero (15rem, lg 17rem). */}
       <Skeleton className="mt-2 h-[15rem] rounded-lg lg:h-[17rem]" />
