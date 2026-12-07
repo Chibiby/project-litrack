@@ -385,7 +385,7 @@ export function TermsReportPanel({
       onClick={handleSave}
       loading={savePending}
       loadingText="Saving…"
-      className="h-11 shrink-0 rounded-md bg-aral-600 px-4 text-white hover:bg-aral-700 lg:h-9 xl:px-5 dark:bg-aral-500 dark:hover:bg-aral-400"
+      className="h-11 shrink-0 rounded-md bg-blue-600 px-4 text-white hover:bg-blue-700 lg:h-9 xl:px-5 dark:bg-blue-500 dark:hover:bg-blue-400"
     >
       <Save className="size-5" aria-hidden />
       Save grades

@@ -518,7 +518,7 @@ export const AralTermGradesGridForm = forwardRef<AralTermGradesGridFormHandle, P
     }
 
     const heading = groupLabel ? (
-      <p className="border-b border-border/60 bg-aral-50/60 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-aral-700 dark:bg-aral-950/30 dark:text-aral-300">
+      <p className="border-b border-border/60 bg-blue-50/60 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-blue-700 dark:bg-blue-950/30 dark:text-blue-300">
         {groupLabel}
       </p>
     ) : null;
@@ -567,7 +567,7 @@ export const AralTermGradesGridForm = forwardRef<AralTermGradesGridFormHandle, P
                   <TableHead
                     rowSpan={2}
                     scope="col"
-                    className="w-28 border-l border-border/60 bg-aral-50/70 text-center text-aral-700 dark:bg-aral-950/30 dark:text-aral-300"
+                    className="w-28 border-l border-border/60 bg-blue-50/70 text-center text-blue-700 dark:bg-blue-950/30 dark:text-blue-300"
                   >
                     <span className="block">General</span>
                     <span className="block">Average</span>
@@ -611,7 +611,7 @@ export const AralTermGradesGridForm = forwardRef<AralTermGradesGridFormHandle, P
                       </TableCell>
                     ))}
                     {showGeneralAverage && (
-                      <TableCell className="border-l border-border/60 bg-aral-50/70 text-center text-base font-bold tabular-nums text-aral-700 dark:bg-aral-950/30 dark:text-aral-300">
+                      <TableCell className="border-l border-border/60 bg-blue-50/70 text-center text-base font-bold tabular-nums text-blue-700 dark:bg-blue-950/30 dark:text-blue-300">
                         {average === null ? "—" : average.toFixed(2)}
                       </TableCell>
                     )}
