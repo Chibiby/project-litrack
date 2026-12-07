@@ -191,7 +191,6 @@ export default async function TeacherTermsReportsPage({ searchParams }: PageProp
     <AppShell framed title="End of Terms Reports" role={user.role} userName={userName} hideTitle>
       <TermsReportHero
         title={title}
-        subtitle={`${activeWindow.label} (${activeWindow.rangeLabel}) · SY ${schoolYear.label}`}
         basePath={BASE_PATH}
         state={state}
         page={list.page}

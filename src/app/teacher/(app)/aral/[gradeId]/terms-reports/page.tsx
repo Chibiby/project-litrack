@@ -121,9 +121,7 @@ export default async function AralGradeTermsReportsPage({ params, searchParams }
     >
       <TermsReportHero
         title={`End of Terms Reports — ${gradeLabel}`}
-        subtitle={`${activeWindow.label} (${activeWindow.rangeLabel}) · SY ${schoolYear.label}${
-          isAdminView ? " (Admin View)" : ""
-        }`}
+        subtitle={isAdminView ? "Admin View" : undefined}
         basePath={basePath}
         state={state}
         page={list.page}
