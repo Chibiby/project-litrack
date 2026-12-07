@@ -39,10 +39,10 @@ describe("MosyExportButton", () => {
   it("defaults to Excel and offers no layout choice", async () => {
     render(<MosyExportButton />);
     await openPopover();
-    expect(screen.getByRole("combobox", { name: "Format" }).textContent).toContain(
-      "Excel (.xlsx)",
-    );
-    expect(screen.queryByRole("radio")).toBeNull();
+    expect(screen.getByRole("radiogroup", { name: "Format" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: /Excel/ }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("radio", { name: /PDF/ }).getAttribute("aria-checked")).toBe("false");
+    expect(screen.queryByRole("radio", { name: /For records/i })).toBeNull();
     expect(screen.queryByText("For records")).toBeNull();
   });
 

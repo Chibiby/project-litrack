@@ -4,19 +4,12 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { exportSummary } from "@/lib/actions/summary-export";
 import { callAction } from "@/lib/ui/call-action";
 import { toastFailure } from "@/lib/ui/toast-failure";
 import type { SummaryFacetId, SummaryLevel } from "@/lib/summary/types";
+import { ExportFormatToggle } from "@/components/reports/export-format-toggle";
 
 type Format = "EXCEL" | "PDF";
 
@@ -94,18 +87,10 @@ export function SummaryExportMenu({
       </PopoverTrigger>
       <PopoverContent align="end" className="w-72 space-y-4 p-4">
         <div>
-          <Label htmlFor="summary-export-format" className="mb-1.5 block text-xs font-medium text-muted-foreground">
+          <p id="summary-export-format" className="mb-1.5 text-xs font-medium text-muted-foreground">
             Format
-          </Label>
-          <Select value={format} onValueChange={(v) => setFormat(v as Format)}>
-            <SelectTrigger id="summary-export-format">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="PDF">PDF (.pdf)</SelectItem>
-              <SelectItem value="EXCEL">Excel (.xlsx)</SelectItem>
-            </SelectContent>
-          </Select>
+          </p>
+          <ExportFormatToggle value={format} onChange={setFormat} labelledBy="summary-export-format" />
         </div>
         <Button
           type="button"

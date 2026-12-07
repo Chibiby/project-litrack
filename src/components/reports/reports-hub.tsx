@@ -62,6 +62,7 @@ import {
 } from "@/lib/reports/kinds";
 import type { ReportLocks } from "@/lib/reports/availability";
 import { TableFloor } from "@/components/ui/table-floor";
+import { ExportFormatToggle } from "@/components/reports/export-format-toggle";
 
 export type ReportsHubOption = { id: string; label: string };
 export type ReportsHubSection = ReportsHubOption & { gradeLevelId: string };
@@ -739,18 +740,10 @@ function ReportCardItem({
                 </fieldset>
               )}
               <div>
-                <Label htmlFor={`${id}-format`} className="mb-1.5 block text-xs font-medium text-muted-foreground">
+                <p id={`${id}-format`} className="mb-1.5 text-xs font-medium text-muted-foreground">
                   Format
-                </Label>
-                <Select value={format} onValueChange={(v) => onFormat(v as ReportFormat)}>
-                  <SelectTrigger id={`${id}-format`}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="EXCEL">Excel (.xlsx)</SelectItem>
-                    <SelectItem value="PDF">PDF (.pdf)</SelectItem>
-                  </SelectContent>
-                </Select>
+                </p>
+                <ExportFormatToggle value={format} onChange={onFormat} labelledBy={`${id}-format`} />
               </div>
               <Button
                 type="button"

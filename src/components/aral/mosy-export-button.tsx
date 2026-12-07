@@ -5,20 +5,13 @@ import { useSearchParams } from "next/navigation";
 import { Download, Ellipsis, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { triggerDownload } from "@/components/reports/trigger-download";
 import { LIST_TOOLBAR_BUTTON } from "@/components/admin/management/list-toolbar";
 import { exportMosyReport } from "@/lib/actions/aral-mosy-export";
 import { callAction } from "@/lib/ui/call-action";
 import { toastFailure } from "@/lib/ui/toast-failure";
+import { ExportFormatToggle } from "@/components/reports/export-format-toggle";
 
 type Format = "EXCEL" | "PDF";
 
@@ -86,18 +79,10 @@ export function MosyExportButton() {
       >
         <p className="text-sm font-medium">Export MOSY report</p>
         <div className="space-y-1.5">
-          <Label htmlFor={formatId} className="text-xs font-medium text-muted-foreground">
+          <p id={formatId} className="text-xs font-medium text-muted-foreground">
             Format
-          </Label>
-          <Select value={format} onValueChange={(v) => setFormat(v as Format)} disabled={busy}>
-            <SelectTrigger id={formatId}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="EXCEL">Excel (.xlsx)</SelectItem>
-              <SelectItem value="PDF">PDF (.pdf)</SelectItem>
-            </SelectContent>
-          </Select>
+          </p>
+          <ExportFormatToggle value={format} onChange={setFormat} disabled={busy} labelledBy={formatId} />
         </div>
 
         <Button type="button" className="w-full gap-1.5" disabled={busy} onClick={() => void run()}>

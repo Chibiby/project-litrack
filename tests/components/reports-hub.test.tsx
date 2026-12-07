@@ -180,7 +180,7 @@ describe("ReportsHub export", () => {
     renderHub();
     openExport("Class Roster");
     expect(screen.queryByText("Period")).toBeNull();
-    expect(screen.getByLabelText("Format")).not.toBeNull();
+    expect(screen.getByRole("radiogroup", { name: "Format" })).not.toBeNull();
   });
 
   it("will not download custom dates until a date is picked", () => {
@@ -196,8 +196,7 @@ describe("ReportsHub export", () => {
   it("exports PDF and remembers the choice", async () => {
     renderHub();
     openExport("Class Roster");
-    fireEvent.click(screen.getByLabelText("Format"));
-    fireEvent.click(screen.getByText("PDF (.pdf)"));
+    fireEvent.click(screen.getByRole("radio", { name: /PDF/ }));
     fireEvent.click(screen.getByRole("button", { name: "Download" }));
     await vi.waitFor(() => expect(generateReport).toHaveBeenCalled());
     expect(generateReport.mock.calls[0]![0]).toMatchObject({

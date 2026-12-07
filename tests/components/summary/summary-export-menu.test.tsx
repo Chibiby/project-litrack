@@ -37,8 +37,9 @@ describe("SummaryExportMenu", () => {
   it("defaults to PDF and offers no layout choice", async () => {
     render(<SummaryExportMenu facetId="aral-teachers" request={{ level: "overall" }} />);
     await openPopover();
-    expect(screen.getByRole("combobox", { name: "Format" }).textContent).toContain("PDF (.pdf)");
-    expect(screen.queryByRole("radio")).toBeNull();
+    expect(screen.getByRole("radiogroup", { name: "Format" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: /PDF/ }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.queryByRole("radio", { name: /For printing/i })).toBeNull();
   });
 
   it("downloads a PDF when Download is pressed without changing anything", async () => {
@@ -57,7 +58,9 @@ describe("SummaryExportMenu", () => {
   it("still offers Excel", async () => {
     render(<SummaryExportMenu facetId="aral-teachers" request={{ level: "overall" }} />);
     await openPopover();
-    fireEvent.keyDown(screen.getByRole("combobox", { name: "Format" }), { key: "Enter" });
-    expect(await screen.findByRole("option", { name: "Excel (.xlsx)" })).toBeTruthy();
+    const excel = screen.getByRole("radio", { name: /Excel/ });
+    expect(excel.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(excel);
+    expect(excel.getAttribute("aria-checked")).toBe("true");
   });
 });
