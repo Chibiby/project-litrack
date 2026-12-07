@@ -115,7 +115,7 @@ export function ListLinkTabs({
           >
             {tab.label}
             {typeof tab.count === "number" && tab.count > 0 ? (
-              <span className="rounded-full bg-primary px-1.5 py-0.5 text-xs font-semibold tabular-nums text-primary-foreground">
+              <span className="rounded-full bg-warning-400 text-warning-950 px-1.5 py-0.5 text-xs font-semibold tabular-nums">
                 {tab.count}
               </span>
             ) : null}

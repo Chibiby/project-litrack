@@ -198,7 +198,7 @@ export function TransferWorkspace({
               <span
                 className={cn(
                   "rounded-full px-1.5 py-0.5 text-xs font-semibold tabular-nums",
-                  v === "incoming" ? "bg-secondary text-secondary-foreground" : "bg-muted text-muted-foreground"
+                  v === "incoming" ? "bg-warning-400 text-warning-950" : "bg-warning-200 text-warning-900 dark:bg-warning-400/70 dark:text-warning-950"
                 )}
               >
                 {counts[v]}

@@ -116,7 +116,7 @@ export function TransferHistoryPanel({
           Transfer history
         </h2>
         {waiting > 0 ? (
-          <span className="ml-auto rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold tabular-nums text-secondary-foreground">
+          <span className="ml-auto rounded-full bg-warning-400 text-warning-950 px-2 py-0.5 text-xs font-semibold tabular-nums">
             {waiting} waiting
           </span>
         ) : null}

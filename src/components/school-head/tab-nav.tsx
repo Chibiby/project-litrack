@@ -79,8 +79,8 @@ export function TabNav({
                     className={cn(
                       "rounded-full px-1.5 py-0.5 text-xs font-semibold tabular-nums",
                       item.emphasizeCount && item.count > 0
-                        ? "bg-secondary text-secondary-foreground"
-                        : "bg-muted text-muted-foreground"
+                        ? "bg-warning-400 text-warning-950"
+                        : "bg-warning-200 text-warning-900 dark:bg-warning-400/70 dark:text-warning-950"
                     )}
                   >
                     {item.count}

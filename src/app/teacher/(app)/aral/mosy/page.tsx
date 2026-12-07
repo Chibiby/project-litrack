@@ -130,7 +130,7 @@ async function MosyStatusTabs({
           )}
         >
           {MOSY_STATUS_LABELS[s]}
-          <span className="rounded-md bg-muted px-1.5 text-xs tabular-nums text-foreground">
+          <span className="rounded-md bg-warning-400 text-warning-950 px-1.5 text-xs font-semibold tabular-nums">
             {counts[s]}
           </span>
         </Link>
