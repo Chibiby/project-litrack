@@ -6,11 +6,9 @@ import {
   useRef,
   useState,
   useTransition,
-  type ReactNode,
 } from "react";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowUpRight, BookOpen, ClipboardList, Filter, Save } from "lucide-react";
+import { Filter, Save } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -615,27 +613,6 @@ export function AralMonthlyReadingLevelPanel({
         </CardContent>
       </Card>
 
-      <div className="mt-4 grid gap-4 md:grid-cols-2">
-        <InfoCard
-          icon={<BookOpen className="size-4" aria-hidden />}
-          title="About monthly reading levels"
-          body="Set English, Filipino, word recognition, reading comprehension, and writing level for each learner, then save. A row saves whatever values you've filled in — you don't have to complete every field at once — and clearing a row that had saved data removes it when you save."
-        />
-        <InfoCard
-          icon={<ClipboardList className="size-4" aria-hidden />}
-          title="Where this goes"
-          body={`${formatMonthLabel(pickerMonth)}'s levels feed each learner's reading history and the school's ARAL reports.`}
-          footer={
-            <Link
-              href="/teacher/reports"
-              className="inline-flex items-center gap-1 font-medium text-aral-800 underline-offset-4 hover:underline dark:text-aral-200"
-            >
-              View summary report
-              <ArrowUpRight className="size-3.5" aria-hidden />
-            </Link>
-          }
-        />
-      </div>
     </>
   );
 }
@@ -704,34 +681,3 @@ function FacetSelect({
   );
 }
 
-function InfoCard({
-  icon,
-  title,
-  body,
-  footer,
-}: {
-  icon: ReactNode;
-  title: string;
-  body: string;
-  footer?: ReactNode;
-}) {
-  return (
-    <div className="flex gap-3 rounded-lg border border-aral-200 bg-aral-50/70 p-4 dark:border-aral-900/60 dark:bg-aral-950/30">
-      <span
-        className="flex size-9 shrink-0 items-center justify-center rounded-md icon-glass text-aral-strong"
-        aria-hidden
-      >
-        {icon}
-      </span>
-      <div className="min-w-0">
-        <p className="text-sm font-semibold text-aral-900 dark:text-aral-100">
-          {title}
-        </p>
-        <p className="mt-0.5 text-sm leading-relaxed text-aral-900/75 dark:text-aral-100/75">
-          {body}
-        </p>
-        {footer != null && <p className="mt-2 text-sm">{footer}</p>}
-      </div>
-    </div>
-  );
-}

@@ -131,7 +131,7 @@ const ARAL_GRID_ROUTES: AralGridRoute[] = [
     Fallback: AralAttendanceSkeleton,
     presetName: "AralAttendanceSkeleton",
     footer: false,
-    infoCards: 2,
+    infoCards: 0, // The info cards were dropped (owner 2026-12-07).
   },
   {
     label: "monthly reading level",
@@ -140,7 +140,7 @@ const ARAL_GRID_ROUTES: AralGridRoute[] = [
     Fallback: AralReadingLevelSkeleton,
     presetName: "AralReadingLevelSkeleton",
     footer: true,
-    infoCards: 2,
+    infoCards: 0,
   },
 ];
 

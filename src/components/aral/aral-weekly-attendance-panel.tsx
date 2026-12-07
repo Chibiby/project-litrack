@@ -542,26 +542,6 @@ export function AralWeeklyAttendancePanel({
         </CardContent>
       </Card>
 
-      <div className="mt-4 grid gap-4 md:grid-cols-2">
-        <InfoCard
-          icon={<CalendarDays className="size-4" aria-hidden />}
-          title="About weekly attendance"
-          body={
-            lockingEnabled
-              ? "Record each learner's attendance for every school day in the selected week, then save. You can keep editing until the deadline."
-              : "Record each learner's attendance for every school day in the selected week, then save. You can keep editing any week."
-          }
-        />
-        <InfoCard
-          icon={<Lock className="size-4" aria-hidden />}
-          title={lockingEnabled ? "Auto-lock after deadline" : "No auto-lock"}
-          body={
-            lockingEnabled
-              ? `After ${deadlineLabel}, this week's attendance locks and can no longer be edited.`
-              : "Editing deadlines are switched off for the programme. Your division admin can switch them back on."
-          }
-        />
-      </div>
     </>
   );
 }
@@ -590,31 +570,3 @@ function BannerItem({
   );
 }
 
-function InfoCard({
-  icon,
-  title,
-  body,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  body: string;
-}) {
-  return (
-    <div className="flex gap-3 rounded-lg border border-aral-200 bg-aral-50/70 p-4 dark:border-aral-900/60 dark:bg-aral-950/30">
-      <span
-        className="flex size-9 shrink-0 items-center justify-center rounded-md icon-glass text-aral-strong"
-        aria-hidden
-      >
-        {icon}
-      </span>
-      <div className="min-w-0">
-        <p className="text-sm font-semibold text-aral-900 dark:text-aral-100">
-          {title}
-        </p>
-        <p className="mt-0.5 text-sm leading-relaxed text-aral-900/75 dark:text-aral-100/75">
-          {body}
-        </p>
-      </div>
-    </div>
-  );
-}

@@ -1,11 +1,9 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { User } from "@prisma/client";
 import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
 import { AppShell } from "@/components/app-shell";
-import { Button } from "@/components/ui/button";
 import { AttendanceHero } from "@/components/aral/attendance-hero";
 import { AralWeeklyAttendancePanel } from "@/components/aral/aral-weekly-attendance-panel";
 import { AralAttendanceSkeleton } from "@/components/loading";
@@ -22,7 +20,6 @@ import { getMonday } from "@/lib/utils";
 import { formatListingNameFromRecord } from "@/lib/names";
 import { readUnlockState } from "@/lib/unlock/grants";
 import type { GradeLevelType } from "@prisma/client";
-import { BookOpen } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -61,13 +58,6 @@ export default async function AralAllGradesWeeklyAttendancePage({
   const weekKey = formatLocalDateKey(weekStart);
   const subtitle = `Week of ${formatWeekRange(weekKey)}${isSuperAdmin && sp.schoolId ? " (Admin View)" : ""}`;
 
-  // Reading level stays per grade; the first grade is where it opens, and its
-  // own picker moves between grades.
-  const readingParams = new URLSearchParams();
-  if (sp.schoolId) readingParams.set("schoolId", sp.schoolId);
-  const readingHref = `/teacher/aral/${scope.grades[0].id}/reading-level${
-    readingParams.toString() ? `?${readingParams.toString()}` : ""
-  }`;
 
   return (
     <AppShell framed
@@ -80,14 +70,6 @@ export default async function AralAllGradesWeeklyAttendancePage({
     >
       <AttendanceHero title="Weekly Attendance — All grades" subtitle={subtitle} />
 
-      <div className="mb-4 flex flex-wrap items-center gap-2 sm:justify-end">
-        <Button asChild size="sm" variant="outline">
-          <Link href={readingHref}>
-            <BookOpen className="h-4 w-4" />
-            Monthly reading level
-          </Link>
-        </Button>
-      </div>
 
       <Suspense fallback={<AralAttendanceSkeleton />}>
         <AllGradesGrid

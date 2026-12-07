@@ -1,11 +1,9 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { GradeLevelType, Prisma, User } from "@prisma/client";
 import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
 import { AppShell } from "@/components/app-shell";
-import { Button } from "@/components/ui/button";
 import { AralPageHero } from "@/components/aral/aral-page-hero";
 import { AralMonthlyReadingLevelPanel } from "@/components/aral/aral-monthly-reading-level-panel";
 import { AralReadingLevelSkeleton } from "@/components/loading";
@@ -35,7 +33,7 @@ import {
   nextMonthStart,
 } from "@/lib/month-range";
 import { readMonthlyReadingLevelLockState } from "@/lib/unlock/reading-level-window";
-import { BookOpen, CalendarCheck, FileText } from "lucide-react";
+import { BookOpen } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -105,50 +103,8 @@ export default async function AralGradeReadingLevelPage({
   });
   if (!grade) notFound();
 
-  // Mirrors the attendance page's own cross-link, section filter included: the
-  // two pages are one workspace, so a round trip between them must not silently
-  // widen the roster the teacher narrowed. Both accept `?section=` for this grade,
-  // so the id is always valid at the destination.
-  const linkParams = new URLSearchParams();
-  if (sp.schoolId) linkParams.set("schoolId", sp.schoolId);
-  if (list.section !== "all") linkParams.set("section", list.section);
-  const linkSuffix = linkParams.toString();
-  const attendanceHref = `/teacher/aral/${grade.id}/attendance${
-    linkSuffix ? `?${linkSuffix}` : ""
-  }`;
-  const termsReportsHref = `/teacher/aral/${grade.id}/terms-reports${
-    linkSuffix ? `?${linkSuffix}` : ""
-  }`;
-
   const title = `Monthly Reading Level — ${GRADE_LEVEL_LABELS[grade.type]}`;
   const subtitle = `${formatMonthLabel(monthKey)} assessment${isSuperAdmin && sp.schoolId ? " (Admin View)" : ""}`;
-
-  // `hideTitle` drops `AppShell`'s title-line actions slot entirely, so these
-  // buttons — the reciprocal of the attendance page's "Monthly reading level"
-  // cross-link — render as their own row beneath the hero instead. Below `sm`
-  // the visible label shortens so the row stays one compact line instead of
-  // stacking full-width blocks; the sr-only span keeps the same accessible
-  // name at every width.
-  const headerActions = (
-    <>
-      <Button asChild size="sm" variant="outline">
-        <Link href={attendanceHref}>
-          <CalendarCheck className="h-4 w-4" />
-          <span className="sr-only">Weekly attendance</span>
-          <span aria-hidden className="sm:hidden">Attendance</span>
-          <span aria-hidden className="hidden sm:inline">Weekly attendance</span>
-        </Link>
-      </Button>
-      <Button asChild size="sm" variant="outline">
-        <Link href={termsReportsHref}>
-          <FileText className="h-4 w-4" />
-          <span className="sr-only">End of terms reports</span>
-          <span aria-hidden className="sm:hidden">Term reports</span>
-          <span aria-hidden className="hidden sm:inline">End of terms reports</span>
-        </Link>
-      </Button>
-    </>
-  );
 
   return (
     <AppShell framed
@@ -166,9 +122,6 @@ export default async function AralGradeReadingLevelPage({
         subtitle={subtitle}
       />
 
-      <div className="mb-4 flex flex-wrap items-center gap-2 sm:justify-end">
-        {headerActions}
-      </div>
 
       <Suspense fallback={<AralReadingLevelSkeleton />}>
         <AralMonthlyReadingLevelGrid

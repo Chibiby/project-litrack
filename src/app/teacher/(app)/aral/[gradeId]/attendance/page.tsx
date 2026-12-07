@@ -1,11 +1,9 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { Prisma, User } from "@prisma/client";
 import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
 import { AppShell } from "@/components/app-shell";
-import { Button } from "@/components/ui/button";
 import { AttendanceHero } from "@/components/aral/attendance-hero";
 import { AralWeeklyAttendancePanel } from "@/components/aral/aral-weekly-attendance-panel";
 import { AralAttendanceSkeleton } from "@/components/loading";
@@ -31,7 +29,6 @@ import { formatWeekRange } from "@/lib/week-range";
 import { getMonday } from "@/lib/utils";
 import { formatListingNameFromRecord } from "@/lib/names";
 import { readUnlockState } from "@/lib/unlock/grants";
-import { BookOpen, FileText } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -96,52 +93,19 @@ export default async function AralGradeWeeklyAttendancePage({
   });
   if (!grade) notFound();
 
-  const linkParams = new URLSearchParams();
-  if (sp.schoolId) linkParams.set("schoolId", sp.schoolId);
-  if (list.section !== "all") linkParams.set("section", list.section);
-  const linkSuffix = linkParams.toString();
-  const readingHref = `/teacher/aral/${grade.id}/reading-level${
-    linkSuffix ? `?${linkSuffix}` : ""
-  }`;
-  const termsReportsHref = `/teacher/aral/${grade.id}/terms-reports${
-    linkSuffix ? `?${linkSuffix}` : ""
-  }`;
-
-  // `hideTitle` drops `AppShell`'s title-line actions slot entirely, so these
-  // buttons — unchanged from the pre-hero header — render as their own row
-  // beneath the hero instead. Below `sm` the visible label shortens so the
-  // row stays one compact line instead of stacking full-width blocks; the
-  // sr-only span keeps the same accessible name at every width.
-  const headerActions = (
+  // Only "Enroll to ARAL" sits under the hero: the sidebar already links the
+  // other ARAL pages, so the cross-links were dropped (owner 2026-12-07).
+  // Its own Suspense boundary: the sheet's candidate and ARAL tutor lists are
+  // two more queries the grid has no reason to wait on.
+  const headerActions = isSuperAdmin ? null : (
     <>
-      <Button asChild size="sm" variant="outline">
-        <Link href={readingHref}>
-          <BookOpen className="h-4 w-4" />
-          <span className="sr-only">Monthly reading level</span>
-          <span aria-hidden className="sm:hidden">Reading level</span>
-          <span aria-hidden className="hidden sm:inline">Monthly reading level</span>
-        </Link>
-      </Button>
-      <Button asChild size="sm" variant="outline">
-        <Link href={termsReportsHref}>
-          <FileText className="h-4 w-4" />
-          <span className="sr-only">End of terms reports</span>
-          <span aria-hidden className="sm:hidden">Term reports</span>
-          <span aria-hidden className="hidden sm:inline">End of terms reports</span>
-        </Link>
-      </Button>
-      {!isSuperAdmin && (
-        // Its own boundary: the sheet's candidate and ARAL tutor lists are two
-        // more queries, and the cross-links above have no reason to wait on
-        // a control the teacher has not opened yet.
-        <Suspense fallback={<AralEnrollActionFallback />}>
-          <AralEnrollAction
-            gradeId={grade.id}
-            schoolId={grade.schoolId}
-            teacherId={user.id}
-          />
-        </Suspense>
-      )}
+      <Suspense fallback={<AralEnrollActionFallback />}>
+        <AralEnrollAction
+          gradeId={grade.id}
+          schoolId={grade.schoolId}
+          teacherId={user.id}
+        />
+      </Suspense>
     </>
   );
 
@@ -159,9 +123,11 @@ export default async function AralGradeWeeklyAttendancePage({
         subtitle={`Week of ${formatWeekRange(weekKey)}${isSuperAdmin && sp.schoolId ? " (Admin View)" : ""}`}
       />
 
-      <div className="mb-4 flex flex-wrap items-center gap-2 sm:justify-end">
-        {headerActions}
-      </div>
+      {headerActions ? (
+        <div className="mb-4 flex flex-wrap items-center gap-2 sm:justify-end">
+          {headerActions}
+        </div>
+      ) : null}
 
       <Suspense fallback={<AralAttendanceSkeleton />}>
         <AralWeeklyAttendanceGrid

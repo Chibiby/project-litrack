@@ -411,7 +411,6 @@ export function AralAttendanceSkeleton() {
       tailColumns={4}
       trailingWide
       footer={false}
-      infoCards={2}
     />
   );
 }
@@ -430,7 +429,6 @@ export function AralReadingLevelSkeleton() {
       dataColumnWidth={84}
       tailColumns={2}
       footer
-      infoCards={2}
     />
   );
 }
@@ -439,11 +437,6 @@ export function AralReadingLevelSkeleton() {
 interface AralRouteAction {
   width: number;
 }
-
-/** `size="sm"` cross-links, at roughly their rendered label widths. */
-const LINK_ATTENDANCE = 178; // "Weekly attendance"
-const LINK_READING = 194; // "Monthly reading level"
-const LINK_TERMS = 187; // "End of terms reports"
 
 /**
  * "Enroll to ARAL" — the one default-size button in these headers, and the one
@@ -510,11 +503,7 @@ export function AralAttendanceRouteSkeleton() {
   return (
     <AralRouteSkeleton
       label="Loading weekly attendance"
-      actions={[
-        { width: LINK_READING },
-        { width: LINK_TERMS },
-        ACTION_ENROLL,
-      ]}
+      actions={[ACTION_ENROLL]}
     >
       <AralAttendanceSkeleton />
     </AralRouteSkeleton>
@@ -526,7 +515,7 @@ export function AralReadingLevelRouteSkeleton() {
   return (
     <AralRouteSkeleton
       label="Loading monthly reading levels"
-      actions={[{ width: LINK_ATTENDANCE }, { width: LINK_TERMS }]}
+      actions={[]}
     >
       <AralReadingLevelSkeleton />
     </AralRouteSkeleton>

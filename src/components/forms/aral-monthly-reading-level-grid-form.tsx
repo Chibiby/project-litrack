@@ -761,23 +761,6 @@ export const AralMonthlyReadingLevelGridForm = forwardRef<
       </div>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/60 p-4 text-xs text-muted-foreground">
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          {profileBand.map((option) => (
-            <span key={option.value} className="flex items-center gap-1.5">
-              <span
-                aria-hidden
-                className={cn(
-                  "inline-flex h-5 min-w-[1.75rem] items-center justify-center rounded border px-1 text-xs font-semibold",
-                  option.tone
-                )}
-              >
-                {option.code}
-              </span>
-              {option.label}
-            </span>
-          ))}
-        </span>
-        <span aria-hidden className="hidden h-4 w-px bg-border sm:block" />
         <span className="rounded-full bg-muted px-2.5 py-1 font-medium text-foreground">
           {learners.length} learner{learners.length === 1 ? "" : "s"} on this page
         </span>
