@@ -364,7 +364,7 @@ export function AralWeeklyAttendancePanel({
         onSave={async () => (await formRef.current?.persist()) ?? false}
         onDiscard={() => formRef.current?.discard()}
       />
-      <div className="mb-4">
+      <div className="mb-4 mt-4">
         <AttendanceWeekStats stats={weekStats} marks={weekMarks} />
       </div>
 

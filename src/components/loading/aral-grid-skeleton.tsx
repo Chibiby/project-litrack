@@ -205,7 +205,7 @@ export function AralGridSkeleton({
   return (
     <div className={className} data-slot="aral-grid-skeleton" aria-hidden>
       {stats ? (
-        <div className="mb-4" data-slot="aral-stats-skeleton">
+        <div className="mb-4 mt-4" data-slot="aral-stats-skeleton">
           <StatGroupSkeleton variant="teachers" />
         </div>
       ) : null}

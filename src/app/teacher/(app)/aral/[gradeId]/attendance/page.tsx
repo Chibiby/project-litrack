@@ -124,7 +124,7 @@ export default async function AralGradeWeeklyAttendancePage({
       />
 
       {headerActions ? (
-        <div className="mb-4 flex flex-wrap items-center gap-2 sm:justify-end">
+        <div className="mb-4 mt-3 flex flex-wrap items-center gap-2 sm:justify-end">
           {headerActions}
         </div>
       ) : null}

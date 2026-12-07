@@ -276,7 +276,7 @@ export default async function AralProfilingPage({ searchParams }: PageProps) {
     >
       <ProfilingHero title="ARAL Profiling" subtitle={subtitle} />
 
-      <div className="mb-4">
+      <div className="mb-4 mt-4">
         <ProfilingStatCards stats={stats} />
       </div>
 

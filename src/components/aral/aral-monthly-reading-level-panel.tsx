@@ -456,7 +456,7 @@ export function AralMonthlyReadingLevelPanel({
         onSave={async () => (await formRef.current?.persist()) ?? false}
         onDiscard={() => formRef.current?.discard()}
       />
-      <div className="mb-4">
+      <div className="mb-4 mt-4">
         <ReadingLevelStatCards
           stats={stats}
           levels={levelEntries}
