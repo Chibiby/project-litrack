@@ -30,6 +30,7 @@ import {
 import { ListPager, PageOutOfRangeState } from "@/components/admin/management/list-pager";
 import { GENDER_LABELS } from "@/lib/constants/enum-labels";
 import type { LearnerHubRow } from "@/lib/admin/management";
+import { TableFloor } from "@/components/ui/table-floor";
 
 export type LearnersDirectoryList = {
   page: number;
@@ -227,176 +228,178 @@ function LearnersDirectoryInner({
           label="learners"
           skeleton={<TableSectionSkeleton rows={10} columns={hideSchool ? 5 : 6} showToolbar={false} />}
         >
-          {rows.length === 0 ? (
-            <div className="px-4 pb-4">
-              {list.totalCount > 0 ? (
-                <PageOutOfRangeState
-                  basePath={basePath}
-                  page={list.page}
-                  totalPages={list.totalPages}
-                  totalCount={list.totalCount}
-                  noun="learners"
-                />
-              ) : active.length > 0 ? (
-                <EmptyState
-                  title="No learners match"
-                  description={`Nothing matches ${active.join(" · ")}. ${
-                    filters.every((f) => !f.value)
-                      ? "Try a different search or clear it."
-                      : "Try a wider filter or clear them."
-                  }`}
-                  actionHref={clearHref ?? basePath}
-                  actionLabel="Clear filters"
-                  icon={GraduationCap}
-                />
-              ) : (
-                <EmptyState
-                  title="No learners yet"
-                  description={emptyDescription}
-                  icon={GraduationCap}
-                />
-              )}
-            </div>
-          ) : (
-            <ResponsiveTable
-              table={
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      {selection ? (
-                        <TableHead className="w-10 pl-4">
-                          <SelectAll rows={rows} selection={selection} />
-                        </TableHead>
-                      ) : null}
-                      <TableHead className="pl-4">Name</TableHead>
-                      <TableHead>Sex</TableHead>
-                      <TableHead>Grade</TableHead>
-                      <TableHead>Section</TableHead>
-                      {hideSchool ? null : <TableHead>School</TableHead>}
-                      <TableHead className="pr-4">Programs</TableHead>
-                      {rowActions || rowHrefBase ? (
-                        <TableHead className="pr-4">
-                          <span className="sr-only">Actions</span>
-                        </TableHead>
-                      ) : null}
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {rows.map((row) => (
-                      <TableRow
-                        key={row.id}
-                        data-state={selection?.selectedIds.has(row.id) ? "selected" : undefined}
-                        className={hrefFor(row) ? "cursor-pointer" : undefined}
-                        onClick={
-                          hrefFor(row)
-                            ? (e) => {
-                                if (isInteractiveTarget(e.target)) return;
-                                markPageSlide("forward");
-                                router.push(hrefFor(row)!);
-                              }
-                            : undefined
-                        }
-                      >
+          <TableFloor>
+            {rows.length === 0 ? (
+              <div className="px-4 pb-4">
+                {list.totalCount > 0 ? (
+                  <PageOutOfRangeState
+                    basePath={basePath}
+                    page={list.page}
+                    totalPages={list.totalPages}
+                    totalCount={list.totalCount}
+                    noun="learners"
+                  />
+                ) : active.length > 0 ? (
+                  <EmptyState
+                    title="No learners match"
+                    description={`Nothing matches ${active.join(" · ")}. ${
+                      filters.every((f) => !f.value)
+                        ? "Try a different search or clear it."
+                        : "Try a wider filter or clear them."
+                    }`}
+                    actionHref={clearHref ?? basePath}
+                    actionLabel="Clear filters"
+                    icon={GraduationCap}
+                  />
+                ) : (
+                  <EmptyState
+                    title="No learners yet"
+                    description={emptyDescription}
+                    icon={GraduationCap}
+                  />
+                )}
+              </div>
+            ) : (
+              <ResponsiveTable
+                table={
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
                         {selection ? (
-                          <TableCell className="w-10 pl-4">
-                            <SelectOne row={row} selection={selection} />
-                          </TableCell>
+                          <TableHead className="w-10 pl-4">
+                            <SelectAll rows={rows} selection={selection} />
+                          </TableHead>
                         ) : null}
-                        <TableCell className="max-w-72 pl-4 font-medium">
-                          {hrefFor(row) ? (
-                            <PrefetchLink
-                              href={hrefFor(row)!}
-                              className="rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                            >
-                              <CellText>{row.listingName}</CellText>
-                            </PrefetchLink>
-                          ) : (
-                            <CellText>{row.listingName}</CellText>
-                          )}
-                          {rowBadge ? rowBadge(row) : null}
-                        </TableCell>
-                        <TableCell>{GENDER_LABELS[row.gender]}</TableCell>
-                        <TableCell className="whitespace-nowrap">{row.gradeLabel}</TableCell>
-                        <TableCell className="max-w-40">
-                          {row.sectionName ? <CellText>{row.sectionName}</CellText> : <NoValue />}
-                        </TableCell>
-                        {hideSchool ? null : (
-                          <TableCell className="max-w-64 text-muted-foreground">
-                            <CellText>{row.school.name}</CellText>
-                          </TableCell>
-                        )}
-                        <TableCell className="pr-4">
-                          <ProgramBadges row={row} />
-                        </TableCell>
+                        <TableHead className="pl-4">Name</TableHead>
+                        <TableHead>Sex</TableHead>
+                        <TableHead>Grade</TableHead>
+                        <TableHead>Section</TableHead>
+                        {hideSchool ? null : <TableHead>School</TableHead>}
+                        <TableHead className="pr-4">Programs</TableHead>
                         {rowActions || rowHrefBase ? (
-                          <TableCell className="pr-4">
-                            <RowActions>
-                              {rowActions ? rowActions(row) : null}
-                              {rowHrefBase ? (
-                                <ChevronRight
-                                  aria-hidden
-                                  className="size-4 text-muted-foreground"
-                                />
-                              ) : null}
-                            </RowActions>
-                          </TableCell>
+                          <TableHead className="pr-4">
+                            <span className="sr-only">Actions</span>
+                          </TableHead>
                         ) : null}
                       </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {rows.map((row) => (
+                        <TableRow
+                          key={row.id}
+                          data-state={selection?.selectedIds.has(row.id) ? "selected" : undefined}
+                          className={hrefFor(row) ? "cursor-pointer" : undefined}
+                          onClick={
+                            hrefFor(row)
+                              ? (e) => {
+                                  if (isInteractiveTarget(e.target)) return;
+                                  markPageSlide("forward");
+                                  router.push(hrefFor(row)!);
+                                }
+                              : undefined
+                          }
+                        >
+                          {selection ? (
+                            <TableCell className="w-10 pl-4">
+                              <SelectOne row={row} selection={selection} />
+                            </TableCell>
+                          ) : null}
+                          <TableCell className="max-w-72 pl-4 font-medium">
+                            {hrefFor(row) ? (
+                              <PrefetchLink
+                                href={hrefFor(row)!}
+                                className="rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                              >
+                                <CellText>{row.listingName}</CellText>
+                              </PrefetchLink>
+                            ) : (
+                              <CellText>{row.listingName}</CellText>
+                            )}
+                            {rowBadge ? rowBadge(row) : null}
+                          </TableCell>
+                          <TableCell>{GENDER_LABELS[row.gender]}</TableCell>
+                          <TableCell className="whitespace-nowrap">{row.gradeLabel}</TableCell>
+                          <TableCell className="max-w-40">
+                            {row.sectionName ? <CellText>{row.sectionName}</CellText> : <NoValue />}
+                          </TableCell>
+                          {hideSchool ? null : (
+                            <TableCell className="max-w-64 text-muted-foreground">
+                              <CellText>{row.school.name}</CellText>
+                            </TableCell>
+                          )}
+                          <TableCell className="pr-4">
+                            <ProgramBadges row={row} />
+                          </TableCell>
+                          {rowActions || rowHrefBase ? (
+                            <TableCell className="pr-4">
+                              <RowActions>
+                                {rowActions ? rowActions(row) : null}
+                                {rowHrefBase ? (
+                                  <ChevronRight
+                                    aria-hidden
+                                    className="size-4 text-muted-foreground"
+                                  />
+                                ) : null}
+                              </RowActions>
+                            </TableCell>
+                          ) : null}
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                }
+                stacked={
+                  <StackedList aria-label="Learners">
+                    {rows.map((row) => (
+                      <StackedRow
+                        key={row.id}
+                        leading={
+                          selection ? (
+                            <SelectOne row={row} selection={selection} where="in list" />
+                          ) : undefined
+                        }
+                        title={row.listingName}
+                        href={hrefFor(row)}
+                        // Grade and section sit under the name, not beside it: a
+                        // long section name beside the name cut the name to a
+                        // few letters on a phone.
+                        state={
+                          <span className="font-medium text-foreground">
+                            {row.gradeLabel}
+                            {row.sectionName ? ` · ${row.sectionName}` : ""}
+                          </span>
+                        }
+                        meta={
+                          <>
+                            {row.isAral || row.isIp ? <ProgramBadges row={row} /> : null}
+                            {rowBadge ? rowBadge(row) : null}
+                          </>
+                        }
+                        details={[
+                          { label: "Sex", value: GENDER_LABELS[row.gender] },
+                          ...(hideSchool ? [] : [{ label: "School", value: row.school.name }]),
+                        ]}
+                        actions={
+                          !rowPanelActions && rowActions ? (
+                            rowActions(row)
+                          ) : hrefFor(row) ? (
+                            <PrefetchLink
+                              href={hrefFor(row)!}
+                              aria-label={`Open ${row.listingName}'s profile`}
+                              className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                              <ChevronRight aria-hidden className="size-4" />
+                            </PrefetchLink>
+                          ) : undefined
+                        }
+                        detailActions={rowPanelActions ? rowPanelActions(row) : undefined}
+                      />
                     ))}
-                  </TableBody>
-                </Table>
-              }
-              stacked={
-                <StackedList aria-label="Learners">
-                  {rows.map((row) => (
-                    <StackedRow
-                      key={row.id}
-                      leading={
-                        selection ? (
-                          <SelectOne row={row} selection={selection} where="in list" />
-                        ) : undefined
-                      }
-                      title={row.listingName}
-                      href={hrefFor(row)}
-                      // Grade and section sit under the name, not beside it: a
-                      // long section name beside the name cut the name to a
-                      // few letters on a phone.
-                      state={
-                        <span className="font-medium text-foreground">
-                          {row.gradeLabel}
-                          {row.sectionName ? ` · ${row.sectionName}` : ""}
-                        </span>
-                      }
-                      meta={
-                        <>
-                          {row.isAral || row.isIp ? <ProgramBadges row={row} /> : null}
-                          {rowBadge ? rowBadge(row) : null}
-                        </>
-                      }
-                      details={[
-                        { label: "Sex", value: GENDER_LABELS[row.gender] },
-                        ...(hideSchool ? [] : [{ label: "School", value: row.school.name }]),
-                      ]}
-                      actions={
-                        !rowPanelActions && rowActions ? (
-                          rowActions(row)
-                        ) : hrefFor(row) ? (
-                          <PrefetchLink
-                            href={hrefFor(row)!}
-                            aria-label={`Open ${row.listingName}'s profile`}
-                            className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                          >
-                            <ChevronRight aria-hidden className="size-4" />
-                          </PrefetchLink>
-                        ) : undefined
-                      }
-                      detailActions={rowPanelActions ? rowPanelActions(row) : undefined}
-                    />
-                  ))}
-                </StackedList>
-              }
-            />
-          )}
+                  </StackedList>
+                }
+              />
+            )}
+          </TableFloor>
         </ListBusyRegion>
         {list.totalCount > 0 ? (
           <ListPager

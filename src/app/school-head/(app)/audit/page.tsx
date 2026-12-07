@@ -39,6 +39,7 @@ import { AuditFilters } from "@/components/school-head/audit-filters";
 import { ListNavigationProvider } from "@/components/nav/list-navigation";
 import { ListBusyRegion } from "@/components/loading";
 import { listKey } from "@/lib/nav/list-params";
+import { TableFloor } from "@/components/ui/table-floor";
 
 export const dynamic = "force-dynamic";
 
@@ -154,93 +155,95 @@ async function SchoolAuditTable({
             otherParams={{ schoolId: schoolIdParam }}
           />
         </SurfaceHeader>
-        {logs.length === 0 ? (
-          <SurfaceBody>
-            <EmptyState
-              title={hasFilters ? "No events match your filters" : "Nothing audited yet"}
-              description={
-                hasFilters
-                  ? "Try a different search term or widen the date range."
-                  : "Security events in this school will be recorded here."
-              }
-              icon={ScrollText}
-            />
-          </SurfaceBody>
-        ) : (
-          <>
-            {/* The table is wider than a phone. It scrolls in its own container so the
-                page body never scrolls sideways. */}
-            <ListBusyRegion
-              label="audit entries"
-              skeleton={
-                <div className="p-2">
-                  <TableSectionSkeleton
-                    rows={Math.min(logs.length || 10, 10)}
-                    columns={4}
-                    showToolbar={false}
-                  />
-                </div>
-              }
-            >
-              <ResponsiveTable
-                table={
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>When (UTC)</TableHead>
-                        <TableHead>Action</TableHead>
-                        <TableHead>Resource</TableHead>
-                        <TableHead>ID</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {logs.map((log) => (
-                        <TableRow key={log.id}>
-                          <TableCell className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
-                            {stamp(log.timestamp)}
-                          </TableCell>
-                          <TableCell className="font-medium">{log.action}</TableCell>
-                          <TableCell>{log.resource}</TableCell>
-                          <TableCell className="max-w-[8rem] font-mono text-xs text-muted-foreground">
-                            {log.resourceId ? <CellText>{log.resourceId}</CellText> : <NoValue />}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
+        <TableFloor>
+          {logs.length === 0 ? (
+            <SurfaceBody>
+              <EmptyState
+                title={hasFilters ? "No events match your filters" : "Nothing audited yet"}
+                description={
+                  hasFilters
+                    ? "Try a different search term or widen the date range."
+                    : "Security events in this school will be recorded here."
                 }
-                stacked={
-                  <StackedList aria-label="Audit events">
-                    {logs.map((log) => (
-                      <StackedRow
-                        key={log.id}
-                        title={log.action}
-                        state={<span>{log.resource}</span>}
-                        meta={<span className="tabular-nums">{stamp(log.timestamp)}</span>}
-                        details={[
-                          {
-                            label: "Resource ID",
-                            value: log.resourceId ? (
-                              <span className="break-all font-mono text-xs">{log.resourceId}</span>
-                            ) : (
-                              <NoValue />
-                            ),
-                          },
-                        ]}
-                      />
-                    ))}
-                  </StackedList>
-                }
+                icon={ScrollText}
               />
-            </ListBusyRegion>
-            <LearnerPagination
-              basePath={SCHOOL_HEAD_ROUTES.audit}
-              page={page}
-              totalPages={pages}
-              searchParams={filterParams}
-            />
-          </>
-        )}
+            </SurfaceBody>
+          ) : (
+            <>
+              {/* The table is wider than a phone. It scrolls in its own container so the
+                  page body never scrolls sideways. */}
+              <ListBusyRegion
+                label="audit entries"
+                skeleton={
+                  <div className="p-2">
+                    <TableSectionSkeleton
+                      rows={Math.min(logs.length || 10, 10)}
+                      columns={4}
+                      showToolbar={false}
+                    />
+                  </div>
+                }
+              >
+                <ResponsiveTable
+                  table={
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>When (UTC)</TableHead>
+                          <TableHead>Action</TableHead>
+                          <TableHead>Resource</TableHead>
+                          <TableHead>ID</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {logs.map((log) => (
+                          <TableRow key={log.id}>
+                            <TableCell className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
+                              {stamp(log.timestamp)}
+                            </TableCell>
+                            <TableCell className="font-medium">{log.action}</TableCell>
+                            <TableCell>{log.resource}</TableCell>
+                            <TableCell className="max-w-[8rem] font-mono text-xs text-muted-foreground">
+                              {log.resourceId ? <CellText>{log.resourceId}</CellText> : <NoValue />}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  }
+                  stacked={
+                    <StackedList aria-label="Audit events">
+                      {logs.map((log) => (
+                        <StackedRow
+                          key={log.id}
+                          title={log.action}
+                          state={<span>{log.resource}</span>}
+                          meta={<span className="tabular-nums">{stamp(log.timestamp)}</span>}
+                          details={[
+                            {
+                              label: "Resource ID",
+                              value: log.resourceId ? (
+                                <span className="break-all font-mono text-xs">{log.resourceId}</span>
+                              ) : (
+                                <NoValue />
+                              ),
+                            },
+                          ]}
+                        />
+                      ))}
+                    </StackedList>
+                  }
+                />
+              </ListBusyRegion>
+              <LearnerPagination
+                basePath={SCHOOL_HEAD_ROUTES.audit}
+                page={page}
+                totalPages={pages}
+                searchParams={filterParams}
+              />
+            </>
+          )}
+        </TableFloor>
       </Surface>
     </ListNavigationProvider>
   );

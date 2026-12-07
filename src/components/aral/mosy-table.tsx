@@ -33,6 +33,7 @@ import {
 } from "@/lib/aral/mosy";
 import type { MosyRow } from "@/lib/aral/mosy-queries";
 import { cn } from "@/lib/utils";
+import { TableFloor } from "@/components/ui/table-floor";
 
 const LOCKED_REASON_ID = "mosy-locked-reason";
 const LOCKED_REASON = "MOSY submissions are locked by your Super Admin.";
@@ -153,131 +154,133 @@ export function MosyTable({
         label="MOSY report"
         skeleton={<TableSectionSkeleton rows={8} columns={9} showToolbar={false} />}
       >
-        {totalCount === 0 ? (
-          <div className="p-4">
-            <EmptyState
-              title={status === "all" ? "No ARAL learners" : "No learners match this status"}
-              description={
-                status === "all"
-                  ? "ARAL learners in your advisory appear here so you can record their MOSY level and decision."
-                  : "Change the ARAL status or clear a filter to see the other learners."
+        <TableFloor>
+          {totalCount === 0 ? (
+            <div className="p-4">
+              <EmptyState
+                title={status === "all" ? "No ARAL learners" : "No learners match this status"}
+                description={
+                  status === "all"
+                    ? "ARAL learners in your advisory appear here so you can record their MOSY level and decision."
+                    : "Change the ARAL status or clear a filter to see the other learners."
+                }
+              />
+            </div>
+          ) : (
+            <ResponsiveTable
+              table={
+              <Table className="min-w-[72rem]">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead numeric className={cn(HEAD_CLASS, "w-10")}>#</TableHead>
+                    <TableHead className={HEAD_CLASS}>Learner name</TableHead>
+                    <TableHead className={HEAD_CLASS}>Grade &amp; section</TableHead>
+                    <TableHead className={HEAD_CLASS}>BOSY reading level</TableHead>
+                    <TableHead className={HEAD_CLASS}>MOSY reading level</TableHead>
+                    <TableHead className={HEAD_CLASS}>ARAL status decision</TableHead>
+                    <TableHead className={HEAD_CLASS}>Reason</TableHead>
+                    <TableHead className={HEAD_CLASS}>Remarks</TableHead>
+                    <TableHead className={HEAD_CLASS}>
+                      <span className="sr-only">Action</span>
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {rows.map((r, i) => {
+                    return (
+                      <TableRow key={r.id}>
+                        <TableCell numeric className="text-muted-foreground">
+                          {rowNumber(i)}
+                        </TableCell>
+                        <TableCell className="max-w-72 font-medium">
+                          <CellText>{r.fullName}</CellText>
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
+                          {r.sectionName ? `${r.gradeLabel} - ${r.sectionName}` : r.gradeLabel}
+                        </TableCell>
+                        <TableCell>
+                          <BosyLevelCell row={r} />
+                        </TableCell>
+                        <TableCell className="min-w-52">
+                          {r.mosyLevelLabel ? (
+                            <span className="text-sm">
+                              <LanguageTag language={r.mosyLanguage} />
+                              {r.mosyLevelLabel}
+                            </span>
+                          ) : (
+                            <NoValue />
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <StatusChip status={r.status} />
+                        </TableCell>
+                        <TableCell className="min-w-48 max-w-64 text-sm">
+                          {r.reasonLabel ? (
+                            r.reasonLabel
+                          ) : (
+                            <NoValue />
+                          )}
+                        </TableCell>
+                        <TableCell className="min-w-40 max-w-64 text-sm">
+                          {/* Wrapped in full rather than truncated behind a hover
+                              title, which keyboard and touch users cannot open.
+                              Remarks are capped at MOSY_REMARKS_MAX characters. */}
+                          {r.remarks ? (
+                            <p className="whitespace-normal break-words">{r.remarks}</p>
+                          ) : (
+                            <NoValue />
+                          )}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {updateButton(r)}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+              }
+              stacked={
+                <StackedList aria-label="MOSY report">
+                  {rows.map((r, i) => (
+                    <StackedRow
+                      key={r.id}
+                      leading={
+                        <span className="inline-block w-6 text-right text-xs tabular-nums text-muted-foreground">
+                          {rowNumber(i)}
+                        </span>
+                      }
+                      title={r.fullName}
+                      state={<StatusChip status={r.status} />}
+                      meta={
+                        <span className="truncate">
+                          {r.sectionName ? `${r.gradeLabel} - ${r.sectionName}` : r.gradeLabel}
+                        </span>
+                      }
+                      details={[
+                        { label: "BOSY reading level", value: <BosyLevelCell row={r} /> },
+                        {
+                          label: "MOSY reading level",
+                          value: r.mosyLevelLabel ? (
+                            <span className="text-sm">
+                              <LanguageTag language={r.mosyLanguage} />
+                              {r.mosyLevelLabel}
+                            </span>
+                          ) : (
+                            <NoValue />
+                          ),
+                        },
+                        { label: "Reason", value: r.reasonLabel ?? <NoValue /> },
+                        { label: "Remarks", value: r.remarks ?? <NoValue /> },
+                      ]}
+                      actions={updateButton(r)}
+                    />
+                  ))}
+                </StackedList>
               }
             />
-          </div>
-        ) : (
-          <ResponsiveTable
-            table={
-            <Table className="min-w-[72rem]">
-              <TableHeader>
-                <TableRow>
-                  <TableHead numeric className={cn(HEAD_CLASS, "w-10")}>#</TableHead>
-                  <TableHead className={HEAD_CLASS}>Learner name</TableHead>
-                  <TableHead className={HEAD_CLASS}>Grade &amp; section</TableHead>
-                  <TableHead className={HEAD_CLASS}>BOSY reading level</TableHead>
-                  <TableHead className={HEAD_CLASS}>MOSY reading level</TableHead>
-                  <TableHead className={HEAD_CLASS}>ARAL status decision</TableHead>
-                  <TableHead className={HEAD_CLASS}>Reason</TableHead>
-                  <TableHead className={HEAD_CLASS}>Remarks</TableHead>
-                  <TableHead className={HEAD_CLASS}>
-                    <span className="sr-only">Action</span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map((r, i) => {
-                  return (
-                    <TableRow key={r.id}>
-                      <TableCell numeric className="text-muted-foreground">
-                        {rowNumber(i)}
-                      </TableCell>
-                      <TableCell className="max-w-72 font-medium">
-                        <CellText>{r.fullName}</CellText>
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
-                        {r.sectionName ? `${r.gradeLabel} - ${r.sectionName}` : r.gradeLabel}
-                      </TableCell>
-                      <TableCell>
-                        <BosyLevelCell row={r} />
-                      </TableCell>
-                      <TableCell className="min-w-52">
-                        {r.mosyLevelLabel ? (
-                          <span className="text-sm">
-                            <LanguageTag language={r.mosyLanguage} />
-                            {r.mosyLevelLabel}
-                          </span>
-                        ) : (
-                          <NoValue />
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <StatusChip status={r.status} />
-                      </TableCell>
-                      <TableCell className="min-w-48 max-w-64 text-sm">
-                        {r.reasonLabel ? (
-                          r.reasonLabel
-                        ) : (
-                          <NoValue />
-                        )}
-                      </TableCell>
-                      <TableCell className="min-w-40 max-w-64 text-sm">
-                        {/* Wrapped in full rather than truncated behind a hover
-                            title, which keyboard and touch users cannot open.
-                            Remarks are capped at MOSY_REMARKS_MAX characters. */}
-                        {r.remarks ? (
-                          <p className="whitespace-normal break-words">{r.remarks}</p>
-                        ) : (
-                          <NoValue />
-                        )}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {updateButton(r)}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-            }
-            stacked={
-              <StackedList aria-label="MOSY report">
-                {rows.map((r, i) => (
-                  <StackedRow
-                    key={r.id}
-                    leading={
-                      <span className="inline-block w-6 text-right text-xs tabular-nums text-muted-foreground">
-                        {rowNumber(i)}
-                      </span>
-                    }
-                    title={r.fullName}
-                    state={<StatusChip status={r.status} />}
-                    meta={
-                      <span className="truncate">
-                        {r.sectionName ? `${r.gradeLabel} - ${r.sectionName}` : r.gradeLabel}
-                      </span>
-                    }
-                    details={[
-                      { label: "BOSY reading level", value: <BosyLevelCell row={r} /> },
-                      {
-                        label: "MOSY reading level",
-                        value: r.mosyLevelLabel ? (
-                          <span className="text-sm">
-                            <LanguageTag language={r.mosyLanguage} />
-                            {r.mosyLevelLabel}
-                          </span>
-                        ) : (
-                          <NoValue />
-                        ),
-                      },
-                      { label: "Reason", value: r.reasonLabel ?? <NoValue /> },
-                      { label: "Remarks", value: r.remarks ?? <NoValue /> },
-                    ]}
-                    actions={updateButton(r)}
-                  />
-                ))}
-              </StackedList>
-            }
-          />
-        )}
+          )}
+        </TableFloor>
       </ListBusyRegion>
 
       <LearnerPagination

@@ -28,6 +28,7 @@ import { ListPager, PageOutOfRangeState } from "@/components/admin/management/li
 import { monthRangeLabel } from "@/components/school-head/school-year-forms";
 import { ADMIN_ROUTES } from "@/lib/routes/admin";
 import { SCHOOL_HEAD_ROUTES } from "@/lib/routes/school-head";
+import { TableFloor } from "@/components/ui/table-floor";
 
 export type AdminSchoolYearRow = {
   id: string;
@@ -105,97 +106,99 @@ function Inner({ rows, filters, list }: Props) {
           label="School years"
           skeleton={<TableSectionSkeleton rows={8} columns={6} showToolbar={false} />}
         >
-          {rows.length === 0 ? (
-            <div className="px-4 pb-4">
-              {list.totalCount > 0 ? (
-                <PageOutOfRangeState
-                  basePath={BASE}
-                  page={list.page}
-                  totalPages={list.totalPages}
-                  totalCount={list.totalCount}
-                  noun="school years"
-                />
-              ) : active.length > 0 ? (
-                <EmptyState
-                  title="No school years match"
-                  description={`Nothing matches ${active.join(" · ")}. Try a wider filter or clear them.`}
-                  actionHref={BASE}
-                  actionLabel="Clear filters"
-                  icon={CalendarRange}
-                />
-              ) : (
-                <EmptyState
-                  title="No school years yet"
-                  description="Add a school year to create it for every school."
-                  icon={CalendarRange}
-                />
-              )}
-            </div>
-          ) : (
-            <ResponsiveTable
-              table={
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="pl-4">School</TableHead>
-                      <TableHead>Year</TableHead>
-                      <TableHead>Months</TableHead>
-                      <TableHead numeric>Enrolled</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead className="pr-4">
-                        <span className="sr-only">Actions</span>
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {rows.map((y) => (
-                      <TableRow key={y.id}>
-                        <TableCell className="max-w-80 pl-4">
-                          <CellText className="font-medium">{y.schoolName}</CellText>
-                          {y.district ? (
-                            <span className="block truncate text-xs text-muted-foreground">
-                              {y.district}
-                            </span>
-                          ) : null}
-                        </TableCell>
-                        <TableCell className="whitespace-nowrap tabular-nums">{y.label}</TableCell>
-                        <TableCell className="whitespace-nowrap text-muted-foreground">
-                          {monthRangeLabel(y.startMonth, y.endMonth)}
-                        </TableCell>
-                        <TableCell numeric>{y.enrolled.toLocaleString()}</TableCell>
-                        <TableCell>
-                          <StatusBadge active={y.isActive} />
-                        </TableCell>
-                        <TableCell className="pr-4">
-                          <RowActions>
-                            <OpenSchoolButton row={y} />
-                          </RowActions>
-                        </TableCell>
+          <TableFloor>
+            {rows.length === 0 ? (
+              <div className="px-4 pb-4">
+                {list.totalCount > 0 ? (
+                  <PageOutOfRangeState
+                    basePath={BASE}
+                    page={list.page}
+                    totalPages={list.totalPages}
+                    totalCount={list.totalCount}
+                    noun="school years"
+                  />
+                ) : active.length > 0 ? (
+                  <EmptyState
+                    title="No school years match"
+                    description={`Nothing matches ${active.join(" · ")}. Try a wider filter or clear them.`}
+                    actionHref={BASE}
+                    actionLabel="Clear filters"
+                    icon={CalendarRange}
+                  />
+                ) : (
+                  <EmptyState
+                    title="No school years yet"
+                    description="Add a school year to create it for every school."
+                    icon={CalendarRange}
+                  />
+                )}
+              </div>
+            ) : (
+              <ResponsiveTable
+                table={
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="pl-4">School</TableHead>
+                        <TableHead>Year</TableHead>
+                        <TableHead>Months</TableHead>
+                        <TableHead numeric>Enrolled</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead className="pr-4">
+                          <span className="sr-only">Actions</span>
+                        </TableHead>
                       </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {rows.map((y) => (
+                        <TableRow key={y.id}>
+                          <TableCell className="max-w-80 pl-4">
+                            <CellText className="font-medium">{y.schoolName}</CellText>
+                            {y.district ? (
+                              <span className="block truncate text-xs text-muted-foreground">
+                                {y.district}
+                              </span>
+                            ) : null}
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap tabular-nums">{y.label}</TableCell>
+                          <TableCell className="whitespace-nowrap text-muted-foreground">
+                            {monthRangeLabel(y.startMonth, y.endMonth)}
+                          </TableCell>
+                          <TableCell numeric>{y.enrolled.toLocaleString()}</TableCell>
+                          <TableCell>
+                            <StatusBadge active={y.isActive} />
+                          </TableCell>
+                          <TableCell className="pr-4">
+                            <RowActions>
+                              <OpenSchoolButton row={y} />
+                            </RowActions>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                }
+                stacked={
+                  <StackedList aria-label="School years">
+                    {rows.map((y) => (
+                      <StackedRow
+                        key={y.id}
+                        title={y.schoolName}
+                        value={<span className="font-medium tabular-nums">{y.label}</span>}
+                        state={<StatusBadge active={y.isActive} />}
+                        meta={<span>{monthRangeLabel(y.startMonth, y.endMonth)}</span>}
+                        details={[
+                          { label: "Enrolled", value: y.enrolled.toLocaleString() },
+                          ...(y.district ? [{ label: "District", value: y.district }] : []),
+                        ]}
+                        actions={<OpenSchoolButton row={y} />}
+                      />
                     ))}
-                  </TableBody>
-                </Table>
-              }
-              stacked={
-                <StackedList aria-label="School years">
-                  {rows.map((y) => (
-                    <StackedRow
-                      key={y.id}
-                      title={y.schoolName}
-                      value={<span className="font-medium tabular-nums">{y.label}</span>}
-                      state={<StatusBadge active={y.isActive} />}
-                      meta={<span>{monthRangeLabel(y.startMonth, y.endMonth)}</span>}
-                      details={[
-                        { label: "Enrolled", value: y.enrolled.toLocaleString() },
-                        ...(y.district ? [{ label: "District", value: y.district }] : []),
-                      ]}
-                      actions={<OpenSchoolButton row={y} />}
-                    />
-                  ))}
-                </StackedList>
-              }
-            />
-          )}
+                  </StackedList>
+                }
+              />
+            )}
+          </TableFloor>
         </ListBusyRegion>
         {list.totalCount > 0 ? (
           <ListPager

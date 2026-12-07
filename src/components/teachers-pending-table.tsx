@@ -25,6 +25,7 @@ import {
   settleActionResult,
   type ListOptimisticOp,
 } from "@/lib/ui/optimistic";
+import { TableFloor } from "@/components/ui/table-floor";
 
 export type PendingTeacherRow = {
   id: string;
@@ -185,75 +186,77 @@ export function TeachersPendingTable({
         >
           Pending requests ({visibleRows.length})
         </h2>
-        {visibleRows.length === 0 ? (
-          <p className="px-4 py-6 text-center text-sm text-muted-foreground">
-            No pending registration requests.
-          </p>
-        ) : (
-          <ResponsiveTable
-            table={
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Email</TableHead>
-                    <TableHead>Requested</TableHead>
-                    {!readOnly ? (
-                      <TableHead>
-                        <span className="sr-only">Actions</span>
-                      </TableHead>
-                    ) : null}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {visibleRows.map((row) => (
-                    <TableRow key={row.id}>
-                      <TableCell className="max-w-64 font-medium">
-                        <CellText>{row.fullName}</CellText>
-                      </TableCell>
-                      <TableCell className="max-w-72 text-sm">
-                        <CellText>{row.email}</CellText>
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap text-sm tabular-nums text-muted-foreground">
-                        {formatDate(row.requestedAt)}
-                      </TableCell>
+        <TableFloor>
+          {visibleRows.length === 0 ? (
+            <p className="px-4 py-6 text-center text-sm text-muted-foreground">
+              No pending registration requests.
+            </p>
+          ) : (
+            <ResponsiveTable
+              table={
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Name</TableHead>
+                      <TableHead>Email</TableHead>
+                      <TableHead>Requested</TableHead>
                       {!readOnly ? (
-                        <TableCell>
-                          {/* The decision is this list's whole job, so its
-                              buttons stay visible instead of revealing on hover. */}
-                          <div className="flex items-center justify-end gap-1">
-                            {decisionControls(row)}
-                          </div>
-                        </TableCell>
+                        <TableHead>
+                          <span className="sr-only">Actions</span>
+                        </TableHead>
                       ) : null}
                     </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {visibleRows.map((row) => (
+                      <TableRow key={row.id}>
+                        <TableCell className="max-w-64 font-medium">
+                          <CellText>{row.fullName}</CellText>
+                        </TableCell>
+                        <TableCell className="max-w-72 text-sm">
+                          <CellText>{row.email}</CellText>
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap text-sm tabular-nums text-muted-foreground">
+                          {formatDate(row.requestedAt)}
+                        </TableCell>
+                        {!readOnly ? (
+                          <TableCell>
+                            {/* The decision is this list's whole job, so its
+                                buttons stay visible instead of revealing on hover. */}
+                            <div className="flex items-center justify-end gap-1">
+                              {decisionControls(row)}
+                            </div>
+                          </TableCell>
+                        ) : null}
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              }
+              stacked={
+                <StackedList aria-label="Pending requests">
+                  {visibleRows.map((row) => (
+                    <StackedRow
+                      key={row.id}
+                      className="sm:px-4"
+                      title={row.fullName}
+                      value={
+                        <span className="text-xs font-normal text-muted-foreground">
+                          {formatDate(row.requestedAt)}
+                        </span>
+                      }
+                      meta={<span className="truncate">{row.email}</span>}
+                    >
+                      {!readOnly ? (
+                        <div className="flex flex-wrap gap-2">{decisionControls(row, "lg:h-9")}</div>
+                      ) : null}
+                    </StackedRow>
                   ))}
-                </TableBody>
-              </Table>
-            }
-            stacked={
-              <StackedList aria-label="Pending requests">
-                {visibleRows.map((row) => (
-                  <StackedRow
-                    key={row.id}
-                    className="sm:px-4"
-                    title={row.fullName}
-                    value={
-                      <span className="text-xs font-normal text-muted-foreground">
-                        {formatDate(row.requestedAt)}
-                      </span>
-                    }
-                    meta={<span className="truncate">{row.email}</span>}
-                  >
-                    {!readOnly ? (
-                      <div className="flex flex-wrap gap-2">{decisionControls(row, "lg:h-9")}</div>
-                    ) : null}
-                  </StackedRow>
-                ))}
-              </StackedList>
-            }
-          />
-        )}
+                </StackedList>
+              }
+            />
+          )}
+        </TableFloor>
     </div>
   );
 }

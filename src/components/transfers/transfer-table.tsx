@@ -10,6 +10,7 @@ import { SCHOOL_TIME_ZONE } from "@/lib/date-keys";
 import type { TransferCandidate, TransferRow } from "@/lib/transfers/queries";
 import { cn } from "@/lib/utils";
 import { ListTable } from "@/components/admin/management/list-toolbar";
+import { TableFloor } from "@/components/ui/table-floor";
 
 export function shortDate(iso: string): string {
   return new Date(iso).toLocaleDateString("en-PH", { month: "short", day: "numeric", timeZone: SCHOOL_TIME_ZONE });
@@ -81,82 +82,84 @@ function SelectionTable({
     ) : null;
 
   return (
-    <ResponsiveTable
-      breakpoint={900}
-      table={wrapTable(
-        <>
-          <TableHeader>
-            <TableRow>
-              {selectable ? (
-                <TableHead className="w-10">
-                  <Checkbox
-                    checked={headerChecked}
-                    disabled={open.length === 0}
-                    onCheckedChange={(v) => onToggleAll(v === true)}
-                    aria-label={`Select all ${label.toLowerCase()}`}
-                  />
-                </TableHead>
-              ) : null}
-              <TableHead>Name</TableHead>
-              {showDetails ? <TableHead>Details</TableHead> : null}
-              {factHeaders.map((h) => (
-                <TableHead key={h}>{h}</TableHead>
-              ))}
-              {withState ? <TableHead>Status</TableHead> : null}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {items.map((item) => (
-              <TableRow key={item.id} data-state={selected.has(item.id) ? "selected" : undefined}>
-                {selectable ? <TableCell>{box(item, "")}</TableCell> : null}
-                <TableCell className="max-w-[16rem] font-medium">
-                  <CellText title={item.name}>{item.name}</CellText>
-                </TableCell>
-                {showDetails ? (
-                  <TableCell className="max-w-[18rem] text-muted-foreground">
-                    {item.detail ? <CellText title={item.detail}>{item.detail}</CellText> : <NoValue />}
-                  </TableCell>
+    <TableFloor>
+      <ResponsiveTable
+        breakpoint={900}
+        table={wrapTable(
+          <>
+            <TableHeader>
+              <TableRow>
+                {selectable ? (
+                  <TableHead className="w-10">
+                    <Checkbox
+                      checked={headerChecked}
+                      disabled={open.length === 0}
+                      onCheckedChange={(v) => onToggleAll(v === true)}
+                      aria-label={`Select all ${label.toLowerCase()}`}
+                    />
+                  </TableHead>
                 ) : null}
-                {item.facts.map((f) => (
-                  <TableCell key={f.label} className="max-w-[16rem]">
-                    {f.value ? <CellText title={f.value}>{f.value}</CellText> : <NoValue />}
-                  </TableCell>
+                <TableHead>Name</TableHead>
+                {showDetails ? <TableHead>Details</TableHead> : null}
+                {factHeaders.map((h) => (
+                  <TableHead key={h}>{h}</TableHead>
                 ))}
-                {withState ? <TableCell>{item.state ?? <NoValue />}</TableCell> : null}
+                {withState ? <TableHead>Status</TableHead> : null}
               </TableRow>
-            ))}
-          </TableBody>
-        </>
-      )}
-      stacked={
-        <div className="space-y-2">
-          {selectable && open.length > 0 ? (
-            <label className="flex min-h-11 items-center gap-3 px-1 text-sm text-muted-foreground">
-              <Checkbox
-                checked={headerChecked}
-                onCheckedChange={(v) => onToggleAll(v === true)}
-                aria-label={`Select all ${label.toLowerCase()} (list)`}
-                className="size-5"
-              />
-              Select all
-            </label>
-          ) : null}
-          <StackedList aria-label={label}>
-            {items.map((item) => (
-              <StackedRow
-                key={item.id}
-                leading={box(item, " (list)")}
-                title={item.name}
-                titleText={item.name}
-                state={item.state}
-                meta={item.detail || undefined}
-                details={item.facts.map((f) => ({ label: f.label, value: f.value ?? "—" }))}
-              />
-            ))}
-          </StackedList>
-        </div>
-      }
-    />
+            </TableHeader>
+            <TableBody>
+              {items.map((item) => (
+                <TableRow key={item.id} data-state={selected.has(item.id) ? "selected" : undefined}>
+                  {selectable ? <TableCell>{box(item, "")}</TableCell> : null}
+                  <TableCell className="max-w-[16rem] font-medium">
+                    <CellText title={item.name}>{item.name}</CellText>
+                  </TableCell>
+                  {showDetails ? (
+                    <TableCell className="max-w-[18rem] text-muted-foreground">
+                      {item.detail ? <CellText title={item.detail}>{item.detail}</CellText> : <NoValue />}
+                    </TableCell>
+                  ) : null}
+                  {item.facts.map((f) => (
+                    <TableCell key={f.label} className="max-w-[16rem]">
+                      {f.value ? <CellText title={f.value}>{f.value}</CellText> : <NoValue />}
+                    </TableCell>
+                  ))}
+                  {withState ? <TableCell>{item.state ?? <NoValue />}</TableCell> : null}
+                </TableRow>
+              ))}
+            </TableBody>
+          </>
+        )}
+        stacked={
+          <div className="space-y-2">
+            {selectable && open.length > 0 ? (
+              <label className="flex min-h-11 items-center gap-3 px-1 text-sm text-muted-foreground">
+                <Checkbox
+                  checked={headerChecked}
+                  onCheckedChange={(v) => onToggleAll(v === true)}
+                  aria-label={`Select all ${label.toLowerCase()} (list)`}
+                  className="size-5"
+                />
+                Select all
+              </label>
+            ) : null}
+            <StackedList aria-label={label}>
+              {items.map((item) => (
+                <StackedRow
+                  key={item.id}
+                  leading={box(item, " (list)")}
+                  title={item.name}
+                  titleText={item.name}
+                  state={item.state}
+                  meta={item.detail || undefined}
+                  details={item.facts.map((f) => ({ label: f.label, value: f.value ?? "—" }))}
+                />
+              ))}
+            </StackedList>
+          </div>
+        }
+      />
+    </TableFloor>
   );
 }
 

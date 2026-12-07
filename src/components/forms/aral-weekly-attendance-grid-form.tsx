@@ -57,6 +57,7 @@ import {
   type WeeklyAttendanceGridExisting,
   type WeeklyAttendanceGridLearner,
 } from "@/components/forms/aral-weekly-attendance-grid-shared";
+import { TableFloor } from "@/components/ui/table-floor";
 
 export type {
   WeeklyAttendanceGridExisting,
@@ -689,63 +690,65 @@ export const AralWeeklyAttendanceGridForm = forwardRef<
   return (
     <>
       {!readOnly ? <AutosaveStatusLine status={autosave.status} className="px-4 py-2" /> : null}
-      <div className="overflow-x-auto">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-10">
-                <Checkbox
-                  checked={
-                    allSelected ? true : someSelected ? "indeterminate" : false
-                  }
-                  disabled={readOnly || pending}
-                  onCheckedChange={(value) =>
-                    setSelected(
-                      value === true
-                        ? Object.fromEntries(learners.map((l) => [l.id, true]))
-                        : {}
-                    )
-                  }
-                  aria-label={
-                    allSelected ? "Clear selection" : "Select all learners"
-                  }
-                />
-              </TableHead>
-              <TableHead className="w-10">#</TableHead>
-              <TableHead className="sticky left-0 z-20 min-w-[180px] bg-card">
-                Learner
-              </TableHead>
-              {showSection && <TableHead>Section</TableHead>}
-              {days.map((day) => (
-                <TableHead key={day.key} className="min-w-[68px] text-center">
-                  <span className="block">{day.weekday}</span>
-                  <span className="block font-normal normal-case tracking-normal text-muted-foreground">
-                    {day.monthDay}
-                  </span>
+      <TableFloor>
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-10">
+                  <Checkbox
+                    checked={
+                      allSelected ? true : someSelected ? "indeterminate" : false
+                    }
+                    disabled={readOnly || pending}
+                    onCheckedChange={(value) =>
+                      setSelected(
+                        value === true
+                          ? Object.fromEntries(learners.map((l) => [l.id, true]))
+                          : {}
+                      )
+                    }
+                    aria-label={
+                      allSelected ? "Clear selection" : "Select all learners"
+                    }
+                  />
                 </TableHead>
+                <TableHead className="w-10">#</TableHead>
+                <TableHead className="sticky left-0 z-20 min-w-[180px] bg-card">
+                  Learner
+                </TableHead>
+                {showSection && <TableHead>Section</TableHead>}
+                {days.map((day) => (
+                  <TableHead key={day.key} className="min-w-[68px] text-center">
+                    <span className="block">{day.weekday}</span>
+                    <span className="block font-normal normal-case tracking-normal text-muted-foreground">
+                      {day.monthDay}
+                    </span>
+                  </TableHead>
+                ))}
+                <TableHead className="w-12 text-center">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {learners.map((learner, index) => (
+                <AttendanceGridRow
+                  key={learner.id}
+                  learner={learner}
+                  index={index}
+                  showSection={showSection}
+                  days={daysFor(learner)}
+                  rowState={rows[learner.id]}
+                  selected={!!selected[learner.id]}
+                  disabled={!!readOnly || pending}
+                  onToggleSelect={toggleSelect}
+                  onCellChange={setCell}
+                  onClearRow={clearRow}
+                />
               ))}
-              <TableHead className="w-12 text-center">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {learners.map((learner, index) => (
-              <AttendanceGridRow
-                key={learner.id}
-                learner={learner}
-                index={index}
-                showSection={showSection}
-                days={daysFor(learner)}
-                rowState={rows[learner.id]}
-                selected={!!selected[learner.id]}
-                disabled={!!readOnly || pending}
-                onToggleSelect={toggleSelect}
-                onCellChange={setCell}
-                onClearRow={clearRow}
-              />
-            ))}
-          </TableBody>
-        </Table>
-      </div>
+            </TableBody>
+          </Table>
+        </div>
+      </TableFloor>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/60 p-4 text-sm text-muted-foreground">
         <span className="rounded-full bg-muted px-2.5 py-1 font-medium text-foreground">

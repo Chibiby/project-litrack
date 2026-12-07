@@ -20,6 +20,7 @@ import { ScrollText } from "lucide-react";
 import { formatSchoolTimestamp } from "@/lib/format-datetime";
 import { totalPages } from "@/lib/learners/pagination";
 import { LearnerPagination } from "@/components/learners/learner-pagination";
+import { TableFloor } from "@/components/ui/table-floor";
 
 /**
  * Thirty events a page. The page used to list the last 150 at once, about 15
@@ -68,75 +69,77 @@ async function AdminAuditTable({ requestedPage }: { requestedPage: number }) {
         </h2>
         <span className="text-xs text-muted-foreground">Times in Manila time</span>
       </SurfaceHeader>
-      {logs.length === 0 ? (
-        <SurfaceBody>
-          <EmptyState
-            title="No audit events yet"
-            description="Security events across the platform will appear here."
-            icon={ScrollText}
-          />
-        </SurfaceBody>
-      ) : (
-        <ResponsiveTable
-          table={
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>When</TableHead>
-                  <TableHead>Action</TableHead>
-                  <TableHead>School</TableHead>
-                  <TableHead>Resource</TableHead>
-                  <TableHead>ID</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {logs.map((log) => (
-                  <TableRow key={log.id}>
-                    <TableCell className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
-                      {when(log.timestamp)}
-                    </TableCell>
-                    <TableCell className="font-medium">{log.action}</TableCell>
-                    <TableCell className="max-w-56 text-muted-foreground">
-                      <CellText>{schoolLabel(log.schoolId)}</CellText>
-                    </TableCell>
-                    <TableCell>{log.resource}</TableCell>
-                    <TableCell className="max-w-[8rem] font-mono text-xs text-muted-foreground">
-                      {log.resourceId ? <CellText>{log.resourceId}</CellText> : <NoValue />}
-                    </TableCell>
+      <TableFloor>
+        {logs.length === 0 ? (
+          <SurfaceBody>
+            <EmptyState
+              title="No audit events yet"
+              description="Security events across the platform will appear here."
+              icon={ScrollText}
+            />
+          </SurfaceBody>
+        ) : (
+          <ResponsiveTable
+            table={
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>When</TableHead>
+                    <TableHead>Action</TableHead>
+                    <TableHead>School</TableHead>
+                    <TableHead>Resource</TableHead>
+                    <TableHead>ID</TableHead>
                   </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {logs.map((log) => (
+                    <TableRow key={log.id}>
+                      <TableCell className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
+                        {when(log.timestamp)}
+                      </TableCell>
+                      <TableCell className="font-medium">{log.action}</TableCell>
+                      <TableCell className="max-w-56 text-muted-foreground">
+                        <CellText>{schoolLabel(log.schoolId)}</CellText>
+                      </TableCell>
+                      <TableCell>{log.resource}</TableCell>
+                      <TableCell className="max-w-[8rem] font-mono text-xs text-muted-foreground">
+                        {log.resourceId ? <CellText>{log.resourceId}</CellText> : <NoValue />}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            }
+            stacked={
+              <StackedList aria-label="Audit events">
+                {logs.map((log) => (
+                  <StackedRow
+                    key={log.id}
+                    title={log.action}
+                    state={<span>{log.resource}</span>}
+                    meta={
+                      <>
+                        <span className="truncate">{schoolLabel(log.schoolId)}</span>
+                        <span className="shrink-0 tabular-nums">{when(log.timestamp)}</span>
+                      </>
+                    }
+                    details={[
+                      {
+                        label: "Resource ID",
+                        value: log.resourceId ? (
+                          <span className="break-all font-mono text-xs">{log.resourceId}</span>
+                        ) : (
+                          <NoValue />
+                        ),
+                      },
+                    ]}
+                  />
                 ))}
-              </TableBody>
-            </Table>
-          }
-          stacked={
-            <StackedList aria-label="Audit events">
-              {logs.map((log) => (
-                <StackedRow
-                  key={log.id}
-                  title={log.action}
-                  state={<span>{log.resource}</span>}
-                  meta={
-                    <>
-                      <span className="truncate">{schoolLabel(log.schoolId)}</span>
-                      <span className="shrink-0 tabular-nums">{when(log.timestamp)}</span>
-                    </>
-                  }
-                  details={[
-                    {
-                      label: "Resource ID",
-                      value: log.resourceId ? (
-                        <span className="break-all font-mono text-xs">{log.resourceId}</span>
-                      ) : (
-                        <NoValue />
-                      ),
-                    },
-                  ]}
-                />
-              ))}
-            </StackedList>
-          }
-        />
-      )}
+              </StackedList>
+            }
+          />
+        )}
+      </TableFloor>
       <LearnerPagination basePath="/admin/audit" page={page} totalPages={pages} searchParams={{}} />
     </Surface>
   );

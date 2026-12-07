@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 // Type-only: both modules are `server-only`; type imports are erased first.
 import type { ArchivedTeacherRow } from "@/lib/admin/archive";
 import type { DeletedLearnerRow } from "@/lib/learners/deleted-learners";
+import { TableFloor } from "@/components/ui/table-floor";
 
 export function formatRecordDate(iso: string | null): string {
   if (!iso) return "—";
@@ -36,67 +37,69 @@ function SchoolCell({ name, deleted }: { name: string | null; deleted: boolean }
 /** Deleted teacher accounts. Restore and Delete permanently are Developer Admin actions. */
 export function DeletedTeachersTable({ rows }: { rows: ArchivedTeacherRow[] }) {
   return (
-    <ResponsiveTable
-      table={
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>School</TableHead>
-              <TableHead>Deleted on</TableHead>
-              <TableHead>Original email</TableHead>
-              <TableHead>
-                <span className="sr-only">Actions</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((teacher) => (
-              <TableRow key={teacher.id}>
-                <TableCell className="max-w-52 font-medium">
-                  <CellText>{teacher.listingName}</CellText>
-                </TableCell>
-                <TableCell className="max-w-52 text-sm text-muted-foreground">
-                  <CellText>
-                    <SchoolCell name={teacher.schoolName} deleted={teacher.schoolDeleted} />
-                  </CellText>
-                </TableCell>
-                <TableCell className="whitespace-nowrap text-sm tabular-nums text-muted-foreground">
-                  {formatRecordDate(teacher.deletedAt)}
-                </TableCell>
-                <TableCell className="max-w-56 text-sm text-muted-foreground">
-                  {teacher.originalEmail ? <CellText>{teacher.originalEmail}</CellText> : "Not recoverable"}
-                </TableCell>
-                <TableCell>
-                  <RowActions>
-                    <TeacherRowActions teacher={teacher} />
-                  </RowActions>
-                </TableCell>
+    <TableFloor>
+      <ResponsiveTable
+        table={
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Name</TableHead>
+                <TableHead>School</TableHead>
+                <TableHead>Deleted on</TableHead>
+                <TableHead>Original email</TableHead>
+                <TableHead>
+                  <span className="sr-only">Actions</span>
+                </TableHead>
               </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((teacher) => (
+                <TableRow key={teacher.id}>
+                  <TableCell className="max-w-52 font-medium">
+                    <CellText>{teacher.listingName}</CellText>
+                  </TableCell>
+                  <TableCell className="max-w-52 text-sm text-muted-foreground">
+                    <CellText>
+                      <SchoolCell name={teacher.schoolName} deleted={teacher.schoolDeleted} />
+                    </CellText>
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-sm tabular-nums text-muted-foreground">
+                    {formatRecordDate(teacher.deletedAt)}
+                  </TableCell>
+                  <TableCell className="max-w-56 text-sm text-muted-foreground">
+                    {teacher.originalEmail ? <CellText>{teacher.originalEmail}</CellText> : "Not recoverable"}
+                  </TableCell>
+                  <TableCell>
+                    <RowActions>
+                      <TeacherRowActions teacher={teacher} />
+                    </RowActions>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        }
+        stacked={
+          <StackedList aria-label="Deleted teachers">
+            {rows.map((teacher) => (
+              <StackedRow
+                key={teacher.id}
+                className="px-0"
+                title={teacher.listingName}
+                value={
+                  <span className="text-xs font-normal text-muted-foreground">
+                    {formatRecordDate(teacher.deletedAt)}
+                  </span>
+                }
+                meta={<SchoolCell name={teacher.schoolName} deleted={teacher.schoolDeleted} />}
+                details={[{ label: "Original email", value: teacher.originalEmail ?? "Not recoverable" }]}
+                detailActions={<TeacherRowActions teacher={teacher} labelled />}
+              />
             ))}
-          </TableBody>
-        </Table>
-      }
-      stacked={
-        <StackedList aria-label="Deleted teachers">
-          {rows.map((teacher) => (
-            <StackedRow
-              key={teacher.id}
-              className="px-0"
-              title={teacher.listingName}
-              value={
-                <span className="text-xs font-normal text-muted-foreground">
-                  {formatRecordDate(teacher.deletedAt)}
-                </span>
-              }
-              meta={<SchoolCell name={teacher.schoolName} deleted={teacher.schoolDeleted} />}
-              details={[{ label: "Original email", value: teacher.originalEmail ?? "Not recoverable" }]}
-              detailActions={<TeacherRowActions teacher={teacher} labelled />}
-            />
-          ))}
-        </StackedList>
-      }
-    />
+          </StackedList>
+        }
+      />
+    </TableFloor>
   );
 }
 
@@ -143,78 +146,80 @@ export function DeletedLearnersTable({
   );
 
   return (
-    <ResponsiveTable
-      // Wide roster: below ~900px of its own width the table would squeeze names.
-      breakpoint={900}
-      table={
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>{showDistrict ? "School / District" : "School"}</TableHead>
-              <TableHead>Grade / Section</TableHead>
-              <TableHead>Removed on</TableHead>
-              <TableHead>Deleted on</TableHead>
-              <TableHead>
-                <span className="sr-only">Actions</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((row) => (
-              <TableRow key={row.id}>
-                <TableCell className="max-w-48 font-medium">
-                  <CellText>{row.name}</CellText>
-                  {row.removalReason ? (
-                    <span className="block truncate text-xs font-normal text-muted-foreground">
-                      {row.removalReason}
-                    </span>
-                  ) : null}
-                </TableCell>
-                <TableCell className="max-w-48 text-muted-foreground">
-                  <CellText>{row.schoolName}</CellText>
-                  {showDistrict && row.district ? (
-                    <span className="block truncate text-xs">{row.district}</span>
-                  ) : null}
-                </TableCell>
-                <TableCell className="text-muted-foreground">{placement(row)}</TableCell>
-                <TableCell className="whitespace-nowrap tabular-nums text-muted-foreground">
-                  {formatRecordDate(row.removedAt)}
-                </TableCell>
-                <TableCell className="whitespace-nowrap tabular-nums text-muted-foreground">
-                  {formatRecordDate(row.deletedAt)}
-                </TableCell>
-                <TableCell>
-                  <RowActions>{actions(row, false)}</RowActions>
-                </TableCell>
+    <TableFloor>
+      <ResponsiveTable
+        // Wide roster: below ~900px of its own width the table would squeeze names.
+        breakpoint={900}
+        table={
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Name</TableHead>
+                <TableHead>{showDistrict ? "School / District" : "School"}</TableHead>
+                <TableHead>Grade / Section</TableHead>
+                <TableHead>Removed on</TableHead>
+                <TableHead>Deleted on</TableHead>
+                <TableHead>
+                  <span className="sr-only">Actions</span>
+                </TableHead>
               </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((row) => (
+                <TableRow key={row.id}>
+                  <TableCell className="max-w-48 font-medium">
+                    <CellText>{row.name}</CellText>
+                    {row.removalReason ? (
+                      <span className="block truncate text-xs font-normal text-muted-foreground">
+                        {row.removalReason}
+                      </span>
+                    ) : null}
+                  </TableCell>
+                  <TableCell className="max-w-48 text-muted-foreground">
+                    <CellText>{row.schoolName}</CellText>
+                    {showDistrict && row.district ? (
+                      <span className="block truncate text-xs">{row.district}</span>
+                    ) : null}
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">{placement(row)}</TableCell>
+                  <TableCell className="whitespace-nowrap tabular-nums text-muted-foreground">
+                    {formatRecordDate(row.removedAt)}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap tabular-nums text-muted-foreground">
+                    {formatRecordDate(row.deletedAt)}
+                  </TableCell>
+                  <TableCell>
+                    <RowActions>{actions(row, false)}</RowActions>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        }
+        stacked={
+          <StackedList aria-label="Deleted learners">
+            {rows.map((row) => (
+              <StackedRow
+                key={row.id}
+                className="px-0"
+                title={row.name}
+                value={<span className="text-sm font-medium">{placement(row)}</span>}
+                meta={
+                  <span className="truncate">
+                    {showDistrict && row.district ? `${row.schoolName} · ${row.district}` : row.schoolName}
+                  </span>
+                }
+                details={[
+                  ...(row.removalReason ? [{ label: "Reason", value: row.removalReason }] : []),
+                  { label: "Removed on", value: formatRecordDate(row.removedAt) },
+                  { label: "Deleted on", value: formatRecordDate(row.deletedAt) },
+                ]}
+                detailActions={actions(row, true)}
+              />
             ))}
-          </TableBody>
-        </Table>
-      }
-      stacked={
-        <StackedList aria-label="Deleted learners">
-          {rows.map((row) => (
-            <StackedRow
-              key={row.id}
-              className="px-0"
-              title={row.name}
-              value={<span className="text-sm font-medium">{placement(row)}</span>}
-              meta={
-                <span className="truncate">
-                  {showDistrict && row.district ? `${row.schoolName} · ${row.district}` : row.schoolName}
-                </span>
-              }
-              details={[
-                ...(row.removalReason ? [{ label: "Reason", value: row.removalReason }] : []),
-                { label: "Removed on", value: formatRecordDate(row.removedAt) },
-                { label: "Deleted on", value: formatRecordDate(row.deletedAt) },
-              ]}
-              detailActions={actions(row, true)}
-            />
-          ))}
-        </StackedList>
-      }
-    />
+          </StackedList>
+        }
+      />
+    </TableFloor>
   );
 }

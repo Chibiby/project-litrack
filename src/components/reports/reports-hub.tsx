@@ -61,6 +61,7 @@ import {
   type ReportPeriodId,
 } from "@/lib/reports/kinds";
 import type { ReportLocks } from "@/lib/reports/availability";
+import { TableFloor } from "@/components/ui/table-floor";
 
 export type ReportsHubOption = { id: string; label: string };
 export type ReportsHubSection = ReportsHubOption & { gradeLevelId: string };
@@ -512,79 +513,81 @@ export function ReportsHub({
           fresh, with the same choices and today&apos;s data.
         </p>
 
-        {rows.length === 0 ? (
-          <div className="mt-3 flex flex-col items-center gap-2 rounded-md border border-dashed border-border px-4 py-8 text-center">
-            <History className="h-5 w-5 text-muted-foreground" aria-hidden />
-            <p className="text-sm text-muted-foreground">
-              No downloads yet. Reports you export will be listed here.
-            </p>
-          </div>
-        ) : (
-          <ResponsiveTable
-            className="mt-3"
-            breakpoint={900}
-            table={
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Report</TableHead>
-                    <TableHead>Classes</TableHead>
-                    <TableHead>Period</TableHead>
-                    <TableHead>Downloaded</TableHead>
-                    <TableHead>Format</TableHead>
-                    <TableHead>
-                      <span className="sr-only">Actions</span>
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {rows.map((row) => (
-                    <TableRow key={row.id}>
-                      <TableCell className="whitespace-nowrap font-medium">
-                        {REPORT_KIND_LABELS[row.kind]}
-                      </TableCell>
-                      <TableCell className="max-w-56 text-muted-foreground">
-                        <CellText>{classesText(row)}</CellText>
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap text-muted-foreground">
-                        {rowPeriod(row) ?? <NoValue label="No period" />}
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap tabular-nums text-muted-foreground">
-                        {formatSchoolDateTime(row.createdAt)}
-                      </TableCell>
-                      <TableCell>
-                        <ReportFormatChip format={row.format} />
-                      </TableCell>
-                      <TableCell>
-                        <RowActions>{reportActions(row)}</RowActions>
-                      </TableCell>
+        <TableFloor>
+          {rows.length === 0 ? (
+            <div className="mt-3 flex flex-col items-center gap-2 rounded-md border border-dashed border-border px-4 py-8 text-center">
+              <History className="h-5 w-5 text-muted-foreground" aria-hidden />
+              <p className="text-sm text-muted-foreground">
+                No downloads yet. Reports you export will be listed here.
+              </p>
+            </div>
+          ) : (
+            <ResponsiveTable
+              className="mt-3"
+              breakpoint={900}
+              table={
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Report</TableHead>
+                      <TableHead>Classes</TableHead>
+                      <TableHead>Period</TableHead>
+                      <TableHead>Downloaded</TableHead>
+                      <TableHead>Format</TableHead>
+                      <TableHead>
+                        <span className="sr-only">Actions</span>
+                      </TableHead>
                     </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {rows.map((row) => (
+                      <TableRow key={row.id}>
+                        <TableCell className="whitespace-nowrap font-medium">
+                          {REPORT_KIND_LABELS[row.kind]}
+                        </TableCell>
+                        <TableCell className="max-w-56 text-muted-foreground">
+                          <CellText>{classesText(row)}</CellText>
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap text-muted-foreground">
+                          {rowPeriod(row) ?? <NoValue label="No period" />}
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap tabular-nums text-muted-foreground">
+                          {formatSchoolDateTime(row.createdAt)}
+                        </TableCell>
+                        <TableCell>
+                          <ReportFormatChip format={row.format} />
+                        </TableCell>
+                        <TableCell>
+                          <RowActions>{reportActions(row)}</RowActions>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              }
+              stacked={
+                <StackedList aria-label="Recent downloads">
+                  {rows.map((row) => (
+                    <StackedRow
+                      key={row.id}
+                      className="px-0"
+                      title={REPORT_KIND_LABELS[row.kind]}
+                      state={<ReportFormatChip format={row.format} />}
+                      meta={
+                        <>
+                          <span>{classesText(row)}</span>
+                          <span className="tabular-nums">{formatSchoolDateTime(row.createdAt)}</span>
+                        </>
+                      }
+                      details={[{ label: "Period", value: rowPeriod(row) ?? <NoValue label="No period" /> }]}
+                      actions={reportActions(row)}
+                    />
                   ))}
-                </TableBody>
-              </Table>
-            }
-            stacked={
-              <StackedList aria-label="Recent downloads">
-                {rows.map((row) => (
-                  <StackedRow
-                    key={row.id}
-                    className="px-0"
-                    title={REPORT_KIND_LABELS[row.kind]}
-                    state={<ReportFormatChip format={row.format} />}
-                    meta={
-                      <>
-                        <span>{classesText(row)}</span>
-                        <span className="tabular-nums">{formatSchoolDateTime(row.createdAt)}</span>
-                      </>
-                    }
-                    details={[{ label: "Period", value: rowPeriod(row) ?? <NoValue label="No period" /> }]}
-                    actions={reportActions(row)}
-                  />
-                ))}
-              </StackedList>
-            }
-          />
-        )}
+                </StackedList>
+              }
+            />
+          )}
+        </TableFloor>
       </section>
     </div>
   );

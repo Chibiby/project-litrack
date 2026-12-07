@@ -41,6 +41,7 @@ import type {
   FullComplianceSchool,
   FullComplianceView,
 } from "@/lib/summary/types";
+import { TableFloor } from "@/components/ui/table-floor";
 
 /**
  * The Full Compliance page: the other side of Non-compliance. Everything it
@@ -372,144 +373,146 @@ function Directory({ view }: { view: FullComplianceView }) {
         )}
       </div>
 
-      {rows.length === 0 ? (
-        <EmptyLine>No school has this status.</EmptyLine>
-      ) : (
-        <ResponsiveTable
-          table={
-            <Table aria-label="School compliance directory">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>School</TableHead>
-                  <TableHead>District</TableHead>
-                  <TableHead numeric>Flags</TableHead>
-                  <TableHead numeric>Streak</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="w-12">
-                    <span className="sr-only">History</span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {visible.map((s) => {
-                  const isOpen = open.has(s.schoolId);
-                  const panelId = `${baseId}-h-${s.schoolId}`;
-                  const streak = streakText(s);
-                  return (
-                    <React.Fragment key={s.schoolId}>
-                      <TableRow>
-                        <TableCell className="max-w-[18rem]">
-                          <CellText title={s.name}>{s.name}</CellText>
-                          <span className="block text-xs tabular-nums text-muted-foreground">
-                            {s.schoolIdCode}
-                          </span>
-                        </TableCell>
-                        <TableCell className="max-w-[10rem]">
-                          <CellText>{s.district}</CellText>
-                        </TableCell>
-                        <TableCell
-                          numeric
-                          title={s.flags.join(", ") || undefined}
-                        >
-                          {flagsCell(s)}
-                        </TableCell>
-                        <TableCell numeric>
-                          {streak ?? <NoValue label="No streak" />}
-                        </TableCell>
-                        <TableCell>
-                          <StatusBadge status={s.status} />
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <button
-                            type="button"
-                            aria-expanded={isOpen}
-                            aria-controls={panelId}
-                            aria-label={`${isOpen ? "Hide" : "Show"} history for ${s.name}`}
-                            onClick={() => toggle(s.schoolId)}
-                            className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      <TableFloor>
+        {rows.length === 0 ? (
+          <EmptyLine>No school has this status.</EmptyLine>
+        ) : (
+          <ResponsiveTable
+            table={
+              <Table aria-label="School compliance directory">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>School</TableHead>
+                    <TableHead>District</TableHead>
+                    <TableHead numeric>Flags</TableHead>
+                    <TableHead numeric>Streak</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="w-12">
+                      <span className="sr-only">History</span>
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {visible.map((s) => {
+                    const isOpen = open.has(s.schoolId);
+                    const panelId = `${baseId}-h-${s.schoolId}`;
+                    const streak = streakText(s);
+                    return (
+                      <React.Fragment key={s.schoolId}>
+                        <TableRow>
+                          <TableCell className="max-w-[18rem]">
+                            <CellText title={s.name}>{s.name}</CellText>
+                            <span className="block text-xs tabular-nums text-muted-foreground">
+                              {s.schoolIdCode}
+                            </span>
+                          </TableCell>
+                          <TableCell className="max-w-[10rem]">
+                            <CellText>{s.district}</CellText>
+                          </TableCell>
+                          <TableCell
+                            numeric
+                            title={s.flags.join(", ") || undefined}
                           >
-                            <ChevronDown
-                              aria-hidden
-                              className={cn(
-                                "size-4 transition-transform duration-base",
-                                isOpen && "rotate-180",
-                              )}
+                            {flagsCell(s)}
+                          </TableCell>
+                          <TableCell numeric>
+                            {streak ?? <NoValue label="No streak" />}
+                          </TableCell>
+                          <TableCell>
+                            <StatusBadge status={s.status} />
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <button
+                              type="button"
+                              aria-expanded={isOpen}
+                              aria-controls={panelId}
+                              aria-label={`${isOpen ? "Hide" : "Show"} history for ${s.name}`}
+                              onClick={() => toggle(s.schoolId)}
+                              className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                              <ChevronDown
+                                aria-hidden
+                                className={cn(
+                                  "size-4 transition-transform duration-base",
+                                  isOpen && "rotate-180",
+                                )}
+                              />
+                            </button>
+                          </TableCell>
+                        </TableRow>
+                        <TableRow
+                          id={panelId}
+                          hidden={!isOpen}
+                          className="[&[hidden]]:hidden hover:bg-transparent"
+                        >
+                          <TableCell
+                            colSpan={6}
+                            className="bg-muted/30 px-6 py-4"
+                          >
+                            {s.flags.length > 0 ? (
+                              <p className="mb-3 text-sm text-foreground">
+                                <span className="font-medium">Open flags:</span>{" "}
+                                {s.flags.join(", ")}
+                              </p>
+                            ) : null}
+                            <HistoryList
+                              school={s}
+                              trackingSince={view.trackingSince}
                             />
-                          </button>
-                        </TableCell>
-                      </TableRow>
-                      <TableRow
-                        id={panelId}
-                        hidden={!isOpen}
-                        className="[&[hidden]]:hidden hover:bg-transparent"
-                      >
-                        <TableCell
-                          colSpan={6}
-                          className="bg-muted/30 px-6 py-4"
-                        >
-                          {s.flags.length > 0 ? (
-                            <p className="mb-3 text-sm text-foreground">
-                              <span className="font-medium">Open flags:</span>{" "}
-                              {s.flags.join(", ")}
-                            </p>
-                          ) : null}
-                          <HistoryList
-                            school={s}
-                            trackingSince={view.trackingSince}
-                          />
-                        </TableCell>
-                      </TableRow>
-                    </React.Fragment>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          }
-          stacked={
-            <StackedList aria-label="School compliance directory (list)">
-              {visible.map((s) => (
-                <ExpandableStackedItem
-                  key={s.schoolId}
-                  label={s.name}
-                  summary={
-                    <div className="min-w-0">
-                      <div className="flex items-baseline justify-between gap-3">
-                        <span
-                          title={s.name}
-                          className="min-w-0 truncate font-medium text-foreground"
-                        >
-                          {s.name}
-                        </span>
-                        <span className="shrink-0 whitespace-nowrap text-right text-sm font-semibold tabular-nums text-foreground">
-                          {streakText(s) ?? <NoValue label="No streak" />}
-                        </span>
-                      </div>
-                      <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-                        <StatusBadge status={s.status} />
-                        <span>{s.district}</span>
-                        {s.flags.length > 0 ? (
-                          <span className="tabular-nums">
-                            {s.flags.length}{" "}
-                            {s.flags.length === 1 ? "flag" : "flags"}
+                          </TableCell>
+                        </TableRow>
+                      </React.Fragment>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            }
+            stacked={
+              <StackedList aria-label="School compliance directory (list)">
+                {visible.map((s) => (
+                  <ExpandableStackedItem
+                    key={s.schoolId}
+                    label={s.name}
+                    summary={
+                      <div className="min-w-0">
+                        <div className="flex items-baseline justify-between gap-3">
+                          <span
+                            title={s.name}
+                            className="min-w-0 truncate font-medium text-foreground"
+                          >
+                            {s.name}
                           </span>
-                        ) : null}
+                          <span className="shrink-0 whitespace-nowrap text-right text-sm font-semibold tabular-nums text-foreground">
+                            {streakText(s) ?? <NoValue label="No streak" />}
+                          </span>
+                        </div>
+                        <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                          <StatusBadge status={s.status} />
+                          <span>{s.district}</span>
+                          {s.flags.length > 0 ? (
+                            <span className="tabular-nums">
+                              {s.flags.length}{" "}
+                              {s.flags.length === 1 ? "flag" : "flags"}
+                            </span>
+                          ) : null}
+                        </div>
                       </div>
-                    </div>
-                  }
-                >
-                  {s.flags.length > 0 ? (
-                    <p className="mb-3 text-sm text-foreground">
-                      <span className="font-medium">Open flags:</span>{" "}
-                      {s.flags.join(", ")}
-                    </p>
-                  ) : null}
-                  <HistoryList school={s} trackingSince={view.trackingSince} />
-                </ExpandableStackedItem>
-              ))}
-            </StackedList>
-          }
-        />
-      )}
+                    }
+                  >
+                    {s.flags.length > 0 ? (
+                      <p className="mb-3 text-sm text-foreground">
+                        <span className="font-medium">Open flags:</span>{" "}
+                        {s.flags.join(", ")}
+                      </p>
+                    ) : null}
+                    <HistoryList school={s} trackingSince={view.trackingSince} />
+                  </ExpandableStackedItem>
+                ))}
+              </StackedList>
+            }
+          />
+        )}
+      </TableFloor>
 
       {rows.length > shown ? (
         <div className="flex justify-center border-t border-border/60 px-4 py-3">

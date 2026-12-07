@@ -71,6 +71,7 @@ import { Tip } from "@/components/ui/tip";
 import { SchoolSidePanel } from "@/components/admin/school-side-panel";
 import { REGIONS } from "@/components/admin/school-regions";
 import { exportAdminSchoolsList } from "@/lib/actions/admin-list-export";
+import { TableFloor } from "@/components/ui/table-floor";
 
 export type SchoolRow = {
   id: string;
@@ -816,165 +817,167 @@ function SchoolsTableInner({
         label="schools"
         skeleton={<TableSectionSkeleton rows={8} columns={8} showToolbar={false} />}
       >
-      {optimisticSchools.length === 0 ? (
-        <div className={cn("rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground", toolbar && "mx-4 mb-4")}>
-          {emptyContent}
-        </div>
-      ) : (
-        <ResponsiveTable
-          // Admin view has eight columns plus five actions: it needs ~1100px.
-          // The toolbar layout drops the actions column (they live in the panel).
-          breakpoint={toolbar ? 900 : isAdminColumns ? 1100 : 700}
-          table={
-            <div className={toolbar ? undefined : "overflow-hidden rounded-xl border border-border/80 bg-card shadow-card"}>
-              <SchoolsTableShell toolbar={toolbar}>
-                <TableHeader className={toolbar ? "[&_tr]:border-t [&_th]:h-8" : undefined}>
-                  <TableRow className={toolbar ? undefined : "border-border/60 bg-muted/40 hover:bg-muted/40"}>
-                    <TableHead className={cn(toolbar && "pl-4")}>School Name</TableHead>
-                    <TableHead>School ID</TableHead>
-                    {isAdminColumns ? (
-                      <>
-                        {show("region") ? <TableHead>Region</TableHead> : null}
-                        {show("division") ? <TableHead>Division</TableHead> : null}
-                        {show("users") ? <TableHead numeric>Users</TableHead> : null}
-                        {show("learners") ? <TableHead numeric>Learners</TableHead> : null}
-                      </>
-                    ) : showDistrictColumn ? (
-                      <TableHead>District</TableHead>
-                    ) : null}
-                    <TableHead className={cn(toolbar && "pr-4")}>Status</TableHead>
-                    {toolbar ? null : (
-                      <TableHead>
-                        <span className="sr-only">Actions</span>
-                      </TableHead>
-                    )}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {optimisticSchools.map((school) => (
-                    <TableRow
-                      key={school.id}
-                      className={cn(select && "cursor-pointer")}
-                      data-state={selected?.id === school.id ? "selected" : undefined}
-                      onClick={select ? () => select(school) : undefined}
-                    >
-                      <TableCell className={cn("max-w-[22rem]", toolbar && "pl-4")}>
-                        <div className="flex min-w-0 items-center gap-2">
-                          {select ? (
-                            // The keyboard way to pick the row; the click bubbles to it.
-                            <button
-                              type="button"
-                              aria-pressed={selected?.id === school.id}
-                              title={school.name}
-                              className="block min-w-0 truncate rounded-sm text-left font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                            >
-                              {school.name}
-                            </button>
-                          ) : (
-                            <PrefetchLink
-                              href={detailHref(school.id)}
-                              title={school.name}
-                              className="min-w-0 truncate font-medium underline-offset-4 hover:underline"
-                            >
-                              {school.name}
-                            </PrefetchLink>
-                          )}
-                          {school.isDemo ? <DemoChip /> : null}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <code className="rounded bg-muted px-1 py-0.5 text-xs tabular-nums">
-                          {school.schoolIdCode}
-                        </code>
-                      </TableCell>
+      <TableFloor>
+        {optimisticSchools.length === 0 ? (
+          <div className={cn("rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground", toolbar && "mx-4 mb-4")}>
+            {emptyContent}
+          </div>
+        ) : (
+          <ResponsiveTable
+            // Admin view has eight columns plus five actions: it needs ~1100px.
+            // The toolbar layout drops the actions column (they live in the panel).
+            breakpoint={toolbar ? 900 : isAdminColumns ? 1100 : 700}
+            table={
+              <div className={toolbar ? undefined : "overflow-hidden rounded-xl border border-border/80 bg-card shadow-card"}>
+                <SchoolsTableShell toolbar={toolbar}>
+                  <TableHeader className={toolbar ? "[&_tr]:border-t [&_th]:h-8" : undefined}>
+                    <TableRow className={toolbar ? undefined : "border-border/60 bg-muted/40 hover:bg-muted/40"}>
+                      <TableHead className={cn(toolbar && "pl-4")}>School Name</TableHead>
+                      <TableHead>School ID</TableHead>
                       {isAdminColumns ? (
                         <>
-                          {show("region") ? (
-                            <TableCell className="text-muted-foreground">
-                              {school.region || <NoValue />}
-                            </TableCell>
-                          ) : null}
-                          {show("division") ? (
-                            <TableCell className="text-muted-foreground">
-                              {school.division || <NoValue />}
-                            </TableCell>
-                          ) : null}
-                          {show("users") ? <TableCell numeric>{(school.users ?? 0).toLocaleString()}</TableCell> : null}
-                          {show("learners") ? <TableCell numeric>{(school.learners ?? 0).toLocaleString()}</TableCell> : null}
+                          {show("region") ? <TableHead>Region</TableHead> : null}
+                          {show("division") ? <TableHead>Division</TableHead> : null}
+                          {show("users") ? <TableHead numeric>Users</TableHead> : null}
+                          {show("learners") ? <TableHead numeric>Learners</TableHead> : null}
                         </>
                       ) : showDistrictColumn ? (
-                        <TableCell className="text-muted-foreground">
-                          {school.district || <NoValue />}
-                        </TableCell>
+                        <TableHead>District</TableHead>
                       ) : null}
-                      <TableCell className={cn(toolbar && "pr-4")}>
-                        <SchoolStatusBadge active={school.isActive} />
-                      </TableCell>
+                      <TableHead className={cn(toolbar && "pr-4")}>Status</TableHead>
                       {toolbar ? null : (
-                        <TableCell>
-                          <RowActions>{schoolActions(school, false)}</RowActions>
-                        </TableCell>
+                        <TableHead>
+                          <span className="sr-only">Actions</span>
+                        </TableHead>
                       )}
                     </TableRow>
-                  ))}
-                </TableBody>
-              </SchoolsTableShell>
-            </div>
-          }
-          stacked={
-            <div className={toolbar ? undefined : "overflow-hidden rounded-xl border border-border/80 bg-card shadow-card"}>
-              <StackedList aria-label="Schools">
-                {optimisticSchools.map((school) => (
-                  <StackedRow
-                    key={school.id}
-                    title={school.name}
-                    href={select ? undefined : detailHref(school.id)}
-                    onSelect={select ? () => select(school) : undefined}
-                    selected={selected?.id === school.id}
-                    value={
-                      isAdminColumns ? (
-                        <>
-                          {(school.learners ?? 0).toLocaleString()}
-                          <span className="ml-1 text-xs font-normal text-muted-foreground">
-                            learners
-                          </span>
-                        </>
-                      ) : undefined
-                    }
-                    state={<SchoolStatusBadge active={school.isActive} />}
-                    meta={
-                      <>
-                        {school.isDemo ? <DemoChip /> : null}
-                        <span className="tabular-nums">ID {school.schoolIdCode}</span>
-                        {showDistrictColumn && !isAdminColumns && school.district ? (
-                          <span>{school.district}</span>
-                        ) : null}
-                      </>
-                    }
-                    details={toolbar ? undefined : [
-                      ...(isAdminColumns
-                        ? [
-                            { label: "Region", value: school.region || <NoValue /> },
-                            { label: "Division", value: school.division || <NoValue /> },
-                            { label: "Users", value: (school.users ?? 0).toLocaleString() },
-                          ]
-                        : []),
-                      {
-                        label: "Actions",
-                        value: (
-                          <div className="flex flex-wrap items-center gap-1">
-                            {schoolActions(school, true)}
+                  </TableHeader>
+                  <TableBody>
+                    {optimisticSchools.map((school) => (
+                      <TableRow
+                        key={school.id}
+                        className={cn(select && "cursor-pointer")}
+                        data-state={selected?.id === school.id ? "selected" : undefined}
+                        onClick={select ? () => select(school) : undefined}
+                      >
+                        <TableCell className={cn("max-w-[22rem]", toolbar && "pl-4")}>
+                          <div className="flex min-w-0 items-center gap-2">
+                            {select ? (
+                              // The keyboard way to pick the row; the click bubbles to it.
+                              <button
+                                type="button"
+                                aria-pressed={selected?.id === school.id}
+                                title={school.name}
+                                className="block min-w-0 truncate rounded-sm text-left font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                              >
+                                {school.name}
+                              </button>
+                            ) : (
+                              <PrefetchLink
+                                href={detailHref(school.id)}
+                                title={school.name}
+                                className="min-w-0 truncate font-medium underline-offset-4 hover:underline"
+                              >
+                                {school.name}
+                              </PrefetchLink>
+                            )}
+                            {school.isDemo ? <DemoChip /> : null}
                           </div>
-                        ),
-                      },
-                    ]}
-                  />
-                ))}
-              </StackedList>
-            </div>
-          }
-        />
-      )}
+                        </TableCell>
+                        <TableCell>
+                          <code className="rounded bg-muted px-1 py-0.5 text-xs tabular-nums">
+                            {school.schoolIdCode}
+                          </code>
+                        </TableCell>
+                        {isAdminColumns ? (
+                          <>
+                            {show("region") ? (
+                              <TableCell className="text-muted-foreground">
+                                {school.region || <NoValue />}
+                              </TableCell>
+                            ) : null}
+                            {show("division") ? (
+                              <TableCell className="text-muted-foreground">
+                                {school.division || <NoValue />}
+                              </TableCell>
+                            ) : null}
+                            {show("users") ? <TableCell numeric>{(school.users ?? 0).toLocaleString()}</TableCell> : null}
+                            {show("learners") ? <TableCell numeric>{(school.learners ?? 0).toLocaleString()}</TableCell> : null}
+                          </>
+                        ) : showDistrictColumn ? (
+                          <TableCell className="text-muted-foreground">
+                            {school.district || <NoValue />}
+                          </TableCell>
+                        ) : null}
+                        <TableCell className={cn(toolbar && "pr-4")}>
+                          <SchoolStatusBadge active={school.isActive} />
+                        </TableCell>
+                        {toolbar ? null : (
+                          <TableCell>
+                            <RowActions>{schoolActions(school, false)}</RowActions>
+                          </TableCell>
+                        )}
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </SchoolsTableShell>
+              </div>
+            }
+            stacked={
+              <div className={toolbar ? undefined : "overflow-hidden rounded-xl border border-border/80 bg-card shadow-card"}>
+                <StackedList aria-label="Schools">
+                  {optimisticSchools.map((school) => (
+                    <StackedRow
+                      key={school.id}
+                      title={school.name}
+                      href={select ? undefined : detailHref(school.id)}
+                      onSelect={select ? () => select(school) : undefined}
+                      selected={selected?.id === school.id}
+                      value={
+                        isAdminColumns ? (
+                          <>
+                            {(school.learners ?? 0).toLocaleString()}
+                            <span className="ml-1 text-xs font-normal text-muted-foreground">
+                              learners
+                            </span>
+                          </>
+                        ) : undefined
+                      }
+                      state={<SchoolStatusBadge active={school.isActive} />}
+                      meta={
+                        <>
+                          {school.isDemo ? <DemoChip /> : null}
+                          <span className="tabular-nums">ID {school.schoolIdCode}</span>
+                          {showDistrictColumn && !isAdminColumns && school.district ? (
+                            <span>{school.district}</span>
+                          ) : null}
+                        </>
+                      }
+                      details={toolbar ? undefined : [
+                        ...(isAdminColumns
+                          ? [
+                              { label: "Region", value: school.region || <NoValue /> },
+                              { label: "Division", value: school.division || <NoValue /> },
+                              { label: "Users", value: (school.users ?? 0).toLocaleString() },
+                            ]
+                          : []),
+                        {
+                          label: "Actions",
+                          value: (
+                            <div className="flex flex-wrap items-center gap-1">
+                              {schoolActions(school, true)}
+                            </div>
+                          ),
+                        },
+                      ]}
+                    />
+                  ))}
+                </StackedList>
+              </div>
+            }
+          />
+        )}
+      </TableFloor>
       </ListBusyRegion>
 
       {toolbar ? (

@@ -9,6 +9,7 @@ import { ErrorLogTable } from "@/components/admin/error-log-table";
 import { buildErrorLogQuery, parseErrorLogParams } from "@/lib/admin/error-log";
 import { parseListPage } from "@/lib/nav/list-params";
 import { ListPager, PageOutOfRangeState } from "@/components/admin/management/list-pager";
+import { TableFloor } from "@/components/ui/table-floor";
 
 const ERROR_LOG_PAGE_SIZE = 50;
 
@@ -83,7 +84,9 @@ async function ErrorLogSection({
 
   return (
     <>
-      <ErrorLogTable events={rows} hasRefFilter={Boolean(params.ref)} />
+      <TableFloor>
+        <ErrorLogTable events={rows} hasRefFilter={Boolean(params.ref)} />
+      </TableFloor>
       {totalPages > 1 ? (
         <ListPager
           basePath="/admin/errors"

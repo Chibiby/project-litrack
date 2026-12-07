@@ -30,6 +30,7 @@ import {
   useListNavigate,
 } from "@/components/nav/list-navigation";
 import { ListBusyRegion, TableSectionSkeleton } from "@/components/loading";
+import { TableFloor } from "@/components/ui/table-floor";
 
 export type AralTeacherOption = {
   id: string;
@@ -253,134 +254,136 @@ function AralTeacherTablePanel({
           ) : null}
         </div>
 
-        <ListBusyRegion
-          label="ARAL learners"
-          skeleton={
-            <TableSectionSkeleton
-              rows={Math.min(rows.length || 8, 8)}
-              columns={5}
-              showToolbar={false}
-            />
-          }
-        >
-        {(() => {
-          const rowsWithValue = rows.map((row) => {
-            const value = row.id in overrides ? overrides[row.id] : row.aralTeacherId;
-            return { row, value, assigned: value ? teacherById.get(value) ?? null : null };
-          });
-          if (rows.length === 0) {
-            return (
-              <p className="px-4 py-6 text-center text-sm text-muted-foreground">
-                {list.q
-                  ? "No ARAL learners match your search."
-                  : "No ARAL learners yet. Teachers enrol learners into ARAL from their grade view."}
-              </p>
-            );
-          }
-          const assignment = (
-            row: (typeof rows)[number],
-            value: string | null | undefined,
-            assigned: ReturnType<typeof teacherById.get> | null,
-            selectId: string
-          ) =>
-            readOnly ? (
-              value ? (
-                <span className="flex flex-wrap items-center gap-1.5">
-                  <Badge
-                    variant="outline"
-                    className="border-aral-200 text-aral-800 dark:text-aral-200"
-                  >
-                    {assigned ? describeTeacher(assigned) : "Assigned"}
-                  </Badge>
-                  <EmploymentTypeChip employmentType={assigned?.employmentType ?? null} />
-                </span>
-              ) : (
-                <Badge variant="outline">Not designated</Badge>
-              )
-            ) : (
-              <>
-                <Label htmlFor={selectId} className="sr-only">
-                  ARAL tutor for {row.fullName}
-                </Label>
-                <select
-                  id={selectId}
-                  className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm max-lg:h-11"
-                  value={value ?? ""}
-                  disabled={savingId === row.id || teachers.length === 0}
-                  onChange={(e) =>
-                    onChangeTeacher(row, e.target.value === "" ? null : e.target.value)
-                  }
-                >
-                  <option value="">Not designated</option>
-                  {teachers.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {describeTeacherOption(t)}
-                    </option>
-                  ))}
-                </select>
-                {savingId === row.id ? (
-                  <p className="mt-1 text-xs text-muted-foreground">Saving…</p>
-                ) : null}
-              </>
-            );
-          return (
-            <ResponsiveTable
-              table={
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Learner</TableHead>
-                      <TableHead>Grade</TableHead>
-                      <TableHead>Section</TableHead>
-                      <TableHead>Adviser</TableHead>
-                      <TableHead className="min-w-64">ARAL tutor</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {rowsWithValue.map(({ row, value, assigned }) => (
-                      <TableRow key={row.id}>
-                        <TableCell className="max-w-64 font-medium">
-                          <CellText>{row.fullName}</CellText>
-                        </TableCell>
-                        <TableCell className="whitespace-nowrap text-sm">{row.gradeLabel}</TableCell>
-                        <TableCell className="text-sm text-muted-foreground">
-                          {row.sectionName ?? <NoValue />}
-                        </TableCell>
-                        <TableCell className="max-w-56 text-sm text-muted-foreground">
-                          {row.adviserName ? <CellText>{row.adviserName}</CellText> : <NoValue />}
-                        </TableCell>
-                        <TableCell>
-                          {assignment(row, value, assigned, `aral-teacher-${row.id}`)}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              }
-              stacked={
-                <StackedList aria-label="ARAL learners">
-                  {rowsWithValue.map(({ row, value, assigned }) => (
-                    <StackedRow
-                      key={row.id}
-                      className="sm:px-4"
-                      title={row.fullName}
-                      meta={
-                        <span className="truncate">
-                          {row.gradeLabel}
-                          {row.sectionName ? ` · ${row.sectionName}` : ""}
-                        </span>
-                      }
-                      details={[{ label: "Adviser", value: row.adviserName ?? <NoValue /> }]}
+        <TableFloor>
+          <ListBusyRegion
+            label="ARAL learners"
+            skeleton={
+              <TableSectionSkeleton
+                rows={Math.min(rows.length || 8, 8)}
+                columns={5}
+                showToolbar={false}
+              />
+            }
+          >
+          {(() => {
+            const rowsWithValue = rows.map((row) => {
+              const value = row.id in overrides ? overrides[row.id] : row.aralTeacherId;
+              return { row, value, assigned: value ? teacherById.get(value) ?? null : null };
+            });
+            if (rows.length === 0) {
+              return (
+                <p className="px-4 py-6 text-center text-sm text-muted-foreground">
+                  {list.q
+                    ? "No ARAL learners match your search."
+                    : "No ARAL learners yet. Teachers enrol learners into ARAL from their grade view."}
+                </p>
+              );
+            }
+            const assignment = (
+              row: (typeof rows)[number],
+              value: string | null | undefined,
+              assigned: ReturnType<typeof teacherById.get> | null,
+              selectId: string
+            ) =>
+              readOnly ? (
+                value ? (
+                  <span className="flex flex-wrap items-center gap-1.5">
+                    <Badge
+                      variant="outline"
+                      className="border-aral-200 text-aral-800 dark:text-aral-200"
                     >
-                      {assignment(row, value, assigned, `aral-teacher-m-${row.id}`)}
-                    </StackedRow>
-                  ))}
-                </StackedList>
-              }
-            />
-          );
-        })()}
-        </ListBusyRegion>
+                      {assigned ? describeTeacher(assigned) : "Assigned"}
+                    </Badge>
+                    <EmploymentTypeChip employmentType={assigned?.employmentType ?? null} />
+                  </span>
+                ) : (
+                  <Badge variant="outline">Not designated</Badge>
+                )
+              ) : (
+                <>
+                  <Label htmlFor={selectId} className="sr-only">
+                    ARAL tutor for {row.fullName}
+                  </Label>
+                  <select
+                    id={selectId}
+                    className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm max-lg:h-11"
+                    value={value ?? ""}
+                    disabled={savingId === row.id || teachers.length === 0}
+                    onChange={(e) =>
+                      onChangeTeacher(row, e.target.value === "" ? null : e.target.value)
+                    }
+                  >
+                    <option value="">Not designated</option>
+                    {teachers.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {describeTeacherOption(t)}
+                      </option>
+                    ))}
+                  </select>
+                  {savingId === row.id ? (
+                    <p className="mt-1 text-xs text-muted-foreground">Saving…</p>
+                  ) : null}
+                </>
+              );
+            return (
+              <ResponsiveTable
+                table={
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Learner</TableHead>
+                        <TableHead>Grade</TableHead>
+                        <TableHead>Section</TableHead>
+                        <TableHead>Adviser</TableHead>
+                        <TableHead className="min-w-64">ARAL tutor</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {rowsWithValue.map(({ row, value, assigned }) => (
+                        <TableRow key={row.id}>
+                          <TableCell className="max-w-64 font-medium">
+                            <CellText>{row.fullName}</CellText>
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap text-sm">{row.gradeLabel}</TableCell>
+                          <TableCell className="text-sm text-muted-foreground">
+                            {row.sectionName ?? <NoValue />}
+                          </TableCell>
+                          <TableCell className="max-w-56 text-sm text-muted-foreground">
+                            {row.adviserName ? <CellText>{row.adviserName}</CellText> : <NoValue />}
+                          </TableCell>
+                          <TableCell>
+                            {assignment(row, value, assigned, `aral-teacher-${row.id}`)}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                }
+                stacked={
+                  <StackedList aria-label="ARAL learners">
+                    {rowsWithValue.map(({ row, value, assigned }) => (
+                      <StackedRow
+                        key={row.id}
+                        className="sm:px-4"
+                        title={row.fullName}
+                        meta={
+                          <span className="truncate">
+                            {row.gradeLabel}
+                            {row.sectionName ? ` · ${row.sectionName}` : ""}
+                          </span>
+                        }
+                        details={[{ label: "Adviser", value: row.adviserName ?? <NoValue /> }]}
+                      >
+                        {assignment(row, value, assigned, `aral-teacher-m-${row.id}`)}
+                      </StackedRow>
+                    ))}
+                  </StackedList>
+                }
+              />
+            );
+          })()}
+          </ListBusyRegion>
+        </TableFloor>
 
         <LearnerPagination
           basePath={list.basePath}

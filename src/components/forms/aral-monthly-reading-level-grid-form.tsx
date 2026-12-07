@@ -54,6 +54,7 @@ import { toastFailure } from "@/lib/ui/toast-failure";
 import { draftStorageKey, useGridDraft } from "@/lib/ui/use-grid-draft";
 import { useAutosave } from "@/lib/ui/use-autosave";
 import { AutosaveStatusLine } from "@/components/aral/autosave-status";
+import { TableFloor } from "@/components/ui/table-floor";
 
 /**
  * Short codes for the badge face. The dropdown always carries the full label.
@@ -738,27 +739,29 @@ export const AralMonthlyReadingLevelGridForm = forwardRef<
   return (
     <>
       {!readOnly ? <AutosaveStatusLine status={autosave.status} className="px-4 py-2" /> : null}
-      <div className="overflow-x-auto">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead numeric className="w-10">#</TableHead>
-              <TableHead className="sticky left-0 z-20 min-w-[200px] bg-card">Learner</TableHead>
-              {includesEnglish ? <ScaleHead title="English" sub="Reading Level" /> : null}
-              <ScaleHead title="Filipino" sub="Reading Level" />
-              <ScaleHead title="Word Recognition" sub="Level" />
-              <ScaleHead title="Reading Comprehension" sub="Level" />
-              <TableHead className="w-24 text-center">Remarks</TableHead>
-              <TableHead className="w-12 text-center">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {learners.map((learner, index) =>
-              renderRow(learner, indexOffset + index + 1)
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      <TableFloor>
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead numeric className="w-10">#</TableHead>
+                <TableHead className="sticky left-0 z-20 min-w-[200px] bg-card">Learner</TableHead>
+                {includesEnglish ? <ScaleHead title="English" sub="Reading Level" /> : null}
+                <ScaleHead title="Filipino" sub="Reading Level" />
+                <ScaleHead title="Word Recognition" sub="Level" />
+                <ScaleHead title="Reading Comprehension" sub="Level" />
+                <TableHead className="w-24 text-center">Remarks</TableHead>
+                <TableHead className="w-12 text-center">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {learners.map((learner, index) =>
+                renderRow(learner, indexOffset + index + 1)
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      </TableFloor>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/60 p-4 text-xs text-muted-foreground">
         <span className="rounded-full bg-muted px-2.5 py-1 font-medium text-foreground">

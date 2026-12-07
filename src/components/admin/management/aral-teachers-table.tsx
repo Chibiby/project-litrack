@@ -25,6 +25,7 @@ import {
 import { ListPager, PageOutOfRangeState } from "@/components/admin/management/list-pager";
 import { ARAL_TEACHER_SORTS, type AralTeacherSort } from "@/lib/admin/aral-teacher-sorts";
 import type { AralTeacherRow } from "@/lib/admin/aral-teachers";
+import { TableFloor } from "@/components/ui/table-floor";
 
 export type AralTeachersTableList = {
   page: number;
@@ -114,110 +115,112 @@ function AralTeachersTableInner({
           label="ARAL tutors"
           skeleton={<TableSectionSkeleton rows={8} columns={columns} showToolbar={false} />}
         >
-          {rows.length === 0 ? (
-            <div className="px-4 pb-4">
-              {list.totalCount > 0 ? (
-                <PageOutOfRangeState
-                  basePath={basePath}
-                  page={list.page}
-                  totalPages={list.totalPages}
-                  totalCount={list.totalCount}
-                  noun="teachers"
-                />
-              ) : active.length > 0 ? (
-                <EmptyState
-                  title="No teachers match"
-                  description={`Nothing matches ${active.join(" · ")}. ${
-                    searchOnly ? "Try a different search or clear it." : "Try a wider filter or clear them."
-                  }`}
-                  actionHref={clearHref ?? basePath}
-                  actionLabel="Clear filters"
-                  icon={HandHelping}
-                />
-              ) : (
-                <EmptyState
-                  title="No ARAL tutors yet"
-                  description="Teachers appear here once they are designated as the ARAL tutor of at least one learner."
-                  icon={HandHelping}
-                />
-              )}
-            </div>
-          ) : (
-            <ResponsiveTable
-              // Wide roster: the full table needs ~1300px of its own width.
-              breakpoint={1300}
-              table={
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="pl-4">Name</TableHead>
-                      <TableHead>Employment</TableHead>
-                      <TableHead>Advisory</TableHead>
-                      <TableHead numeric>ARAL learners</TableHead>
-                      <TableHead className={showSchool ? undefined : "pr-4"}>Grades</TableHead>
-                      {showSchool ? <TableHead className="pr-4">School</TableHead> : null}
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {rows.map((row) => (
-                      <TableRow key={row.id}>
-                        <TableCell className="max-w-64 pl-4 font-medium">
-                          <CellText>{row.listingName}</CellText>
-                        </TableCell>
-                        <TableCell>
-                          <EmploymentCell row={row} dash />
-                        </TableCell>
-                        <TableCell className="max-w-64 text-muted-foreground">
-                          <CellText>{row.advisorySummary ?? "No advisory"}</CellText>
-                        </TableCell>
-                        <TableCell
-                          numeric
-                          className="font-semibold text-aral-700 dark:text-aral-300"
-                        >
-                          {row.aralLearnerCount.toLocaleString()}
-                        </TableCell>
-                        <TableCell className={showSchool ? undefined : "pr-4"}>
-                          {formatTeacherGrades(row.grades) || <NoValue />}
-                        </TableCell>
-                        {showSchool ? (
-                          <TableCell className="max-w-64 pr-4 text-muted-foreground">
-                            <CellText>{row.school.name}</CellText>
-                          </TableCell>
-                        ) : null}
+          <TableFloor>
+            {rows.length === 0 ? (
+              <div className="px-4 pb-4">
+                {list.totalCount > 0 ? (
+                  <PageOutOfRangeState
+                    basePath={basePath}
+                    page={list.page}
+                    totalPages={list.totalPages}
+                    totalCount={list.totalCount}
+                    noun="teachers"
+                  />
+                ) : active.length > 0 ? (
+                  <EmptyState
+                    title="No teachers match"
+                    description={`Nothing matches ${active.join(" · ")}. ${
+                      searchOnly ? "Try a different search or clear it." : "Try a wider filter or clear them."
+                    }`}
+                    actionHref={clearHref ?? basePath}
+                    actionLabel="Clear filters"
+                    icon={HandHelping}
+                  />
+                ) : (
+                  <EmptyState
+                    title="No ARAL tutors yet"
+                    description="Teachers appear here once they are designated as the ARAL tutor of at least one learner."
+                    icon={HandHelping}
+                  />
+                )}
+              </div>
+            ) : (
+              <ResponsiveTable
+                // Wide roster: the full table needs ~1300px of its own width.
+                breakpoint={1300}
+                table={
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="pl-4">Name</TableHead>
+                        <TableHead>Employment</TableHead>
+                        <TableHead>Advisory</TableHead>
+                        <TableHead numeric>ARAL learners</TableHead>
+                        <TableHead className={showSchool ? undefined : "pr-4"}>Grades</TableHead>
+                        {showSchool ? <TableHead className="pr-4">School</TableHead> : null}
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              }
-              stacked={
-                <StackedList aria-label="ARAL tutors">
-                  {rows.map((row) => (
-                    <StackedRow
-                      key={row.id}
-                      title={row.listingName}
-                      value={
-                        <span className="text-aral-700 dark:text-aral-300">
-                          {row.aralLearnerCount.toLocaleString()}
-                          <span className="ml-1 text-xs font-normal text-muted-foreground">
-                            {row.aralLearnerCount === 1 ? "learner" : "learners"}
+                    </TableHeader>
+                    <TableBody>
+                      {rows.map((row) => (
+                        <TableRow key={row.id}>
+                          <TableCell className="max-w-64 pl-4 font-medium">
+                            <CellText>{row.listingName}</CellText>
+                          </TableCell>
+                          <TableCell>
+                            <EmploymentCell row={row} dash />
+                          </TableCell>
+                          <TableCell className="max-w-64 text-muted-foreground">
+                            <CellText>{row.advisorySummary ?? "No advisory"}</CellText>
+                          </TableCell>
+                          <TableCell
+                            numeric
+                            className="font-semibold text-aral-700 dark:text-aral-300"
+                          >
+                            {row.aralLearnerCount.toLocaleString()}
+                          </TableCell>
+                          <TableCell className={showSchool ? undefined : "pr-4"}>
+                            {formatTeacherGrades(row.grades) || <NoValue />}
+                          </TableCell>
+                          {showSchool ? (
+                            <TableCell className="max-w-64 pr-4 text-muted-foreground">
+                              <CellText>{row.school.name}</CellText>
+                            </TableCell>
+                          ) : null}
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                }
+                stacked={
+                  <StackedList aria-label="ARAL tutors">
+                    {rows.map((row) => (
+                      <StackedRow
+                        key={row.id}
+                        title={row.listingName}
+                        value={
+                          <span className="text-aral-700 dark:text-aral-300">
+                            {row.aralLearnerCount.toLocaleString()}
+                            <span className="ml-1 text-xs font-normal text-muted-foreground">
+                              {row.aralLearnerCount === 1 ? "learner" : "learners"}
+                            </span>
                           </span>
-                        </span>
-                      }
-                      state={<EmploymentCell row={row} />}
-                      meta={<span className="truncate">{row.advisorySummary ?? "No advisory"}</span>}
-                      details={[
-                        {
-                          label: "Grades",
-                          value: formatTeacherGrades(row.grades) || <NoValue />,
-                        },
-                        ...(showSchool ? [{ label: "School", value: row.school.name }] : []),
-                      ]}
-                    />
-                  ))}
-                </StackedList>
-              }
-            />
-          )}
+                        }
+                        state={<EmploymentCell row={row} />}
+                        meta={<span className="truncate">{row.advisorySummary ?? "No advisory"}</span>}
+                        details={[
+                          {
+                            label: "Grades",
+                            value: formatTeacherGrades(row.grades) || <NoValue />,
+                          },
+                          ...(showSchool ? [{ label: "School", value: row.school.name }] : []),
+                        ]}
+                      />
+                    ))}
+                  </StackedList>
+                }
+              />
+            )}
+          </TableFloor>
         </ListBusyRegion>
         {list.totalCount > 0 ? (
           <ListPager

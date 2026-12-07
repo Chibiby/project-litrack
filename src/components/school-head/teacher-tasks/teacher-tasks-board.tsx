@@ -42,6 +42,7 @@ import {
 } from "@/lib/teacher-tasks/types";
 import { callAction } from "@/lib/ui/call-action";
 import { toastFailure } from "@/lib/ui/toast-failure";
+import { TableFloor } from "@/components/ui/table-floor";
 
 type KindFilter = TeacherTaskKind | "ALL";
 
@@ -219,102 +220,104 @@ export function TeacherTasksBoard({
           ) : null}
         </div>
 
-        {total === 0 ? (
-          <EmptyState
-            icon={Users}
-            title={`No ${whoMany} to track yet`}
-            description={
-              scope === "ARAL"
-                ? "Teachers appear here once they are the ARAL tutor of at least one ARAL learner."
-                : "Approved, active teachers appear here once they join this school."
-            }
-            className="m-4"
-          />
-        ) : visibleRows.length === 0 ? (
-          filtersActive ? (
+        <TableFloor>
+          {total === 0 ? (
             <EmptyState
               icon={Users}
-              title="No teachers match"
+              title={`No ${whoMany} to track yet`}
               description={
-                needle
-                  ? `No teacher in this view has a name containing "${q.trim()}".`
-                  : `No teacher is behind on ${kind === "ALL" ? "any task" : TEACHER_TASK_LABELS[kind]}.`
+                scope === "ARAL"
+                  ? "Teachers appear here once they are the ARAL tutor of at least one ARAL learner."
+                  : "Approved, active teachers appear here once they join this school."
               }
               className="m-4"
             />
+          ) : visibleRows.length === 0 ? (
+            filtersActive ? (
+              <EmptyState
+                icon={Users}
+                title="No teachers match"
+                description={
+                  needle
+                    ? `No teacher in this view has a name containing "${q.trim()}".`
+                    : `No teacher is behind on ${kind === "ALL" ? "any task" : TEACHER_TASK_LABELS[kind]}.`
+                }
+                className="m-4"
+              />
+            ) : (
+              <EmptyState
+                icon={CheckCheck}
+                title={`All ${whoMany} are up to date`}
+                description="Nobody has a pending task for the periods above."
+                className="m-4"
+              />
+            )
           ) : (
-            <EmptyState
-              icon={CheckCheck}
-              title={`All ${whoMany} are up to date`}
-              description="Nobody has a pending task for the periods above."
-              className="m-4"
-            />
-          )
-        ) : (
-          <>
-            <div className="hidden xl:block">
-              <Table density={compact ? "compact" : "default"}>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Teacher</TableHead>
-                    {showAdvisory ? <TableHead>Advisory</TableHead> : null}
-                    {shownKinds.map((k) => (
-                      <TableHead key={k}>{TEACHER_TASK_LABELS[k]}</TableHead>
+            <>
+              <div className="hidden xl:block">
+                <Table density={compact ? "compact" : "default"}>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Teacher</TableHead>
+                      {showAdvisory ? <TableHead>Advisory</TableHead> : null}
+                      {shownKinds.map((k) => (
+                        <TableHead key={k}>{TEACHER_TASK_LABELS[k]}</TableHead>
+                      ))}
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {visibleRows.map((row) => (
+                      <TableRow key={row.teacherId} className="align-top">
+                        <TableCell className="font-medium">{row.name}</TableCell>
+                        {showAdvisory ? (
+                          <TableCell className="text-sm text-muted-foreground">
+                            {row.advisorySections.length > 0
+                              ? row.advisorySections.map((s) => s.label).join(", ")
+                              : "No advisory"}
+                          </TableCell>
+                        ) : null}
+                        {shownKinds.map((k) => (
+                          <TableCell key={k} className="min-w-36 max-w-56">
+                            <TaskStatusCell status={row.tasks[k]} />
+                          </TableCell>
+                        ))}
+                      </TableRow>
                     ))}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {visibleRows.map((row) => (
-                    <TableRow key={row.teacherId} className="align-top">
-                      <TableCell className="font-medium">{row.name}</TableCell>
+                  </TableBody>
+                </Table>
+              </div>
+
+              <ul className="divide-y divide-border/60 xl:hidden" aria-label="Teachers and their tasks">
+                {visibleRows.map((row) => (
+                  <li key={row.teacherId} className="flex flex-col gap-3 px-3 py-3 sm:px-4">
+                    <div className="min-w-0">
+                      <p className="font-medium text-foreground">{row.name}</p>
                       {showAdvisory ? (
-                        <TableCell className="text-sm text-muted-foreground">
+                        <p className="text-sm text-muted-foreground">
                           {row.advisorySections.length > 0
                             ? row.advisorySections.map((s) => s.label).join(", ")
                             : "No advisory"}
-                        </TableCell>
+                        </p>
                       ) : null}
+                    </div>
+                    <dl className="grid gap-3 sm:grid-cols-2">
                       {shownKinds.map((k) => (
-                        <TableCell key={k} className="min-w-36 max-w-56">
-                          <TaskStatusCell status={row.tasks[k]} />
-                        </TableCell>
+                        <div key={k} className="min-w-0">
+                          <dt className="mb-1 text-xs font-medium text-foreground">
+                            {TEACHER_TASK_LABELS[k]}
+                          </dt>
+                          <dd>
+                            <TaskStatusCell status={row.tasks[k]} />
+                          </dd>
+                        </div>
                       ))}
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-
-            <ul className="divide-y divide-border/60 xl:hidden" aria-label="Teachers and their tasks">
-              {visibleRows.map((row) => (
-                <li key={row.teacherId} className="flex flex-col gap-3 px-3 py-3 sm:px-4">
-                  <div className="min-w-0">
-                    <p className="font-medium text-foreground">{row.name}</p>
-                    {showAdvisory ? (
-                      <p className="text-sm text-muted-foreground">
-                        {row.advisorySections.length > 0
-                          ? row.advisorySections.map((s) => s.label).join(", ")
-                          : "No advisory"}
-                      </p>
-                    ) : null}
-                  </div>
-                  <dl className="grid gap-3 sm:grid-cols-2">
-                    {shownKinds.map((k) => (
-                      <div key={k} className="min-w-0">
-                        <dt className="mb-1 text-xs font-medium text-foreground">
-                          {TEACHER_TASK_LABELS[k]}
-                        </dt>
-                        <dd>
-                          <TaskStatusCell status={row.tasks[k]} />
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
+                    </dl>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </TableFloor>
       </div>
     </div>
     </TooltipProvider>
