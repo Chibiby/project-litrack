@@ -347,9 +347,39 @@
   transform-origin: 0 50%;
   animation-name: chart-bar-reach;
 }
+
+/* Lines draw left to right, one after another; a pie or ring grows in. */
+@keyframes chart-line-draw {
+  from { clip-path: inset(-4px 100% -4px -4px); }
+  to { clip-path: inset(-4px -4px -4px -4px); }
+}
+@keyframes chart-pie-grow {
+  from { opacity: 0; transform: scale(0.6) rotate(-30deg); }
+  to { opacity: 1; transform: none; }
+}
+.chart-line-intro {
+  animation: chart-line-draw 1400ms ease-out both;
+}
+.chart-line-step-1 { animation-delay: 700ms; }
+.chart-line-step-2 { animation-delay: 1400ms; }
+.chart-line-step-3 { animation-delay: 2100ms; }
+.chart-pie-intro {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: chart-pie-grow 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* The chart mounts early with its intro held at the first frame; the start
+   flips the box to "play" (useChartIntro), so no render lands on the reveal. */
+[data-chart-intro="wait"] :is(.chart-bar-intro, .chart-bar-intro-x, .chart-line-intro, .chart-pie-intro) {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .chart-bar-intro,
-  .chart-bar-intro-x {
+  .chart-bar-intro-x,
+  .chart-line-intro,
+  .chart-pie-intro {
     animation: none;
   }
 }
@@ -989,9 +1019,9 @@ html {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-greeting-ready]) [data-greeting-intro] > *,
-  /* The sidebar menu rows play in with the greeting (GreetingIntro). */
-  html:not([data-greeting-ready]):has([data-greeting-intro]) nav[aria-label="Primary"] > div > * {
+  /* The sidebar menu rows hide too: GreetingIntro draws that rule itself, as
+     `:has()` on html here made every layout read restyle the whole page. */
+  html:not([data-greeting-ready]) [data-greeting-intro] > * {
     opacity: 0;
     animation: greeting-failsafe 0s linear 10s forwards;
   }

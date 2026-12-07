@@ -41,6 +41,14 @@ const MENU_LEAD_MS = 150;
  */
 const SIDEBAR_MENU_ROWS = 'nav[aria-label="Primary"] > div > *';
 
+/** Hides the menu rows until the intro has started (`data-greeting-ready`). */
+const GREETING_MENU_HIDE = `@media (prefers-reduced-motion: no-preference) {
+  html:not([data-greeting-ready]) ${SIDEBAR_MENU_ROWS} {
+    opacity: 0;
+    animation: greeting-failsafe 0s linear 10s forwards;
+  }
+}`;
+
 function sidebarMenuRows(): HTMLElement[] {
   return (Array.from(document.querySelectorAll(SIDEBAR_MENU_ROWS)) as HTMLElement[]).filter(
     (el) => el.getClientRects().length > 0,
@@ -205,15 +213,23 @@ export function GreetingIntro({
   }, []);
 
   return (
-    // Above the dashboard's cards (their grid is z-10): the big greeting
-    // reaches down over them while it shrinks into place (owner 2026-12-07).
-    <div
-      ref={ref}
-      data-greeting-intro=""
-      {...props}
-      className={["relative z-20", props.className].filter(Boolean).join(" ")}
-    >
-      {children}
-    </div>
+    <>
+      {/* The sidebar menu rows play in with the greeting, so they stay hidden
+          until the intro takes over. Drawn only where a greeting is on the
+          page: `html:has([data-greeting-intro])` in globals.css did the same,
+          but made every layout read on the page restyle the whole document
+          (one chart render took seconds). Same 10 s failsafe. */}
+      <style>{GREETING_MENU_HIDE}</style>
+      {/* Above the dashboard's cards (their grid is z-10): the big greeting
+          reaches down over them while it shrinks into place (owner 2026-12-07). */}
+      <div
+        ref={ref}
+        data-greeting-intro=""
+        {...props}
+        className={["relative z-20", props.className].filter(Boolean).join(" ")}
+      >
+        {children}
+      </div>
+    </>
   );
 }

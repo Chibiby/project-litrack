@@ -33,27 +33,33 @@ const AXIS_TICK = { fill: "hsl(var(--muted-foreground))" };
 
 /** Gap between one bar's start and the next one's in the intro. */
 const BAR_STEP_MS = 110;
-/** How long one line takes to draw, and the gap before the next starts. */
-const LINE_DRAW_MS = 1400;
-const LINE_STEP_MS = 700;
+/* Line and pie intro timing lives in globals.css (.chart-line-intro, .chart-pie-intro). */
 
-type ChartIntro = { attach: (node: HTMLDivElement | null) => void; intro: boolean; ready: boolean };
+type ChartIntro = { attach: (node: HTMLDivElement | null) => void; intro: boolean };
 
 /**
  * The chart intro (owner decision 2026-11-27): on a refresh or a new sign-in,
  * bars grow one by one and lines draw one after another, slower than the
  * usual redraw. It waits until the chart is on screen, so a chart further
  * down the page plays when it is scrolled to. Other visits draw as before.
+ *
+ * The chart itself mounts at once, its intro held still by CSS
+ * (`[data-chart-intro="wait"]` in globals.css); the start only flips that
+ * attribute. Mounting it at its turn instead built every chart in one long
+ * render just as the cards faded in, which froze the fades and the count-ups.
  */
 function useChartIntro(): ChartIntro {
   const [intro] = useState(shouldPlayChartIntro);
   const [node, setNode] = useState<HTMLDivElement | null>(null);
-  const [seen, setSeen] = useState(false);
   useEffect(() => {
-    if (!intro || seen || !node) return;
+    if (!intro || !node) return;
+    // Set on the element, not through state: re-rendering the chart is the
+    // very work this avoids at the moment the cards appear.
+    const play = () => {
+      node.setAttribute("data-chart-intro", "play");
+    };
     if (typeof IntersectionObserver === "undefined") {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- no observer to wait on: play at once
-      setSeen(true);
+      play();
       return;
     }
     // The greeting plays first; the chart waits for its hold (`holdIntros`).
@@ -62,7 +68,7 @@ function useChartIntro(): ChartIntro {
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) {
           io.disconnect();
-          cancelHold = afterIntroHold(() => setSeen(true), 3);
+          cancelHold = afterIntroHold(play, 3);
         }
       },
       { threshold: 0.35 },
@@ -72,8 +78,8 @@ function useChartIntro(): ChartIntro {
       io.disconnect();
       cancelHold();
     };
-  }, [intro, seen, node]);
-  return { attach: setNode, intro, ready: !intro || seen };
+  }, [intro, node]);
+  return { attach: setNode, intro };
 }
 
 /**
@@ -110,11 +116,11 @@ function introBar(delay: number, horizontal = false) {
   return IntroBar;
 }
 
-/** Holds the chart back until it is on screen when the intro is due. */
-function IntroBox({ attach, ready, children }: { attach: ChartIntro["attach"]; ready: boolean; children: ReactNode }) {
+/** Holds the chart's intro still until it is on screen and its turn comes. */
+function IntroBox({ attach, intro, children }: { attach: ChartIntro["attach"]; intro: boolean; children: ReactNode }) {
   return (
-    <div ref={attach} className="h-full w-full">
-      {ready ? children : null}
+    <div ref={attach} className="h-full w-full" data-chart-intro={intro ? "wait" : undefined}>
+      {children}
     </div>
   );
 }
@@ -144,7 +150,7 @@ export function StackedBarChart({
   );
   return (
     <div className="w-full" style={{ height }}>
-      <IntroBox attach={intro.attach} ready={intro.ready}>
+      <IntroBox attach={intro.attach} intro={intro.intro}>
       <ResponsiveContainer
         width="100%"
         height="100%"
@@ -260,7 +266,7 @@ export function SectionStackedBarChart({
   const intro = useChartIntro();
   return (
     <div className="w-full" style={{ height }}>
-      <IntroBox attach={intro.attach} ready={intro.ready}>
+      <IntroBox attach={intro.attach} intro={intro.intro}>
       <ResponsiveContainer width="100%" height="100%" debounce={CHART_RESIZE_DEBOUNCE_MS}>
         <BarChart data={rows} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
@@ -458,7 +464,7 @@ export function DashboardBarChart({
       keyed.length * HORIZONTAL_ROW_HEIGHT + HORIZONTAL_CHART_PADDING;
     return (
       <div ref={widthRef} className="w-full" style={{ height: chartHeight }}>
-        <IntroBox attach={intro.attach} ready={intro.ready}>
+        <IntroBox attach={intro.attach} intro={intro.intro}>
         <ResponsiveContainer
           width="100%"
           height="100%"
@@ -518,7 +524,7 @@ export function DashboardBarChart({
       className="w-full"
       style={{ height: steepTicks ? height + 24 : height }}
     >
-      <IntroBox attach={intro.attach} ready={intro.ready}>
+      <IntroBox attach={intro.attach} intro={intro.intro}>
       <ResponsiveContainer
         width="100%"
         height="100%"
@@ -621,7 +627,7 @@ export function GradeLevelBarChart({
 
   return (
     <div ref={containerRef} className="w-full" style={{ height }}>
-      <IntroBox attach={intro.attach} ready={intro.ready}>
+      <IntroBox attach={intro.attach} intro={intro.intro}>
       <ResponsiveContainer
         width="100%"
         height="100%"
@@ -733,7 +739,7 @@ export function DashboardPieChart({
   const intro = useChartIntro();
   return (
     <div className="w-full" style={{ height }}>
-      <IntroBox attach={intro.attach} ready={intro.ready}>
+      <IntroBox attach={intro.attach} intro={intro.intro}>
       <ResponsiveContainer
         width="100%"
         height="100%"
@@ -759,8 +765,8 @@ export function DashboardPieChart({
             outerRadius="90%"
             label={false}
             labelLine={false}
-            isAnimationActive={intro.intro}
-            animationDuration={LINE_DRAW_MS}
+            isAnimationActive={false}
+            className={intro.intro ? "chart-pie-intro" : undefined}
           >
             {data.map((d, i) => (
               <Cell
@@ -798,7 +804,7 @@ export function DashboardLineChart({
 
   return (
     <div className="w-full" style={{ height }}>
-      <IntroBox attach={intro.attach} ready={intro.ready}>
+      <IntroBox attach={intro.attach} intro={intro.intro}>
       <ResponsiveContainer
         width="100%"
         height="100%"
@@ -827,7 +833,8 @@ export function DashboardLineChart({
             strokeWidth={2}
             dot={{ r: 3 }}
             activeDot={{ r: 5 }}
-            {...(intro.intro ? { animationDuration: LINE_DRAW_MS, animationEasing: "ease-out" as const } : NO_ANIMATION)}
+            {...NO_ANIMATION}
+            className={intro.intro ? "chart-line-intro chart-line-step-0" : undefined}
           />
         </LineChart>
       </ResponsiveContainer>
@@ -880,7 +887,7 @@ export function SmoothLineChart({
   return (
     <div className="w-full">
       <div className="w-full" style={{ height }}>
-        <IntroBox attach={intro.attach} ready={intro.ready}>
+        <IntroBox attach={intro.attach} intro={intro.intro}>
         <ResponsiveContainer
           width="100%"
           height="100%"
@@ -947,9 +954,9 @@ export function SmoothLineChart({
                 strokeWidth={2}
                 dot={false}
                 activeDot={{ r: 4 }}
-                {...(intro.intro
-                  ? { animationBegin: i * LINE_STEP_MS, animationDuration: LINE_DRAW_MS, animationEasing: "ease-out" as const }
-                  : NO_ANIMATION)}
+                // One after another: a CSS wipe (globals.css), started with the box.
+                {...NO_ANIMATION}
+                className={intro.intro ? `chart-line-intro chart-line-step-${Math.min(i, 3)}` : undefined}
               />
             ))}
           </LineChart>
@@ -988,7 +995,7 @@ export function DonutRing({
   const intro = useChartIntro();
   return (
     <div style={{ width: size, height: size }}>
-      <IntroBox attach={intro.attach} ready={intro.ready}>
+      <IntroBox attach={intro.attach} intro={intro.intro}>
       <ResponsiveContainer width="100%" height="100%" debounce={CHART_RESIZE_DEBOUNCE_MS}>
         <PieChart>
           <Tooltip
@@ -1007,8 +1014,8 @@ export function DonutRing({
             outerRadius="100%"
             paddingAngle={2}
             stroke="none"
-            isAnimationActive={intro.intro}
-            animationDuration={LINE_DRAW_MS}
+            isAnimationActive={false}
+            className={intro.intro ? "chart-pie-intro" : undefined}
           >
             {data.map((d) => (
               <Cell key={d.name} fill={d.color} />
