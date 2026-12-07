@@ -13,7 +13,6 @@ function renderTick(props: { value: string; isZero: boolean; width?: number; cou
         visibleTicksCount={props.count ?? 0}
         isZero={props.isZero}
         fill="black"
-        index={0}
       />
     </svg>,
   );

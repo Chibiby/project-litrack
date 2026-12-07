@@ -23,7 +23,10 @@ export function ZeroAwareTick({
   visibleTicksCount,
   isZero,
   fill,
-}: XAxisTickContentProps & { isZero: boolean; fill: string }) {
+}: Pick<XAxisTickContentProps, "x" | "y" | "payload" | "width" | "visibleTicksCount"> & {
+  isZero: boolean;
+  fill: string;
+}) {
   const value = String(payload?.value ?? "");
   const column =
     Number(width) > 0 && Number(visibleTicksCount) > 0
