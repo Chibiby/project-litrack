@@ -47,7 +47,7 @@ export function ListSidePanel({
     return (
       <aside
         aria-label={`Selected ${noun}`}
-        className="min-w-0 rounded-lg border border-border/60 bg-card p-4 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto"
+        className="min-w-0 snow-cap rounded-lg border border-border/60 bg-card p-4 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto"
       >
         {/* Names the panel on every list (owner 2026-12-01). */}
         <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Preview</p>

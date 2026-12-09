@@ -16,7 +16,7 @@ export function TransferBoardSkeleton({
   return (
     <div aria-hidden data-slot="transfer-board-skeleton" className="grid gap-4 lg:grid-cols-10 lg:items-start">
       <div className="min-w-0 space-y-4 lg:col-span-7">
-        <div className="flex min-w-0 flex-col gap-4 rounded-lg border border-border/60 bg-card p-4 sm:flex-row sm:items-center sm:p-5">
+        <div className="flex min-w-0 flex-col gap-4 snow-cap rounded-lg border border-border/60 bg-card p-4 sm:flex-row sm:items-center sm:p-5">
           <div className="flex shrink-0 flex-col gap-2 sm:w-48">
             <Skeleton className="h-4 w-28" />
             <Skeleton className="h-11 w-16" />
@@ -31,7 +31,7 @@ export function TransferBoardSkeleton({
             </div>
           </div>
         </div>
-        <div className="min-w-0 space-y-3 overflow-hidden rounded-lg border border-border/60 bg-card pb-4">
+        <div className="min-w-0 space-y-3 overflow-hidden snow-cap rounded-lg border border-border/60 bg-card pb-4">
           <div className="flex h-[2.875rem] items-center gap-6 border-b border-border/70 px-3 pt-2 sm:px-4">
             {Array.from({ length: 3 }, (_, i) => (
               <Skeleton key={i} className="h-4 w-20" />
@@ -58,7 +58,7 @@ export function TransferBoardSkeleton({
           </div>
         </div>
       </div>
-      <div className="min-w-0 rounded-lg border border-border/60 bg-card p-4 lg:col-span-3">
+      <div className="min-w-0 snow-cap rounded-lg border border-border/60 bg-card p-4 lg:col-span-3">
         <Skeleton className="h-5 w-36" />
         <div className="flex flex-col items-center gap-2 px-2 py-10">
           <Skeleton className="size-8 rounded-full" />

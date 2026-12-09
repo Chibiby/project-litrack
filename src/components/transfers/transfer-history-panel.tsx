@@ -108,7 +108,7 @@ export function TransferHistoryPanel({
   return (
     <aside
       aria-labelledby="transfer-history-title"
-      className="min-w-0 rounded-lg border border-border/60 bg-card p-4 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:overscroll-contain"
+      className="min-w-0 snow-cap rounded-lg border border-border/60 bg-card p-4 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:overscroll-contain"
     >
       <div className="flex items-center gap-2 pb-3">
         <History className="size-5 text-primary" aria-hidden />

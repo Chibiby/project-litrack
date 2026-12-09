@@ -56,7 +56,7 @@ export function SchoolHeadSectionLayout({
         {tabs ? (
           // The tabs and what they switch sit in one card (owner 2026-12-02),
           // like the Teachers list card.
-          <section className="min-w-0 overflow-hidden rounded-lg border border-border/60 bg-card">
+          <section className="min-w-0 overflow-hidden snow-cap rounded-lg border border-border/60 bg-card">
             {tabs}
             <div className="min-w-0 p-3 sm:p-4">{children}</div>
           </section>

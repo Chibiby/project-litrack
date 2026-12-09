@@ -8,7 +8,7 @@ export function AralTutorsCard({ children }: { children: ReactNode }) {
   return (
     <section
       aria-labelledby="aral-tutors-heading"
-      className="min-w-0 overflow-hidden rounded-lg border border-border/60 bg-card"
+      className="min-w-0 overflow-hidden snow-cap rounded-lg border border-border/60 bg-card"
     >
       <div className="border-b border-border/60 px-3 py-2.5 sm:px-4">
         <h2 id="aral-tutors-heading" className="text-sm font-semibold">

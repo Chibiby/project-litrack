@@ -31,7 +31,7 @@ export function ListLayoutSkeleton({
     >
       <div
         className={cn(
-          "min-w-0 space-y-3 overflow-hidden rounded-lg border border-border/60 bg-card pb-1",
+          "min-w-0 space-y-3 overflow-hidden snow-cap rounded-lg border border-border/60 bg-card pb-1",
           preview && "lg:col-span-7"
         )}
       >
@@ -72,7 +72,7 @@ export function ListPreviewSkeleton() {
   return (
     <div
       aria-hidden
-      className="hidden min-w-0 rounded-lg border border-border/60 bg-card p-4 lg:col-span-3 lg:block"
+      className="hidden min-w-0 snow-cap rounded-lg border border-border/60 bg-card p-4 lg:col-span-3 lg:block"
     >
       <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Preview</p>
       <div className="flex flex-col items-center gap-2 px-2 py-12">

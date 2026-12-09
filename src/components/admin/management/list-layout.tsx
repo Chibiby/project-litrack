@@ -58,7 +58,7 @@ export function ListLayout({
     <div className={cn(preview && "grid gap-4 lg:grid-cols-10 lg:items-start", className)}>
       <section
         className={cn(
-          "min-w-0 space-y-3 overflow-hidden rounded-lg border border-border/60 bg-card",
+          "min-w-0 space-y-3 overflow-hidden snow-cap rounded-lg border border-border/60 bg-card",
           !footer && "pb-1",
           preview && "lg:col-span-7"
         )}

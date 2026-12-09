@@ -48,6 +48,7 @@
     position: relative;
     border: 1px solid var(--lg-edge);
     background-color: var(--lg-fill);
+    --card-sheen: var(--lg-sheen);
     background-image: var(--lg-sheen);
     box-shadow: var(--lg-shadow);
     @apply backdrop-blur-[6px] backdrop-saturate-150;
@@ -503,6 +504,7 @@
 .dashboard-glass .shadow-card {
   border-color: var(--lg-edge);
   background-color: var(--lg-fill);
+  --card-sheen: var(--lg-sheen);
   background-image: var(--lg-sheen);
   box-shadow: var(--lg-shadow);
   /* Via Tailwind: a raw backdrop-filter here is dropped by the CSS build. */
@@ -515,6 +517,32 @@
 }
 .dark .dashboard-glass .shadow-card {
   @apply backdrop-saturate-100;
+}
+/* Snow cap (owner request 2026-12-09): a thin drift along the top edge of
+   every page-level card, the frosted ones (.glass-card), the liquid ones on
+   role pages (.dashboard-glass .shadow-card), the plain list frames that opt
+   in with .snow-cap, and the side menu, over their sheen. The drips gather at
+   the two corners, where snow would slide off, and the strip between them
+   repeats only every 400px, so no row of identical icicles. Background
+   layers, not pseudo elements: no positioning, rounded with the card
+   corners, under the content (card padding clears it), safe under
+   overflow-hidden. Cards inside a card stay bare. Light mode gets a deeper
+   blue underside, or white snow vanishes on white glass. */
+:root {
+  --snow-left: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='130' height='28' viewBox='0 0 130 28'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23fff'/><stop offset='.45' stop-color='%23fbfdff'/><stop offset='1' stop-color='%23b3cbe8'/></linearGradient></defs><g><path fill='%234a74a8' fill-opacity='.7' transform='translate(0 1.8)' d='M0 0H130V8C120 8 112 9 104 9.5C92 10 86 12 76 12C70 12 67 12.5 66 14C65 16 64.5 18 62.5 18C60.5 18 60 16 59.5 14C59 12.5 56 12 50 12.5C44 13 40 14 38 15.5C37 17 36.8 21 34.5 21C32.2 21 32 17 31.5 15.5C30.5 14 26 14.5 22 15C18 15.5 17 16 16.5 18C16 21 15.8 26 13.5 26C11.2 26 11 21 10.5 18C10 16 6 15.5 0 15Z'/><path fill='url(%23g)' d='M0 0H130V8C120 8 112 9 104 9.5C92 10 86 12 76 12C70 12 67 12.5 66 14C65 16 64.5 18 62.5 18C60.5 18 60 16 59.5 14C59 12.5 56 12 50 12.5C44 13 40 14 38 15.5C37 17 36.8 21 34.5 21C32.2 21 32 17 31.5 15.5C30.5 14 26 14.5 22 15C18 15.5 17 16 16.5 18C16 21 15.8 26 13.5 26C11.2 26 11 21 10.5 18C10 16 6 15.5 0 15Z'/></g></svg>");
+  --snow-right: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='130' height='28' viewBox='0 0 130 28'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23fff'/><stop offset='.45' stop-color='%23fbfdff'/><stop offset='1' stop-color='%23b3cbe8'/></linearGradient></defs><g transform='matrix(-1 0 0 1 130 0)'><path fill='%234a74a8' fill-opacity='.7' transform='translate(0 1.8)' d='M0 0H130V8C120 8 112 9 104 9.5C92 10 86 12 76 12C70 12 67 12.5 66 14C65 16 64.5 18 62.5 18C60.5 18 60 16 59.5 14C59 12.5 56 12 50 12.5C44 13 40 14 38 15.5C37 17 36.8 21 34.5 21C32.2 21 32 17 31.5 15.5C30.5 14 26 14.5 22 15C18 15.5 17 16 16.5 18C16 21 15.8 26 13.5 26C11.2 26 11 21 10.5 18C10 16 6 15.5 0 15Z'/><path fill='url(%23g)' d='M0 0H130V8C120 8 112 9 104 9.5C92 10 86 12 76 12C70 12 67 12.5 66 14C65 16 64.5 18 62.5 18C60.5 18 60 16 59.5 14C59 12.5 56 12 50 12.5C44 13 40 14 38 15.5C37 17 36.8 21 34.5 21C32.2 21 32 17 31.5 15.5C30.5 14 26 14.5 22 15C18 15.5 17 16 16.5 18C16 21 15.8 26 13.5 26C11.2 26 11 21 10.5 18C10 16 6 15.5 0 15Z'/></g></svg>");
+  --snow-strip: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='13' viewBox='0 0 400 13'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23fff'/><stop offset='.45' stop-color='%23fbfdff'/><stop offset='1' stop-color='%23b3cbe8'/></linearGradient></defs><g><path fill='%234a74a8' fill-opacity='.7' transform='translate(0 1.8)' d='M0 0H400V8C380 8 372 10.5 356 10.5C340 10.5 334 7.5 318 7.5C300 7.5 292 10 272 10C252 10 246 7 228 7C210 7 204 9.5 186 9.5C168 9.5 160 6.8 142 6.8C124 6.8 116 10 98 10C80 10 72 7.5 56 7.5C38 7.5 30 9.8 16 9.8C8 9.8 4 8 0 8Z'/><path fill='url(%23g)' d='M0 0H400V8C380 8 372 10.5 356 10.5C340 10.5 334 7.5 318 7.5C300 7.5 292 10 272 10C252 10 246 7 228 7C210 7 204 9.5 186 9.5C168 9.5 160 6.8 142 6.8C124 6.8 116 10 98 10C80 10 72 7.5 56 7.5C38 7.5 30 9.8 16 9.8C8 9.8 4 8 0 8Z'/></g></svg>");
+}
+.dark {
+  --snow-left: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='130' height='28' viewBox='0 0 130 28'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23fff'/><stop offset='.45' stop-color='%23fbfdff'/><stop offset='1' stop-color='%23c9dcf1'/></linearGradient></defs><g><path fill='%236f93bf' fill-opacity='.55' transform='translate(0 1.8)' d='M0 0H130V8C120 8 112 9 104 9.5C92 10 86 12 76 12C70 12 67 12.5 66 14C65 16 64.5 18 62.5 18C60.5 18 60 16 59.5 14C59 12.5 56 12 50 12.5C44 13 40 14 38 15.5C37 17 36.8 21 34.5 21C32.2 21 32 17 31.5 15.5C30.5 14 26 14.5 22 15C18 15.5 17 16 16.5 18C16 21 15.8 26 13.5 26C11.2 26 11 21 10.5 18C10 16 6 15.5 0 15Z'/><path fill='url(%23g)' d='M0 0H130V8C120 8 112 9 104 9.5C92 10 86 12 76 12C70 12 67 12.5 66 14C65 16 64.5 18 62.5 18C60.5 18 60 16 59.5 14C59 12.5 56 12 50 12.5C44 13 40 14 38 15.5C37 17 36.8 21 34.5 21C32.2 21 32 17 31.5 15.5C30.5 14 26 14.5 22 15C18 15.5 17 16 16.5 18C16 21 15.8 26 13.5 26C11.2 26 11 21 10.5 18C10 16 6 15.5 0 15Z'/></g></svg>");
+  --snow-right: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='130' height='28' viewBox='0 0 130 28'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23fff'/><stop offset='.45' stop-color='%23fbfdff'/><stop offset='1' stop-color='%23c9dcf1'/></linearGradient></defs><g transform='matrix(-1 0 0 1 130 0)'><path fill='%236f93bf' fill-opacity='.55' transform='translate(0 1.8)' d='M0 0H130V8C120 8 112 9 104 9.5C92 10 86 12 76 12C70 12 67 12.5 66 14C65 16 64.5 18 62.5 18C60.5 18 60 16 59.5 14C59 12.5 56 12 50 12.5C44 13 40 14 38 15.5C37 17 36.8 21 34.5 21C32.2 21 32 17 31.5 15.5C30.5 14 26 14.5 22 15C18 15.5 17 16 16.5 18C16 21 15.8 26 13.5 26C11.2 26 11 21 10.5 18C10 16 6 15.5 0 15Z'/><path fill='url(%23g)' d='M0 0H130V8C120 8 112 9 104 9.5C92 10 86 12 76 12C70 12 67 12.5 66 14C65 16 64.5 18 62.5 18C60.5 18 60 16 59.5 14C59 12.5 56 12 50 12.5C44 13 40 14 38 15.5C37 17 36.8 21 34.5 21C32.2 21 32 17 31.5 15.5C30.5 14 26 14.5 22 15C18 15.5 17 16 16.5 18C16 21 15.8 26 13.5 26C11.2 26 11 21 10.5 18C10 16 6 15.5 0 15Z'/></g></svg>");
+  --snow-strip: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='13' viewBox='0 0 400 13'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23fff'/><stop offset='.45' stop-color='%23fbfdff'/><stop offset='1' stop-color='%23c9dcf1'/></linearGradient></defs><g><path fill='%236f93bf' fill-opacity='.55' transform='translate(0 1.8)' d='M0 0H400V8C380 8 372 10.5 356 10.5C340 10.5 334 7.5 318 7.5C300 7.5 292 10 272 10C252 10 246 7 228 7C210 7 204 9.5 186 9.5C168 9.5 160 6.8 142 6.8C124 6.8 116 10 98 10C80 10 72 7.5 56 7.5C38 7.5 30 9.8 16 9.8C8 9.8 4 8 0 8Z'/><path fill='url(%23g)' d='M0 0H400V8C380 8 372 10.5 356 10.5C340 10.5 334 7.5 318 7.5C300 7.5 292 10 272 10C252 10 246 7 228 7C210 7 204 9.5 186 9.5C168 9.5 160 6.8 142 6.8C124 6.8 116 10 98 10C80 10 72 7.5 56 7.5C38 7.5 30 9.8 16 9.8C8 9.8 4 8 0 8Z'/></g></svg>");
+}
+:is(.glass-card, .dashboard-glass .shadow-card, .snow-cap, aside > .liquid-glass, .liquid-glass[role="dialog"]):not(:is(.glass-card, .shadow-card, .snow-cap) :is(.glass-card, .shadow-card, .snow-cap)) {
+  background-image: var(--snow-left), var(--snow-right), var(--snow-strip), var(--card-sheen, none);
+  background-repeat: no-repeat, no-repeat, repeat-x, no-repeat;
+  background-position: 0 0, 100% 0, 0 0, 0 0;
+  background-size: 104px 22px, 88px 19px, 400px 13px, 100% 100%;
 }
 /* StatCard paints a tone wash fading into solid --card; fade into glass instead. */
 .dashboard-glass .via-card {
