@@ -42,14 +42,15 @@ function seededRandom(seed: number): () => number {
   };
 }
 
-const SNOW_COUNT = 131;
-const FLAKE_COUNT = 16;
+/** Half the snow of before (owner 2026-12-09): 78 flakes, was 156. */
+const SNOW_COUNT = 66;
+const FLAKE_COUNT = 8;
 /**
- * A very few bigger snowflakes (owner 2026-12-07), taken from the dots so the
- * total stays 156 and the cost the same. They sit "nearest", so they fall fastest.
+ * A very few bigger snowflakes (owner 2026-12-07), taken from the dots.
+ * They sit "nearest", so they fall fastest.
  */
-const MEDIUM_FLAKE_COUNT = 6;
-const LARGE_FLAKE_COUNT = 3;
+const MEDIUM_FLAKE_COUNT = 3;
+const LARGE_FLAKE_COUNT = 1;
 const TOTAL = SNOW_COUNT + FLAKE_COUNT + MEDIUM_FLAKE_COUNT + LARGE_FLAKE_COUNT;
 
 type Tier = "dot" | "small" | "medium" | "large";
