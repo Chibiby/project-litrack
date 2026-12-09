@@ -126,6 +126,7 @@ describe("transferLearnerCrossSchool — ARAL learner", () => {
     );
     expect(src).toMatch(/isAralLearner: true/);
     expect(src).toMatch(/archivedAt: null/);
-    expect(src).toMatch(/\.\.\.programWhere, aralTeacherId: null/);
+    // Learners with no tutor land in `unassigned` (aral-program-tutors.test.ts).
+    expect(src).toMatch(/groupAralLearnersByTutor\(/);
   });
 });
