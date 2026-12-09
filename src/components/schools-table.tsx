@@ -600,7 +600,7 @@ function SchoolsTableInner({
     <div
       className={
         toolbar
-          ? "min-w-0 space-y-3 overflow-hidden snow-cap rounded-lg border border-border/60 bg-card lg:col-span-7"
+          ? "min-w-0 space-y-3 overflow-hidden rounded-lg border border-border/60 bg-card lg:col-span-7"
           : "space-y-4"
       }
     >

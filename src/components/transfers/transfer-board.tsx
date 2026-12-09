@@ -225,7 +225,7 @@ function Board({
         accepted={totals.accepted}
         declined={totals.declined}
       />
-      <div className="min-w-0 space-y-3 overflow-hidden snow-cap rounded-lg border border-border/60 bg-card">
+      <div className="min-w-0 space-y-3 overflow-hidden rounded-lg border border-border/60 bg-card">
         {/* The kind tabs head the list card, above the sender picker (owner request 2026-11-27). */}
         {header ? <div className="px-3 pt-2 sm:px-4">{header}</div> : null}
         <div className={cn("flex flex-wrap items-start gap-x-3 gap-y-2 px-3 sm:px-4", !header && "pt-4")}>

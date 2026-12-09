@@ -30,7 +30,7 @@ export function ProfilingRouteSkeleton() {
 export function ProfilingListSkeleton() {
   return (
     <div aria-hidden className="grid gap-4 lg:grid-cols-10 lg:items-start">
-      <div className="min-w-0 space-y-3 snow-cap rounded-lg border border-border/60 bg-card pb-3 lg:col-span-7">
+      <div className="min-w-0 space-y-3 rounded-lg border border-border/60 bg-card pb-3 lg:col-span-7">
         <div className="flex gap-4 border-b border-border/70 px-3 py-3 sm:px-4">
           <Skeleton className="h-5 w-12" />
           <Skeleton className="h-5 w-20" />
@@ -45,7 +45,7 @@ export function ProfilingListSkeleton() {
           <TableSectionSkeleton rows={8} columns={6} showToolbar={false} />
         </div>
       </div>
-      <div className="hidden min-h-48 snow-cap rounded-lg border border-border/60 bg-card p-4 lg:col-span-3 lg:block">
+      <div className="hidden min-h-48 rounded-lg border border-border/60 bg-card p-4 lg:col-span-3 lg:block">
         <Skeleton className="h-3 w-16" />
         <Skeleton className="mx-auto mt-10 size-6 rounded-full" />
         <Skeleton className="mx-auto mt-3 h-4 w-36" />
