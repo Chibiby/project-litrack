@@ -1,6 +1,5 @@
 "use client";
 
-import { createContext, useContext } from "react";
 import { AppSidebar } from "./app-sidebar";
 import { AssistantWidget } from "@/components/assistant/assistant-widget";
 import { NavPathProvider } from "@/components/nav/nav-path";
@@ -19,13 +18,9 @@ import { cn } from "@/lib/utils";
 import type { UserRole } from "@prisma/client";
 import { TeacherPresenceHeartbeat } from "@/components/presence/teacher-presence-heartbeat";
 import { SessionKeepAlive } from "@/components/session/session-keep-alive";
+import { RoleShellContext, useRoleShell } from "@/components/role-shell-context";
 
-const RoleShellContext = createContext(false);
-
-/** True when rendered inside a role layout that already mounts the sidebar. */
-export function useRoleShell() {
-  return useContext(RoleShellContext);
-}
+export { useRoleShell };
 
 interface RoleShellProps {
   role: UserRole;

@@ -12,6 +12,8 @@ const SRC = path.resolve(__dirname, "../../src");
 const EXEMPT = [
   "components/ui/",
   "components/reports/printable-learners-report.tsx",
+  // The production copies of the primitives, kept for roles on the previous release.
+  "legacy/components/ui/",
 ];
 
 function walk(dir: string, out: string[] = []): string[] {

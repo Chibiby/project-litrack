@@ -135,6 +135,26 @@ export type ReleaseWelcome = {
  */
 export const RELEASES: readonly Release[] = [
   {
+    version: "3.0.0",
+    date: "2026-12-09",
+    title: "Welcome to LITRACK v3",
+    announce: true,
+    fixes: [
+      "Welcome to LITRACK v3! Every page now has the new look: clear glass cards, plain page titles and a calmer dashboard.",
+      "Your dashboard now has the same layout for every role, with Needs your attention beside your figures.",
+      {
+        text: "District Admins get the Division's layout, limited to their own districts: a dashboard, plus lists of learners, teachers, School Heads, schools and ARAL tutors.",
+        roles: ["SUPER_ADMIN", "DISTRICT_ADMIN"],
+      },
+      {
+        text: "Deleted learners and IP learners are now tabs on the Learners page, not separate menu items.",
+        roles: ["SUPER_ADMIN", "DISTRICT_ADMIN"],
+      },
+      "A Christmas theme for the holidays: gentle falling snow and a Santa hat on the logo. It is temporary and will be removed after the season.",
+      "There is half as much falling snow as before, so pages stay easy to read.",
+    ],
+  },
+  {
     version: "2.88.4",
     date: "2026-12-07",
     title: "A simpler dashboard",

@@ -48,7 +48,6 @@ describe("Teachers page — Suspense boundary key", () => {
       "advisory",
       "grade",
       "section",
-      "size",
     ]);
   });
 
