@@ -1,7 +1,6 @@
 import "server-only";
 import { Prisma } from "@prisma/client";
 import {
-  LEARNING_AREA_ORDER,
   TERM_MARK_LABELS,
   TERM_MARK_SHORT_LABELS,
   TERM_PERIOD_LABELS,
@@ -9,7 +8,7 @@ import {
 import { populationCte, runSummaryQuery } from "@/lib/summary/queries/population";
 import type { ScopedRaw } from "@/lib/summary/scoped-raw";
 import { buildSection } from "@/lib/summary/shape/section";
-import { subjectKey, subjectLabel } from "@/lib/summary/shape/subject-key";
+import { compareSubjectLabels, subjectKey, subjectLabel } from "@/lib/summary/shape/subject-key";
 import type {
   FacetResult,
   FacetRow,
@@ -140,12 +139,7 @@ export function pickTerm(raw: readonly RawTermRow[], requested: string | null): 
 }
 
 function subjectOrder(a: string, b: string, labels: Map<string, string>): number {
-  const rank = (k: string) => {
-    if (!k.startsWith("area:")) return LEARNING_AREA_ORDER.length;
-    const i = (LEARNING_AREA_ORDER as readonly string[]).indexOf(k.slice(5));
-    return i === -1 ? LEARNING_AREA_ORDER.length : i;
-  };
-  return rank(a) - rank(b) || (labels.get(a) ?? a).localeCompare(labels.get(b) ?? b);
+  return compareSubjectLabels(labels.get(a) ?? a, labels.get(b) ?? b);
 }
 
 export function shapeEndOfTerm(args: {

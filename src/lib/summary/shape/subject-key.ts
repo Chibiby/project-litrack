@@ -48,3 +48,32 @@ export function subjectLabel(key: string, spellings: ReadonlyMap<string, number>
   }
   return best ?? key.slice("name:".length);
 }
+
+/**
+ * The End of Terms subject order across grades (owner 2026-12-10). One list
+ * that agrees with every grade's own order: Grade 2 and 3 end at Makabansa,
+ * Grade 4 to 6 end at MAPEH. Grade 1's own subjects come first.
+ */
+const SUBJECT_ORDER: readonly (readonly string[])[] = [
+  ["reading and literacy"],
+  ["language"],
+  ["filipino"],
+  ["english"],
+  ["math", "mathematics"],
+  ["science"],
+  ["araling panlipunan", "araling panlipunan (ap)", "araling panlipunan/makabansa"],
+  ["gmrc", "gmrc/values education", "values education", "edukasyon sa pagpapakatao", "esp"],
+  ["makabansa"],
+  ["tle", "epp", "tle/epp"],
+  ["mapeh"],
+];
+
+/** Sort order for two subject labels: the owner's list first, then A to Z. */
+export function compareSubjectLabels(a: string, b: string): number {
+  const rank = (label: string) => {
+    const name = label.trim().replace(/\s+/g, " ").toLowerCase();
+    const i = SUBJECT_ORDER.findIndex((names) => names.includes(name));
+    return i === -1 ? SUBJECT_ORDER.length : i;
+  };
+  return rank(a) - rank(b) || a.localeCompare(b);
+}

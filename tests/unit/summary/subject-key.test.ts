@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { subjectKey, subjectLabel } from "@/lib/summary/shape/subject-key";
+import { compareSubjectLabels, subjectKey, subjectLabel } from "@/lib/summary/shape/subject-key";
 
 describe("subjectKey (T16)", () => {
   it("keys a seeded subject by its learning area, however it was renamed", () => {
@@ -37,5 +37,27 @@ describe("subjectLabel", () => {
       ["Reading Literacy", 9],
     ]);
     expect(subjectLabel("name:reading literacy", spellings)).toBe("Reading Literacy");
+  });
+});
+
+describe("compareSubjectLabels", () => {
+  const sorted = (labels: string[]) => [...labels].sort(compareSubjectLabels);
+
+  it("follows the owner's order for Grade 3", () => {
+    expect(sorted(["Makabansa", "GMRC", "Science", "Math", "English", "Filipino"])).toEqual([
+      "Filipino", "English", "Math", "Science", "GMRC", "Makabansa",
+    ]);
+  });
+
+  it("follows the owner's order for Grades 4 to 6, however the subject is spelled", () => {
+    expect(
+      sorted(["MAPEH", "TLE/EPP", "values education", "Araling Panlipunan", "Science", "Mathematics", "English", "Filipino"])
+    ).toEqual([
+      "Filipino", "English", "Mathematics", "Science", "Araling Panlipunan", "values education", "TLE/EPP", "MAPEH",
+    ]);
+  });
+
+  it("puts subjects the list does not name last, A to Z", () => {
+    expect(sorted(["Journalism", "ALIVE", "MAPEH"])).toEqual(["MAPEH", "ALIVE", "Journalism"]);
   });
 });
