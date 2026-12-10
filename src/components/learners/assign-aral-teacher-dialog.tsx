@@ -211,7 +211,9 @@ export function AssignAralTeacherDialog({ target, onClose, onDone }: Props) {
 
   const description = enrolling
     ? "Pick who will be their ARAL tutor, then confirm. They join the ARAL roster and appear in the weekly attendance and reading grids."
-    : "Pick who takes over. The learner stays in ARAL — only the ARAL tutor changes.";
+    : count === 1
+      ? "Pick who takes over. The learner stays in ARAL — only the ARAL tutor changes."
+      : "Pick who takes over. The learners stay in ARAL — only the ARAL tutor changes.";
 
   return (
     <Dialog

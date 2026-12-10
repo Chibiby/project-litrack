@@ -493,6 +493,22 @@ function LearnerListPanel({
     });
   };
 
+  /** The selected learners a tutor change applies to: in ARAL, not removed. */
+  const aralPicked = learners.filter(
+    (l) => selected.has(l.id) && l.isAralLearner && !l.archivedAt
+  );
+
+  /** Hand the selected ARAL learners to another tutor; enrolls nobody. */
+  const openBulkTutor = () => {
+    if (aralPicked.length === 0) return;
+    setAralTarget({
+      learnerIds: aralPicked.map((l) => l.id),
+      learnerName: aralPicked.length === 1 ? (aralPicked[0]?.fullName ?? null) : null,
+      currentTeacherId: null,
+      enrolling: false,
+    });
+  };
+
   const restoreButton = (l: LearnerListRow) => (
     <Button
       type="button"
@@ -616,8 +632,11 @@ function LearnerListPanel({
           selectable ? (
             <LearnerBulkActions
               selectedCount={selectedOnPage.length}
+              enrollableCount={learners.filter((l) => selected.has(l.id) && !l.isAralLearner).length}
+              aralCount={aralPicked.length}
               onArchive={() => requestArchive(learners.filter((l) => selected.has(l.id)))}
               onEnrollAral={openBulkAral}
+              onChangeTutor={openBulkTutor}
               onRequestTransfer={
                 transfers.enabled
                   ? () => transfers.openFor(learners.filter((l) => selected.has(l.id)))

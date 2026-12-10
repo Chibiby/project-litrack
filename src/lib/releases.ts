@@ -135,6 +135,21 @@ export type ReleaseWelcome = {
  */
 export const RELEASES: readonly Release[] = [
   {
+    version: "3.1.0",
+    date: "2026-12-10",
+    title: "Change ARAL tutors in bulk",
+    announce: true,
+    fixes: [
+      {
+        text: "You can now give several ARAL learners to another tutor at once. On the Learners page, check the learners, then choose Change ARAL tutor in Bulk actions.",
+        roles: ["TEACHER"],
+      },
+      "End of Terms subjects for Grades 2 to 6 now follow the same standard order in every school. School Heads can still change the order.",
+      "You can now search for a tutor when you enroll learners in ARAL.",
+      "The page no longer freezes after you enroll learners in ARAL from Bulk actions.",
+    ],
+  },
+  {
     version: "3.0.0",
     date: "2026-12-09",
     title: "Welcome to LITRACK v3",

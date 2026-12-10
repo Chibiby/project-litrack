@@ -77,6 +77,31 @@ describe("LearnerBulkActions — Request transfer", () => {
   });
 });
 
+describe("LearnerBulkActions — Change ARAL tutor", () => {
+  it("is the only ARAL action when every selected learner is already in ARAL", () => {
+    const onChangeTutor = vi.fn();
+    const { onEnrollAral } = setup({ enrollableCount: 0, aralCount: 2, onChangeTutor });
+    const enroll = screen.getByRole("menuitem", { name: /Enroll in ARAL/ });
+    expect(isDisabled(enroll)).toBe(true);
+    const change = screen.getByRole("menuitem", { name: "Change ARAL tutor" });
+    expect(isDisabled(change)).toBe(false);
+    fireEvent.click(change);
+    expect(onChangeTutor).toHaveBeenCalledTimes(1);
+    expect(onEnrollAral).not.toHaveBeenCalled();
+  });
+
+  it("is disabled when no selected learner is in ARAL", () => {
+    setup({ enrollableCount: 2, aralCount: 0, onChangeTutor: vi.fn() });
+    expect(isDisabled(screen.getByRole("menuitem", { name: /Change ARAL tutor/ }))).toBe(true);
+  });
+
+  it("says how many of a mixed selection it applies to", () => {
+    setup({ enrollableCount: 1, aralCount: 1, onChangeTutor: vi.fn() });
+    expect(screen.getByRole("menuitem", { name: /Change ARAL tutor/ }).textContent).toMatch(/1 in ARAL/);
+    expect(isDisabled(screen.getByRole("menuitem", { name: /Enroll in ARAL/ }))).toBe(false);
+  });
+});
+
 describe("LearnerBulkActions — Export selected", () => {
   it("is still inert and marked Soon, even with a selection", () => {
     setup();
