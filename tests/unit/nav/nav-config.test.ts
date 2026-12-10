@@ -25,8 +25,8 @@ describe("getNavGroups — teacher", () => {
     // Owner order 2026-12-10: what the teacher turns in, then Export.
     expect(groups[1].items.map((i) => i.label)).toEqual([
       "Term Grades",
-      "BOSY Report",
-      "MOSY Report",
+      "BOSY",
+      "MOSY",
       "Export",
     ]);
     expect(groups[2].items.map((i) => i.label)).toEqual([
@@ -40,9 +40,9 @@ describe("getNavGroups — teacher", () => {
     const groups = getNavGroups("TEACHER", oneAral, { hasSubjects: true });
     expect(groups[1].items.map((i) => i.label)).toEqual([
       "Term Grades",
-      "BOSY Report",
-      "MOSY Report",
-      "LLC Report",
+      "BOSY",
+      "MOSY",
+      "LLC",
       "Export",
     ]);
   });
@@ -55,7 +55,7 @@ describe("getNavGroups — teacher", () => {
       expect(ids.indexOf("teacher-aral-mosy")).toBe(ids.indexOf("teacher-aral-bosy") + 1);
       expect(resolveActiveItemId(ARAL_BOSY_HREF, flattenNavGroups(groups))).toBe("teacher-aral-bosy");
       const row = groups[1].items.find((item) => item.id === "teacher-aral-mosy");
-      expect(row?.label).toBe("MOSY Report");
+      expect(row?.label).toBe("MOSY");
       expect(row?.href).toBe(ARAL_MOSY_HREF);
       expect(ARAL_MOSY_HREF).toBe("/teacher/aral/mosy");
       const items = flattenNavGroups(groups);

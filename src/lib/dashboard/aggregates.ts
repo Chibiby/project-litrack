@@ -12,6 +12,7 @@ import { addDays, formatLocalDateKey, parseLocalDateKey, schoolToday } from "@/l
 import { pickCurrentSchoolYear } from "@/lib/dashboard/admin-bento-shape";
 import { MONTH_WINDOW_DAYS, shapeAttendanceTrend } from "@/lib/dashboard/attendance-trend";
 import { teacherGradeScope, teacherLearnerScope } from "@/lib/teachers/scope";
+import { isAssignableSubject } from "@/lib/terms/llc";
 import { teacherRosterScope, TEACHER_ROSTER_STATE } from "@/lib/teachers/roster";
 import { SCHOOL_HEAD_ROUTES } from "@/lib/routes/school-head";
 import { demoSchoolFilter } from "@/lib/settings/system-settings";
@@ -541,7 +542,7 @@ const getTeacherShellContextCached = cache(
         // hasAral counts ARAL learners in *this teacher's* care, so the ARAL nav
         // appears for a designated ARAL tutor and not for a teacher who merely
         // shares a grade with somebody else's ARAL learners.
-        const [grades, profile, advisorySections, subjectCount] = await Promise.all([
+        const [grades, profile, advisorySections, subjectAssignments] = await Promise.all([
           prisma.gradeLevel.findMany({
             where: teacherGradeFilter(opts),
             select: {
@@ -591,18 +592,27 @@ const getTeacherShellContextCached = cache(
                 orderBy: [{ gradeLevel: { type: "asc" } }, { name: "asc" }],
               }),
           isSuperAdmin
-            ? Promise.resolve(0)
-            : prisma.subjectAssignment.count({
+            ? Promise.resolve([])
+            : prisma.subjectAssignment.findMany({
                 where: {
                   teacherId,
                   schoolId,
                   termSubject: { deletedAt: null, gradeLevel: { deletedAt: null } },
                 },
+                select: {
+                  termSubject: {
+                    select: { name: true, gradeLevel: { select: { type: true } } },
+                  },
+                },
               }),
         ]);
 
         return {
-          hasSubjects: subjectCount > 0,
+          // English and Filipino only, the same check the LLC page runs: an
+          // assignment whose subject was since renamed opens nothing there.
+          hasSubjects: subjectAssignments.some(({ termSubject: s }) =>
+            isAssignableSubject(s.gradeLevel.type, s.name)
+          ),
           grades: grades.map((g) => ({
             id: g.id,
             type: g.type,
@@ -621,7 +631,7 @@ const getTeacherShellContextCached = cache(
       },
       {
         keyParts: [
-          "teacher-shell-context-v8",
+          "teacher-shell-context-v9",
           schoolId,
           teacherId,
           String(isSuperAdmin),

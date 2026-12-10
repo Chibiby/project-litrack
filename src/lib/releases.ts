@@ -143,7 +143,7 @@ export const RELEASES: readonly Release[] = [
       "English and Filipino now have an LLC (Least Learned Competencies) Report, one for each section every term.",
       { text: "School has a new Subject Assignment tab. Choose the teacher of each grade's English and Filipino, and see which sections have their LLC Report and End of Terms grades.", roles: ["SCHOOL_HEAD"] },
       { text: "Sections that have learners but no adviser now show a count on School and on Grade and Section, and are marked yellow in the list. The yellow box about them is gone from the dashboard.", roles: ["SCHOOL_HEAD"] },
-      { text: "When your School Head assigns you English or Filipino, LLC Report appears in your side menu. List the competencies your learners found hardest and your planned help.", roles: ["TEACHER"] },
+      { text: "When your School Head assigns you English or Filipino, LLC appears in your side menu. List the competencies your learners found hardest and your planned help.", roles: ["TEACHER"] },
       { text: "Your side menu is tidier. Learners sits under Dashboard, and one Reports section holds Term Grades (was End of Terms Reports), BOSY, MOSY, LLC and Export (was Reports).", roles: ["TEACHER"] },
     ],
   },

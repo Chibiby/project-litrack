@@ -186,7 +186,7 @@ describe("AppSidebar — teacher", () => {
     // the prop stopping at the shell instead of reaching the config.
     renderTeacherSidebar({ roleLabel: "ARAL Volunteer", isAralVolunteer: true });
 
-    for (const gone of ["Learners", "Term Grades", "BOSY Report", "MOSY Report", "Reports", "Export", "DepEd only"]) {
+    for (const gone of ["Learners", "Term Grades", "BOSY", "MOSY", "Reports", "Export", "DepEd only"]) {
       expect(screen.queryByText(gone)).toBeNull();
     }
     const hrefs = screen.getAllByRole("link").map((el) => el.getAttribute("href"));

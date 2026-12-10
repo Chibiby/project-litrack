@@ -112,7 +112,7 @@ export interface NavOptions {
    * all, so their reason takes precedence over a mode that only applies to one.
    */
   isFloating?: boolean;
-  /** The School Head assigned this teacher at least one subject: shows LLC Report. */
+  /** The School Head assigned this teacher English or Filipino: shows the LLC row. */
   hasSubjects?: boolean;
   /**
    * Every section this teacher advises, grade derived from each. Still passed
@@ -382,20 +382,20 @@ export function getNavGroups(
             // shares the advisory gate rather than sitting with the ARAL tools.
             {
               id: "teacher-aral-bosy",
-              label: "BOSY Report",
+              label: "BOSY",
               href: ARAL_BOSY_HREF,
               icon: ClipboardList,
               ...(classLock ? { unavailable: classLock } : {}),
             },
             {
               id: "teacher-aral-mosy",
-              label: "MOSY Report",
+              label: "MOSY",
               href: ARAL_MOSY_HREF,
               icon: ClipboardCheck,
               ...(classLock ? { unavailable: classLock } : {}),
             },
             ...(options.hasSubjects
-              ? [{ id: "teacher-llc", label: "LLC Report", href: LLC_HREF, icon: ListOrdered }]
+              ? [{ id: "teacher-llc", label: "LLC", href: LLC_HREF, icon: ListOrdered }]
               : []),
             { id: "teacher-reports", label: "Export", href: "/teacher/reports", icon: Download },
           ],
