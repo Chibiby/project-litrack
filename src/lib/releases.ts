@@ -140,6 +140,7 @@ export const RELEASES: readonly Release[] = [
     title: "School Heads can remove learners",
     announce: true,
     fixes: [
+      "School Heads can now remove any learner in their school, and restore them within 30 days.",
       { text: "Click a learner on your Learners page to find the new Remove button. It works for every learner in your school, even one with no teacher, and it asks for a reason first.", roles: ["SCHOOL_HEAD"] },
       { text: "Removed by mistake? Open the Removed learners tab and press Restore within 30 days.", roles: ["SCHOOL_HEAD"] },
     ],
