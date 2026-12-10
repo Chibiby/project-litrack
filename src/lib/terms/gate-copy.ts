@@ -22,7 +22,7 @@ export const TERM_SHEET_VOLUNTEER_CARD = {
   icon: Sparkles,
   title: "Open to DepEd advisers only",
   description:
-    "End of Terms Reports is for DepEd teachers who advise a section. As a Non-DepEd ARAL Volunteer you don't advise one, so there is no class grade sheet to encode here. Your ARAL learners are in the ARAL Program.",
+    "Term Grades is for DepEd teachers who advise a section. As a Non-DepEd ARAL Volunteer you don't advise one, so there is no class grade sheet to encode here. Your ARAL learners are in the ARAL Program.",
   actionHref: "/teacher/aral",
   actionLabel: "Go to ARAL Program",
 } as const;
@@ -32,7 +32,7 @@ export const TERM_SHEET_NO_ADVISORY_CARD = {
   icon: Sparkles,
   title: "No advisory section yet",
   description:
-    "End of Terms Reports is for DepEd teachers who advise a section — the sheet covers a whole class. Ask your School Head to assign you an advisory section, and this page will open on it.",
+    "Term Grades is for DepEd teachers who advise a section — the sheet covers a whole class. Ask your School Head to assign you an advisory section, and this page will open on it.",
   actionHref: "/teacher/aral",
   actionLabel: "Go to ARAL Program",
 } as const;

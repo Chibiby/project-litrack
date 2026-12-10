@@ -457,7 +457,7 @@ export function buildDashboardTasks(
     tone: data.attendance.noClass > 0 ? "primary" : "muted",
   });
 
-  // A Non-DepEd ARAL Volunteer has no advisory, so no End of Terms Reports:
+  // A Non-DepEd ARAL Volunteer has no advisory, so no Term Grades:
   // their third task is the ARAL profiles still to fill in.
   if (hrefs.profiling !== undefined) {
     tasks.push({
@@ -481,7 +481,7 @@ export function buildDashboardTasks(
 
   tasks.push({
     id: "reports",
-    label: "End of Terms Reports",
+    label: "Term Grades",
     detail:
       data.totalLearners > 0
         ? "Available any time from your roster"

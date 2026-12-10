@@ -113,7 +113,7 @@ export function AppHeader({
   isDeveloperAdmin?: boolean;
   /**
    * Every advisory section this teacher holds, so the search's page list
-   * carries the same "End of Terms Reports" target the rail does; see
+   * carries the same "Term Grades" target the rail does; see
    * `NavOptions.advisoryPlacements`.
    */
   advisoryPlacements?: { sectionId: string; gradeLevelId: string }[];

@@ -1252,7 +1252,7 @@ describe("exportTermGrades — refusal: no advisory placement", () => {
     const res = await post();
 
     expect(errorOf(res)).toBe(
-      "End of Terms Reports is for DepEd teachers who advise a section."
+      "Term Grades is for DepEd teachers who advise a section."
     );
     // The designation gate runs first, so data drift (a volunteer holding a section
     // by mistake) cannot route around it.

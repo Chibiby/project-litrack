@@ -39,7 +39,7 @@ export interface PendingNav {
  * That leaves exactly one hole this rule cannot close on its own: a destination
  * that redirects straight back to `from` never changes the pathname, so the
  * record never looks stale. LITRACK has real routes that do this — a Super Admin
- * on `/teacher/aral` clicking End of Terms Reports is bounced back to
+ * on `/teacher/aral` clicking Term Grades is bounced back to
  * `/teacher/aral` — which is why the provider also retires the record when the
  * link's own transition settles. See `useNavPath` in
  * `src/components/nav/nav-path.tsx`.

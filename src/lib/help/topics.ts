@@ -152,10 +152,10 @@ export const HELP_TOPICS: HelpTopic[] = [
     ],
     body: [
       "The Attendance Overview card on your dashboard shows this week's totals and present rate, broken down by Present, Late, Absent and Excused. Only days with recorded attendance count toward the percentages.",
-      "For a longer range, generate an Attendance report from Reports — you can set the date range there and export it as Excel or PDF.",
+      "For a longer range, generate an Attendance report from Export (School Heads: Reports) — you can set the date range there and export it as Excel or PDF.",
     ],
     routes: ["/teacher", "/school-head"],
-    action: { label: "Open Reports", href: "/teacher/reports" },
+    action: { label: "Open Export", href: "/teacher/reports" },
   },
 
   {
@@ -389,11 +389,11 @@ export const HELP_TOPICS: HelpTopic[] = [
       "hub",
     ],
     body: [
-      "Open Reports, pick the report you want, set the date range and any grade or section filter, then choose Excel or PDF.",
+      "Open Export (School Heads: Reports), pick the report you want, set the date range and any grade or section filter, then choose Excel or PDF.",
       "Recent Reports keeps a history so you can re-generate the same report later. The file itself is not stored — it is rebuilt from the filters each time, so it always reflects current data.",
     ],
     routes: ["/teacher/reports", "/school-head/reports"],
-    action: { label: "Open Reports", href: "/teacher/reports" },
+    action: { label: "Open Export", href: "/teacher/reports" },
   },
   {
     id: "reports-empty",

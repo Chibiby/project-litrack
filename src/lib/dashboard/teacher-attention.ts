@@ -17,7 +17,7 @@ const LABEL: Record<TeacherTaskKind, string> = {
   READING_LEVEL: "Record reading levels",
   ATTENDANCE: "Take weekly attendance",
   ARAL_PROFILING: "Finish ARAL profiles",
-  END_OF_TERM: "End-of-term reports",
+  END_OF_TERM: "Term grades",
 };
 
 export type TeacherTaskHrefs = Record<TeacherTaskKind, string>;

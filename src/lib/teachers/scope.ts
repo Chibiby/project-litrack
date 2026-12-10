@@ -190,7 +190,7 @@ export function isAralVolunteerDesignation(
 export type AdvisoryRosterDenial = "volunteer" | "floating" | null;
 
 /**
- * Why the class-bound surfaces (`/teacher/learners`, the End of Terms Reports
+ * Why the class-bound surfaces (`/teacher/learners`, the Term Grades
  * sheet, their sidebar rows) are closed to this user, or null when they are not.
  * A Non-DepEd ARAL Volunteer never advises; a DepEd teacher set to FLOATING has
  * declared they will not — a floating teacher has no advisory roster and no

@@ -9,6 +9,7 @@ import {
   ClipboardCheck,
   ClipboardList,
   Database,
+  Download,
   Gauge,
   FileBarChart,
   FileCheck2,
@@ -97,15 +98,15 @@ export interface NavOptions {
   /**
    * A Non-DepEd ARAL Volunteer holds the TEACHER role but advises no section and
    * only tutors ARAL learners. Their menu is Dashboard and ARAL Program only: the
-   * Advisory group (Learners, End of Terms Reports, BOSY, MOSY) and Analytics are
-   * dropped. Those advisory pages refuse them on the same condition
+   * Learners row and the Reports group (Term Grades, BOSY, MOSY, LLC, Export)
+   * are dropped. Those advisory pages refuse them on the same condition
    * (`advisoryRosterDenial`); the two must agree.
    */
   isAralVolunteer?: boolean;
   /**
    * A DepEd teacher whose `advisoryMode` is FLOATING — a declared choice not to
    * advise a section, distinct from an ordinary teacher who simply has not been
-   * assigned one yet. Renders `Learners` and `End of Terms Reports` inert with a
+   * assigned one yet. Renders `Learners` and `Term Grades` inert with a
    * "Floating teacher" pill; see `advisoryRosterDenial`. If `isAralVolunteer` is
    * also set, the volunteer pill wins — a volunteer is not a DepEd teacher at
    * all, so their reason takes precedence over a mode that only applies to one.
@@ -115,7 +116,7 @@ export interface NavOptions {
   hasSubjects?: boolean;
   /**
    * Every section this teacher advises, grade derived from each. Still passed
-   * by the shell, but the End of Terms Reports row no longer needs it: the v2
+   * by the shell, but the Term Grades row no longer needs it: the v2
    * sheet lives at one URL for every advisory — see `termsReportsHref`.
    */
   advisoryPlacements?: { sectionId: string; gradeLevelId: string }[];
@@ -183,7 +184,7 @@ export const ARAL_BOSY_HREF = "/teacher/aral/bosy";
 export const LLC_HREF = "/teacher/llc";
 
 /**
- * Where the "End of Terms Reports" row points: always `/teacher/terms-reports`.
+ * Where the "Term Grades" row points: always `/teacher/terms-reports`.
  *
  * v2 puts the sheet itself there, opening on All Advisories, so one URL serves
  * a teacher with one advisory, several, or none (the page explains why it is
@@ -336,10 +337,10 @@ export function getNavGroups(
         },
       ];
     case "TEACHER": {
-      // A floating DepEd teacher keeps the Advisory rows, inert, worded for
+      // A floating DepEd teacher keeps Learners and the class reports, inert, worded for
       // their reason: they are a DepEd teacher who could advise a section. A
-      // Non-DepEd ARAL Volunteer never will, so their menu is ARAL only (the
-      // Advisory and Analytics groups are dropped below).
+      // Non-DepEd ARAL Volunteer never will, so their menu is ARAL only (Learners
+      // and the Reports group are dropped below).
       const classLock = options.isFloating
         ? { pill: "Floating teacher", reason: "for teachers who advise a section" }
         : null;
@@ -347,17 +348,21 @@ export function getNavGroups(
         id: "teacher-learners",
         label: "Learners",
         href: "/teacher/learners",
-        icon: BookOpen,
+        icon: GraduationCap,
         ...(classLock ? { unavailable: classLock } : {}),
       };
       const groups: NavGroup[] = [
         {
-          items: [{ id: "teacher-dashboard", label: "Dashboard", href: "/teacher", icon: LayoutDashboard }],
+          items: [
+            { id: "teacher-dashboard", label: "Dashboard", href: "/teacher", icon: LayoutDashboard },
+            // Not for a volunteer: they advise no section, so they have no roster.
+            ...(options.isAralVolunteer ? [] : [learners]),
+          ],
         },
         {
-          label: "Advisory",
+          // What the teacher turns in, then Export (owner 2026-12-10).
+          label: "Reports",
           items: [
-            learners,
             // Per-term grades report, not an ARAL surface — it sits with the
             // roster it reports on, even though the sheet itself lives under
             // `/teacher/aral/[gradeId]/`. Same advisory gate as Learners: the
@@ -368,7 +373,7 @@ export function getNavGroups(
             // learners is entitled to it and an ARAL-only teacher is not.
             {
               id: "teacher-terms-reports",
-              label: "End of Terms Reports",
+              label: "Term Grades",
               href: termsReportsHref(),
               icon: FileText,
               ...(classLock ? { unavailable: classLock } : {}),
@@ -389,6 +394,10 @@ export function getNavGroups(
               icon: ClipboardCheck,
               ...(classLock ? { unavailable: classLock } : {}),
             },
+            ...(options.hasSubjects
+              ? [{ id: "teacher-llc", label: "LLC Report", href: LLC_HREF, icon: ListOrdered }]
+              : []),
+            { id: "teacher-reports", label: "Export", href: "/teacher/reports", icon: Download },
           ],
         },
         {
@@ -420,25 +429,13 @@ export function getNavGroups(
             },
           ],
         },
-        ...(options.hasSubjects
-          ? [
-              {
-                label: "Subjects",
-                items: [{ id: "teacher-llc", label: "LLC Report", href: LLC_HREF, icon: ListOrdered }],
-              },
-            ]
-          : []),
-        {
-          label: "Analytics",
-          items: [{ id: "teacher-reports", label: "Reports", href: "/teacher/reports", icon: FileBarChart }],
-        },
       ];
       // A Non-DepEd ARAL Volunteer tutors ARAL learners and nothing else: no
-      // advisory, no BOSY/MOSY, no advisory reports. Their menu is Dashboard and
+      // advisory, no BOSY/MOSY, no class reports. Their menu is Dashboard and
       // ARAL Program. The advisory pages refuse them on the same condition
-      // (`advisoryRosterDenial`); Reports, reachable by URL, keeps its own locks.
+      // (`advisoryRosterDenial`); Export, reachable by URL, keeps its own locks.
       return options.isAralVolunteer
-        ? groups.filter((g) => g.label !== "Advisory" && g.label !== "Analytics")
+        ? groups.filter((g) => g.label !== "Reports")
         : groups;
     }
     case "DISTRICT_ADMIN":

@@ -57,7 +57,7 @@ export default async function TeacherKinderChecklistPage({ searchParams }: PageP
 
   const userName = user.fullName || `${user.firstName} ${user.lastName}`;
   const refuse = (card: React.ComponentProps<typeof EmptyState>) => (
-    <AppShell framed title="End of Terms Reports" role={user.role} userName={userName}>
+    <AppShell framed title="Term Grades" role={user.role} userName={userName}>
       <EmptyState {...card} />
     </AppShell>
   );
@@ -82,7 +82,7 @@ export default async function TeacherKinderChecklistPage({ searchParams }: PageP
       description:
         "This checklist is for the Kindergarten section a teacher advises. You don't currently advise one.",
       actionHref: "/teacher/terms-reports",
-      actionLabel: "Go to End of Terms Reports",
+      actionLabel: "Go to Term Grades",
     });
   }
 
@@ -100,9 +100,9 @@ export default async function TeacherKinderChecklistPage({ searchParams }: PageP
     if (target.reason === "unspecified") {
       const advisories = kinderPlacements.map((p) => ({ id: p.sectionId, label: p.label }));
       return (
-        <AppShell framed title="End of Terms Reports" role={user.role} userName={userName} hideTitle>
+        <AppShell framed title="Term Grades" role={user.role} userName={userName} hideTitle>
           <KinderChecklistHero
-            title="End of Terms Reports"
+            title="Term Grades"
             subtitle="Kindergarten"
             meta="Choose which Kindergarten advisory this checklist belongs to."
             advisoryLabel={null}
@@ -130,7 +130,7 @@ export default async function TeacherKinderChecklistPage({ searchParams }: PageP
       title: "No Kindergarten advisory",
       description: target.error,
       actionHref: "/teacher/terms-reports",
-      actionLabel: "Go to End of Terms Reports",
+      actionLabel: "Go to Term Grades",
     });
   }
 
@@ -187,9 +187,9 @@ export default async function TeacherKinderChecklistPage({ searchParams }: PageP
   const advisories = placements.map((p) => ({ id: p.sectionId, label: p.label }));
 
   return (
-    <AppShell framed title="End of Terms Reports" role={user.role} userName={userName} hideTitle>
+    <AppShell framed title="Term Grades" role={user.role} userName={userName} hideTitle>
       <KinderChecklistHero
-        title="End of Terms Reports"
+        title="Term Grades"
         subtitle="Kindergarten"
         meta={`${advisory.sectionName} · SY ${schoolYear.label}`}
         advisoryLabel={advisory.label}

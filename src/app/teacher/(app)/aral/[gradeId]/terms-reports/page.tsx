@@ -76,7 +76,7 @@ export default async function AralGradeTermsReportsPage({ params, searchParams }
   if (!schoolYear) {
     return (
       <AppShell framed
-        title={`End of Terms Reports — ${gradeLabel}`}
+        title={`Term Grades — ${gradeLabel}`}
         role={user.role}
         userName={userName}
         isSuperAdminView={isAdminView}
@@ -113,14 +113,14 @@ export default async function AralGradeTermsReportsPage({ params, searchParams }
 
   return (
     <AppShell framed
-      title={`End of Terms Reports — ${gradeLabel}`}
+      title={`Term Grades — ${gradeLabel}`}
       role={user.role}
       userName={userName}
       isSuperAdminView={isAdminView}
       hideTitle
     >
       <TermsReportHero
-        title={`End of Terms Reports — ${gradeLabel}`}
+        title={`Term Grades — ${gradeLabel}`}
         subtitle={isAdminView ? "Admin View" : undefined}
         basePath={basePath}
         state={state}

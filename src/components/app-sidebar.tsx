@@ -70,7 +70,7 @@ interface AppSidebarProps {
    */
   isAralVolunteer?: boolean;
   /**
-   * Renders `Learners` and `End of Terms Reports` inert with a "Floating
+   * Renders `Learners` and `Term Grades` inert with a "Floating
    * teacher" pill instead of a "DepEd only" one; see `NavOptions.isFloating`.
    */
   isFloating?: boolean;
@@ -78,7 +78,7 @@ interface AppSidebarProps {
   hasSubjects?: boolean;
   /**
    * Every advisory section this teacher holds, passed through to the nav; see
-   * `NavOptions.advisoryPlacements`. The End of Terms Reports row no longer
+   * `NavOptions.advisoryPlacements`. The Term Grades row no longer
    * depends on it (v2: one URL for every advisory).
    */
   advisoryPlacements?: { sectionId: string; gradeLevelId: string }[];

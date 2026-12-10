@@ -92,7 +92,7 @@ describe("multi-advisory — the word a person reads", () => {
   });
 });
 
-describe("multi-advisory — the End of Terms Reports href", () => {
+describe("multi-advisory — the Term Grades href", () => {
   const g4Sampaguita = { sectionId: "sec-sampaguita", gradeLevelId: "grade-g4" };
   const g5Rosal = { sectionId: "sec-rosal", gradeLevelId: "grade-g5" };
   const g4Ilang = { sectionId: "sec-ilang", gradeLevelId: "grade-g4" };

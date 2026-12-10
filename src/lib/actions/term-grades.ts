@@ -52,7 +52,7 @@ type TermGradeEntry = TermGradesSaveInput["entries"][number];
  * reveal whether a learner, grade or section exists in another tenant.
  */
 const DEPED_ONLY_MESSAGE =
-  "End of Terms Reports is for DepEd teachers who advise a section.";
+  "Term Grades is for DepEd teachers who advise a section.";
 // A floating teacher IS a DepEd teacher, so the message above would be wrong
 // about them, and would send them to the wrong person to fix it.
 const FLOATING_MESSAGE =

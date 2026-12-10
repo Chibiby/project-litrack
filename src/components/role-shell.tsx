@@ -50,7 +50,7 @@ interface RoleShellProps {
   hasSubjects?: boolean;
   /**
    * Every advisory section this teacher holds, passed through to the nav; see
-   * `NavOptions.advisoryPlacements`. The End of Terms Reports row no longer
+   * `NavOptions.advisoryPlacements`. The Term Grades row no longer
    * depends on it (v2: one URL for every advisory).
    */
   advisoryPlacements?: { sectionId: string; gradeLevelId: string }[];

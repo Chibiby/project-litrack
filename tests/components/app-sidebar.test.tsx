@@ -78,7 +78,7 @@ describe("AppSidebar — teacher", () => {
   it("renders both section headings", () => {
     renderTeacherSidebar();
     expect(screen.getAllByText("Learners").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Analytics").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Reports").length).toBeGreaterThan(0);
     expect(screen.getAllByText("ARAL program").length).toBeGreaterThan(0);
   });
 
@@ -186,15 +186,13 @@ describe("AppSidebar — teacher", () => {
     // the prop stopping at the shell instead of reaching the config.
     renderTeacherSidebar({ roleLabel: "ARAL Volunteer", isAralVolunteer: true });
 
-    for (const gone of ["Learners", "End of Terms Reports", "BOSY Report", "MOSY Report", "Reports", "DepEd only"]) {
+    for (const gone of ["Learners", "Term Grades", "BOSY Report", "MOSY Report", "Reports", "Export", "DepEd only"]) {
       expect(screen.queryByText(gone)).toBeNull();
     }
     const hrefs = screen.getAllByRole("link").map((el) => el.getAttribute("href"));
     for (const gone of ["/teacher/learners", "/teacher/terms-reports", "/teacher/aral/bosy", "/teacher/aral/mosy", "/teacher/reports"]) {
       expect(hrefs).not.toContain(gone);
     }
-    expect(screen.queryAllByText("Advisory")).toHaveLength(0);
-    expect(screen.queryAllByText("Analytics")).toHaveLength(0);
 
     expect(
       screen.getAllByRole("link", { name: "Dashboard" })[0].getAttribute("href")
@@ -211,7 +209,7 @@ describe("AppSidebar — teacher", () => {
   });
 
 
-  it("renders End of Terms Reports as a live link for an ordinary teacher", () => {
+  it("renders Term Grades as a live link for an ordinary teacher", () => {
     // It shipped. This case used to assert the opposite — an inert "Soon" row —
     // so it is now the guard against the row being parked again, and against the
     // href regressing to the ARAL picker (`aralHref` falls back to /teacher/aral,
@@ -226,7 +224,7 @@ describe("AppSidebar — teacher", () => {
     // place. The adviser's deep href, which DOES ride along on the shell context,
     // is pinned in the next case.
     renderTeacherSidebar();
-    const link = screen.getAllByRole("link", { name: "End of Terms Reports" })[0];
+    const link = screen.getAllByRole("link", { name: "Term Grades" })[0];
     expect(link.getAttribute("href")).toBe("/teacher/terms-reports");
     expect(link.tagName).toBe("A");
     // No inert treatment leaks onto a row a DepEd adviser owns.
@@ -236,13 +234,13 @@ describe("AppSidebar — teacher", () => {
     // pill and its sr-only twin must both be gone — a "Soon" pill on a page that
     // exists tells the teacher to wait for something they can already open.
     expect(screen.queryByText("Soon")).toBeNull();
-    expect(screen.queryByText("End of Terms Reports — soon")).toBeNull();
+    expect(screen.queryByText("Term Grades — soon")).toBeNull();
   });
 
-  it("links End of Terms Reports at the v2 sheet URL", () => {
+  it("links Term Grades at the v2 sheet URL", () => {
     // v2: one URL for every advisory count; the sheet opens on All Advisories.
     renderTeacherSidebar({ advisoryPlacements: [{ sectionId: "s1", gradeLevelId: "g1" }] });
-    const link = screen.getAllByRole("link", { name: "End of Terms Reports" })[0];
+    const link = screen.getAllByRole("link", { name: "Term Grades" })[0];
     // A real anchor, not the inert div.
     expect(link.tagName).toBe("A");
     expect(link.getAttribute("href")).toBe("/teacher/terms-reports");
@@ -253,13 +251,13 @@ describe("AppSidebar — teacher", () => {
     ).toBe("/teacher/aral/g1/attendance");
   });
 
-  it("highlights End of Terms Reports, not Dashboard, on the sheet's URL", () => {
+  it("highlights Term Grades, not Dashboard, on the sheet's URL", () => {
     pathname.value = "/teacher/terms-reports";
     renderTeacherSidebar({ advisoryPlacements: [{ sectionId: "s1", gradeLevelId: "g1" }] });
 
     const current = screen.getAllByRole("link", { current: "page" });
     expect(current.length).toBeGreaterThan(0);
-    expect(current.every((el) => el.textContent?.includes("End of Terms Reports"))).toBe(
+    expect(current.every((el) => el.textContent?.includes("Term Grades"))).toBe(
       true
     );
     // Named explicitly so the failure message says which row wrongly won.
@@ -298,7 +296,7 @@ describe("AppSidebar — teacher", () => {
     ).toBe(true);
     expect(
       screen
-        .getAllByRole("link", { name: "End of Terms Reports" })[0]
+        .getAllByRole("link", { name: "Term Grades" })[0]
         .getAttribute("aria-current")
     ).toBeNull();
   });
@@ -363,7 +361,7 @@ describe("AppSidebar — teacher", () => {
       screen.getAllByRole("link", { name: "Weekly Attendance" })[0].getAttribute("href")
     ).toBe("/teacher/aral/g1/attendance");
     expect(
-      screen.getAllByRole("link", { name: "Reports" })[0].getAttribute("href")
+      screen.getAllByRole("link", { name: "Export" })[0].getAttribute("href")
     ).toBe("/teacher/reports");
   });
 });

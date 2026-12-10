@@ -1145,7 +1145,7 @@ describe("saveTermGrades — refusal 5: a caller who advises nothing", () => {
 
     expect(res).toEqual({
       ok: false,
-      error: "End of Terms Reports is for DepEd teachers who advise a section.",
+      error: "Term Grades is for DepEd teachers who advise a section.",
     });
     expectNoWrites();
   });
@@ -1175,7 +1175,7 @@ describe("saveTermGrades — refusal 5: a caller who advises nothing", () => {
     const res = await post();
 
     expect(res).toMatchObject({
-      error: "End of Terms Reports is for DepEd teachers who advise a section.",
+      error: "Term Grades is for DepEd teachers who advise a section.",
     });
     expect(sectionFindFirst).not.toHaveBeenCalled();
     expectNoWrites();

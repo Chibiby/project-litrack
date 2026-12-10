@@ -18,27 +18,36 @@ const twoAral = [
 ];
 
 describe("getNavGroups — teacher", () => {
-  it("splits nav into MENU, ARAL PROGRAM and a trailing ungrouped item", () => {
+  it("splits nav into the menu, Reports and ARAL program", () => {
     const groups = getNavGroups("TEACHER", oneAral);
-    expect(groups.map((g) => g.label)).toEqual([undefined, "Advisory", "ARAL program", "Analytics"]);
-    expect(groups[0].items.map((i) => i.label)).toEqual(["Dashboard"]);
-    // Learners, the term report and MOSY are all advisory-scoped, so they share
-    // one group; MOSY sits below End of Terms Reports.
+    expect(groups.map((g) => g.label)).toEqual([undefined, "Reports", "ARAL program"]);
+    expect(groups[0].items.map((i) => i.label)).toEqual(["Dashboard", "Learners"]);
+    // Owner order 2026-12-10: what the teacher turns in, then Export.
     expect(groups[1].items.map((i) => i.label)).toEqual([
-      "Learners",
-      "End of Terms Reports",
+      "Term Grades",
       "BOSY Report",
       "MOSY Report",
+      "Export",
     ]);
     expect(groups[2].items.map((i) => i.label)).toEqual([
       "Weekly Attendance",
       "Monthly Reading Level",
       "ARAL Profiling",
     ]);
-    expect(groups[3].items.map((i) => i.label)).toEqual(["Reports"]);
   });
 
-  it("has one BOSY then one MOSY Report row directly after End of Terms Reports, never grade-scoped", () => {
+  it("puts LLC Report between MOSY and Export for a teacher with a subject", () => {
+    const groups = getNavGroups("TEACHER", oneAral, { hasSubjects: true });
+    expect(groups[1].items.map((i) => i.label)).toEqual([
+      "Term Grades",
+      "BOSY Report",
+      "MOSY Report",
+      "LLC Report",
+      "Export",
+    ]);
+  });
+
+  it("has one BOSY then one MOSY Report row directly after Term Grades, never grade-scoped", () => {
     for (const grades of [[], oneAral, twoAral, undefined] as (NavGrade[] | undefined)[]) {
       const groups = getNavGroups("TEACHER", grades);
       const ids = groups[1].items.map((item) => item.id);
@@ -131,9 +140,9 @@ describe("getNavGroups — teacher", () => {
     // The third argument defaults, so every existing two-arg caller must keep
     // the full menu — hiding a page from an ordinary teacher would be worse
     // than showing a volunteer one extra link.
-    const [, menu] = getNavGroups("TEACHER", oneAral);
+    const [menu] = getNavGroups("TEACHER", oneAral);
     expect(menu.items.map((i) => i.id)).toContain("teacher-learners");
-    const [, explicit] = getNavGroups("TEACHER", oneAral, { isAralVolunteer: false });
+    const [explicit] = getNavGroups("TEACHER", oneAral, { isAralVolunteer: false });
     expect(explicit.items.map((i) => i.id)).toContain("teacher-learners");
   });
 
@@ -264,7 +273,7 @@ describe("getNavGroups — the term report's href", () => {
     for (const [, grades] of payloads) {
       const groups = getNavGroups("TEACHER", grades);
       expect(resolvePageTitle("/teacher/aral", groups)).not.toBe(
-        "End of Terms Reports"
+        "Term Grades"
       );
     }
     expect(resolvePageTitle("/teacher/aral", getNavGroups("TEACHER", []))).toBe(
@@ -291,10 +300,10 @@ describe("getNavGroups — the term report's href", () => {
   it("titles the resolver route after the term report", () => {
     const groups = getNavGroups("TEACHER", oneAral);
     expect(resolvePageTitle("/teacher/terms-reports", groups)).toBe(
-      "End of Terms Reports"
+      "Term Grades"
     );
     // And the neighbouring Reports route keeps its own label.
-    expect(resolvePageTitle("/teacher/reports", groups)).toBe("Reports");
+    expect(resolvePageTitle("/teacher/reports", groups)).toBe("Export");
   });
 });
 
@@ -320,7 +329,7 @@ describe("getNavGroups — the term report's v2 URL", () => {
     const groups = getNavGroups("TEACHER", twoAral, { advisoryPlacements: two });
     const items = flattenNavGroups(groups);
     expect(resolveActiveItemId(V2, items)).toBe("teacher-terms-reports");
-    expect(resolvePageTitle(V2, groups)).toBe("End of Terms Reports");
+    expect(resolvePageTitle(V2, groups)).toBe("Term Grades");
   });
 
   it("does not take the ARAL picker or a grade page", () => {
@@ -335,7 +344,7 @@ describe("getNavGroups — the term report's v2 URL", () => {
 
 describe("getNavGroups — floating teacher", () => {
   const floating = () => getNavGroups("TEACHER", oneAral, { isFloating: true });
-  it("closes Learners, End of Terms Reports and MOSY Report with the Floating teacher pill", () => {
+  it("closes Learners, Term Grades and MOSY Report with the Floating teacher pill", () => {
     const items = flattenNavGroups(floating());
     for (const id of ["teacher-learners", "teacher-terms-reports"]) {
       expect(items.find((i) => i.id === id)?.unavailable).toEqual({
@@ -645,7 +654,7 @@ describe("resolveActiveHref", () => {
 
 describe("resolveActiveItemId", () => {
   it("gives /teacher/reports to the item that serves it", () => {
-    // "End of Terms Reports" used to be parked on /teacher/reports with
+    // "Term Grades" used to be parked on /teacher/reports with
     // `soon: true`, and it comes FIRST in the flattened list — so the soon filter
     // was the only thing stopping it taking the highlight from the Reports page.
     // It owns its own route now, and Reports must keep hold of this one either
@@ -686,11 +695,11 @@ describe("resolvePageTitle", () => {
 
   it("titles a route after the item that serves it, not the row above it", () => {
     // Two distinct labels on two adjacent routes; the term report sat on this one
-    // while it was parked, so a title of "End of Terms Reports" here is the shape
+    // while it was parked, so a title of "Term Grades" here is the shape
     // of that regression returning.
-    expect(resolvePageTitle("/teacher/reports", groups)).toBe("Reports");
+    expect(resolvePageTitle("/teacher/reports", groups)).toBe("Export");
     expect(resolvePageTitle("/teacher/terms-reports", groups)).toBe(
-      "End of Terms Reports"
+      "Term Grades"
     );
   });
 

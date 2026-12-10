@@ -164,7 +164,7 @@ describe("schoolToday", () => {
 describe("buildDashboardTasks — Non-DepEd ARAL Volunteer", () => {
   const PROFILING = "/teacher/aral/profiling?status=pending";
 
-  it("lists ARAL work only: reading, attendance, then profiles — no End of Terms Reports", () => {
+  it("lists ARAL work only: reading, attendance, then profiles — no Term Grades", () => {
     const tasks = buildDashboardTasks(overview(), { ...HREFS, profiling: PROFILING });
     expect(tasks.map((t) => t.id)).toEqual(["reading", "attendance", "profiling"]);
     expect(tasks.some((t) => t.href === "/teacher/reports")).toBe(false);
