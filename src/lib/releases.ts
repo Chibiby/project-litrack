@@ -135,6 +135,13 @@ export type ReleaseWelcome = {
  */
 export const RELEASES: readonly Release[] = [
   {
+    version: "3.2.2",
+    date: "2026-12-10",
+    title: "The logo's Santa hat sits straight",
+    announce: false,
+    fixes: ["The Santa hat now sits on the middle of the ARAL logo."],
+  },
+  {
     version: "3.2.1",
     date: "2026-12-10",
     title: "Neater pages on phones and tablets",
