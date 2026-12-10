@@ -299,8 +299,9 @@ export const updateLearner = action("updateLearner", async (formData: FormData):
   return { ok: true };
 }, { verb: "save the learner" });
 
+/** A learner's own teacher, or any learner of the school for its School Head. */
 export const archiveLearner = action("archiveLearner", async (formData: FormData): Promise<ActionResult> => {
-  const user = await requireSchoolUser("TEACHER");
+  const user = await requireSchoolUser(["TEACHER", "SCHOOL_HEAD"]);
   // Outside the Division Admin's active duration every school record is read-only.
   await assertSchoolYearOpen(user.schoolId);
   const parsed = {
@@ -317,7 +318,9 @@ export const archiveLearner = action("archiveLearner", async (formData: FormData
   if (!learner) throw resourceNotFound("Learner");
 
   assertSameSchool(user.schoolId, learner.schoolId, "Learner");
-  if (!teacherCanAccessLearner(learner, user.id)) throw resourceNotFound("Learner");
+  if (user.role !== "SCHOOL_HEAD" && !teacherCanAccessLearner(learner, user.id)) {
+    throw resourceNotFound("Learner");
+  }
   if (learner.archivedAt) return { ok: false, error: "Learner is already removed" };
 
   await prisma.$transaction(async (tx) => {
@@ -354,6 +357,7 @@ export const archiveLearner = action("archiveLearner", async (formData: FormData
   revalidatePath(`/teacher/grade/${learner.gradeLevelId}/learners/${learner.id}`);
   revalidatePath("/teacher/learners");
   revalidatePath("/teacher/aral");
+  revalidatePath(SCHOOL_HEAD_ROUTES.learners);
   revalidateLearnerScoped({
     schoolId: learner.schoolId,
     teacherId: learner.teacherId,
@@ -410,6 +414,7 @@ export const restoreLearner = action("restoreLearner", async (formData: FormData
   revalidatePath(`/teacher/grade/${learner.gradeLevelId}/learners/${learner.id}`);
   revalidatePath("/teacher/learners");
   revalidatePath("/teacher/aral");
+  revalidatePath(SCHOOL_HEAD_ROUTES.learners);
   revalidateLearnerScoped({
     schoolId: learner.schoolId,
     teacherId: learner.teacherId,

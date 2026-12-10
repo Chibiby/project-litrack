@@ -72,7 +72,10 @@ vi.mock("@/lib/auth/auth-session", () => ({
   revokeAllSessions: async () => 0,
   signInWithPassword: async () => ({ ok: false }),
 }));
-vi.mock("@/lib/db/read-mode", () => ({ primeReadMode: async () => {} }));
+vi.mock("@/lib/db/read-mode", () => ({
+  primeReadMode: async () => {},
+  openFreshReadWindow: async () => {},
+}));
 
 vi.mock("@/lib/auth/impersonation-session", () => ({
   expireImpersonationCookies: async () => {},
@@ -230,7 +233,7 @@ const HOME: Record<Exclude<Caller, "ANONYMOUS">, string> = {
 const allowed = "allowed";
 const redirectHome = (c: Exclude<Caller, "ANONYMOUS">) => `redirect:${HOME[c]}`;
 
-type GuardKind = "teacher" | "schoolHead" | "superAdmin" | "developerAdmin" | "adminScope";
+type GuardKind = "teacher" | "schoolStaff" | "schoolHead" | "superAdmin" | "developerAdmin" | "adminScope";
 
 /** Expected outcome for every caller, per the guard the action actually calls. */
 const EXPECTED: Record<GuardKind, Record<Caller, Outcome>> = {
@@ -239,6 +242,15 @@ const EXPECTED: Record<GuardKind, Record<Caller, Outcome>> = {
   teacher: {
     TEACHER: allowed,
     SCHOOL_HEAD: redirectHome("SCHOOL_HEAD"),
+    SUPER_ADMIN_DEVELOPER: redirectHome("SUPER_ADMIN_DEVELOPER"),
+    SUPER_ADMIN_DIVISION: redirectHome("SUPER_ADMIN_DIVISION"),
+    DISTRICT_ADMIN: redirectHome("DISTRICT_ADMIN"),
+    ANONYMOUS: "redirect:/login",
+  },
+  // requireSchoolUser(["TEACHER", "SCHOOL_HEAD"])
+  schoolStaff: {
+    TEACHER: allowed,
+    SCHOOL_HEAD: allowed,
     SUPER_ADMIN_DEVELOPER: redirectHome("SUPER_ADMIN_DEVELOPER"),
     SUPER_ADMIN_DIVISION: redirectHome("SUPER_ADMIN_DIVISION"),
     DISTRICT_ADMIN: redirectHome("DISTRICT_ADMIN"),
@@ -287,7 +299,7 @@ type ActionFn = (...args: never[]) => Promise<unknown>;
 const ACTIONS: Array<{ name: string; fn: ActionFn; guard: GuardKind }> = [
   // Learner / enrollment / attendance / ARAL / import
   { name: "createLearner", fn: createLearner as ActionFn, guard: "teacher" },
-  { name: "archiveLearner", fn: archiveLearner as ActionFn, guard: "teacher" },
+  { name: "archiveLearner", fn: archiveLearner as ActionFn, guard: "schoolStaff" },
   { name: "markAttendance", fn: markAttendance as ActionFn, guard: "teacher" },
   { name: "saveAralWeeklyAttendance", fn: saveAralWeeklyAttendance as ActionFn, guard: "teacher" },
   { name: "saveAralProfile", fn: saveAralProfile as ActionFn, guard: "teacher" },
@@ -347,7 +359,7 @@ describe("role matrix: every action rejects the wrong caller", () => {
 
   it("covers the guard families the audit named", () => {
     expect(new Set(ACTIONS.map((a) => a.guard))).toEqual(
-      new Set(["teacher", "schoolHead", "superAdmin", "developerAdmin", "adminScope"])
+      new Set(["teacher", "schoolStaff", "schoolHead", "superAdmin", "developerAdmin", "adminScope"])
     );
     expect(ACTIONS.length).toBeGreaterThanOrEqual(15);
   });
@@ -371,13 +383,14 @@ describe("role matrix: the right role is still refused when the account is not u
   // The caller that WOULD be allowed for each guard.
   const RIGHT_ROLE: Record<GuardKind, Exclude<Caller, "ANONYMOUS">> = {
     teacher: "TEACHER",
+    schoolStaff: "SCHOOL_HEAD",
     schoolHead: "SCHOOL_HEAD",
     superAdmin: "SUPER_ADMIN_DIVISION",
     developerAdmin: "SUPER_ADMIN_DEVELOPER",
     adminScope: "SUPER_ADMIN_DIVISION",
   };
   const loginBase = (g: GuardKind) =>
-    g === "teacher" || g === "schoolHead" ? "/login" : "/admin/login";
+    g === "teacher" || g === "schoolStaff" || g === "schoolHead" ? "/login" : "/admin/login";
 
   const rows = ACTIONS.map((a) => [a.name, a] as const);
 

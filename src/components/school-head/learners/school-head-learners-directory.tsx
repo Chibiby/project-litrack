@@ -1,16 +1,22 @@
 "use client";
 
-import { useState, type MouseEvent } from "react";
+import { useState, useTransition, type MouseEvent } from "react";
 import { ArrowRightLeft, GraduationCap, Inbox } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AdminLearnersList, type AdminLearnersListProps } from "@/components/admin/management/admin-learners-list";
 import { LearnerFactsPanel } from "@/components/admin/management/learner-facts-panel";
+import { LearnerArchiveButton } from "@/components/learners/learner-archive-button";
+import { appendRemoval, type LearnerRemoval } from "@/components/learners/remove-learner-dialog";
 import { TransferLearnersDialog } from "@/components/learners/transfer-learners-dialog";
 import { TransferRequestedBadge } from "@/components/learners/transfer-requested-badge";
 import type { TransferCandidate, TransferDestination } from "@/components/learners/transfer-eligibility";
+import { invalidateNavWarm } from "@/components/nav-prefetcher";
+import { archiveLearner, restoreLearner } from "@/lib/actions/learner";
 import { exportSchoolLearnersList } from "@/lib/actions/scoped-list-export";
 import type { LearnerHubRow } from "@/lib/admin/management";
 import type { PendingTransfer } from "@/lib/learners/section-transfer-queries";
+import { callAction } from "@/lib/ui/call-action";
+import { runOptimistic, settleActionResult } from "@/lib/ui/optimistic";
 import {
   ChangeGradeDialog,
   type ChangeGradeLearner,
@@ -60,8 +66,9 @@ function reviewHref(pending: PendingTransfer) {
 /**
  * The School Head's learners in the division Learners page's shape: tabs,
  * filters and toolbar over the table, and a click on a learner opens a panel
- * beside it holding Transfer, Change grade or Review request. No row
- * checkboxes (owner 2026-12-01): a learner is transferred from the panel.
+ * beside it holding Transfer, Change grade or Review request, and Remove (or
+ * Restore on the Removed tab). No row checkboxes (owner 2026-12-01): a learner
+ * is transferred from the panel.
  */
 export function SchoolHeadLearnersDirectory({
   readOnly,
@@ -74,6 +81,19 @@ export function SchoolHeadLearnersDirectory({
 }: Props) {
   const [transferIds, setTransferIds] = useState<string[] | null>(null);
   const [gradeTarget, setGradeTarget] = useState<ChangeGradeLearner | null>(null);
+
+  const [pendingRemoval, startRemoval] = useTransition();
+
+  /** Rejects (already toasted) on failure, so the dialog stays open for a retry. */
+  const changeRemoval = (id: string, removal?: LearnerRemoval) =>
+    runOptimistic(startRemoval, async () => {
+      const fd = new FormData();
+      fd.set("id", id);
+      if (removal) appendRemoval(fd, removal);
+      const res = await callAction(() => (removal ? archiveLearner(fd) : restoreLearner(fd)));
+      await settleActionResult(res, removal ? "Learner removed" : "Learner restored");
+      invalidateNavWarm();
+    });
 
   const unavailableLine = transfersUnavailable ? (
     <span role="status" className="text-xs text-destructive">
@@ -106,9 +126,22 @@ export function SchoolHeadLearnersDirectory({
   }
 
   const panelActions = (row: LearnerHubRow) => {
+    const removeButton = (
+      <LearnerArchiveButton
+        learnerId={row.id}
+        learnerName={row.fullName}
+        isAralLearner={row.isAral}
+        archived={row.archived}
+        pending={pendingRemoval}
+        onArchiveChange={(removal) => changeRemoval(row.id, removal)}
+      />
+    );
+    // Nothing else applies to a removed learner until they are back.
+    if (row.archived) return removeButton;
+
     const pending = pendingByLearner[row.id];
     const floating = row.grade === "FLOATING";
-    const transferBlocked = transfersUnavailable || row.archived || floating;
+    const transferBlocked = transfersUnavailable || floating;
     return (
       <div className="flex flex-col items-start gap-2">
         <div className="flex flex-wrap gap-2">
@@ -135,7 +168,6 @@ export function SchoolHeadLearnersDirectory({
             type="button"
             size="sm"
             variant="outline"
-            disabled={row.archived}
             onClick={() =>
               setGradeTarget({
                 id: row.id,
@@ -149,14 +181,13 @@ export function SchoolHeadLearnersDirectory({
             <GraduationCap className="size-4" aria-hidden />
             Change grade
           </Button>
+          {removeButton}
         </div>
         {!pending && transferBlocked ? (
           <span className="text-xs text-muted-foreground">
             {transfersUnavailable
               ? "Transfer is unavailable right now."
-              : row.archived
-                ? "Removed learners cannot be transferred or moved."
-                : "A floating learner moves with Change grade."}
+              : "A floating learner moves with Change grade."}
           </span>
         ) : null}
       </div>

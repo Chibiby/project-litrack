@@ -135,6 +135,16 @@ export type ReleaseWelcome = {
  */
 export const RELEASES: readonly Release[] = [
   {
+    version: "3.4.0",
+    date: "2026-12-11",
+    title: "School Heads can remove learners",
+    announce: true,
+    fixes: [
+      { text: "Click a learner on your Learners page to find the new Remove button. It works for every learner in your school, even one with no teacher, and it asks for a reason first.", roles: ["SCHOOL_HEAD"] },
+      { text: "Removed by mistake? Open the Removed learners tab and press Restore within 30 days.", roles: ["SCHOOL_HEAD"] },
+    ],
+  },
+  {
     version: "3.3.0",
     date: "2026-12-10",
     title: "Subject Assignment, the LLC Report and no-adviser alerts",
