@@ -102,7 +102,7 @@ export default async function TeacherKinderChecklistPage({ searchParams }: PageP
       return (
         <AppShell framed title="End of Terms Reports" role={user.role} userName={userName} hideTitle>
           <KinderChecklistHero
-            title="End-of-Term Reports"
+            title="End of Terms Reports"
             subtitle="Kindergarten"
             meta="Choose which Kindergarten advisory this checklist belongs to."
             advisoryLabel={null}
@@ -189,7 +189,7 @@ export default async function TeacherKinderChecklistPage({ searchParams }: PageP
   return (
     <AppShell framed title="End of Terms Reports" role={user.role} userName={userName} hideTitle>
       <KinderChecklistHero
-        title="End-of-Term Reports"
+        title="End of Terms Reports"
         subtitle="Kindergarten"
         meta={`${advisory.sectionName} · SY ${schoolYear.label}`}
         advisoryLabel={advisory.label}

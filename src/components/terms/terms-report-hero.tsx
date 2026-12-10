@@ -63,7 +63,7 @@ export function TermsReportHero({
       <div className="relative z-10">
         {/* Half the band at most, so the title wraps before it reaches the art's
             handwriting; balanced so "Grade 3" never sits alone on a line. */}
-        <PageBreadcrumb current={title} />
+        <PageBreadcrumb current={title.split(" — ").pop() ?? title} />
         <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
           {title}
         </h1>

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { TabScroller } from "@/components/ui/tab-scroller";
 import { cn } from "@/lib/utils";
 import { useListNavigate } from "@/components/nav/list-navigation";
 
@@ -37,10 +38,10 @@ export function ListTabs<T extends string>({
     navigate(qs ? `${basePath}?${qs}` : basePath, { scroll: false });
   };
   return (
-    <div
+    <TabScroller
       role="tablist"
       aria-label={label}
-      className="flex overflow-x-auto overflow-y-hidden border-b border-border/70 px-1 [scrollbar-width:none] sm:px-2"
+      className="flex border-b border-border/70 px-1 sm:px-2"
     >
       {tabs.map((tab) => (
         <button
@@ -62,7 +63,7 @@ export function ListTabs<T extends string>({
           {labels[tab]}
         </button>
       ))}
-    </div>
+    </TabScroller>
   );
 }
 
@@ -92,9 +93,10 @@ export function ListLinkTabs({
   label: string;
 }) {
   return (
-    <nav
+    <TabScroller
+      as="nav"
       aria-label={label}
-      className="flex overflow-x-auto overflow-y-hidden border-b border-border/70 px-1 [scrollbar-width:none] sm:px-2"
+      className="flex border-b border-border/70 px-1 sm:px-2"
     >
       {tabs.map((tab) => {
         const isActive = tab.key === current;
@@ -122,6 +124,6 @@ export function ListLinkTabs({
           </Link>
         );
       })}
-    </nav>
+    </TabScroller>
   );
 }

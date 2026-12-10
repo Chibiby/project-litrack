@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 import { FileCheck2, FileText, GraduationCap, Info, Users } from "lucide-react";
 import { PageHero } from "@/components/shell/page-hero";
-import { StatCard, STAT_GRID } from "@/components/dashboard/teacher/stat-cards";
+import { StatCard } from "@/components/dashboard/teacher/stat-cards";
 import { PageBreadcrumb } from "@/components/shell/page-breadcrumb";
 
 export interface KinderChecklistHeroProps {
@@ -50,7 +50,7 @@ export function KinderChecklistHero({
   topRight,
 }: KinderChecklistHeroProps) {
   const stats = (className: string) => (
-    <div className={cn(STAT_GRID, className)}>
+    <div className={cn("grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 max-sm:[&>*:last-child]:col-span-2", className)}>
       <StatCard
         title="Advisory"
         value={advisoryLabel ?? "Not chosen"}

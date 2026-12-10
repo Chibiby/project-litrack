@@ -453,7 +453,7 @@ export default async function AralDashboard({
         its tabs and toolbar together with its boundary.
       */}
       <ListNavigationProvider>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
         <AralFilterPopover
           gradeId={activeGrade}
           grades={gradeFilterOptions}
@@ -465,17 +465,19 @@ export default async function AralDashboard({
           gradeAsQueryParam
           basePath="/teacher/aral"
         />
-        <div className="flex flex-wrap items-center gap-2">
-          <Button asChild size="sm" variant="outline">
+        <div className="contents sm:flex sm:flex-wrap sm:items-center sm:gap-2">
+          <Button asChild size="sm" variant="outline" className="max-sm:order-last max-sm:h-11">
             <Link href={attendanceHref}>
               <CalendarDays className="h-4 w-4" />
-              Weekly attendance
+              <span className="sm:hidden">Attendance</span>
+              <span className="max-sm:hidden">Weekly attendance</span>
             </Link>
           </Button>
-          <Button asChild size="sm" variant="outline">
+          <Button asChild size="sm" variant="outline" className="max-sm:order-last max-sm:h-11">
             <Link href={readingHref}>
               <BookOpen className="h-4 w-4" />
-              Monthly reading level
+              <span className="sm:hidden">Reading level</span>
+              <span className="max-sm:hidden">Monthly reading level</span>
             </Link>
           </Button>
           {!isSuperAdmin && (

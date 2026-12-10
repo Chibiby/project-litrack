@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Pencil } from "lucide-react";
 import { Surface } from "@/components/ui/surface";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,7 +12,6 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  CellText,
   NoValue,
 } from "@/components/ui/table";
 import { ResponsiveTable, StackedList, StackedRow } from "@/components/ui/responsive-table";
@@ -39,7 +39,7 @@ const LOCKED_REASON_ID = "mosy-locked-reason";
 const LOCKED_REASON = "MOSY submissions are locked by your Super Admin.";
 
 const HEAD_CLASS =
-  "whitespace-nowrap text-xs font-semibold uppercase tracking-wider text-muted-foreground";
+  "whitespace-normal px-3 text-xs font-semibold uppercase leading-tight tracking-wide text-muted-foreground";
 
 const STATUS_CHIP: Record<MosyRowStatus, string> = {
   not_updated: "border-border text-muted-foreground",
@@ -97,8 +97,8 @@ function BosyLevelCell({ row }: { row: MosyRow }) {
 
 /**
  * MOSY Report table. The level column is read-only; Update opens the decision
- * dialog, where the level and decision are edited and saved together. Scrolls
- * horizontally below the widest column set.
+ * dialog, where the level and decision are edited and saved together. Stacks
+ * until its box holds every column, so it never scrolls sideways.
  */
 export function MosyTable({
   rows,
@@ -132,19 +132,19 @@ export function MosyTable({
   const canUpdate = canEdit && !locked;
   const rowNumber = (i: number) => (page - 1) * pageSize + i + 1;
   /** The row's one job, so it stays visible rather than revealing on hover. */
-  const updateButton = (r: (typeof rows)[number]) => (
+  const updateButton = (r: (typeof rows)[number], iconOnly = false) => (
     <Button
-      size="sm"
+      size={iconOnly ? "icon" : "sm"}
       variant="outline"
       disabled={!canUpdate}
       aria-label={`Update MOSY decision for ${r.fullName}`}
       aria-describedby={locked ? LOCKED_REASON_ID : undefined}
-      title={locked ? LOCKED_REASON : undefined}
+      title={locked ? LOCKED_REASON : iconOnly ? "Update" : undefined}
       onClick={() => {
         if (canUpdate) setDialog({ row: r });
       }}
     >
-      Update
+      {iconOnly ? <Pencil aria-hidden /> : "Update"}
     </Button>
   );
 
@@ -168,8 +168,9 @@ export function MosyTable({
             </div>
           ) : (
             <ResponsiveTable
+              breakpoint={1100}
               table={
-              <Table className="min-w-[72rem]">
+              <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead numeric className={cn(HEAD_CLASS, "w-10")}>#</TableHead>
@@ -192,16 +193,16 @@ export function MosyTable({
                         <TableCell numeric className="text-muted-foreground">
                           {rowNumber(i)}
                         </TableCell>
-                        <TableCell className="max-w-72 font-medium">
-                          <CellText>{r.fullName}</CellText>
+                        <TableCell className="min-w-40 font-medium">
+                          {r.fullName}
                         </TableCell>
-                        <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
+                        <TableCell className="text-sm text-muted-foreground">
                           {r.sectionName ? `${r.gradeLabel} - ${r.sectionName}` : r.gradeLabel}
                         </TableCell>
                         <TableCell>
                           <BosyLevelCell row={r} />
                         </TableCell>
-                        <TableCell className="min-w-52">
+                        <TableCell className="min-w-32">
                           {r.mosyLevelLabel ? (
                             <span className="text-sm">
                               <LanguageTag language={r.mosyLanguage} />
@@ -214,14 +215,14 @@ export function MosyTable({
                         <TableCell>
                           <StatusChip status={r.status} />
                         </TableCell>
-                        <TableCell className="min-w-48 max-w-64 text-sm">
+                        <TableCell className="min-w-32 max-w-64 text-sm">
                           {r.reasonLabel ? (
                             r.reasonLabel
                           ) : (
                             <NoValue />
                           )}
                         </TableCell>
-                        <TableCell className="min-w-40 max-w-64 text-sm">
+                        <TableCell className="min-w-32 max-w-64 text-sm">
                           {/* Wrapped in full rather than truncated behind a hover
                               title, which keyboard and touch users cannot open.
                               Remarks are capped at MOSY_REMARKS_MAX characters. */}
@@ -251,6 +252,7 @@ export function MosyTable({
                         </span>
                       }
                       title={r.fullName}
+                      wrapTitle
                       state={<StatusChip status={r.status} />}
                       meta={
                         <span className="truncate">
@@ -273,7 +275,7 @@ export function MosyTable({
                         { label: "Reason", value: r.reasonLabel ?? <NoValue /> },
                         { label: "Remarks", value: r.remarks ?? <NoValue /> },
                       ]}
-                      actions={updateButton(r)}
+                      actions={updateButton(r, true)}
                     />
                   ))}
                 </StackedList>

@@ -256,7 +256,7 @@ export default async function LearnerDetailPage({
               {learner.archivedAt && <Badge variant="outline">Removed</Badge>}
             </CardTitle>
           </CardHeader>
-          <CardContent className="grid gap-3 sm:grid-cols-2 text-sm">
+          <CardContent className="grid grid-cols-2 gap-3 text-sm [&>*]:min-w-0 [&>*]:break-words">
             <div>
               <p className="text-muted-foreground">Name</p>
               <p className="font-medium">{learner.fullName}</p>
@@ -335,7 +335,7 @@ export default async function LearnerDetailPage({
               Section B — Attendance &amp; School Background
             </CardTitle>
           </CardHeader>
-          <CardContent className="grid gap-3 sm:grid-cols-2 text-sm">
+          <CardContent className="grid grid-cols-2 gap-3 text-sm [&>*]:min-w-0 [&>*]:break-words">
             {!hasSectionB ? (
               <div className="sm:col-span-2">
                 <EmptyState

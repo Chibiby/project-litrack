@@ -28,6 +28,7 @@ import { EmptyState } from "@/components/dashboard/empty-state";
 import { TableSectionSkeleton } from "@/components/loading";
 import { ScrollText } from "lucide-react";
 import { addDays, parseLocalDateKey } from "@/lib/date-keys";
+import { auditActionLabel, auditActionsMatching, auditResourceLabel } from "@/lib/audit-labels";
 import { formatSchoolTimestamp } from "@/lib/format-datetime";
 import {
   parseAuditListParams,
@@ -105,6 +106,7 @@ async function auditWhere(
         OR: [
           { userId: { in: actorIds } },
           { action: { contains: list.q, mode: "insensitive" } },
+          { action: { in: auditActionsMatching(list.q) } },
         ],
       },
     ];
@@ -189,7 +191,7 @@ async function SchoolAuditTable({
                     <Table>
                       <TableHeader>
                         <TableRow>
-                          <TableHead>When (UTC)</TableHead>
+                          <TableHead>When</TableHead>
                           <TableHead>Action</TableHead>
                           <TableHead>Resource</TableHead>
                           <TableHead>ID</TableHead>
@@ -201,8 +203,8 @@ async function SchoolAuditTable({
                             <TableCell className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
                               {stamp(log.timestamp)}
                             </TableCell>
-                            <TableCell className="font-medium">{log.action}</TableCell>
-                            <TableCell>{log.resource}</TableCell>
+                            <TableCell className="font-medium">{auditActionLabel(log.action)}</TableCell>
+                            <TableCell>{auditResourceLabel(log.resource)}</TableCell>
                             <TableCell className="max-w-[8rem] font-mono text-xs text-muted-foreground">
                               {log.resourceId ? <CellText>{log.resourceId}</CellText> : <NoValue />}
                             </TableCell>
@@ -216,8 +218,9 @@ async function SchoolAuditTable({
                       {logs.map((log) => (
                         <StackedRow
                           key={log.id}
-                          title={log.action}
-                          state={<span>{log.resource}</span>}
+                          title={auditActionLabel(log.action)}
+                          wrapTitle
+                          state={<span>{auditResourceLabel(log.resource)}</span>}
                           meta={<span className="tabular-nums">{stamp(log.timestamp)}</span>}
                           details={[
                             {

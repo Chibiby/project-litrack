@@ -447,7 +447,7 @@ export function LearnerProfileModal({
                 while the row is still loading, disabled until it lands, so the
                 footer never swaps a lone Close for three buttons mid-load. Only a
                 failed read collapses to Close — there is nothing left to act on. */}
-            <footer className="flex shrink-0 flex-col gap-2 border-t border-border bg-muted/30 px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
+            <footer className="grid shrink-0 grid-cols-2 gap-2 border-t border-border bg-muted/30 px-5 py-4 max-sm:px-4 max-sm:py-3 max-sm:[&>*:first-child:nth-last-child(even)]:col-span-full max-sm:[&>*:last-child]:col-span-full max-sm:[&>*]:px-2 sm:flex sm:flex-row sm:justify-end sm:px-6">
               {showActions ? (
                 <>
                   {/* Supplied by the host for a learner it can act on (the

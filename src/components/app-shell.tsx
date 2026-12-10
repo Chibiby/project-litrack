@@ -90,7 +90,7 @@ function PageTitleBlock({
     <div className="mb-4 flex flex-wrap items-start justify-between gap-3 lg:mb-6">
       <div className="min-w-0 flex-1">
         <PageBreadcrumb current={title} />
-        <h1 className="truncate text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+        <h1 className="line-clamp-2 break-words text-xl font-bold tracking-tight text-foreground sm:text-2xl">
           {title}
         </h1>
         {subtitle ? (

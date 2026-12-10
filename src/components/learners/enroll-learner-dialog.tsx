@@ -123,7 +123,7 @@ export function EnrollLearnerDialog({
                 aria-selected={tab === value}
                 variant={tab === value ? "default" : "ghost"}
                 size="sm"
-                className="flex-1"
+                className="min-w-0 flex-1 max-sm:px-1.5 max-sm:[&_svg]:hidden"
                 onClick={() => guard(() => {
                   setDirty(false);
                   setTab(value);

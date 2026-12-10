@@ -116,7 +116,9 @@ async function MosyStatusTabs({
 }) {
   const { counts } = await data;
   return (
-    <nav aria-label="ARAL status" className="flex flex-wrap gap-2">
+    <nav
+      // A phone filters from the toolbar's Filter menu, which holds the same list.
+      aria-label="ARAL status" className="hidden flex-wrap gap-2 sm:flex">
       {MOSY_STATUSES.map((s) => (
         <Link
           key={s}
@@ -302,7 +304,7 @@ export default async function AralMosyPage({ searchParams }: PageProps) {
 
         <ListNavigationProvider>
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <Suspense key={key} fallback={<Skeleton aria-hidden className="h-10 w-full max-w-md" />}>
+            <Suspense key={key} fallback={<Skeleton aria-hidden className="hidden h-10 w-full max-w-md sm:block" />}>
               <MosyStatusTabs data={data} status={status} hrefExtra={hrefExtra} />
             </Suspense>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">

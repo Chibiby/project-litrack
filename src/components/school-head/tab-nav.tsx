@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { TabScroller } from "@/components/ui/tab-scroller";
 import { cn } from "@/lib/utils";
 
 /**
@@ -47,11 +48,11 @@ export function TabNav({
   if (items.length === 0) return null;
 
   return (
-    <nav
+    <TabScroller
+      as="nav"
       aria-label={label}
       className={cn(
-        "overflow-x-auto",
-        inCard && "border-b border-border/70 px-1 [scrollbar-width:none] sm:px-2",
+        inCard && "border-b border-border/70 px-1 sm:px-2",
         className
       )}
     >
@@ -91,6 +92,6 @@ export function TabNav({
           );
         })}
       </ul>
-    </nav>
+    </TabScroller>
   );
 }

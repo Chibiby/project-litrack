@@ -95,6 +95,8 @@ export interface StackedRowProps {
   leading?: React.ReactNode;
   /** Identity — the name. One line, truncates. */
   title: React.ReactNode;
+  /** Lets a long identity wrap to a second line instead of cutting it off. */
+  wrapTitle?: boolean;
   /** Full identity text for the hover tooltip when `title` is not a string. */
   titleText?: string;
   /** Makes the identity a link to the record. */
@@ -133,6 +135,7 @@ export interface StackedRowProps {
 export function StackedRow({
   leading,
   title,
+  wrapTitle = false,
   titleText,
   href,
   value,
@@ -172,7 +175,10 @@ export function StackedRow({
       {title}
     </PrefetchLink>
   ) : (
-    <span title={tooltip} className="block min-w-0 truncate font-medium text-foreground">
+    <span
+      title={tooltip}
+      className={cn("block min-w-0 font-medium text-foreground", wrapTitle ? "line-clamp-2" : "truncate")}
+    >
       {title}
     </span>
   );

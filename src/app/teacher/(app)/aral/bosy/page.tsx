@@ -116,7 +116,9 @@ async function BosyLevelTabs({
 }) {
   const { counts } = await data;
   return (
-    <nav aria-label="BOSY level" className="flex flex-wrap gap-2">
+    <nav
+      // A phone filters from the toolbar's Filter menu, which holds the same list.
+      aria-label="BOSY level" className="hidden flex-wrap gap-2 sm:flex">
       {BOSY_TIERS.map((t) => (
         <Link
           key={t}
@@ -280,7 +282,7 @@ export default async function AralBosyPage({ searchParams }: PageProps) {
 
         <ListNavigationProvider>
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <Suspense key={key} fallback={<Skeleton aria-hidden className="h-10 w-full max-w-md" />}>
+            <Suspense key={key} fallback={<Skeleton aria-hidden className="hidden h-10 w-full max-w-md sm:block" />}>
               <BosyLevelTabs data={data} level={level} hrefExtra={hrefExtra} />
             </Suspense>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">

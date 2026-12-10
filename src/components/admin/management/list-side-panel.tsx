@@ -69,7 +69,7 @@ export function ListSidePanel({
       <SheetContent side="right" aria-describedby={undefined} className="w-full overflow-y-auto sm:max-w-md">
         <SheetTitle className="sr-only">{title ?? noun}</SheetTitle>
         <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Preview</p>
-        <div className="pr-8">{title !== null ? children : null}</div>
+        {title !== null ? children : null}
       </SheetContent>
     </Sheet>
   );

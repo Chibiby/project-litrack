@@ -14,6 +14,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ResponsiveTable } from "@/components/ui/responsive-table";
+import { useIsPhone } from "@/hooks/use-is-phone";
 import { cn } from "@/lib/utils";
 import {
   KINDER_COMPETENCY_CATALOG,
@@ -111,6 +112,7 @@ function DomainSection({
   states,
   locked,
   readOnly,
+  startFoldedOnPhone,
   onRatingChange,
   onRemarkChange,
 }: {
@@ -118,6 +120,8 @@ function DomainSection({
   states: ReadonlyMap<KinderCompetencyKey, KinderChecklistCellState>;
   locked: KinderChecklistRowLock;
   readOnly: boolean;
+  /** Sixty-two stacked cards run many screens deep on a phone: one domain opens at a time. */
+  startFoldedOnPhone: boolean;
   onRatingChange: (
     key: KinderCompetencyKey,
     term: KinderChecklistTermKey,
@@ -125,7 +129,10 @@ function DomainSection({
   ) => void;
   onRemarkChange: (key: KinderCompetencyKey, value: string) => void;
 }) {
-  const [open, setOpen] = React.useState(true);
+  const isPhone = useIsPhone();
+  // Null until the teacher folds or unfolds it themselves.
+  const [picked, setOpen] = React.useState<boolean | null>(null);
+  const open = picked ?? !(isPhone && startFoldedOnPhone);
   const lines = React.useMemo(() => flattenKinderDomain(domain), [domain]);
   const count = React.useMemo(
     () => lines.filter((line) => line.kind === "entry").length,
@@ -145,11 +152,12 @@ function DomainSection({
           className="h-auto w-full justify-between gap-3 rounded-none px-4 py-3 text-left font-semibold hover:bg-muted/60"
         >
           <span className="flex min-w-0 items-center gap-2">
-            <span className="truncate">
+            <span className="min-w-0 whitespace-normal sm:truncate">
               {domain.roman}. {domain.title}
             </span>
             <Badge variant="secondary" className="shrink-0 font-normal">
-              {count} {count === 1 ? "competency" : "competencies"}
+              {count}
+              <span className="max-sm:sr-only">&nbsp;{count === 1 ? "competency" : "competencies"}</span>
             </Badge>
           </span>
           <ChevronDown
@@ -385,9 +393,10 @@ export function KinderChecklistPanel({
         ))}
       </div>
 
-      {shown.map((domain) => (
+      {shown.map((domain, i) => (
         <DomainSection
-          key={domain.roman}
+          key={`${domain.roman}:${activeDomain === "all"}`}
+          startFoldedOnPhone={i > 0}
           domain={domain}
           states={states}
           locked={locked}

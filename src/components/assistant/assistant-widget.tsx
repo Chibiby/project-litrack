@@ -55,8 +55,26 @@ type Props = {
   userId: string;
 };
 
+/** True while the page is being scrolled down, so the button uncovers the rows under it. */
+function useScrolledAway(): boolean {
+  const [away, setAway] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (Math.abs(y - last) < 8) return;
+      setAway(y > last && y > 40);
+      last = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  return away;
+}
+
 export function AssistantWidget({ role, userName, aiEnabled, userId }: Props) {
   const [open, setOpen] = useState(false);
+  const scrolledAway = useScrolledAway();
   const [mounted, setMounted] = useState(false);
   const [sessionKey, setSessionKey] = useState(0);
   const fabRef = useRef<HTMLButtonElement>(null);
@@ -105,7 +123,10 @@ export function AssistantWidget({ role, userName, aiEnabled, userId }: Props) {
     <>
       <div
         className={cn(
-          "fixed bottom-4 right-4 z-40 flex-col items-end gap-3 print:hidden",
+          "fixed bottom-4 right-4 z-40 flex-col items-end gap-3 transition-[transform,opacity] duration-base motion-reduce:transition-none print:hidden",
+          // Scrolling down slides it away: it sat on the last column's row
+          // actions. Scrolling up, or tabbing to it, brings it back.
+          scrolledAway && !open && "pointer-events-none translate-y-24 opacity-0 focus-within:pointer-events-auto focus-within:translate-y-0 focus-within:opacity-100",
           // Hiding applies on phones only — at `md` and up the FAB always
           // shows, regardless of the stored preference.
           hidden ? "hidden md:flex" : "flex"
@@ -142,7 +163,7 @@ export function AssistantWidget({ role, userName, aiEnabled, userId }: Props) {
           onFocus={loadPanel}
           aria-expanded={open}
           aria-label={open ? "Minimize the LITRACK Assistant" : "Open the LITRACK Assistant"}
-          className="relative size-14 shrink-0 rounded-full bg-primary p-0 text-white shadow-lg outline-none transition-transform hover:scale-105 hover:bg-primary dark:bg-blue-600 dark:hover:bg-blue-600 focus-visible:ring-offset-background active:scale-95 [&_svg]:size-7"
+          className="relative size-12 shrink-0 sm:size-14 rounded-full bg-primary p-0 text-white shadow-lg outline-none transition-transform hover:scale-105 hover:bg-primary dark:bg-blue-600 dark:hover:bg-blue-600 focus-visible:ring-offset-background active:scale-95 [&_svg]:size-7"
         >
           <Bot aria-hidden />
           <Sparkles className="absolute right-2 top-2 !size-3.5" aria-hidden />

@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import { Button } from "@/components/ui/button";
+import { TabScroller } from "@/components/ui/tab-scroller";
 import { cn } from "@/lib/utils";
 
 /**
@@ -89,17 +90,17 @@ export function ProfileTabs({
   };
 
   return (
+    <TabScroller
+      // shrink-0: in the modal's column flex, overflow-x-auto lets the strip
+      // collapse to a sliver when the phone footer is tall.
+      className={cn("shrink-0 border-b border-border px-2 sm:px-4", className)}
+    >
     <div
       ref={listRef}
       role="tablist"
       aria-label="Student profile sections"
       onKeyDown={handleKeyDown}
-      className={cn(
-        // shrink-0: in the modal's column flex, overflow-x-auto lets the strip
-        // collapse to a sliver when the phone footer is tall.
-        "flex shrink-0 gap-1 overflow-x-auto border-b border-border px-2 [scrollbar-width:none] sm:px-4 [&::-webkit-scrollbar]:hidden",
-        className
-      )}
+      className="flex w-max min-w-full gap-1"
     >
       {PROFILE_TABS.map((tab) => {
         const selected = tab.key === active;
@@ -126,5 +127,6 @@ export function ProfileTabs({
         );
       })}
     </div>
+    </TabScroller>
   );
 }

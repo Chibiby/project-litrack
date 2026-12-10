@@ -22,6 +22,7 @@ import { Surface } from "@/components/ui/surface";
 import { DonutRing, StackedBarChart } from "@/components/dashboard/lazy-charts";
 import { cn } from "@/lib/utils";
 import { CountUp } from "@/components/ui/count-up";
+import { PhoneFold } from "@/components/ui/phone-fold";
 import type { AralTeachersSummary } from "@/lib/admin/aral-teachers";
 import {
   ACTIVITY_RANGES,
@@ -88,7 +89,7 @@ export function GroupMiniCard({
   return (
     <div
       className={cn(
-        "flex min-w-0 flex-col gap-1.5 rounded-lg border p-2.5 sm:p-3",
+        "@container/mini flex min-w-0 flex-col gap-1 rounded-lg border p-2.5 sm:gap-1.5 sm:p-3",
         "transition-transform duration-base ease-out hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0",
         // A faint hairline: the glass edge is white and vanishes on a white card.
         accent ? "border-transparent bg-primary text-white dark:bg-blue-600" : "glass-card border-foreground/[0.08] dark:border-white/10"
@@ -101,7 +102,8 @@ export function GroupMiniCard({
         <span
           aria-hidden
           className={cn(
-            "-mr-1 -mt-1 flex size-6 shrink-0 items-center justify-center rounded-full sm:mr-0 sm:mt-0 sm:size-7",
+            // A card too narrow for both keeps its label whole and drops the icon.
+            "-mr-1 -mt-1 hidden size-6 shrink-0 items-center justify-center rounded-full @[7rem]/mini:flex sm:mr-0 sm:mt-0 sm:size-7",
             accent ? "bg-glass/20 text-white" : "bg-card text-muted-foreground shadow-sm"
           )}
         >
@@ -120,7 +122,7 @@ export function GroupMiniCard({
  */
 export function NoTrend({ onAccent = false, compact = false }: { onAccent?: boolean; compact?: boolean }) {
   return (
-    <p className={cn("text-xs", onAccent ? "text-white/80" : "text-muted-foreground", compact && "text-2xs leading-tight")}>
+    <p className={cn("text-xs max-sm:hidden", onAccent ? "text-white/80" : "text-muted-foreground", compact && "text-2xs leading-tight")}>
       No trend yet
     </p>
   );
@@ -138,15 +140,15 @@ function TeacherStatGroup({ summary, scope }: { summary: TeachersSummary; scope:
       <Surface
         as="section"
         aria-label={`Active teachers and tutors: ${scope}`}
-        className="flex min-w-0 flex-col gap-4 p-4 sm:p-5"
+        className="flex min-w-0 flex-col gap-2 p-4 sm:gap-4 sm:p-5"
       >
         <h2 className="pt-1 text-sm font-medium text-muted-foreground">Active teachers and tutors</h2>
         <div className="flex flex-col gap-2">
-          <p className="text-4xl font-bold tabular-nums tracking-tight sm:text-[2.75rem]"><CountUp value={summary.activeTeachers} /></p>
+          <p className="text-3xl font-bold tabular-nums tracking-tight sm:text-[2.75rem]"><CountUp value={summary.activeTeachers} /></p>
           <NoTrend />
         </div>
         <div className="glass-card rounded-xl border border-foreground/[0.08] dark:border-white/10 p-2.5">
-          <p className="px-1 pb-2 text-xs font-medium text-muted-foreground">Breakdown</p>
+          <p className="px-1 pb-2 text-xs font-medium text-muted-foreground max-sm:sr-only">Breakdown</p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <GroupMiniCard accent label="DepEd teachers" value={summary.depedTeachers} icon={BadgeCheck} />
             <GroupMiniCard label="All ARAL tutors" value={summary.allAralTutors} icon={Users} />
@@ -188,37 +190,42 @@ function LearnerLoadCard({ summary, scope }: { summary: TeachersSummary; scope: 
     <Surface
       as="section"
       aria-label={`Average learners per teacher or tutor: ${scope}`}
-      className="flex min-w-0 flex-col gap-4 p-4 sm:p-5 lg:col-span-4"
+      className="flex min-w-0 flex-col gap-2 p-4 sm:gap-4 sm:p-5 lg:col-span-4"
     >
-      <h2 className="pt-1 text-sm font-medium text-muted-foreground">Average learners per teacher or tutor</h2>
-      <div className="flex flex-1 flex-col items-center gap-5 sm:flex-row sm:justify-center lg:flex-col xl:flex-row">
-        <div className="relative shrink-0">
-          {ring.length > 0 ? (
-            <DonutRing data={ring} size={176} />
-          ) : (
-            <div aria-hidden className="size-44 rounded-full border-[1.75rem] border-muted" />
-          )}
-          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-            <p className="text-3xl font-bold tabular-nums tracking-tight">{fmt(overall)}</p>
-            <p className="text-2xs text-muted-foreground">learners each</p>
+      <PhoneFold
+        label="Average learners per teacher or tutor"
+        className="flex flex-1 flex-col gap-2 sm:gap-4"
+        heading={<h2 className="pt-1 text-sm font-medium text-muted-foreground">Average learners per teacher or tutor</h2>}
+      >
+        <div className="flex flex-1 flex-col items-center gap-5 sm:flex-row sm:justify-center lg:flex-col xl:flex-row">
+          <div className="relative shrink-0">
+            {ring.length > 0 ? (
+              <DonutRing data={ring} size={176} />
+            ) : (
+              <div aria-hidden className="size-44 rounded-full border-[1.75rem] border-muted" />
+            )}
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+              <p className="text-3xl font-bold tabular-nums tracking-tight">{fmt(overall)}</p>
+              <p className="text-2xs text-muted-foreground">learners each</p>
+            </div>
           </div>
+          <ul className="w-full min-w-0 space-y-2.5 sm:max-w-64">
+            {entries.map((e) => (
+              <li key={e.name} className="flex min-w-0 items-center gap-2.5">
+                <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: e.color }} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-medium">{e.name}</p>
+                  <p className="text-2xs text-muted-foreground">{e.hint}</p>
+                </div>
+                <p className="text-sm font-semibold tabular-nums">{fmt(e.value)}</p>
+              </li>
+            ))}
+          </ul>
         </div>
-        <ul className="w-full min-w-0 space-y-2.5 sm:max-w-64">
-          {entries.map((e) => (
-            <li key={e.name} className="flex min-w-0 items-center gap-2.5">
-              <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: e.color }} />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-medium">{e.name}</p>
-                <p className="text-2xs text-muted-foreground">{e.hint}</p>
-              </div>
-              <p className="text-sm font-semibold tabular-nums">{fmt(e.value)}</p>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <p className="text-2xs text-muted-foreground">
-        Centre: {n(summary.learners)} enrolled learners over {n(summary.activeTeachers)} active teachers and tutors.
-      </p>
+        <p className="text-2xs text-muted-foreground">
+          Centre: {n(summary.learners)} enrolled learners over {n(summary.activeTeachers)} active teachers and tutors.
+        </p>
+      </PhoneFold>
     </Surface>
   );
 }
@@ -304,15 +311,15 @@ export function LearnersStatGroup({
         <Surface
           as="section"
           aria-label={`All learners: ${scope}`}
-          className="flex h-full min-w-0 flex-col gap-4 p-4 sm:p-5"
+          className="flex h-full min-w-0 flex-col gap-2 p-4 sm:gap-4 sm:p-5"
         >
           <h2 className="pt-1 text-sm font-medium text-muted-foreground">All learners</h2>
           <div className="flex flex-col gap-2">
-            <p className="text-4xl font-bold tabular-nums tracking-tight sm:text-[2.75rem]"><CountUp value={summary.totalLearners} /></p>
+            <p className="text-3xl font-bold tabular-nums tracking-tight sm:text-[2.75rem]"><CountUp value={summary.totalLearners} /></p>
             <NoTrend />
           </div>
           <div className="glass-card rounded-xl border border-foreground/[0.08] dark:border-white/10 p-2.5">
-            <p className="px-1 pb-2 text-xs font-medium text-muted-foreground">Breakdown</p>
+            <p className="px-1 pb-2 text-xs font-medium text-muted-foreground max-sm:sr-only">Breakdown</p>
             <div className="grid grid-cols-2 gap-2">
               <GroupMiniCard accent label="ARAL learners" value={summary.aralLearners} icon={Sparkles} />
               <GroupMiniCard label="IP learners" value={summary.ipLearners} icon={Users} />
@@ -320,20 +327,25 @@ export function LearnersStatGroup({
           </div>
         </Surface>
       </div>
-      <Surface as="section" className="flex min-w-0 flex-col gap-4 p-4 sm:p-5 lg:col-span-3">
-        <h2 className="pt-1 text-sm font-medium text-muted-foreground">Learners by grade</h2>
-        {grades.length === 0 ? (
-          <p className="py-10 text-center text-sm text-muted-foreground">Appears once schools add learners.</p>
-        ) : (
-          <StackedBarChart
-            data={grades}
-            height={264}
-            series={[
-              { key: "other", label: "Non-ARAL", color: "hsl(222 80% 42%)" },
-              { key: "aral", label: "ARAL", color: "hsl(var(--primary))" },
-            ]}
-          />
-        )}
+      <Surface as="section" className="flex min-w-0 flex-col gap-2 p-4 sm:gap-4 sm:p-5 lg:col-span-3">
+        <PhoneFold
+          label="Learners by grade"
+          className="flex flex-1 flex-col gap-2 sm:gap-4"
+          heading={<h2 className="pt-1 text-sm font-medium text-muted-foreground">Learners by grade</h2>}
+        >
+          {grades.length === 0 ? (
+            <p className="py-10 text-center text-sm text-muted-foreground">Appears once schools add learners.</p>
+          ) : (
+            <StackedBarChart
+              data={grades}
+              height={264}
+              series={[
+                { key: "other", label: "Non-ARAL", color: "hsl(222 80% 42%)" },
+                { key: "aral", label: "ARAL", color: "hsl(var(--primary))" },
+              ]}
+            />
+          )}
+        </PhoneFold>
       </Surface>
     </div>
   );
@@ -368,15 +380,15 @@ export function SchoolHeadsStatGroup({ activity, scope }: { activity: SchoolHead
         <Surface
           as="section"
           aria-label={`Active School Heads: ${scope}`}
-          className="flex min-w-0 flex-col gap-4 p-4 sm:p-5"
+          className="flex min-w-0 flex-col gap-2 p-4 sm:gap-4 sm:p-5"
         >
           <h2 className="pt-1 text-sm font-medium text-muted-foreground">Active School Heads</h2>
           <div className="flex flex-col gap-2">
-            <p className="text-4xl font-bold tabular-nums tracking-tight sm:text-[2.75rem]"><CountUp value={activity.active} /></p>
+            <p className="text-3xl font-bold tabular-nums tracking-tight sm:text-[2.75rem]"><CountUp value={activity.active} /></p>
             <NoTrend />
           </div>
           <div className="glass-card rounded-xl border border-foreground/[0.08] dark:border-white/10 p-2.5">
-            <p className="px-1 pb-2 text-xs font-medium text-muted-foreground">Breakdown</p>
+            <p className="px-1 pb-2 text-xs font-medium text-muted-foreground max-sm:sr-only">Breakdown</p>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <GroupMiniCard accent label="Signed in this month" value={activity.signedInThisMonth} icon={LogIn} />
               <GroupMiniCard label="Changed default password" value={activity.ownPassword} icon={KeyRound} />
@@ -389,34 +401,39 @@ export function SchoolHeadsStatGroup({ activity, scope }: { activity: SchoolHead
       <Surface
         as="section"
         aria-label={`Last sign-in: ${scope}`}
-        className="flex min-w-0 flex-col gap-4 p-4 sm:p-5 lg:col-span-4"
+        className="flex min-w-0 flex-col gap-2 p-4 sm:gap-4 sm:p-5 lg:col-span-4"
       >
-        <h2 className="pt-1 text-sm font-medium text-muted-foreground">Last sign-in</h2>
-        <div className="flex flex-1 flex-col items-center gap-5 sm:flex-row sm:justify-center lg:flex-col xl:flex-row">
-          <div className="relative shrink-0">
-            {ring.length > 0 ? (
-              <DonutRing data={ring} size={176} />
-            ) : (
-              <div aria-hidden className="size-44 rounded-full border-[1.75rem] border-muted" />
-            )}
-            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-              <p className="text-3xl font-bold tabular-nums tracking-tight">{share === null ? "—" : `${share}%`}</p>
-              <p className="text-2xs text-muted-foreground">this month</p>
+        <PhoneFold
+          label="Last sign-in"
+          className="flex flex-1 flex-col gap-2 sm:gap-4"
+          heading={<h2 className="pt-1 text-sm font-medium text-muted-foreground">Last sign-in</h2>}
+        >
+          <div className="flex flex-1 flex-col items-center gap-5 sm:flex-row sm:justify-center lg:flex-col xl:flex-row">
+            <div className="relative shrink-0">
+              {ring.length > 0 ? (
+                <DonutRing data={ring} size={176} />
+              ) : (
+                <div aria-hidden className="size-44 rounded-full border-[1.75rem] border-muted" />
+              )}
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                <p className="text-3xl font-bold tabular-nums tracking-tight">{share === null ? "—" : `${share}%`}</p>
+                <p className="text-2xs text-muted-foreground">this month</p>
+              </div>
             </div>
+            <ul className="w-full min-w-0 space-y-2.5 sm:max-w-64">
+              {slices.map((e) => (
+                <li key={e.name} className="flex min-w-0 items-center gap-2.5">
+                  <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: e.color }} />
+                  <p className="min-w-0 flex-1 truncate text-xs font-medium">{e.name}</p>
+                  <p className="text-sm font-semibold tabular-nums">{n(e.value)}</p>
+                </li>
+              ))}
+            </ul>
           </div>
-          <ul className="w-full min-w-0 space-y-2.5 sm:max-w-64">
-            {slices.map((e) => (
-              <li key={e.name} className="flex min-w-0 items-center gap-2.5">
-                <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: e.color }} />
-                <p className="min-w-0 flex-1 truncate text-xs font-medium">{e.name}</p>
-                <p className="text-sm font-semibold tabular-nums">{n(e.value)}</p>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <p className="text-2xs text-muted-foreground">
-          Centre: active School Heads who signed in during the last 30 days.
-        </p>
+          <p className="text-2xs text-muted-foreground">
+            Centre: active School Heads who signed in during the last 30 days.
+          </p>
+        </PhoneFold>
       </Surface>
     </div>
   );
@@ -473,11 +490,18 @@ export function RankedRingCard({
   const slices = entries.map((e, i) => ({ ...e, color: RANK_COLORS[Math.min(i, RANK_COLORS.length - 1)] }));
   const ring = slices.filter((e) => e.value > 0);
   return (
-    <Surface as="section" aria-label={title} className="flex min-w-0 flex-col gap-4 p-4 sm:p-5 lg:col-span-4">
-      <div className="flex items-start justify-between gap-3">
-        <h2 className="pt-1 text-sm font-medium text-muted-foreground">{title}</h2>
-        {action}
-      </div>
+    <Surface as="section" aria-label={title} className="flex min-w-0 flex-col p-4 sm:gap-4 sm:p-5 lg:col-span-4">
+      {/* On a phone the chart starts folded: the list below is what the page is for. */}
+      <PhoneFold
+        label={title}
+        className="flex flex-1 flex-col gap-4 max-sm:mt-3"
+        heading={
+          <>
+            <h2 className="pt-1 text-sm font-medium text-muted-foreground">{title}</h2>
+            {action}
+          </>
+        }
+      >
       <div className="flex flex-1 flex-col items-center gap-5 sm:flex-row sm:justify-center lg:flex-col xl:flex-row">
         <div className="relative shrink-0">
           {ring.length > 0 ? (
@@ -508,6 +532,7 @@ export function RankedRingCard({
         )}
       </div>
       <p className="text-2xs text-muted-foreground">{footnote}</p>
+      </PhoneFold>
     </Surface>
   );
 }
@@ -535,10 +560,10 @@ export function SchoolsStatGroup({
   return (
     <div className="grid min-w-0 gap-4 lg:grid-cols-10">
       <div className="min-w-0 lg:col-span-6">
-        <Surface as="section" aria-label="Total schools" className="flex min-w-0 flex-col gap-4 p-4 sm:p-5 lg:h-full">
+        <Surface as="section" aria-label="Total schools" className="flex min-w-0 flex-col gap-2 p-4 sm:gap-4 sm:p-5 lg:h-full">
           <h2 className="pt-1 text-sm font-medium text-muted-foreground">Total schools</h2>
           <div className="flex flex-col gap-2">
-            <p className="text-4xl font-bold tabular-nums tracking-tight sm:text-[2.75rem]"><CountUp value={total} /></p>
+            <p className="text-3xl font-bold tabular-nums tracking-tight sm:text-[2.75rem]"><CountUp value={total} /></p>
             <NoTrend />
           </div>
           <div className="glass-card rounded-xl border border-foreground/[0.08] p-2.5 dark:border-white/10">
@@ -577,14 +602,14 @@ export function DistrictAdminsStatGroup({ activity }: { activity: DistrictAdminA
   return (
     <div className="grid min-w-0 gap-4 lg:grid-cols-10">
       <div className="min-w-0 lg:col-span-6">
-        <Surface as="section" aria-label="District Admin accounts" className="flex min-w-0 flex-col gap-4 p-4 sm:p-5 lg:h-full">
+        <Surface as="section" aria-label="District Admin accounts" className="flex min-w-0 flex-col gap-2 p-4 sm:gap-4 sm:p-5 lg:h-full">
           <h2 className="pt-1 text-sm font-medium text-muted-foreground">District Admin accounts</h2>
           <div className="flex flex-col gap-2">
-            <p className="text-4xl font-bold tabular-nums tracking-tight sm:text-[2.75rem]"><CountUp value={activity.total} /></p>
+            <p className="text-3xl font-bold tabular-nums tracking-tight sm:text-[2.75rem]"><CountUp value={activity.total} /></p>
             <NoTrend />
           </div>
           <div className="glass-card rounded-xl border border-foreground/[0.08] p-2.5 dark:border-white/10">
-            <p className="px-1 pb-2 text-xs font-medium text-muted-foreground">Breakdown</p>
+            <p className="px-1 pb-2 text-xs font-medium text-muted-foreground max-sm:sr-only">Breakdown</p>
             <div className="grid grid-cols-3 gap-2">
               <GroupMiniCard accent label="Active District Admins" value={activity.active} icon={UserRoundCheck} />
               <GroupMiniCard label="With a pending task" value={activity.withPendingTask} icon={ClipboardList} />
@@ -625,11 +650,11 @@ export function TransferTotalsCard({
     <Surface as="section" aria-label="Transfers" className="flex min-w-0 flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-5">
       <div className="flex min-w-0 shrink-0 flex-col gap-1 sm:w-48">
         <h2 className="pt-1 text-sm font-medium text-muted-foreground">Total transfers</h2>
-        <p className="text-4xl font-bold tabular-nums tracking-tight sm:text-[2.75rem]"><CountUp value={total} /></p>
+        <p className="text-3xl font-bold tabular-nums tracking-tight sm:text-[2.75rem]"><CountUp value={total} /></p>
         <NoTrend />
       </div>
       <div className="glass-card min-w-0 flex-1 rounded-xl border border-foreground/[0.08] p-2.5 dark:border-white/10">
-        <p className="px-1 pb-2 text-xs font-medium text-muted-foreground">Breakdown</p>
+        <p className="px-1 pb-2 text-xs font-medium text-muted-foreground max-sm:sr-only">Breakdown</p>
         <div className="grid grid-cols-3 gap-2">
           <GroupMiniCard accent label="Waiting" value={pending} icon={Clock} />
           <GroupMiniCard label="Accepted" value={accepted} icon={CircleCheck} />

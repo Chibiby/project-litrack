@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { PhoneFold } from "@/components/ui/phone-fold";
 import { Layers, School, UserRoundCheck, Users } from "lucide-react";
 import { SCHOOL_HEAD_ROUTES } from "@/lib/routes/school-head";
 import { getSchoolSectionStats } from "@/lib/school-head/school-stats-load";
@@ -56,16 +57,16 @@ async function SchoolSectionStatGroupsBody({ schoolId }: { schoolId: string }) {
   return (
     <div className="grid min-w-0 gap-4 lg:grid-cols-10">
       <div className="min-w-0 lg:col-span-4">
-        <Surface as="section" aria-label="Grade levels" className="flex min-w-0 flex-col gap-4 p-4 sm:p-5 lg:h-full">
+        <Surface as="section" aria-label="Grade levels" className="flex min-w-0 flex-col gap-2 p-4 sm:gap-4 sm:p-5 lg:h-full">
           <h2 className="pt-1 text-sm font-medium text-muted-foreground">Grade levels</h2>
           <div className="flex flex-col gap-2">
-            <p className="text-4xl font-bold tabular-nums tracking-tight sm:text-[2.75rem]">
+            <p className="text-3xl font-bold tabular-nums tracking-tight sm:text-[2.75rem]">
               <CountUp value={stats.gradeLevels} />
             </p>
             <NoTrend />
           </div>
           <div className="glass-card rounded-xl border border-foreground/[0.08] p-2.5 dark:border-white/10">
-            <p className="px-1 pb-2 text-xs font-medium text-muted-foreground">Breakdown</p>
+            <p className="px-1 pb-2 text-xs font-medium text-muted-foreground max-sm:sr-only">Breakdown</p>
             <div className="grid grid-cols-3 gap-2">
               <GroupMiniCard accent label="Total learners" value={stats.totalLearners} icon={Users} />
               <GroupMiniCard label="Total advisers" value={stats.advisers} icon={UserRoundCheck} />
@@ -78,24 +79,29 @@ async function SchoolSectionStatGroupsBody({ schoolId }: { schoolId: string }) {
           </div>
         </Surface>
       </div>
-      <Surface as="section" aria-label="Learners by grade" className="flex min-w-0 flex-col gap-4 p-4 sm:p-5 lg:col-span-6">
-        <h2 className="pt-1 text-sm font-medium text-muted-foreground">Learners by grade</h2>
-        {rows.length === 0 ? (
-          <p className="py-10 text-center text-sm text-muted-foreground">Appears once the school adds sections.</p>
-        ) : (
-          <>
-            <SectionStackedBarChart rows={rows} seriesCount={seriesCount} height={208} />
-            <ul className="sr-only">
-              {stats.byGrade.map((g) => (
-                <li key={g.grade}>
-                  {g.label}: {n(g.total)} learners
-                  {g.sections.map((s) => `, ${s.name} ${n(s.count)}`).join("")}
-                </li>
-              ))}
-            </ul>
-            <p className="text-2xs text-muted-foreground">Each column is split by section. Hover or tap a part to see its section.</p>
-          </>
-        )}
+      <Surface as="section" aria-label="Learners by grade" className="flex min-w-0 flex-col gap-2 p-4 sm:gap-4 sm:p-5 lg:col-span-6">
+        <PhoneFold
+          label="Learners by grade"
+          className="flex flex-1 flex-col gap-2 sm:gap-4"
+          heading={<h2 className="pt-1 text-sm font-medium text-muted-foreground">Learners by grade</h2>}
+        >
+          {rows.length === 0 ? (
+            <p className="py-10 text-center text-sm text-muted-foreground">Appears once the school adds sections.</p>
+          ) : (
+            <>
+              <SectionStackedBarChart rows={rows} seriesCount={seriesCount} height={208} />
+              <ul className="sr-only">
+                {stats.byGrade.map((g) => (
+                  <li key={g.grade}>
+                    {g.label}: {n(g.total)} learners
+                    {g.sections.map((s) => `, ${s.name} ${n(s.count)}`).join("")}
+                  </li>
+                ))}
+              </ul>
+              <p className="text-2xs text-muted-foreground">Each column is split by section. Hover or tap a part to see its section.</p>
+            </>
+          )}
+        </PhoneFold>
       </Surface>
     </div>
   );

@@ -46,3 +46,20 @@ export function formatSchoolDateKey(value: Date | string | number): string {
 export function formatSchoolDate(value: Date | string | number): string {
   return dateFormat.format(new Date(value));
 }
+
+const historyDateFormat = new Intl.DateTimeFormat("en-PH", { timeZone: "UTC", dateStyle: "medium" });
+
+/** A date-only column (stored at UTC midnight) as "Nov 1, 2026", never shifted a day. */
+export function formatHistoryDate(value: Date): string {
+  return historyDateFormat.format(value);
+}
+
+const historyMonthFormat = new Intl.DateTimeFormat("en-PH", { timeZone: "UTC", month: "long", year: "numeric" });
+
+/**
+ * A reading level's period. The monthly sheet stores the 1st of its month
+ * ("November 2026"); older weekly rows store a Monday ("Week of Nov 3, 2026").
+ */
+export function formatHistoryPeriod(start: Date): string {
+  return start.getUTCDate() === 1 ? historyMonthFormat.format(start) : `Week of ${formatHistoryDate(start)}`;
+}

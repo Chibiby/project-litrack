@@ -27,6 +27,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { ExpandableStackedItem, StackedList } from "@/components/ui/responsive-table";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { triggerDownload } from "@/components/reports/trigger-download";
 import { TaskStatusCell } from "@/components/school-head/teacher-tasks/task-status-cell";
@@ -51,6 +52,25 @@ const BOARD_SORTS = [
   { value: "name", label: "Name (A–Z)" },
   { value: "most-pending", label: "Most pending tasks" },
 ] as const;
+
+/** A phone row's one line: what this teacher still owes, or that nothing is. */
+function TaskSummaryLine({
+  row,
+  kinds,
+}: {
+  row: TeacherTaskSummary["rows"][number];
+  kinds: readonly TeacherTaskKind[];
+}) {
+  const pending = kinds.filter((k) => row.pendingKinds.includes(k));
+  return pending.length === 0 ? (
+    <p className="mt-1 text-xs text-muted-foreground">Nothing pending</p>
+  ) : (
+    <p className="mt-1 text-xs text-warning-800 dark:text-warning-300">
+      <span className="font-semibold">{pending.length} pending:</span>{" "}
+      {pending.map((k) => TEACHER_TASK_LABELS[k]).join(", ")}
+    </p>
+  );
+}
 
 export function TeacherTasksBoard({
   summary,
@@ -287,9 +307,13 @@ export function TeacherTasksBoard({
                 </Table>
               </div>
 
-              <ul className="divide-y divide-border/60 xl:hidden" aria-label="Teachers and their tasks">
+              <div className="xl:hidden">
+              <StackedList aria-label="Teachers and their tasks">
                 {visibleRows.map((row) => (
-                  <li key={row.teacherId} className="flex flex-col gap-3 px-3 py-3 sm:px-4">
+                  <ExpandableStackedItem
+                    key={row.teacherId}
+                    label={row.name}
+                    summary={
                     <div className="min-w-0">
                       <p className="font-medium text-foreground">{row.name}</p>
                       {showAdvisory ? (
@@ -299,8 +323,11 @@ export function TeacherTasksBoard({
                             : "No advisory"}
                         </p>
                       ) : null}
+                      <TaskSummaryLine row={row} kinds={shownKinds} />
                     </div>
-                    <dl className="grid gap-3 sm:grid-cols-2">
+                    }
+                  >
+                    <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                       {shownKinds.map((k) => (
                         <div key={k} className="min-w-0">
                           <dt className="mb-1 text-xs font-medium text-foreground">
@@ -312,9 +339,10 @@ export function TeacherTasksBoard({
                         </div>
                       ))}
                     </dl>
-                  </li>
+                  </ExpandableStackedItem>
                 ))}
-              </ul>
+              </StackedList>
+              </div>
             </>
           )}
         </TableFloor>

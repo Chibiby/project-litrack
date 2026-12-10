@@ -106,7 +106,15 @@ function TermRatingSelect({
     >
       <SelectTrigger aria-label={ariaLabel} className="h-11 w-full min-w-[4.5rem] text-sm lg:h-9">
         <SelectValue>
-          {value ? KINDER_COMPETENCY_RATING_SHORT_LABELS[value] : "Not specified"}
+          {value ? (
+            KINDER_COMPETENCY_RATING_SHORT_LABELS[value]
+          ) : (
+            // The phone box is too narrow for the words, which cut to "Not…".
+            <>
+              <span className="max-lg:sr-only">Not specified</span>
+              <span aria-hidden className="text-muted-foreground lg:hidden">—</span>
+            </>
+          )}
         </SelectValue>
       </SelectTrigger>
       <SelectContent>

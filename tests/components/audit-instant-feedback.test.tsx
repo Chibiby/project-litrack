@@ -121,7 +121,7 @@ describe("School Head audit table — rows region busy state", () => {
     // whole document.
     const table = document.querySelector("table");
     expect(table).toBeTruthy();
-    expect(within(table as HTMLElement).getByText("TEACHER_REMOVED")).not.toBeNull();
+    expect(within(table as HTMLElement).getByText("Teacher removed")).not.toBeNull();
   });
 
   it("marks the rows region aria-busy while the pager's Next link is pending", async () => {

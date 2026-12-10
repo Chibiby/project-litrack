@@ -1,6 +1,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactElement } from "react";
+import { auditActionLabel } from "@/lib/audit-labels";
 
 /**
  * `/school-head/audit`'s below-`lg` stacked `<ul aria-label="Audit events">`
@@ -112,8 +113,8 @@ describe("School Head audit page — mobile list view", () => {
     expect(table).toBeTruthy();
 
     for (const log of FIXTURE_LOGS) {
-      expect(within(table).getByText(log.action)).not.toBeNull();
-      expect(within(list).getByText(log.action)).not.toBeNull();
+      expect(within(table).getByText(auditActionLabel(log.action))).not.toBeNull();
+      expect(within(list).getByText(auditActionLabel(log.action))).not.toBeNull();
       expect(within(list).getByText(log.resourceId as string)).not.toBeNull();
     }
 

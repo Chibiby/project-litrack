@@ -26,7 +26,7 @@ import { EmptyState } from "@/components/dashboard";
 import { NavPrefetcher } from "@/components/nav-prefetcher";
 import { getAralActionWarmHrefs } from "@/lib/nav/warm-hrefs";
 import { aralLearnerScope } from "@/lib/teachers/scope";
-import { toDateKey } from "@/lib/utils";
+import { formatHistoryPeriod } from "@/lib/format-datetime";
 import { ArrowLeft } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -76,7 +76,7 @@ export default async function ReadingLevelPage({
 
   const weeks = learner.readingLevels.map((r) => ({
     id: r.id,
-    week: toDateKey(r.weekStart),
+    week: formatHistoryPeriod(r.weekStart),
     english: r.englishProfile ? readingLabels[r.englishProfile] : null,
     filipino: r.filipinoProfile ? readingLabels[r.filipinoProfile] : null,
     word: r.wordRecognitionLevel
@@ -90,7 +90,7 @@ export default async function ReadingLevelPage({
   return (
     <AppShell framed
       title={`Reading Level — ${learner.fullName}`}
-      subtitle={`Weekly reading level history${isSuperAdmin && sp.schoolId ? " (Admin View)" : ""}`}
+      subtitle={`Reading level history${isSuperAdmin && sp.schoolId ? " (Admin View)" : ""}`}
       role={user.role}
       userName={user.fullName || `${user.firstName} ${user.lastName}`}
       isSuperAdminView={isSuperAdmin && !!sp.schoolId}
@@ -113,7 +113,7 @@ export default async function ReadingLevelPage({
             <div className="p-4">
               <EmptyState
                 title="No reading-level records yet"
-                description="Record weekly levels from the grade-wide reading level page."
+                description="Record levels from the grade-wide reading level page."
                 actionHref={gradeGridHref}
                 actionLabel="Open grade grid"
               />
@@ -124,7 +124,7 @@ export default async function ReadingLevelPage({
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Week of</TableHead>
+                      <TableHead>Period</TableHead>
                       <TableHead>English</TableHead>
                       <TableHead>Filipino</TableHead>
                       <TableHead>Word recognition</TableHead>
@@ -149,11 +149,11 @@ export default async function ReadingLevelPage({
                 </Table>
               }
               stacked={
-                <StackedList aria-label="Weekly reading levels">
+                <StackedList aria-label="Reading levels">
                   {weeks.map((w) => (
                     <StackedRow
                       key={w.id}
-                      title={`Week of ${w.week}`}
+                      title={w.week}
                       meta={
                         <>
                           <span>English: {w.english ?? "—"}</span>

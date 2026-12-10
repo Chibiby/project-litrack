@@ -1,4 +1,5 @@
 import { BadgeCheck, ClipboardCheck, FileWarning, ListTodo, Sparkles } from "lucide-react";
+import { PhoneFold } from "@/components/ui/phone-fold";
 import { SCHOOL_HEAD_ROUTES } from "@/lib/routes/school-head";
 import { getMonitoringCounts } from "@/lib/monitoring/load";
 import { getTeacherTaskSummary } from "@/lib/teacher-tasks/queries";
@@ -116,14 +117,14 @@ async function ComplianceStatGroupsBody({ schoolId }: { schoolId: string }) {
   return (
     <div className="grid min-w-0 gap-4 lg:grid-cols-10">
       <div className="min-w-0 lg:col-span-6">
-        <Surface as="section" aria-label="All tasks" className="flex min-w-0 flex-col gap-4 p-4 sm:p-5">
+        <Surface as="section" aria-label="All tasks" className="flex min-w-0 flex-col gap-2 p-4 sm:gap-4 sm:p-5">
           <h2 className="pt-1 text-sm font-medium text-muted-foreground">All tasks</h2>
           <div className="flex flex-col gap-2">
-            <p className="text-4xl font-bold tabular-nums tracking-tight sm:text-[2.75rem]">{stats.allTasks}</p>
+            <p className="text-3xl font-bold tabular-nums tracking-tight sm:text-[2.75rem]">{stats.allTasks}</p>
             <NoTrend />
           </div>
           <div className="glass-card rounded-xl border border-foreground/[0.08] p-2.5 dark:border-white/10">
-            <p className="px-1 pb-2 text-xs font-medium text-muted-foreground">Breakdown</p>
+            <p className="px-1 pb-2 text-xs font-medium text-muted-foreground max-sm:sr-only">Breakdown</p>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <GroupMiniCard accent label="Completed" value={stats.completed} icon={BadgeCheck} />
               <GroupMiniCard label="Pending tasks" value={stats.pending} icon={ListTodo} />
@@ -133,37 +134,42 @@ async function ComplianceStatGroupsBody({ schoolId }: { schoolId: string }) {
           </div>
         </Surface>
       </div>
-      <Surface as="section" aria-label="Pending tasks" className="flex min-w-0 flex-col gap-4 p-4 sm:p-5 lg:col-span-4">
-        <h2 className="pt-1 text-sm font-medium text-muted-foreground">Pending tasks</h2>
-        <div className="flex flex-1 flex-col items-center gap-5 sm:flex-row sm:justify-center lg:flex-col xl:flex-row">
-          <div className="relative shrink-0">
-            <DonutRing
-              data={
-                ringTotal > 0
-                  ? ring
-                  : [{ name: "None pending", value: 1, color: "hsl(var(--muted))" }]
-              }
-              size={176}
-            />
-            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-              <p className="text-3xl font-bold tabular-nums tracking-tight">{ringTotal}</p>
-              <p className="text-2xs text-muted-foreground">not done</p>
+      <Surface as="section" aria-label="Pending tasks" className="flex min-w-0 flex-col gap-2 p-4 sm:gap-4 sm:p-5 lg:col-span-4">
+        <PhoneFold
+          label="Pending tasks"
+          className="flex flex-1 flex-col gap-2 sm:gap-4"
+          heading={<h2 className="pt-1 text-sm font-medium text-muted-foreground">Pending tasks</h2>}
+        >
+          <div className="flex flex-1 flex-col items-center gap-5 sm:flex-row sm:justify-center lg:flex-col xl:flex-row">
+            <div className="relative shrink-0">
+              <DonutRing
+                data={
+                  ringTotal > 0
+                    ? ring
+                    : [{ name: "None pending", value: 1, color: "hsl(var(--muted))" }]
+                }
+                size={176}
+              />
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                <p className="text-3xl font-bold tabular-nums tracking-tight">{ringTotal}</p>
+                <p className="text-2xs text-muted-foreground">not done</p>
+              </div>
             </div>
+            <ul className="w-full min-w-0 space-y-2.5 sm:max-w-64">
+              {ring.map((e) => (
+                <li key={e.name} className="flex min-w-0 items-center gap-2.5">
+                  <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: e.color }} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-medium">{e.name}</p>
+                    <p className="text-2xs text-muted-foreground">Teachers not done</p>
+                  </div>
+                  <p className="text-sm font-semibold tabular-nums">{e.value}</p>
+                </li>
+              ))}
+            </ul>
           </div>
-          <ul className="w-full min-w-0 space-y-2.5 sm:max-w-64">
-            {ring.map((e) => (
-              <li key={e.name} className="flex min-w-0 items-center gap-2.5">
-                <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: e.color }} />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-medium">{e.name}</p>
-                  <p className="text-2xs text-muted-foreground">Teachers not done</p>
-                </div>
-                <p className="text-sm font-semibold tabular-nums">{e.value}</p>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <p className="text-2xs text-muted-foreground">Teachers behind on each task for the period checked.</p>
+          <p className="text-2xs text-muted-foreground">Teachers behind on each task for the period checked.</p>
+        </PhoneFold>
       </Surface>
     </div>
   );

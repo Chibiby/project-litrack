@@ -107,7 +107,7 @@ export default async function TermSubjectsPage({ searchParams }: PageProps) {
   return (
     <SectionPage view={view} superAdminTop={<SchoolSectionStatGroups schoolId={view.schoolId} />} superAdminCaption="editable — every change is audited">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <p className="min-w-0 flex-1 text-sm text-muted-foreground">
+        <p className="min-w-0 flex-1 basis-72 text-sm text-muted-foreground">
           Set which subjects appear on each grade&apos;s End of Terms sheet. Kindergarten uses the
           competency checklist instead.
         </p>

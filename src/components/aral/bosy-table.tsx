@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
 import { TableFloor } from "@/components/ui/table-floor";
 
 const HEAD_CLASS =
-  "whitespace-nowrap text-xs font-semibold uppercase tracking-wider text-muted-foreground";
+  "whitespace-normal px-3 text-xs font-semibold uppercase leading-tight tracking-wide text-muted-foreground";
 
 const TIER_CHIP: Record<BosyTier, string> = {
   tier1:
@@ -52,7 +52,7 @@ function LevelCell({ label, difficulties }: { label: string | null; difficulties
 
 /**
  * BOSY table: the reading levels recorded when each learner was enrolled.
- * Read-only — no Action column. Scrolls horizontally below the widest column set.
+ * Read-only — no Action column. Stacks until its box holds every column.
  */
 export function BosyTable({
   rows,
@@ -99,8 +99,9 @@ export function BosyTable({
             </div>
           ) : (
             <ResponsiveTable
+              breakpoint={900}
               table={
-              <Table className="min-w-[60rem]">
+              <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead numeric className={cn(HEAD_CLASS, "w-10")}>#</TableHead>
@@ -116,19 +117,19 @@ export function BosyTable({
                   {rows.map((r, i) => (
                     <TableRow key={r.id}>
                       <TableCell numeric className="text-muted-foreground">{rowNumber(i)}</TableCell>
-                      <TableCell className="max-w-72 font-medium">
+                      <TableCell className="min-w-40 font-medium">
                         {r.fullName}
                         {!r.isAralLearner ? (
                           <span className="ml-2 text-xs font-normal text-muted-foreground">(moved out)</span>
                         ) : null}
                       </TableCell>
-                      <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
+                      <TableCell className="text-sm text-muted-foreground">
                         {r.sectionName ? `${r.gradeLabel} - ${r.sectionName}` : r.gradeLabel}
                       </TableCell>
-                      <TableCell className="min-w-52">
+                      <TableCell className="min-w-32">
                         <LevelCell label={r.filipinoLabel} difficulties={r.filipinoDifficulties} />
                       </TableCell>
-                      <TableCell className="min-w-52">
+                      <TableCell className="min-w-32">
                         {r.readsEnglish ? (
                           <LevelCell label={r.englishLabel} difficulties={r.englishDifficulties} />
                         ) : (
@@ -163,6 +164,7 @@ export function BosyTable({
                         </span>
                       }
                       title={r.fullName}
+                      wrapTitle
                       state={
                         r.tier ? (
                           <Badge variant="outline" className={cn("whitespace-nowrap", TIER_CHIP[r.tier])}>

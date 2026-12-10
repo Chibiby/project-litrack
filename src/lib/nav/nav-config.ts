@@ -583,8 +583,19 @@ export interface Breadcrumb {
  */
 export function resolveBreadcrumb(pathname: string, groups: NavGroup[]): Breadcrumb {
   const items = navigable(flattenNavGroups(groups));
+  // Grade-scoped rows share one href when no grades are known (a breadcrumb
+  // has none), so the row that claims this path is asked first.
+  for (const group of groups) {
+    const owner = navigable(group.items).find((i) => i.alsoOwns?.test(pathname));
+    if (!owner) continue;
+    // A learner's history page sits under the grade's own page.
+    const href = /\/learners\/[^/]+\/(attendance|reading-level)/.test(pathname) ? pathname.replace(/\/learners\/[^/]+/, "") : owner.href;
+    return { group: group.label, item: { label: owner.label, href } };
+  }
   const activeHref = resolveActiveHref(pathname, items);
   if (!activeHref) return {};
+  // The ARAL Program picker is no menu row of its own.
+  if (activeHref === "/teacher/aral") return {};
   if (isRoleRootHref(activeHref) && pathname !== activeHref) return {};
   for (const group of groups) {
     const item = navigable(group.items).find((i) => i.href === activeHref);

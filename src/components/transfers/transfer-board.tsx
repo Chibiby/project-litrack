@@ -33,6 +33,7 @@ import type {
 import { PAGE_SIZE_PARAM, parsePageSize } from "@/lib/ui/list-view-prefs";
 import { callAction } from "@/lib/ui/call-action";
 import { ToastedError, toastFailure } from "@/lib/ui/toast-failure";
+import { useIsCompact } from "@/hooks/use-is-phone";
 import { cn } from "@/lib/utils";
 import { CandidateTable } from "./transfer-table";
 import { TransferTotalsCard } from "@/components/admin/management/summary-cards";
@@ -43,6 +44,8 @@ import { groupHistory, TransferHistoryPanel } from "./transfer-history-panel";
 /** Remembers rows per page, spacing and hidden columns for this list. */
 const TRANSFER_LIST = "admin-transfers";
 const DEFAULT_PAGE_SIZE = 50;
+/** Fifty stacked rows push the history below out of reach on a phone. */
+const COMPACT_PAGE_SIZE = 10;
 /** A kind to its `?kind=` value (TRANSFER_KIND_PARAMS reversed; that module is server-only). */
 const KIND_PARAM: Record<SchoolTransferKind, TransferKindParam> = {
   LEARNER: "learners",
@@ -121,7 +124,8 @@ function Board({
 
   const q = searchParams.get("q")?.trim() ?? "";
   const grade = searchParams.get("grade") ?? "";
-  const pageSize = parsePageSize(searchParams.get(PAGE_SIZE_PARAM) ?? undefined, DEFAULT_PAGE_SIZE);
+  const defaultPageSize = useIsCompact() ? COMPACT_PAGE_SIZE : DEFAULT_PAGE_SIZE;
+  const pageSize = parsePageSize(searchParams.get(PAGE_SIZE_PARAM) ?? undefined, defaultPageSize);
 
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [sendIds, setSendIds] = useState<string[] | null>(null);
@@ -281,7 +285,7 @@ function Board({
                   list={TRANSFER_LIST}
                   basePath={basePath}
                   columns={COLUMNS}
-                  defaultPageSize={DEFAULT_PAGE_SIZE}
+                  defaultPageSize={defaultPageSize}
                   noun={people}
                 />
               }

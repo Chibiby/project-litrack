@@ -21,6 +21,7 @@ import { EmptyState } from "@/components/dashboard";
 import { NavPrefetcher } from "@/components/nav-prefetcher";
 import { getAralActionWarmHrefs } from "@/lib/nav/warm-hrefs";
 import { aralLearnerScope } from "@/lib/teachers/scope";
+import { formatHistoryDate } from "@/lib/format-datetime";
 import { ArrowLeft } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -112,7 +113,7 @@ export default async function AttendancePage({
                 {attendances.map((a) => (
                   <TableRow key={a.id}>
                     <TableCell className="whitespace-nowrap tabular-nums">
-                      {a.date.toLocaleDateString()}
+                      {formatHistoryDate(a.date)}
                     </TableCell>
                     <TableCell>{ATTENDANCE_STATUS_LABELS[a.status]}</TableCell>
                     <TableCell className="max-w-80 text-xs text-muted-foreground">

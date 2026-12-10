@@ -29,6 +29,8 @@ export function shouldPlayChartIntro(): boolean {
     return false;
   return chartGate.shouldCount(window.location.pathname);
 }
+/** Longest an uncovered figure stays unseen while it waits to count up. */
+const MAX_WAIT_MS = 4000;
 /** Cards that come on screen within this window are ordered as one batch. */
 const BATCH_MS = 50;
 type Pending = { el: Element; run: () => void; timer: number };
@@ -343,7 +345,16 @@ export function CountUp({
     let cancelHold = () => undefined as void;
     let cancelStart = () => undefined as void;
     el.textContent = format(0);
+    // Unseen while it waits its turn: a resting "0" reads as the real figure.
+    if (!card) el.style.opacity = "0";
+    const showEnd = () => {
+      el.textContent = end;
+      el.style.opacity = "";
+    };
+    let waitTimer = 0;
     const run = () => {
+      window.clearTimeout(waitTimer);
+      el.style.opacity = "";
       const start = performance.now();
       const tick = (now: number) => {
         const n = countUpFrame(target, now - start, COUNT_UP_MS);
@@ -364,16 +375,29 @@ export function CountUp({
       };
     }
     cancelSeen = whenOnScreen(el, () => {
+      // Nothing covers the page yet the intro is still held up (a slow
+      // connection): show the figure rather than keep it waiting.
+      const giveUp = () => {
+        if (isPostLoginLoadingCover() || document.querySelector('[role="dialog"]')) {
+          waitTimer = window.setTimeout(giveUp, MAX_WAIT_MS);
+          return;
+        }
+        cancelHold();
+        cancelStart();
+        showEnd();
+      };
+      waitTimer = window.setTimeout(giveUp, MAX_WAIT_MS);
       cancelHold = afterIntroHold(() => {
         cancelStart = startInOrder(el, run);
       }, stage);
     });
     return () => {
+      window.clearTimeout(waitTimer);
       cancelSeen();
       cancelHold();
       cancelStart();
       cancelAnimationFrame(frame);
-      el.textContent = end;
+      showEnd();
     };
   }, [value, stage, card]);
 
