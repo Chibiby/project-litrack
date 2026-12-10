@@ -135,6 +135,19 @@ export type ReleaseWelcome = {
  */
 export const RELEASES: readonly Release[] = [
   {
+    version: "3.2.0",
+    date: "2026-12-10",
+    title: "Easier attendance and reading levels on phones",
+    announce: true,
+    fixes: [
+      "Weekly Attendance and Monthly Reading Level now fit your phone or tablet, with no more scrolling sideways.",
+      {
+        text: "The buttons above those lists are smaller, so you see your learners sooner. Sort, bulk actions and save are now icons.",
+        roles: ["TEACHER"],
+      },
+    ],
+  },
+  {
     version: "3.1.0",
     date: "2026-12-10",
     title: "Change ARAL tutors in bulk",
