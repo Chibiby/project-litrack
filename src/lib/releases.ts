@@ -135,6 +135,18 @@ export type ReleaseWelcome = {
  */
 export const RELEASES: readonly Release[] = [
   {
+    version: "3.3.0",
+    date: "2026-12-10",
+    title: "Subject Assignment, the LLC Report and no-adviser alerts",
+    announce: true,
+    fixes: [
+      "English and Filipino now have an LLC (Least Learned Competencies) Report, one for each section every term.",
+      { text: "School has a new Subject Assignment tab. Choose the teacher of each grade's English and Filipino, and see which sections have their LLC Report and End of Terms grades.", roles: ["SCHOOL_HEAD"] },
+      { text: "Sections that have learners but no adviser now show a count on School and on Grade and Section, and are marked yellow in the list. The yellow box about them is gone from the dashboard.", roles: ["SCHOOL_HEAD"] },
+      { text: "When your School Head assigns you English or Filipino, LLC Report appears in your side menu. List the competencies your learners found hardest and your planned help.", roles: ["TEACHER"] },
+    ],
+  },
+  {
     version: "3.2.2",
     date: "2026-12-10",
     title: "The logo's Santa hat sits straight",

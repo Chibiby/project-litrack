@@ -4,7 +4,9 @@ import { Layers, School, UserRoundCheck, Users } from "lucide-react";
 import { SCHOOL_HEAD_ROUTES } from "@/lib/routes/school-head";
 import { getSchoolSectionStats } from "@/lib/school-head/school-stats-load";
 import { toSectionStackRows, type SchoolStats } from "@/lib/school-head/school-stats";
+import { getAdviserlessSections } from "@/lib/teachers/adviserless";
 import type { TabNavItem } from "@/components/school-head/tab-nav";
+import { SectionTabNav } from "@/components/school-head/section-tab-nav";
 import { SchoolHeadHero } from "@/components/school-head/school-head-hero";
 import { Surface } from "@/components/ui/surface";
 import { CountUp } from "@/components/ui/count-up";
@@ -12,7 +14,7 @@ import { SectionStackedBarChart } from "@/components/dashboard/lazy-charts";
 import { GroupMiniCard, NoTrend, SummaryUnavailable } from "@/components/admin/management/summary-cards";
 
 /**
- * School (owner 2026-12-01): Grade and Section, School Year, End-of-Term
+ * School (owner 2026-12-01): Grade and Section, Subject Assignment, School Year, End-of-Term
  * Subjects and Kindergarten Checklist as tabs of one section under
  * Management. Each tab keeps its URL; the pages sit in the `(school-section)`
  * route group so they share one layout, which keeps the hero, stat groups and
@@ -20,10 +22,33 @@ import { GroupMiniCard, NoTrend, SummaryUnavailable } from "@/components/admin/m
  */
 export const SCHOOL_SECTION_TABS: TabNavItem[] = [
   { key: "grade-section", label: "Grade and Section", href: SCHOOL_HEAD_ROUTES.school },
+  { key: "subject-assignment", label: "Subject Assignment", href: SCHOOL_HEAD_ROUTES.subjectAssignment },
   { key: "school-year", label: "School Year", href: SCHOOL_HEAD_ROUTES.schoolYears },
   { key: "term-subjects", label: "End-of-Term Subjects", href: SCHOOL_HEAD_ROUTES.termSubjects },
   { key: "kinder-checklist", label: "Kindergarten Checklist", href: SCHOOL_HEAD_ROUTES.kinderChecklist },
 ];
+
+/**
+ * The tabs, with the sections that have learners but no adviser counted on
+ * Grade and Section (owner 2026-12-10). A count that fails to load shows none.
+ */
+export async function SchoolSectionTabs({ schoolId }: { schoolId: string }) {
+  const missing = await getAdviserlessSections(schoolId).then((s) => s.length, () => 0);
+  return (
+    <SectionTabNav
+      items={SCHOOL_SECTION_TABS.map((tab) =>
+        tab.key === "grade-section" && missing > 0
+          ? {
+              ...tab,
+              count: missing,
+              emphasizeCount: true,
+              countLabel: missing === 1 ? "section has no adviser" : "sections have no adviser",
+            }
+          : tab
+      )}
+    />
+  );
+}
 
 /** The section's hero, the same on every tab. */
 export function SchoolSectionHero() {

@@ -82,6 +82,8 @@ export const SCHOOL_HEAD_ROUTES = {
   announcements: "/school-head/announcements",
   /** End of Terms subject list per grade (sidebar item). */
   termSubjects: "/school-head/term-subjects",
+  /** Which teacher handles each grade's subject, and that subject's reports (School tab). */
+  subjectAssignment: "/school-head/subject-assignment",
   reports: "/school-head/reports",
   /** Read-only Kindergarten End-of-Term competency checklist, per learner. */
   kinderChecklist: "/school-head/terms-reports/kinder",

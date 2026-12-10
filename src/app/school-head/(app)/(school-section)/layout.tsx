@@ -1,6 +1,7 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import {
   SCHOOL_SECTION_TABS,
+  SchoolSectionTabs,
   SchoolSectionHero,
   SchoolSectionStatGroups,
 } from "@/components/school-head/school-section-frame";
@@ -23,7 +24,15 @@ export default async function SchoolSectionLayout({ children }: { children: Reac
     <SchoolHeadSectionLayout
       hero={<SchoolSectionHero />}
       top={schoolId ? <SchoolSectionStatGroups schoolId={schoolId} /> : null}
-      tabs={<SectionTabNav items={SCHOOL_SECTION_TABS} />}
+      tabs={
+        schoolId ? (
+          <Suspense fallback={<SectionTabNav items={SCHOOL_SECTION_TABS} />}>
+            <SchoolSectionTabs schoolId={schoolId} />
+          </Suspense>
+        ) : (
+          <SectionTabNav items={SCHOOL_SECTION_TABS} />
+        )
+      }
     >
       {children}
     </SchoolHeadSectionLayout>

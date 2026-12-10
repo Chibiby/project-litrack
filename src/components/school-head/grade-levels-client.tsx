@@ -8,7 +8,7 @@ import { GRADE_LEVEL_LABELS } from "@/lib/constants/enum-labels";
 import { GradeSectionsPanel } from "@/components/school-head/section-forms";
 import { archiveGradeLevel } from "@/lib/actions/school-head";
 import { runOptimistic, settleActionResult } from "@/lib/ui/optimistic";
-import { ChevronDown, Plus } from "lucide-react";
+import { ChevronDown, Plus, TriangleAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { SectionPeople } from "@/lib/school-head/section-people";
 import type { AdviserOption } from "@/components/school-head/section-people";
@@ -140,7 +140,7 @@ export function GradeLevelsClient({
   };
 
   const subRow =
-    "h-auto w-full justify-start gap-2 whitespace-normal rounded-none py-1.5 pl-6 pr-3 text-left text-sm font-normal transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
+    "h-auto lg:h-auto w-full justify-start gap-2 whitespace-normal rounded-none py-1.5 pl-6 pr-3 text-left text-sm font-normal transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
 
   if (rows.length === 0) return null;
 
@@ -157,6 +157,7 @@ export function GradeLevelsClient({
           const sectionsId = `${listId}-${row.type}`;
           const isAddPicked = picked?.row.type === row.type && picked.section === null;
           const sectionCount = grade?.sections.length ?? 0;
+          const missing = grade?.sections.filter(needsAdviser).length ?? 0;
           return (
             <li key={row.type}>
               <Button
@@ -165,7 +166,7 @@ export function GradeLevelsClient({
                 aria-expanded={isOpen}
                 aria-controls={sectionsId}
                 onClick={() => setOpenType(isOpen ? null : row.type)}
-                className="h-auto w-full justify-start gap-3 whitespace-normal rounded-none px-3 py-2.5 text-left font-normal transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                className="h-auto lg:h-auto w-full justify-start gap-3 whitespace-normal rounded-none px-3 py-2.5 text-left font-normal transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
               >
                 <span className="min-w-0 flex-1">
                   <span
@@ -183,6 +184,12 @@ export function GradeLevelsClient({
                         : `${sectionCount} ${sectionCount === 1 ? "section" : "sections"} · ${grade.learnerCount} learners`
                       : "Deactivated · no sections"}
                   </span>
+                  {missing > 0 ? (
+                    <span className="mt-0.5 flex items-center gap-1 text-xs font-medium text-warning-800 dark:text-warning-300">
+                      <TriangleAlert aria-hidden className="size-3.5 shrink-0" />
+                      {missing} {missing === 1 ? "section has" : "sections have"} no adviser
+                    </span>
+                  ) : null}
                 </span>
                 <ChevronDown
                   aria-hidden
@@ -203,6 +210,7 @@ export function GradeLevelsClient({
                 ) : null}
                 {grade?.sections.map((sec) => {
                   const isPicked = picked?.section?.id === sec.id;
+                  const noAdviser = needsAdviser(sec);
                   return (
                     <li key={sec.id}>
                       <Button
@@ -213,13 +221,28 @@ export function GradeLevelsClient({
                         onClick={() => choose({ type: row.type, sectionId: sec.id })}
                         className={cn(
                           subRow,
-                          isPicked
-                            ? "bg-primary/10 font-medium text-primary"
-                            : "text-foreground/90 hover:bg-muted/50"
+                          isPicked && "font-medium",
+                          // Yellow: it has learners but no adviser.
+                          noAdviser
+                            ? cn(
+                                "text-warning-950 hover:text-warning-950 dark:text-warning-100 dark:hover:text-warning-100",
+                                isPicked
+                                  ? "bg-warning-300 hover:bg-warning-300 dark:bg-warning-400/40"
+                                  : "bg-warning-100 hover:bg-warning-200 dark:bg-warning-400/15 dark:hover:bg-warning-400/25"
+                              )
+                            : isPicked
+                              ? "bg-primary/10 text-primary"
+                              : "text-foreground/90 hover:bg-muted/50"
                         )}
                       >
                         <span className="min-w-0 flex-1 truncate">{sec.name}</span>
-                        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                        <span
+                          className={cn(
+                            "shrink-0 text-xs tabular-nums",
+                            noAdviser ? "text-inherit" : "text-muted-foreground"
+                          )}
+                        >
+                          {noAdviser ? "No adviser · " : ""}
                           {sec.learnerCount} {sec.learnerCount === 1 ? "learner" : "learners"}
                         </span>
                       </Button>
@@ -273,6 +296,11 @@ export function GradeLevelsClient({
 type Pick = { type: string; sectionId: string | null };
 
 type Section = GradeLevelCard["sections"][number];
+
+/** A section with learners but no adviser, the same rule as `getAdviserlessSections`. */
+function needsAdviser(section: Section): boolean {
+  return section.learnerCount > 0 && section.people?.adviser === null;
+}
 
 type ResolvedPick = {
   row: GradeRow;

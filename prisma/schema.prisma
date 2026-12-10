@@ -592,6 +592,8 @@ model School {
   chatChannels            ChatChannel[]
   termWindowOverrides     TermWindowOverride[]
   termSubjects            TermSubject[]
+  subjectAssignments      SubjectAssignment[]
+  llcReports              LlcReport[]
   aralMosyDecisions       AralMosyDecision[]
   sectionTransferRequests SectionTransferRequest[]
   schoolTransfersOut      SchoolTransferRequest[]  @relation("SchoolTransferFrom")
@@ -679,6 +681,7 @@ model SchoolYear {
   enrollments             Enrollment[]
   termGrades              TermGrade[]
   termWindowOverrides     TermWindowOverride[]
+  llcReports              LlcReport[]
   kinderCompetencyRecords KinderCompetencyRecord[]
   aralMosyDecisions       AralMosyDecision[]
 
@@ -919,6 +922,8 @@ model User {
   schoolTransfersRequested   SchoolTransferRequest[]   @relation("SchoolTransferRequester")
   schoolTransfersDecided     SchoolTransferRequest[]   @relation("SchoolTransferDecider")
   teacherDailySnapshots      TeacherDailySnapshot[]
+  subjectAssignments         SubjectAssignment[]
+  llcReportsSubmitted        LlcReport[]
 
   @@index([schoolId, role, deletedAt])
   @@index([schoolId, approvalStatus])
@@ -1201,6 +1206,7 @@ model Section {
   teacherInvites TeacherInvite[]
   transfersFrom  SectionTransferRequest[] @relation("SectionTransferFrom")
   transfersTo    SectionTransferRequest[] @relation("SectionTransferTo")
+  llcReports     LlcReport[]
 
   /// One name per grade, case-insensitively and among live sections only, via
   /// the SQL-only partial functional index `Section_gradeLevelId_name_folded_key`.
@@ -1808,6 +1814,8 @@ model TermSubject {
   /// without trusting a second, separately-checkable `schoolId` column.
   gradeLevel GradeLevel  @relation(fields: [gradeLevelId, schoolId], references: [id, schoolId], onDelete: Cascade)
   termGrades TermGrade[]
+  assignment SubjectAssignment?
+  llcReports LlcReport[]
   // SQL-only partial unique, alongside the index above: one active name per
   // grade, case- and whitespace-insensitively —
   //   CREATE UNIQUE INDEX "TermSubject_grade_active_name_unique" ON
@@ -1826,6 +1834,56 @@ model TermSubject {
   /// Lookup side of the `School` cascade — deleting a school must find its
   /// subject rows without a sequential scan.
   @@index([schoolId])
+}
+
+/// The teacher who handles one grade's subject (School Head's Subject
+/// Assignment tab). One teacher per `TermSubject`; one teacher may hold many
+/// subjects across grades. Unassigning deletes the row.
+model SubjectAssignment {
+  id            String   @id @default(uuid())
+  schoolId      String
+  termSubjectId String   @unique
+  teacherId     String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  school      School      @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  termSubject TermSubject @relation(fields: [termSubjectId], references: [id], onDelete: Cascade)
+  teacher     User        @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId])
+  @@index([teacherId])
+}
+
+/// Least Learned Competencies report: one section, one subject, one term of
+/// one school year. Filed by the subject's assigned teacher and corrected by
+/// overwrite. `items` is an ordered array of
+/// `{ competency, correct, plan }` (`llc.schema.ts`).
+model LlcReport {
+  id            String     @id @default(uuid())
+  schoolId      String
+  schoolYearId  String
+  termSubjectId String
+  sectionId     String
+  term          TermPeriod
+  /// Learners who took the assessment; the denominator for each item.
+  tested        Int
+  items         Json
+  submittedById String?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  school      School      @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  schoolYear  SchoolYear  @relation(fields: [schoolYearId], references: [id], onDelete: Cascade)
+  termSubject TermSubject @relation(fields: [termSubjectId], references: [id], onDelete: Cascade)
+  section     Section     @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  submittedBy User?       @relation(fields: [submittedById], references: [id], onDelete: SetNull)
+
+  @@unique([schoolYearId, termSubjectId, sectionId, term])
+  @@index([schoolId, schoolYearId])
+  @@index([termSubjectId])
+  @@index([sectionId])
+  @@index([submittedById])
 }
 
 /// One learner's grade in one subject for one term of one school year.

@@ -111,6 +111,8 @@ export interface NavOptions {
    * all, so their reason takes precedence over a mode that only applies to one.
    */
   isFloating?: boolean;
+  /** The School Head assigned this teacher at least one subject: shows LLC Report. */
+  hasSubjects?: boolean;
   /**
    * Every section this teacher advises, grade derived from each. Still passed
    * by the shell, but the End of Terms Reports row no longer needs it: the v2
@@ -176,6 +178,9 @@ export const ARAL_MOSY_HREF = "/teacher/aral/mosy";
  * and sits directly above it in the Advisory group.
  */
 export const ARAL_BOSY_HREF = "/teacher/aral/bosy";
+
+/** Least Learned Competencies, filed by a subject's assigned teacher. */
+export const LLC_HREF = "/teacher/llc";
 
 /**
  * Where the "End of Terms Reports" row points: always `/teacher/terms-reports`.
@@ -301,14 +306,14 @@ export function getNavGroups(
             { id: "school-head-compliance", label: "Compliance", href: SCHOOL_HEAD_ROUTES.compliance, icon: ClipboardCheck },
             // Grade and Section, School Year, End-of-Term Subjects and
             // Kindergarten Checklist: one tabbed section (owner 2026-12-01).
-            // The first two share the `/school-head/school` prefix; the other
-            // two keep their old URLs, so `alsoOwns` claims them.
+            // School and School Year share the `/school-head/school` prefix; the
+            // others keep their old URLs, so `alsoOwns` claims them.
             {
               id: "school-head-school",
               label: "School",
               href: SCHOOL_HEAD_ROUTES.school,
               icon: School,
-              alsoOwns: /^\/school-head\/(term-subjects|terms-reports\/kinder)(\/|$)/,
+              alsoOwns: /^\/school-head\/(term-subjects|subject-assignment|terms-reports\/kinder)(\/|$)/,
             },
             // ARAL program joined Management (owner 2026-12-01); the old
             // one-row "School" group is gone.
@@ -415,6 +420,14 @@ export function getNavGroups(
             },
           ],
         },
+        ...(options.hasSubjects
+          ? [
+              {
+                label: "Subjects",
+                items: [{ id: "teacher-llc", label: "LLC Report", href: LLC_HREF, icon: ListOrdered }],
+              },
+            ]
+          : []),
         {
           label: "Analytics",
           items: [{ id: "teacher-reports", label: "Reports", href: "/teacher/reports", icon: FileBarChart }],

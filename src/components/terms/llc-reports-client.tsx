@@ -1,0 +1,367 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useFieldArray } from "react-hook-form";
+import { toast } from "sonner";
+import { CheckCircle2, Plus, Trash2 } from "lucide-react";
+import { AppForm, applyFieldErrors, useAppForm } from "@/components/forms/app-form";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Surface } from "@/components/ui/surface";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  UnsavedChangesDialog,
+  useUnsavedChangesPrompt,
+} from "@/components/unsaved-changes-dialog";
+import { LlcReportDetails } from "@/components/terms/llc-report-view";
+import { saveLlcReport } from "@/lib/actions/subject-assignment";
+import { MAX_LLC_ITEMS, llcKey, type LlcReportView } from "@/lib/terms/llc";
+import type { LlcTerm } from "@/lib/terms/llc-load";
+import { callAction } from "@/lib/ui/call-action";
+import { toastFailure } from "@/lib/ui/toast-failure";
+import { llcFormSchema } from "@/lib/validators/llc.schema";
+
+export type LlcSubject = {
+  id: string;
+  name: string;
+  gradeLabel: string;
+  sections: { id: string; name: string; learnerCount: number }[];
+  reports: Record<string, LlcReportView>;
+};
+
+type Target = {
+  subject: LlcSubject;
+  section: LlcSubject["sections"][number];
+  term: LlcTerm;
+  report: LlcReportView | null;
+};
+
+type FormValues = {
+  tested: string;
+  items: { competency: string; correct: string; plan: string }[];
+};
+
+const EMPTY_ITEM = { competency: "", correct: "", plan: "" };
+
+/** A subject teacher's LLC reports: one card per subject, a button per section and term. */
+export function LlcReportsClient({
+  subjects,
+  terms,
+  canEdit,
+}: {
+  subjects: LlcSubject[];
+  terms: LlcTerm[];
+  /** False outside the school year's active duration: filed reports can only be read. */
+  canEdit: boolean;
+}) {
+  const [target, setTarget] = useState<Target | null>(null);
+  const [dirty, setDirty] = useState(false);
+  const { guard, dialogProps } = useUnsavedChangesPrompt(dirty);
+  const close = () => {
+    setTarget(null);
+    setDirty(false);
+  };
+
+  return (
+    <div className="space-y-4">
+      {subjects.map((subject) => (
+        <Surface
+          key={subject.id}
+          as="section"
+          aria-label={`${subject.gradeLabel} ${subject.name}`}
+          className="rounded-2xl p-4"
+        >
+          <p className="text-xs font-medium text-muted-foreground">{subject.gradeLabel}</p>
+          <h2 className="mb-3 text-lg font-semibold">{subject.name}</h2>
+          {subject.sections.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{subject.gradeLabel} has no section yet.</p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="px-2">Section</TableHead>
+                  {terms.map((t) => (
+                    <TableHead key={t.term} className="px-2 text-center">
+                      <span className="sm:hidden">{t.label.replace(" Term", "")}</span>
+                      <span className="hidden sm:inline">{t.label}</span>
+                    </TableHead>
+                  ))}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {subject.sections.map((section) => (
+                  <TableRow key={section.id}>
+                    <TableCell
+                      className="max-w-[5.5rem] truncate px-2 font-medium sm:max-w-none"
+                      title={section.name}
+                    >
+                      {section.name}
+                    </TableCell>
+                    {terms.map((term) => (
+                      <TableCell key={term.term} className="px-1 text-center">
+                        <ReportCell
+                          name={`${term.label} LLC Report of ${section.name}`}
+                          filed={Boolean(subject.reports[llcKey(section.id, term.term)])}
+                          started={term.started}
+                          canEdit={canEdit}
+                          onOpen={() =>
+                            setTarget({
+                              subject,
+                              section,
+                              term,
+                              report: subject.reports[llcKey(section.id, term.term)] ?? null,
+                            })
+                          }
+                        />
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </Surface>
+      ))}
+
+      <Dialog
+        open={target !== null}
+        onOpenChange={(o) => {
+          if (!o) guard(close);
+        }}
+      >
+        <DialogContent className="max-h-[90dvh] w-[calc(100vw-1.5rem)] max-w-2xl overflow-y-auto p-4 sm:p-6">
+          {target ? (
+            <>
+              <DialogHeader>
+                <DialogTitle>{target.subject.name} LLC Report</DialogTitle>
+                <DialogDescription>
+                  {target.subject.gradeLabel} {target.section.name} · {target.term.label}
+                  {canEdit ? ". List the competencies your learners found hardest." : ""}
+                </DialogDescription>
+              </DialogHeader>
+              {canEdit ? (
+                <LlcForm target={target} onDirty={() => setDirty(true)} onSaved={close} />
+              ) : target.report ? (
+                <LlcReportDetails report={target.report} />
+              ) : null}
+            </>
+          ) : null}
+          <UnsavedChangesDialog {...dialogProps} />
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+function ReportCell({
+  name,
+  filed,
+  started,
+  canEdit,
+  onOpen,
+}: {
+  name: string;
+  filed: boolean;
+  started: boolean;
+  canEdit: boolean;
+  onOpen: () => void;
+}) {
+  if (filed) {
+    return (
+      <Button
+        type="button"
+        size="sm"
+        variant="ghost"
+        className="gap-1 px-2 text-success-700 dark:text-success-300"
+        aria-label={`${canEdit ? "Edit" : "View"} the ${name}`}
+        onClick={onOpen}
+      >
+        <CheckCircle2 aria-hidden className="size-4" />
+        {canEdit ? "Edit" : "View"}
+      </Button>
+    );
+  }
+  if (started && canEdit) {
+    return (
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        className="px-2"
+        aria-label={`Fill in the ${name}`}
+        onClick={onOpen}
+      >
+        Fill in
+      </Button>
+    );
+  }
+  return (
+    <span className="text-xs text-muted-foreground">{started ? "Not yet" : "Not started"}</span>
+  );
+}
+
+function LlcForm({
+  target,
+  onDirty,
+  onSaved,
+}: {
+  target: Target;
+  onDirty: () => void;
+  onSaved: () => void;
+}) {
+  const router = useRouter();
+  const { subject, section, term, report } = target;
+  const form = useAppForm<FormValues>({
+    schema: llcFormSchema,
+    defaultValues: report
+      ? {
+          tested: String(report.tested),
+          items: report.items.map((i) => ({ ...i, correct: String(i.correct) })),
+        }
+      : {
+          tested: section.learnerCount > 0 ? String(section.learnerCount) : "",
+          items: [EMPTY_ITEM],
+        },
+  });
+  const { fields, append, remove } = useFieldArray({ control: form.control, name: "items" });
+
+  const submit = async (values: FormValues) => {
+    const res = await callAction(() =>
+      saveLlcReport({ termSubjectId: subject.id, sectionId: section.id, term: term.term, ...values })
+    );
+    if (!res.ok) {
+      if (!applyFieldErrors(form, res)) toastFailure(res);
+      return;
+    }
+    toast.success(`${subject.name} LLC Report of ${section.name} submitted`);
+    onSaved();
+    router.refresh();
+  };
+
+  return (
+    <AppForm form={form} onSubmit={submit} className="space-y-4">
+      {/* Any typing makes closing ask first; adding or removing a row does too. */}
+      <div className="space-y-4" onInput={onDirty}>
+        <FormField
+          control={form.control}
+          name="tested"
+          render={({ field }) => (
+            <FormItem className="sm:max-w-[14rem]">
+              <FormLabel>Learners tested</FormLabel>
+              <FormControl>
+                <Input type="number" inputMode="numeric" min={1} {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <ol className="space-y-3">
+          {fields.map((row, i) => (
+            <li key={row.id} className="space-y-3 rounded-lg border border-border/60 p-3">
+              <div className="flex min-h-9 items-center justify-between gap-2">
+                <p className="text-sm font-semibold">Competency {i + 1}</p>
+                {fields.length > 1 ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    className="text-destructive"
+                    aria-label={`Remove competency ${i + 1}`}
+                    onClick={() => {
+                      remove(i);
+                      onDirty();
+                    }}
+                  >
+                    <Trash2 aria-hidden className="size-4" />
+                    Remove
+                  </Button>
+                ) : null}
+              </div>
+              <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem]">
+                <FormField
+                  control={form.control}
+                  name={`items.${i}.competency`}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Least learned competency</FormLabel>
+                      <FormControl>
+                        <Textarea rows={2} maxLength={500} {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name={`items.${i}.correct`}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Learners who got it</FormLabel>
+                      <FormControl>
+                        <Input type="number" inputMode="numeric" min={0} {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+              <FormField
+                control={form.control}
+                name={`items.${i}.plan`}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Planned help</FormLabel>
+                    <FormControl>
+                      <Textarea rows={2} maxLength={500} {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </li>
+          ))}
+        </ol>
+      </div>
+      <div className="flex flex-col gap-2 sm:flex-row sm:justify-between">
+        <Button
+          type="button"
+          variant="outline"
+          disabled={fields.length >= MAX_LLC_ITEMS}
+          onClick={() => {
+            append(EMPTY_ITEM);
+            onDirty();
+          }}
+        >
+          <Plus aria-hidden className="size-4" />
+          Add competency
+        </Button>
+        <Button type="submit" loading={form.formState.isSubmitting} loadingText="Submitting…">
+          {report ? "Save changes" : "Submit report"}
+        </Button>
+      </div>
+    </AppForm>
+  );
+}

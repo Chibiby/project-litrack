@@ -48,6 +48,7 @@ export default async function TeacherAppLayout({
   let roleLabel: string | undefined;
   let isAralVolunteer = false;
   let isFloating = false;
+  let hasSubjects = false;
   let advisoryPlacements: { sectionId: string; gradeLevelId: string }[] = [];
 
   // Layouts cannot read searchParams; super-admin school impersonation still
@@ -81,6 +82,7 @@ export default async function TeacherAppLayout({
       // Passed through to the nav. Defaults to empty, so a failed read leaves
       // the nav as it would be for a teacher with no advisory.
       advisoryPlacements = shell.advisoryPlacements;
+      hasSubjects = shell.hasSubjects;
       // A Non-DepEd ARAL Volunteer holds the TEACHER role but is not a teacher,
       // and the account menu is where they see themselves named. Left undefined
       // for everyone else — and if the read above failed, the default label
@@ -125,6 +127,7 @@ export default async function TeacherAppLayout({
         roleLabel={roleLabel}
         isAralVolunteer={isAralVolunteer}
         isFloating={isFloating}
+        hasSubjects={hasSubjects}
         advisoryPlacements={advisoryPlacements}
         aiEnabled={geminiConfigured()}
         schoolYearGate={loadHeaderSchoolYearGate(user)}

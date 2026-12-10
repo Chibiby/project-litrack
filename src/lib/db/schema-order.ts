@@ -143,6 +143,9 @@ export const SNAPSHOT_MODELS: SnapshotModel[] = [
   // to derived thirds, which is a different set of dates.
   { model: "TermWindowOverride", delegate: "termWindowOverride", operational: false },
 
+  // After TermSubject and User. Structural, like advisers: who teaches what.
+  { model: "SubjectAssignment", delegate: "subjectAssignment", operational: false },
+
   // Operational: learners and everything recorded about them.
   { model: "Learner", delegate: "learner", operational: true, schoolScope: bySchoolId },
   { model: "Enrollment", delegate: "enrollment", operational: true, schoolScope: bySchoolId },
@@ -165,6 +168,8 @@ export const SNAPSHOT_MODELS: SnapshotModel[] = [
     operational: true,
     schoolScope: byLearner,
   },
+  // After SchoolYear, TermSubject, Section and User, which it points at.
+  { model: "LlcReport", delegate: "llcReport", operational: true, schoolScope: bySchoolId },
   // After School, SchoolYear, User and Learner, which it points at.
   { model: "AralMosyDecision", delegate: "aralMosyDecision", operational: true, schoolScope: bySchoolId },
   // After School, Learner, User and Section, which it points at.

@@ -25,6 +25,10 @@ const getOpenTicketCountInScope = vi.fn();
 vi.mock("@/lib/district/notifications", () => ({
   getOpenTicketCountInScope: (...a: unknown[]) => getOpenTicketCountInScope(...a),
 }));
+const getAdviserlessSections = vi.fn();
+vi.mock("@/lib/teachers/adviserless", () => ({
+  getAdviserlessSections: (...a: unknown[]) => getAdviserlessSections(...a),
+}));
 
 const badges = await import("@/lib/nav/badges");
 
@@ -64,7 +68,8 @@ describe("getDistrictNavBadges", () => {
 });
 
 describe("getSchoolHeadNavBadges", () => {
-  it("counts incoming transfers, section-move requests and Compliance rows for that school", async () => {
+  it("counts incoming transfers, section-move requests, Compliance rows and adviserless sections for that school", async () => {
+    getAdviserlessSections.mockResolvedValue([{ id: "s1" }, { id: "s2" }]);
     countIncomingByKind.mockResolvedValue({ LEARNER: 2, TEACHER: 1, ARAL_VOLUNTEER: 0 });
     getMonitoringCounts.mockResolvedValue({
       teachers: 10,
@@ -83,12 +88,15 @@ describe("getSchoolHeadNavBadges", () => {
       "school-head-learners": 2,
       // Compliance (owner 2026-12-01): teachers behind on any task plus records to fix.
       "school-head-compliance": 10,
+      // School (owner 2026-12-10): sections with learners but no adviser.
+      "school-head-school": 2,
     });
   });
 
   it("still returns the counts that loaded when one source fails", async () => {
     countIncomingByKind.mockRejectedValue(new Error("pool"));
     getMonitoringCounts.mockRejectedValue(new Error("pool"));
+    getAdviserlessSections.mockRejectedValue(new Error("pool"));
     const result = await badges.getSchoolHeadNavBadges("school-1", { pendingTransferRequestCount: 1 }, "2026-11-24");
     expect(result).toEqual({ "school-head-learners": 1 });
   });

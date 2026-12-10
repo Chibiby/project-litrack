@@ -541,7 +541,7 @@ const getTeacherShellContextCached = cache(
         // hasAral counts ARAL learners in *this teacher's* care, so the ARAL nav
         // appears for a designated ARAL tutor and not for a teacher who merely
         // shares a grade with somebody else's ARAL learners.
-        const [grades, profile, advisorySections] = await Promise.all([
+        const [grades, profile, advisorySections, subjectCount] = await Promise.all([
           prisma.gradeLevel.findMany({
             where: teacherGradeFilter(opts),
             select: {
@@ -590,9 +590,19 @@ const getTeacherShellContextCached = cache(
                 select: { id: true, gradeLevelId: true },
                 orderBy: [{ gradeLevel: { type: "asc" } }, { name: "asc" }],
               }),
+          isSuperAdmin
+            ? Promise.resolve(0)
+            : prisma.subjectAssignment.count({
+                where: {
+                  teacherId,
+                  schoolId,
+                  termSubject: { deletedAt: null, gradeLevel: { deletedAt: null } },
+                },
+              }),
         ]);
 
         return {
+          hasSubjects: subjectCount > 0,
           grades: grades.map((g) => ({
             id: g.id,
             type: g.type,
@@ -611,7 +621,7 @@ const getTeacherShellContextCached = cache(
       },
       {
         keyParts: [
-          "teacher-shell-context-v7",
+          "teacher-shell-context-v8",
           schoolId,
           teacherId,
           String(isSuperAdmin),

@@ -7,6 +7,7 @@ import { teacherDashboard } from "@/lib/cache/tags";
 import { getOpenTicketCountInScope } from "@/lib/district/notifications";
 import { getMonitoringCounts } from "@/lib/monitoring/load";
 import type { NavBadges } from "@/lib/nav/nav-config";
+import { getAdviserlessSections } from "@/lib/teachers/adviserless";
 import { aralLearnerScope } from "@/lib/teachers/scope";
 import { countIncomingByKind } from "@/lib/transfers/queries";
 
@@ -75,9 +76,10 @@ export async function getSchoolHeadNavBadges(
   metrics: { pendingTransferRequestCount: number } | undefined,
   todayKey: string
 ): Promise<NavBadges> {
-  const [incoming, monitoring] = await Promise.allSettled([
+  const [incoming, monitoring, adviserless] = await Promise.allSettled([
     countIncomingByKind(schoolId),
     getMonitoringCounts(schoolId, todayKey),
+    getAdviserlessSections(schoolId),
   ]);
   const badges: NavBadges = {};
   if (incoming.status === "fulfilled") {
@@ -89,6 +91,10 @@ export async function getSchoolHeadNavBadges(
     const m = monitoring.value;
     // Teachers behind on any task (ARAL tutors included) plus records to fix.
     badges["school-head-compliance"] = m.teachersWithPending + m.discrepancyTotal;
+  }
+  // Sections with learners but no adviser, set on Grade and Section (owner 2026-12-10).
+  if (adviserless.status === "fulfilled") {
+    badges["school-head-school"] = adviserless.value.length;
   }
   return badges;
 }

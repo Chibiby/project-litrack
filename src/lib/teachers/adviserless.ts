@@ -17,8 +17,7 @@ export type AdviserlessSection = {
  * section (e.g. dropping to `FLOATING`, or a cap reduction).
  *
  * Tenant-scoped by `schoolId` in the `where`. Soft-delete safe: the section
- * itself must be live (`deletedAt: null`), and `learners: { some: { deletedAt:
- * null } }` means a section whose only learners are archived is not reported —
+ * itself must be live (`deletedAt: null`), and the learner filter means a section whose only learners are archived is not reported —
  * it has no live learners to lose an adviser over.
  *
  * Cached under the `schoolDashboard(schoolId)` tag, which every advisory
@@ -34,13 +33,13 @@ export async function getAdviserlessSections(
           schoolId,
           deletedAt: null,
           adviserId: null,
-          learners: { some: { deletedAt: null } },
+          learners: { some: { deletedAt: null, archivedAt: null } },
         },
         select: {
           id: true,
           name: true,
           gradeLevel: { select: { type: true } },
-          _count: { select: { learners: { where: { deletedAt: null } } } },
+          _count: { select: { learners: { where: { deletedAt: null, archivedAt: null } } } },
         },
         orderBy: [{ gradeLevel: { type: "asc" } }, { name: "asc" }],
       });
@@ -52,7 +51,7 @@ export async function getAdviserlessSections(
       }));
     },
     {
-      keyParts: ["adviserless-sections-v1", schoolId],
+      keyParts: ["adviserless-sections-v2", schoolId],
       tags: [schoolDashboard(schoolId)],
       profile: "aggregate",
     }

@@ -46,6 +46,8 @@ interface RoleShellProps {
    * `isAralVolunteer`.
    */
   isFloating?: boolean;
+  /** Teacher holds a subject; see `NavOptions.hasSubjects`. */
+  hasSubjects?: boolean;
   /**
    * Every advisory section this teacher holds, passed through to the nav; see
    * `NavOptions.advisoryPlacements`. The End of Terms Reports row no longer
@@ -111,6 +113,7 @@ export function RoleShell({
   roleLabel,
   isAralVolunteer,
   isFloating,
+  hasSubjects,
   advisoryPlacements,
   pendingTeacherCount,
   isDeveloperAdmin,
@@ -145,6 +148,7 @@ export function RoleShell({
             roleLabel={roleLabel}
             isAralVolunteer={isAralVolunteer}
             isFloating={isFloating}
+            hasSubjects={hasSubjects}
             advisoryPlacements={advisoryPlacements}
             pendingTeacherCount={pendingTeacherCount}
             isDeveloperAdmin={isDeveloperAdmin}
@@ -177,6 +181,7 @@ export function RoleShell({
               schoolYearGate={schoolYearGate}
               isAralVolunteer={isAralVolunteer}
               isFloating={isFloating}
+              hasSubjects={hasSubjects}
               isDeveloperAdmin={isDeveloperAdmin}
               advisoryPlacements={advisoryPlacements}
               expanded={expanded}

@@ -74,6 +74,8 @@ interface AppSidebarProps {
    * teacher" pill instead of a "DepEd only" one; see `NavOptions.isFloating`.
    */
   isFloating?: boolean;
+  /** See `NavOptions.hasSubjects`. */
+  hasSubjects?: boolean;
   /**
    * Every advisory section this teacher holds, passed through to the nav; see
    * `NavOptions.advisoryPlacements`. The End of Terms Reports row no longer
@@ -279,6 +281,7 @@ export function AppSidebar({
   roleLabel: roleLabelOverride,
   isAralVolunteer,
   isFloating,
+  hasSubjects,
   advisoryPlacements,
   pendingTeacherCount,
   isDeveloperAdmin,
@@ -295,13 +298,14 @@ export function AppSidebar({
         getNavGroups(role, grades ?? [], {
           isAralVolunteer,
           isFloating,
+          hasSubjects,
           advisoryPlacements,
           pendingTeacherCount,
           isDeveloperAdmin,
         }),
         navBadges
       ),
-    [role, grades, isAralVolunteer, isFloating, advisoryPlacements, pendingTeacherCount, isDeveloperAdmin, navBadges]
+    [role, grades, isAralVolunteer, isFloating, hasSubjects, advisoryPlacements, pendingTeacherCount, isDeveloperAdmin, navBadges]
   );
   const navItems = useMemo(() => flattenNavGroups(navGroups), [navGroups]);
   // `navPath`, not `pathname`: during a click the router has not committed yet

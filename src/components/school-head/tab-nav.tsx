@@ -23,6 +23,8 @@ export interface TabNavItem {
   href: string;
   /** Rendered as a trailing numeral. Omit where a count carries no meaning. */
   count?: number;
+  /** Says what the count is, for screen readers. */
+  countLabel?: string;
   /** Draws a non-zero count in the accent colour — for states awaiting action. */
   emphasizeCount?: boolean;
 }
@@ -85,6 +87,7 @@ export function TabNav({
                     )}
                   >
                     {item.count}
+                    {item.countLabel ? <span className="sr-only"> {item.countLabel}</span> : null}
                   </span>
                 ) : null}
               </Link>

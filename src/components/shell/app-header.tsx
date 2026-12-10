@@ -73,6 +73,7 @@ export function AppHeader({
   notifications,
   isAralVolunteer,
   isFloating,
+  hasSubjects,
   isDeveloperAdmin,
   advisoryPlacements,
   schoolYearGate,
@@ -106,6 +107,8 @@ export function AppHeader({
    * `NavOptions.isFloating`.
    */
   isFloating?: boolean;
+  /** See `NavOptions.hasSubjects`. */
+  hasSubjects?: boolean;
   /** Super Admin only — Developer Controls pages join the search; see `NavOptions.isDeveloperAdmin`. */
   isDeveloperAdmin?: boolean;
   /**
@@ -127,10 +130,11 @@ export function AppHeader({
       getNavGroups(role, grades ?? [], {
         isAralVolunteer,
         isFloating,
+        hasSubjects,
         advisoryPlacements,
         isDeveloperAdmin,
       }),
-    [role, grades, isAralVolunteer, isFloating, advisoryPlacements, isDeveloperAdmin]
+    [role, grades, isAralVolunteer, isFloating, hasSubjects, advisoryPlacements, isDeveloperAdmin]
   );
   // The pages the header search can jump to are exactly the rows this role's nav
   // renders — derived from it rather than listed again, so a nav item that is

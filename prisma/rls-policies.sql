@@ -109,6 +109,8 @@ ALTER TABLE "AuthVerification"     ENABLE ROW LEVEL SECURITY;
 -- (@relation("TeacherGrades")). It is not a `model`, so the "name every model" rule above
 -- never reaches it -- but it holds real teacher-to-grade assignments and Supabase grants
 -- anon privileges on it like any other public-schema table. Same silent hole, same fix.
+ALTER TABLE "SubjectAssignment"    ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "LlcReport"            ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "_TeacherGrades"       ENABLE ROW LEVEL SECURITY;
 
 -- Deny-all default for anon. (No policies = no rows visible to anon.)
