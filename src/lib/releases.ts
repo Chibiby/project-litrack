@@ -135,6 +135,30 @@ export type ReleaseWelcome = {
  */
 export const RELEASES: readonly Release[] = [
   {
+    version: "3.2.1",
+    date: "2026-12-10",
+    title: "Neater pages on phones and tablets",
+    announce: true,
+    fixes: [
+      "Pages are shorter on a phone. Summary cards are smaller and charts start folded, so your lists come first. Tap a chart's name to open it.",
+      "Tabs no longer look cut off on a phone. They fade at the edge, and you swipe to see the rest.",
+      "The assistant button now moves out of the way when you scroll down.",
+      "Big numbers no longer show 0 while the page is loading.",
+      {
+        text: "The MOSY and BOSY Reports fit a tablet with no sideways scrolling, and learner names show in full.",
+        roles: ["TEACHER"],
+      },
+      {
+        text: "The Kindergarten checklist opens one domain at a time on a phone.",
+        roles: ["TEACHER"],
+      },
+      {
+        text: "The Compliance list is much shorter on a phone, and Audit history now uses plain words.",
+        roles: ["SCHOOL_HEAD"],
+      },
+    ],
+  },
+  {
     version: "3.2.0",
     date: "2026-12-10",
     title: "Easier attendance and reading levels on phones",
