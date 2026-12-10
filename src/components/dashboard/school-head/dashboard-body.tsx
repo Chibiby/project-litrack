@@ -12,7 +12,6 @@ import {
 import { getSchoolHeadBento, type SchoolHeadBento } from "@/lib/dashboard/school-head-bento";
 import { getAuthSession } from "@/lib/auth/auth-session";
 import { countIncomingTransfers } from "@/lib/transfers/notify";
-import { AdviserlessSectionsNotice } from "@/components/school-head/adviserless-sections-notice";
 import type { SchoolHeadView } from "@/components/school-head/school-head-page";
 import { SchoolHeadGreetingHero } from "./greeting-hero";
 import { SchoolHeadNewDashboard } from "./new-dashboard";
@@ -228,7 +227,6 @@ export async function loadSchoolHeadDashboard({
           items={modalItems}
         />
       ) : null}
-      <AdviserlessSectionsNotice sections={data.adviserlessSections} />
 
       {!data.activeYear ? (
         <Callout title="No active school year">
