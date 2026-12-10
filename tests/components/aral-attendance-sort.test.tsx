@@ -94,7 +94,8 @@ function renderPanel() {
 /** The Learner column of every rendered row, top to bottom. */
 function rowNames(): string[] {
   return Array.from(document.querySelectorAll("tbody tr")).map(
-    (row) => row.querySelectorAll("td")[2]?.textContent?.trim() ?? ""
+    // The name only: the section also sits under it, for a narrow screen.
+    (row) => row.querySelectorAll("td")[2]?.firstChild?.textContent?.trim() ?? ""
   );
 }
 

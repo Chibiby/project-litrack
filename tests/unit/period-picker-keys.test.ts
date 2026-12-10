@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { MONTH_PICKER_HISTORY, monthPickerKeys } from "@/lib/month-range";
 import {
   formatWeekOption,
+  formatWeekShort,
   WEEK_PICKER_HISTORY,
   weekPickerKeys,
 } from "@/lib/week-range";
@@ -93,5 +94,15 @@ describe("monthPickerKeys", () => {
       "2026-09-01",
       "2026-08-01",
     ]);
+  });
+});
+
+describe("formatWeekShort", () => {
+  it("shows the week as month and day numbers only", () => {
+    expect(formatWeekShort("2026-12-07")).toBe("12/07-12/13");
+  });
+
+  it("crosses a month and a year", () => {
+    expect(formatWeekShort("2026-12-28")).toBe("12/28-01/03");
   });
 });

@@ -42,6 +42,7 @@ vi.mock("@/components/aral/aral-scope-select", () => ({
   AralAdvisoryFilter: () => null,
 }));
 vi.mock("@/components/aral/date-nav", () => ({
+  TOOLBAR_ICON_ONLY: "",
   AralDateNav: ({
     value,
     onNavigate,

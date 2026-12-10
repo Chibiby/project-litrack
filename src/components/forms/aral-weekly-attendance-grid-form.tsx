@@ -12,6 +12,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { ListChecks } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -36,6 +37,7 @@ import {
 } from "@/components/ui/table";
 import { addDays, formatLocalDateKey, parseLocalDateKey, schoolToday } from "@/lib/date-keys";
 import { saveAralWeeklyAttendance } from "@/lib/actions/attendance";
+import { cn } from "@/lib/utils";
 import { callAction } from "@/lib/ui/call-action";
 import { toastFailure } from "@/lib/ui/toast-failure";
 import { draftStorageKey, useGridDraft } from "@/lib/ui/use-grid-draft";
@@ -57,6 +59,7 @@ import {
   type WeeklyAttendanceGridExisting,
   type WeeklyAttendanceGridLearner,
 } from "@/components/forms/aral-weekly-attendance-grid-shared";
+import { TOOLBAR_ICON_ONLY } from "@/components/aral/date-nav";
 import { TableFloor } from "@/components/ui/table-floor";
 
 export type {
@@ -70,6 +73,14 @@ export type {
  * ship the same ICU locale data. A mismatch here would be a hydration error on
  * every column header.
  */
+/**
+ * Below 680px (measured on the grid) the table's parts become blocks and each
+ * row a ten-column grid; the cells carry their own spans. The same cells are a
+ * plain table above it, so there is one set of controls at every width.
+ */
+const STACKED_TABLE =
+  "block [&>tbody]:block [&>thead]:block [&_tbody_td]:h-auto @[680px]/grid:table @[680px]/grid:[&>tbody]:table-row-group @[680px]/grid:[&>thead]:table-header-group @[680px]/grid:[&_tbody_td]:h-12";
+
 const WEEKDAYS_SHORT = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 const WEEKDAYS_LONG = [
   "Sunday",
@@ -691,11 +702,13 @@ export const AralWeeklyAttendanceGridForm = forwardRef<
     <>
       {!readOnly ? <AutosaveStatusLine status={autosave.status} className="px-4 py-2" /> : null}
       <TableFloor>
-        <div className="overflow-x-auto">
-          <Table>
+        <div className="overflow-x-auto @container/grid">
+          {/* Narrower than 680px each learner is two lines: the name, then the
+              five days side by side. No sideways scroll at any width. */}
+          <Table className={STACKED_TABLE}>
             <TableHeader>
-              <TableRow>
-                <TableHead className="w-10">
+              <TableRow className="flex items-center px-4 @[680px]/grid:table-row">
+                <TableHead className="flex h-11 items-center gap-2 p-0 @[680px]/grid:table-cell @[680px]/grid:h-10 @[680px]/grid:w-10 @[680px]/grid:px-2">
                   <Checkbox
                     checked={
                       allSelected ? true : someSelected ? "indeterminate" : false
@@ -712,21 +725,22 @@ export const AralWeeklyAttendanceGridForm = forwardRef<
                       allSelected ? "Clear selection" : "Select all learners"
                     }
                   />
+                  <span aria-hidden className="@[680px]/grid:hidden">Select all</span>
                 </TableHead>
-                <TableHead className="w-10">#</TableHead>
-                <TableHead className="sticky left-0 z-20 min-w-[180px] bg-card">
+                <TableHead className="hidden w-10 px-2 @[680px]/grid:table-cell">#</TableHead>
+                <TableHead className="hidden px-2 @[680px]/grid:table-cell">
                   Learner
                 </TableHead>
-                {showSection && <TableHead>Section</TableHead>}
+                {showSection && <TableHead className="hidden px-2 @[900px]/grid:table-cell">Section</TableHead>}
                 {days.map((day) => (
-                  <TableHead key={day.key} className="min-w-[68px] text-center">
+                  <TableHead key={day.key} className="hidden px-1 text-center @[680px]/grid:table-cell @[680px]/grid:w-[68px] @[900px]/grid:w-auto">
                     <span className="block">{day.weekday}</span>
                     <span className="block font-normal normal-case tracking-normal text-muted-foreground">
                       {day.monthDay}
                     </span>
                   </TableHead>
                 ))}
-                <TableHead className="w-12 text-center">Actions</TableHead>
+                <TableHead className="hidden w-12 px-2 text-center @[680px]/grid:table-cell">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -825,8 +839,18 @@ export function BulkAttendanceActions({
           type="button"
           variant="outline"
           disabled={disabled}
-          className="h-11 lg:h-9"
+          title="Bulk Actions"
+          className={cn("relative", TOOLBAR_ICON_ONLY)}
         >
+          <ListChecks className="size-5 @[1180px]/nav:hidden" aria-hidden />
+          {selectedCount > 0 ? (
+            <span
+              aria-hidden
+              className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs font-semibold tabular-nums text-primary-foreground @[1180px]/nav:hidden"
+            >
+              {selectedCount}
+            </span>
+          ) : null}
           Bulk Actions
         </Button>
       </PopoverTrigger>

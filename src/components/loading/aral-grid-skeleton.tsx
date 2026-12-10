@@ -46,12 +46,9 @@ export type AralGridBanner = "items" | "progress" | "chips" | "none";
 /**
  * Which control bar sits above the grid.
  *
- * `week-nav` and `month-nav` are both `AralDateNav`, and both now open with a
- * square icon button and a period dropdown, but they are not the same row: the
- * weekly sheet puts the Filter popover in `actions` on the right, while the
- * monthly sheet keeps Filter on the left in `filter`, followed by its facet
- * selects. One shared variant drew the monthly row with wide labelled
- * navigation buttons it does not have.
+ * `week-nav` and `month-nav` are both `AralDateNav`: the period between two step
+ * arrows, then the scope picker and the action buttons. They differ only in how
+ * wide the period dropdown is.
  */
 export type AralGridHeader = "week-nav" | "month-nav" | "toolbar";
 
@@ -221,45 +218,30 @@ export function AralGridSkeleton({
       ) : null}
 
       <Card>
-        <div className={CARD_HEADER} data-slot="aral-grid-header">
-          {header === "week-nav" ? (
-            <>
-              {/* Period dropdown, then the two step buttons — a phone stacks
-                  them the way `AralDateNav` does, so nothing shifts on hydrate. */}
-              <div className="grid w-full grid-cols-2 gap-2 sm:contents">
-                <Skeleton className="h-11 w-full rounded-lg sm:w-9 lg:h-9" />
-                {/* `sm:order-none` because at `sm` the wrapper is `contents` and
-                    this becomes a flex item of the row, where `order-first`
-                    would jump it ahead of the step button. */}
-                <Skeleton className="order-first col-span-2 h-11 w-full rounded-lg sm:order-none sm:w-[21rem] lg:h-9" />
-                <Skeleton className="h-11 w-full rounded-lg sm:w-9 lg:h-9" />
+        <div
+          className={header === "toolbar" ? CARD_HEADER : "@container/nav border-b border-border/60"}
+          data-slot="aral-grid-header"
+        >
+          {header === "week-nav" || header === "month-nav" ? (
+            // The same rows, at the same container widths, as `AralDateNav`.
+            <div className="flex flex-wrap items-center gap-2 p-4 @[1180px]/nav:gap-3">
+              <div className="flex w-full min-w-0 items-center gap-2 @[560px]/nav:w-auto">
+                <Skeleton className="size-11 shrink-0 rounded-lg @[1180px]/nav:size-9" />
+                <Skeleton
+                  className={cn(
+                    "h-11 min-w-0 flex-1 rounded-lg @[560px]/nav:w-44 @[560px]/nav:flex-none @[1180px]/nav:h-9",
+                    header === "week-nav" ? "@[1180px]/nav:w-[21rem]" : "@[1180px]/nav:w-52"
+                  )}
+                />
+                <Skeleton className="size-11 shrink-0 rounded-lg @[1180px]/nav:size-9" />
               </div>
-              <div className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
-                <Skeleton className="h-11 w-[92px] rounded-lg lg:h-9" />
-                <Skeleton className="h-11 w-[130px] rounded-lg lg:h-9" />
-                <Skeleton className="h-11 w-[76px] rounded-lg lg:h-9" />
+              <div className="flex min-w-0 flex-1 items-center gap-2 @[1180px]/nav:gap-3">
+                <Skeleton className="h-11 min-w-0 flex-1 rounded-lg @[1180px]/nav:h-9 @[1180px]/nav:w-56 @[1180px]/nav:flex-none" />
+                <Skeleton className="size-11 shrink-0 rounded-lg @[1180px]/nav:h-9 @[1180px]/nav:w-40" />
+                <Skeleton className="size-11 shrink-0 rounded-lg @[1180px]/nav:ml-auto @[1180px]/nav:h-9 @[1180px]/nav:w-32" />
+                <Skeleton className="size-11 shrink-0 rounded-lg @[1180px]/nav:h-9 @[1180px]/nav:w-40" />
               </div>
-            </>
-          ) : null}
-
-          {header === "month-nav" ? (
-            <>
-              <div className="grid w-full grid-cols-2 gap-2 sm:contents">
-                <Skeleton className="h-11 w-full rounded-lg sm:w-9 lg:h-9" />
-                <Skeleton className="order-first col-span-2 h-11 w-full rounded-lg sm:order-none sm:w-[13rem] lg:h-9" />
-                <Skeleton className="h-11 w-full rounded-lg sm:w-9 lg:h-9" />
-              </div>
-              {/* Filter, then the Section and Gender facets; Section only when
-                  the grade has any. */}
-              <div className="grid w-full grid-cols-2 gap-2 sm:contents">
-                <Skeleton className="h-11 w-full rounded-lg sm:w-[92px] lg:h-9" />
-                <Skeleton className="h-11 w-full rounded-lg sm:w-[150px] lg:h-9" />
-                <Skeleton className="h-11 w-full rounded-lg sm:w-[150px] lg:h-9" />
-              </div>
-              <div className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto">
-                <Skeleton className="h-11 w-[92px] rounded-lg sm:w-[180px] lg:h-9" />
-              </div>
-            </>
+            </div>
           ) : null}
 
           {header === "toolbar" ? (
@@ -275,7 +257,7 @@ export function AralGridSkeleton({
         </div>
 
         <CardContent className="p-0">
-          <div className="overflow-x-auto" data-slot="aral-grid-table">
+          <div className="overflow-x-hidden" data-slot="aral-grid-table">
             <div className="min-w-full">
               {groupedHeader ? (
                 <div className="flex items-center gap-3 border-b border-border/60 px-4 py-3">

@@ -8,7 +8,7 @@ import {
   useTransition,
 } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Filter, Save } from "lucide-react";
+import { ArrowUpDown, Filter, Save } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -24,7 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { AralDateNav } from "@/components/aral/date-nav";
+import { AralDateNav, TOOLBAR_ICON_ONLY } from "@/components/aral/date-nav";
 import { AralGradeSelect } from "@/components/aral/aral-scope-select";
 import { type AralGradeOption } from "@/components/aral/aral-filter-popover";
 import {
@@ -445,7 +445,12 @@ export function AralMonthlyReadingLevelPanel({
     currentMonthKey(),
     MONTH_PICKER_HISTORY,
     pickerMonth
-  ).map((key) => ({ value: key, label: formatMonthLabel(key) }));
+  ).map((key) => ({
+    value: key,
+    label: formatMonthLabel(key),
+    // `2026-12-01` as `12/2026`, for a narrow toolbar.
+    shortLabel: `${key.slice(5, 7)}/${key.slice(0, 4)}`,
+  }));
 
   return (
     <>
@@ -490,7 +495,7 @@ export function AralMonthlyReadingLevelPanel({
                   month: pickerMonth,
                   gender: gender !== "all" ? gender : undefined,
                 }}
-                className="w-full sm:w-56"
+                className="min-w-0 flex-1 px-2.5 text-sm @[1180px]/nav:px-3 @[1180px]/nav:w-56 @[1180px]/nav:flex-none"
               />
               <Popover modal>
                   <PopoverTrigger asChild>
@@ -498,7 +503,8 @@ export function AralMonthlyReadingLevelPanel({
                       type="button"
                       variant="outline"
                       size="sm"
-                      className="h-11 md:hidden"
+                      title="Filter"
+                      className="relative size-11 shrink-0 gap-0 p-0 !text-[0px] @[1180px]/nav:hidden"
                       aria-label={
                         activeFilterCount > 0
                           ? `Filter by section and gender, ${activeFilterCount} active`
@@ -509,7 +515,7 @@ export function AralMonthlyReadingLevelPanel({
                       Filter
                       {activeFilterCount > 0 && (
                         <span
-                          className="ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs font-semibold text-primary-foreground"
+                          className="absolute -right-1.5 -top-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs font-semibold text-primary-foreground"
                           aria-hidden
                         >
                           {activeFilterCount}
@@ -521,14 +527,14 @@ export function AralMonthlyReadingLevelPanel({
                     {renderFilterFields(true)}
                   </PopoverContent>
               </Popover>
-              {/* One set of fields per breakpoint: inline from `md`, inside the
+              {/* One set of fields per width: inline on a wide toolbar, inside the
                   Filter popover below it. `hidden` removes this copy from the
                   accessibility tree on a phone. */}
-              <div className="hidden md:contents">{renderFilterFields(false)}</div>
+              <div className="hidden @[1180px]/nav:contents">{renderFilterFields(false)}</div>
               <FacetSelect
                 id="aral-reading-level-sort"
-                // Alone on its own row on a phone, so it takes the full width.
-                className="max-sm:col-span-2 max-sm:w-full"
+                // Icon only on a narrow toolbar.
+                compact
                 name="Sort by"
                 ariaLabel="Sort by"
                 value={sort}
@@ -547,7 +553,7 @@ export function AralMonthlyReadingLevelPanel({
           actions={
             canSave ? (
               <>
-              <UnsavedChangesBadge dirty={dirty} />
+              <UnsavedChangesBadge dirty={dirty} className="sr-only @[1180px]/nav:not-sr-only" />
               <Button
                 type="button"
                 size="sm"
@@ -555,7 +561,11 @@ export function AralMonthlyReadingLevelPanel({
                 disabled={busy}
                 loading={savePending}
                 loadingText="Saving…"
-                className="h-11 bg-aral-600 text-white hover:bg-aral-700 dark:bg-aral-500 dark:hover:bg-aral-400 lg:h-9"
+                title="Save reading levels"
+                className={cn(
+                  "bg-aral-600 text-white hover:bg-aral-700 dark:bg-aral-500 dark:hover:bg-aral-400",
+                  TOOLBAR_ICON_ONLY
+                )}
               >
                 <Save className="h-4 w-4" aria-hidden />
                 Save reading levels
@@ -633,10 +643,13 @@ function FacetSelect({
   id,
   ariaLabel,
   stacked,
+  compact,
   className,
 }: {
   /** Label above a full-width select (Filter popover) instead of the in-trigger caption. */
   stacked?: boolean;
+  /** Icon only while the toolbar is narrow. */
+  compact?: boolean;
   name: string;
   value: string;
   options: { value: string; label: string }[];
@@ -656,10 +669,17 @@ function FacetSelect({
         id={triggerId}
         className={cn(
           stacked ? "h-11 w-full" : "h-11 w-auto min-w-[8rem] gap-1.5 lg:h-9",
+          compact &&
+            cn(
+              TOOLBAR_ICON_ONLY,
+              "min-w-0 [&>svg:last-child]:hidden @[1180px]/nav:min-w-[8rem] @[1180px]/nav:justify-between @[1180px]/nav:[&>svg:last-child]:block"
+            ),
           className
         )}
+        title={compact ? name : undefined}
         aria-label={ariaLabel ?? `Filter by ${name.toLowerCase()}`}
       >
+        {compact ? <ArrowUpDown className="size-4 @[1180px]/nav:hidden" aria-hidden /> : null}
         {!stacked && <span className="text-muted-foreground">{name}</span>}
         <SelectValue />
       </SelectTrigger>

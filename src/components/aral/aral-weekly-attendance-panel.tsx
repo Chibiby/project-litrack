@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CalendarDays, Lock, Save } from "lucide-react";
+import { ArrowUpDown, CalendarDays, Lock, Save } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { AralDateNav } from "@/components/aral/date-nav";
+import { AralDateNav, TOOLBAR_ICON_ONLY } from "@/components/aral/date-nav";
 import {
   AralAdvisoryFilter,
   type AralAdvisoryGroup,
@@ -57,6 +57,7 @@ import {
   attendanceDeadline,
   formatLongDate,
   formatWeekOption,
+  formatWeekShort,
   WEEK_PICKER_HISTORY,
   weekPickerKeys,
 } from "@/lib/week-range";
@@ -353,7 +354,7 @@ export function AralWeeklyAttendancePanel({
     formatLocalDateKey(getMonday(schoolToday())),
     WEEK_PICKER_HISTORY,
     pickerWeek
-  ).map((key) => ({ value: key, label: formatWeekOption(key) }));
+  ).map((key) => ({ value: key, label: formatWeekOption(key), shortLabel: formatWeekShort(key) }));
 
   return (
     <>
@@ -462,7 +463,7 @@ export function AralWeeklyAttendancePanel({
                   pathForGrade={(id) => `/teacher/aral/${id}/attendance`}
                   preserveParams={{ week: pickerWeek }}
                   currentGradeId={isAllGrades ? undefined : gradeId}
-                  className="w-full max-sm:col-span-2 sm:w-56"
+                  className="min-w-0 flex-1 px-2.5 text-sm @[1180px]/nav:px-3 @[1180px]/nav:w-56 @[1180px]/nav:flex-none"
                 />
                 <Select
                   value={sort}
@@ -471,8 +472,13 @@ export function AralWeeklyAttendancePanel({
                   <SelectTrigger
                     id="aral-attendance-sort"
                     aria-label="Sort by"
-                    className="h-11 w-full gap-1.5 max-sm:col-span-2 sm:w-56 lg:h-9"
+                    title="Sort by"
+                    className={cn(
+                      TOOLBAR_ICON_ONLY,
+                      "[&>svg:last-child]:hidden @[1180px]/nav:w-56 @[1180px]/nav:justify-between @[1180px]/nav:[&>svg:last-child]:block"
+                    )}
                   >
+                    <ArrowUpDown className="size-4 @[1180px]/nav:hidden" aria-hidden />
                     <span className="text-muted-foreground">Sort by</span>
                     <SelectValue />
                   </SelectTrigger>
@@ -495,7 +501,7 @@ export function AralWeeklyAttendancePanel({
                     disabled={actionsLocked}
                     onApply={(action) => formRef.current?.applyBulk(action)}
                   />
-                  <UnsavedChangesBadge dirty={dirty} />
+                  <UnsavedChangesBadge dirty={dirty} className="sr-only @[1180px]/nav:not-sr-only" />
                   <Button
                     type="button"
                     size="sm"
@@ -503,7 +509,8 @@ export function AralWeeklyAttendancePanel({
                     disabled={actionsLocked}
                     loading={savePending}
                     loadingText="Saving…"
-                    className="h-11 lg:h-9"
+                    title="Save attendance"
+                    className={TOOLBAR_ICON_ONLY}
                   >
                     <Save className="h-4 w-4" aria-hidden />
                     Save attendance

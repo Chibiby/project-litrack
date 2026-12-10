@@ -56,7 +56,21 @@ type Props = {
   options?: DateNavOption[];
 };
 
-export type DateNavOption = { value: string; label: string };
+export type DateNavOption = {
+  value: string;
+  label: string;
+  /** What the closed dropdown shows where the toolbar is narrow, e.g. `12/07-12/13`. */
+  shortLabel?: string;
+};
+
+/**
+ * Where the toolbar is narrow (a phone, or a tablet beside the side menu), a
+ * button or dropdown becomes an icon-only 44px square. The text stays in the
+ * page at zero size, so it is still the control's accessible name; give the
+ * control a `title` too. Measured on the toolbar itself, not the screen.
+ */
+export const TOOLBAR_ICON_ONLY =
+  "size-11 shrink-0 justify-center gap-0 p-0 !text-[0px] @[1180px]/nav:h-9 @[1180px]/nav:w-auto @[1180px]/nav:gap-1.5 @[1180px]/nav:px-3 @[1180px]/nav:!text-sm";
 
 export function AralDateNav({
   value,
@@ -122,19 +136,29 @@ export function AralDateNav({
     />
   );
 
+  const shortLabel = options?.find((o) => o.value === value)?.shortLabel;
   const periodSelect = options != null && (
     <Select value={value} onValueChange={onNavigate}>
       <SelectTrigger
         aria-label={label}
         className={cn(
-          // Below `lg` it gets the whole row, at a 44px touch height. From `lg` up
-          // it holds a width the longest label fits, so the box does not resize
-          // as the teacher moves between periods.
-          "h-11 w-full gap-2 bg-background text-sm font-medium sm:w-auto xl:h-9",
-          snapToMonth ? "sm:min-w-52" : "sm:min-w-[21rem]"
+          // Narrow toolbar: it fills the space between the two arrows. Wide: it
+          // holds a width the longest label fits, so the box does not resize as
+          // the teacher moves between periods.
+          "h-11 min-w-0 flex-1 gap-2 bg-background text-sm font-medium @[560px]/nav:w-44 @[560px]/nav:flex-none @[1180px]/nav:h-9 @[1180px]/nav:w-auto",
+          snapToMonth ? "@[1180px]/nav:min-w-52" : "@[1180px]/nav:min-w-[21rem]"
         )}
       >
-        <SelectValue />
+        {shortLabel ? (
+          <div className="min-w-0 flex-1">
+            <span className="block text-center tabular-nums @[1180px]/nav:hidden">{shortLabel}</span>
+            <span className="hidden @[1180px]/nav:block">
+              <SelectValue />
+            </span>
+          </div>
+        ) : (
+          <SelectValue />
+        )}
       </SelectTrigger>
       <SelectContent className="max-h-[22rem]">
         <SelectGroup>
@@ -163,12 +187,9 @@ export function AralDateNav({
       </label>
     ));
 
-  // A bare chevron is a 36px target that says nothing about what it steps. Below
-  // `lg` (tablet and phone), where the buttons get their own row and there is
-  // width to spend, they carry their label at a 44px height; from `lg` up they
-  // collapse back to the icon-only square the desktop row was drawn around,
-  // unless `navLabels` asks for the text at every width.
-  const stepButtonClass = "h-11 w-full sm:w-auto xl:h-9";
+  // Arrow only, either side of the period, at every width: a 44px target on a
+  // narrow toolbar. `navLabels` asks for the text as well.
+  const stepButtonClass = "h-11 min-w-11 shrink-0 px-0 @[1180px]/nav:h-9 @[1180px]/nav:min-w-9 @[1180px]/nav:px-3";
 
   /** Whether the period sits between the step buttons (every current caller). */
   const leadsWithPrev = rangeLabel != null || options != null;
@@ -184,7 +205,7 @@ export function AralDateNav({
       onClick={() => onNavigate(prevValue)}
     >
       <ChevronLeft className="h-4 w-4" />
-      {navLabels ? prevLabel : <span className="sm:hidden">{prevLabel}</span>}
+      {navLabels ? prevLabel : null}
     </Button>
   );
 
@@ -198,52 +219,35 @@ export function AralDateNav({
       className={stepButtonClass}
       onClick={() => onNavigate(nextValue)}
     >
-      {navLabels ? nextLabel : <span className="sm:hidden">{nextLabel}</span>}
+      {navLabels ? nextLabel : null}
       <ChevronRight className="h-4 w-4" />
     </Button>
   );
 
   return (
-    <div
-      className="flex flex-wrap items-center gap-3 border-b border-border/60 p-4"
-      aria-busy={pending || undefined}
-    >
+    <div className="@container/nav border-b border-border/60">
       {/*
-        Three groups, and on a phone each owns a full row: the period, then the
-        filters, then the actions. `sm:contents` dissolves every wrapper from the
-        `sm` breakpoint up, so the desktop row is the same single line of flex
-        children it has always been — the wrappers exist only for the narrow
-        composition. Left as one wrapping row, a phone squeezed the period
-        dropdown to "Se…" to make space for a facet select beside it.
+        Narrow: the period on one row, the filters and actions on the next, all
+        on one row from 560px. Wide (1180px): the full labelled row. Both are
+        measured on this card, so a tablet beside the side menu counts as narrow.
       */}
-      <div className="grid w-full grid-cols-2 items-center gap-2 sm:contents">
-        {leadsWithPrev ? prevButton : null}
-        {/*
-          `order-first` lifts the period above the buttons on a phone without
-          moving it in the DOM, so the desktop row keeps its authored order once
-          the wrappers dissolve. `order` does not apply to a `display: contents`
-          box, so it costs the wide layout nothing.
-        */}
-        <div
-          className={cn("col-span-2 sm:contents", leadsWithPrev && "order-first")}
-        >
+      <div
+        className="flex flex-wrap items-center gap-2 p-4 @[1180px]/nav:gap-3"
+        aria-busy={pending || undefined}
+      >
+        <div className="flex w-full min-w-0 items-center gap-2 @[560px]/nav:w-auto">
+          {leadsWithPrev ? prevButton : null}
           {picker}
+          {leadsWithPrev ? null : prevButton}
+          {nextButton}
         </div>
-        {leadsWithPrev ? null : prevButton}
-        {nextButton}
+        <div className="flex min-w-0 flex-1 items-center gap-2 @[1180px]/nav:flex-wrap @[1180px]/nav:gap-3">
+          {filter}
+          {actions != null && (
+            <div className="ml-auto flex shrink-0 items-center gap-2">{actions}</div>
+          )}
+        </div>
       </div>
-      {filter != null && (
-        <div className="grid w-full grid-cols-2 gap-2 sm:contents">{filter}</div>
-      )}
-      {actions != null && (
-        // Two columns on a phone, matching the rows above, so Save is a real
-        // target rather than a 53px afterthought. Deliberately not full-bleed:
-        // the assistant button floats over the bottom-right of the viewport,
-        // and anything pinned to the right edge scrolls underneath it.
-        <div className="grid w-full grid-cols-2 items-center gap-2 sm:ml-auto sm:flex sm:w-auto sm:flex-nowrap">
-          {actions}
-        </div>
-      )}
     </div>
   );
 }

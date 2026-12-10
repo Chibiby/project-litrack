@@ -65,6 +65,15 @@ export function formatWeekOption(weekStartKey: string): string {
   return `Week of ${formatWeekRange(weekStartKey)}`;
 }
 
+/** `12/07-12/13` — the week as month/day numbers, for a narrow toolbar. */
+export function formatWeekShort(weekStartKey: string): string {
+  const monday = parseLocalDateKey(weekStartKey);
+  const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
+  const md = (d: Date) =>
+    `${String(d.getMonth() + 1).padStart(2, "0")}/${String(d.getDate()).padStart(2, "0")}`;
+  return `${md(monday)}-${md(sunday)}`;
+}
+
 /** Past weeks the week picker offers alongside the current one (about six months). */
 export const WEEK_PICKER_HISTORY = 26;
 

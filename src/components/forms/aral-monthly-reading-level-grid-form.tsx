@@ -110,6 +110,15 @@ const WORD_RECOGNITION_ORDER = [
 ];
 const READING_COMPREHENSION_ORDER = ["LEVEL_0", "LEVEL_1", "LEVEL_2", "LEVEL_3"];
 
+/**
+ * Below 760px (measured on the grid) the headings go and each row becomes a
+ * twelve-column grid; the same cells are a plain table above it.
+ */
+const STACKED_TABLE =
+  "block [&>tbody]:block [&>thead]:hidden [&_tbody_td]:h-auto @[760px]/grid:table @[760px]/grid:[&>tbody]:table-row-group @[760px]/grid:[&>thead]:table-header-group @[760px]/grid:[&_tbody_td]:h-12";
+const BAND_CELL =
+  "order-2 self-start px-0.5 pb-0 pt-1.5 @[760px]/grid:px-1 @[760px]/grid:py-2";
+
 type BandOption = { value: string; code: string; label: string; tone: string };
 
 /** One scale: ordered options, each carrying its code, full label, and tint. */
@@ -641,21 +650,28 @@ export const AralMonthlyReadingLevelGridForm = forwardRef<
     );
   }
 
+  // The second line of a phone row: three scales, or four with English.
+  const bandCell = cn(BAND_CELL, includesEnglish ? "col-span-3" : "col-span-4");
+
   function renderRow(learner: MonthlyReadingLevelGridLearner, rowNumber: number) {
     const row = rows[learner.id] ?? EMPTY_ROW;
     return (
-      <TableRow key={learner.id}>
-        <TableCell numeric className="text-sm text-muted-foreground">
+      <TableRow
+        key={learner.id}
+        className="grid grid-cols-12 items-center px-4 py-2 @[760px]/grid:table-row"
+      >
+        <TableCell numeric className="p-0 text-left text-sm text-muted-foreground @[760px]/grid:px-2 @[760px]/grid:py-2 @[760px]/grid:text-right">
           {rowNumber}
         </TableCell>
-        <TableCell className="sticky left-0 z-10 bg-card group-hover/row:bg-muted">
+        <TableCell className="col-span-7 min-w-0 p-0 @[760px]/grid:px-2 @[760px]/grid:py-2">
           <span className="flex items-center gap-2.5">
             <LearnerAvatar id={learner.id} fullName={learner.fullName} />
             <span className="font-medium">{learner.listingName}</span>
           </span>
         </TableCell>
         {includesEnglish ? (
-          <TableCell>
+          <TableCell className={bandCell}>
+            <BandLabel>English</BandLabel>
             <BandSelect
               options={bandWithLegacyValue(profileBand, row.englishProfile, gradeType)}
               value={row.englishProfile}
@@ -666,7 +682,8 @@ export const AralMonthlyReadingLevelGridForm = forwardRef<
             />
           </TableCell>
         ) : null}
-        <TableCell>
+        <TableCell className={bandCell}>
+          <BandLabel>Filipino</BandLabel>
           <BandSelect
             options={bandWithLegacyValue(profileBand, row.filipinoProfile, gradeType)}
             value={row.filipinoProfile}
@@ -676,7 +693,8 @@ export const AralMonthlyReadingLevelGridForm = forwardRef<
             onChange={(v) => setField(learner.id, "filipinoProfile", v)}
           />
         </TableCell>
-        <TableCell>
+        <TableCell className={bandCell}>
+          <BandLabel>Word</BandLabel>
           <BandSelect
             options={WORD_RECOGNITION_BAND}
             value={row.wordRecognitionLevel}
@@ -685,7 +703,8 @@ export const AralMonthlyReadingLevelGridForm = forwardRef<
             onChange={(v) => setField(learner.id, "wordRecognitionLevel", v)}
           />
         </TableCell>
-        <TableCell>
+        <TableCell className={bandCell}>
+          <BandLabel>Comp.</BandLabel>
           <BandSelect
             options={READING_COMPREHENSION_BAND}
             value={row.readingComprehensionLevel}
@@ -694,7 +713,7 @@ export const AralMonthlyReadingLevelGridForm = forwardRef<
             onChange={(v) => setField(learner.id, "readingComprehensionLevel", v)}
           />
         </TableCell>
-        <TableCell>
+        <TableCell className="order-1 col-span-2 p-0 text-center @[760px]/grid:px-2 @[760px]/grid:py-2">
           <RemarksCell
             value={row.notes}
             disabled={readOnly || pending}
@@ -702,7 +721,7 @@ export const AralMonthlyReadingLevelGridForm = forwardRef<
             onChange={(v) => setField(learner.id, "notes", v)}
           />
         </TableCell>
-        <TableCell>
+        <TableCell className="order-1 col-span-2 p-0 text-center @[760px]/grid:px-2 @[760px]/grid:py-2">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
@@ -740,18 +759,20 @@ export const AralMonthlyReadingLevelGridForm = forwardRef<
     <>
       {!readOnly ? <AutosaveStatusLine status={autosave.status} className="px-4 py-2" /> : null}
       <TableFloor>
-        <div className="overflow-x-auto">
-          <Table>
+        <div className="overflow-x-auto @container/grid">
+          {/* Narrower than 760px each learner is two lines: the name, then the
+              scales side by side, each under its own label. */}
+          <Table className={STACKED_TABLE}>
             <TableHeader>
               <TableRow>
-                <TableHead numeric className="w-10">#</TableHead>
-                <TableHead className="sticky left-0 z-20 min-w-[200px] bg-card">Learner</TableHead>
+                <TableHead numeric className="w-10 px-2">#</TableHead>
+                <TableHead className="px-2">Learner</TableHead>
                 {includesEnglish ? <ScaleHead title="English" sub="Reading Level" /> : null}
                 <ScaleHead title="Filipino" sub="Reading Level" />
                 <ScaleHead title="Word Recognition" sub="Level" />
                 <ScaleHead title="Reading Comprehension" sub="Level" />
-                <TableHead className="w-24 text-center">Remarks</TableHead>
-                <TableHead className="w-12 text-center">Actions</TableHead>
+                <TableHead className="w-16 px-2 text-center">Remarks</TableHead>
+                <TableHead className="w-12 px-2 text-center">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -790,9 +811,21 @@ export const AralMonthlyReadingLevelGridForm = forwardRef<
   );
 });
 
+/** Names the scale above its picker, where the column headings are not shown. */
+function BandLabel({ children }: { children: string }) {
+  return (
+    <span
+      aria-hidden
+      className="mb-1 block text-center text-2xs font-medium text-muted-foreground @[760px]/grid:hidden"
+    >
+      {children}
+    </span>
+  );
+}
+
 function ScaleHead({ title, sub }: { title: string; sub: string }) {
   return (
-    <TableHead className="min-w-[84px] text-center">
+    <TableHead className="whitespace-normal px-1 text-center leading-tight">
       <span className="block">{title}</span>
       <span className="block font-normal normal-case tracking-normal text-muted-foreground">
         {sub}

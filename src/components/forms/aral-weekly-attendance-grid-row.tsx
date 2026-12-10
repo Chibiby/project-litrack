@@ -56,6 +56,22 @@ export type AttendanceGridRowProps = {
   onClearRow: (learnerId: string) => void;
 };
 
+/** A day: a fifth of the second line on a phone, a plain column otherwise. */
+const DAY_CELL =
+  "order-2 col-span-2 px-0.5 pb-0 pt-1.5 text-center @[680px]/grid:px-1 @[680px]/grid:py-2";
+
+/** Names the day above its button, where the column headings are not shown. */
+function DayLabel({ day }: { day: Day }) {
+  return (
+    <span
+      aria-hidden
+      className="mb-1 block text-2xs font-medium text-muted-foreground @[680px]/grid:hidden"
+    >
+      {day.weekday} {day.monthDay.split(" ")[1]}
+    </span>
+  );
+}
+
 /**
  * One learner's row. Memoized so a `setCell` in the parent — which only
  * replaces its own learner's slice of `rows` — leaves every other row's props
@@ -75,8 +91,11 @@ function AttendanceGridRowImpl({
   onClearRow,
 }: AttendanceGridRowProps) {
   return (
-    <TableRow data-state={selected ? "selected" : undefined}>
-      <TableCell>
+    <TableRow
+      data-state={selected ? "selected" : undefined}
+      className="grid grid-cols-10 items-center px-4 py-2 @[680px]/grid:table-row"
+    >
+      <TableCell className="p-0 @[680px]/grid:px-2 @[680px]/grid:py-2">
         <Checkbox
           checked={selected}
           disabled={disabled}
@@ -86,19 +105,23 @@ function AttendanceGridRowImpl({
           aria-label={`Select ${learner.fullName}`}
         />
       </TableCell>
-      <TableCell className="text-sm text-muted-foreground tabular-nums">
+      <TableCell className="p-0 text-sm text-muted-foreground tabular-nums @[680px]/grid:px-2 @[680px]/grid:py-2">
         {index + 1}
       </TableCell>
       <TableCell
-        className={cn(
-          "sticky left-0 z-10 font-medium",
-          selected ? "bg-muted" : "bg-card group-hover/row:bg-muted"
-        )}
+        // What the phone row has left after the checkbox, the number and the
+        // clear button.
+        className="col-span-6 min-w-0 p-0 font-medium @[680px]/grid:px-2 @[680px]/grid:py-2"
       >
         {learner.listingName}
+        {showSection && learner.sectionName ? (
+          <span className="block text-xs font-normal text-muted-foreground @[900px]/grid:hidden">
+            {learner.sectionName}
+          </span>
+        ) : null}
       </TableCell>
       {showSection && (
-        <TableCell className="text-sm text-muted-foreground">
+        <TableCell className="hidden px-2 text-sm text-muted-foreground @[900px]/grid:table-cell">
           {learner.sectionName ?? "—"}
         </TableCell>
       )}
@@ -108,9 +131,10 @@ function AttendanceGridRowImpl({
         if (day.locked) {
           const stored = day.showsStoredMark && status !== "" ? STATUS_LABEL[status] : null;
           return (
-            <TableCell key={day.key} className="text-center">
+            <TableCell key={day.key} className={DAY_CELL}>
+              <DayLabel day={day} />
               <span
-                className="text-sm text-muted-foreground"
+                className="flex h-11 items-center justify-center text-sm text-muted-foreground @[680px]/grid:h-auto"
                 title={day.lockReason}
               >
                 {stored ? <span>{stored}</span> : <span aria-hidden>—</span>}
@@ -122,7 +146,8 @@ function AttendanceGridRowImpl({
           );
         }
         return (
-          <TableCell key={day.key}>
+          <TableCell key={day.key} className={DAY_CELL}>
+            <DayLabel day={day} />
             <AttendanceCellPicker
               status={status}
               note={note}
@@ -135,7 +160,7 @@ function AttendanceGridRowImpl({
           </TableCell>
         );
       })}
-      <TableCell className="text-center">
+      <TableCell className="order-1 col-span-2 p-0 text-right @[680px]/grid:px-2 @[680px]/grid:py-2">
         <TooltipProvider delayDuration={300}>
         <Tooltip>
           <TooltipTrigger asChild>
