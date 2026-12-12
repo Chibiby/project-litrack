@@ -4,7 +4,12 @@ import {
   type TeacherTrendCounts,
 } from "@/lib/dashboard/teacher-trend-shape";
 import { buildTeacherAttention, teacherTaskTally } from "@/lib/dashboard/teacher-attention";
-import type { TaskStatus, TeacherTaskKind, TeacherTaskRow } from "@/lib/teacher-tasks/types";
+import {
+  TEACHER_TASK_KINDS,
+  type TaskStatus,
+  type TeacherTaskKind,
+  type TeacherTaskRow,
+} from "@/lib/teacher-tasks/types";
 
 const base: TeacherTrendCounts = {
   learners: 40,
@@ -36,7 +41,7 @@ describe("teacherTrendChips", () => {
 });
 
 function row(states: Partial<Record<TeacherTaskKind, Partial<TaskStatus>>>): TeacherTaskRow {
-  const kinds: TeacherTaskKind[] = ["MOSY", "READING_LEVEL", "ATTENDANCE", "ARAL_PROFILING", "END_OF_TERM"];
+  const kinds: TeacherTaskKind[] = [...TEACHER_TASK_KINDS];
   const tasks = Object.fromEntries(
     kinds.map((kind) => [
       kind,
@@ -59,6 +64,7 @@ const hrefs = {
   ATTENDANCE: "/attendance",
   ARAL_PROFILING: "/profiling",
   END_OF_TERM: "/terms",
+  LLC: "/llc",
 };
 
 describe("buildTeacherAttention", () => {
@@ -71,7 +77,7 @@ describe("buildTeacherAttention", () => {
       }),
       hrefs,
     );
-    expect(items.map((i) => i.id)).toEqual(["READING_LEVEL", "ATTENDANCE", "MOSY", "ARAL_PROFILING"]);
+    expect(items.map((i) => i.id)).toEqual(["READING_LEVEL", "ATTENDANCE", "MOSY", "ARAL_PROFILING", "LLC"]);
     expect(items[0]).toMatchObject({ badge: "4 left", tone: "amber", href: "/reading", detail: "READING_LEVEL detail" });
     expect(items[1].badge).toBe("Not done");
     expect(items[2]).toMatchObject({ done: true, badge: null });
@@ -82,6 +88,6 @@ describe("teacherTaskTally", () => {
   it("counts done tasks over the tasks that apply", () => {
     expect(
       teacherTaskTally(row({ MOSY: { state: "PENDING" }, END_OF_TERM: { state: "NOT_APPLICABLE" } })),
-    ).toEqual({ done: 3, total: 4 });
+    ).toEqual({ done: 4, total: 5 });
   });
 });

@@ -172,6 +172,11 @@ export function revalidateTeacherDashboard(userId: string) {
   expireTag(tags.teacherDashboard(userId));
 }
 
+/** The School Head's Teacher Tasks monitor for one school (LLC reports, …). */
+export function revalidateSchoolTeacherTasks(schoolId: string) {
+  expireTag(tags.schoolTeacherTasks(schoolId));
+}
+
 /** Teacher sidebar shell (grade links + hasAral). */
 export function revalidateTeacherShell(userId: string) {
   expireTag(tags.teacherShell(userId));

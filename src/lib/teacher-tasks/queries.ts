@@ -11,6 +11,9 @@ import { teacherRosterScope, TEACHER_ROSTER_STATE } from "@/lib/teachers/roster"
 import { mosyLearnerScope } from "@/lib/teachers/scope";
 import { computeSheetStats } from "@/lib/terms/sheet-view";
 import { isKinderGradeType } from "@/lib/terms/kinder-competencies";
+import { isAssignableSubject, readLlcItems } from "@/lib/terms/llc";
+import { llcCompetencyList } from "@/lib/terms/llc-competencies";
+import { getTermWindows, type TermWindowOverrideInput } from "@/lib/terms/windows";
 import {
   adviserTaskDenial,
   buildTeacherTaskSummary,
@@ -19,6 +22,7 @@ import {
   resolveEndOfTermSections,
   resolveTeacherTaskPeriods,
 
+  type LlcTaskFacts,
   type TeacherTaskFacts,
 } from "@/lib/teacher-tasks/rules";
 import type { TeacherTaskRow, TeacherTaskSummary } from "@/lib/teacher-tasks/types";
@@ -69,6 +73,85 @@ function groupBy<T>(items: readonly T[], key: (item: T) => string | null): Map<s
 }
 
 /**
+ * LLC facts for every teacher at once, in two rounds: their English and
+ * Filipino subjects, then those grades' live sections, the term's percent
+ * reports and the feedback. Pairs owed are (subject, started term with a
+ * competency list) for grades that have sections.
+ */
+async function gatherLlcFacts(
+  schoolId: string,
+  todayKey: string,
+  activeYear: { id: string; startDate: Date; termWindowOverrides: TermWindowOverrideInput[] } | null,
+  teacherIds: string[]
+): Promise<Map<string, LlcTaskFacts>> {
+  const out = new Map<string, LlcTaskFacts>();
+  const assignments = await db.subjectAssignment.findMany({
+    where: {
+      schoolId,
+      teacherId: { in: teacherIds },
+      termSubject: { deletedAt: null, gradeLevel: { deletedAt: null } },
+    },
+    select: {
+      teacherId: true,
+      termSubject: {
+        select: { id: true, name: true, gradeLevelId: true, gradeLevel: { select: { type: true } } },
+      },
+    },
+  });
+  const held = assignments.filter((a) =>
+    isAssignableSubject(a.termSubject.gradeLevel.type, a.termSubject.name)
+  );
+  for (const id of teacherIds) out.set(id, { subjects: 0, owed: [] });
+  for (const a of held) out.get(a.teacherId)!.subjects += 1;
+  if (!activeYear || held.length === 0) return out;
+
+  const started = getTermWindows(activeYear.startDate, activeYear.termWindowOverrides).filter(
+    (w) => w.startKey <= todayKey
+  );
+  const pairs = held.flatMap((a) =>
+    started
+      .filter((w) => llcCompetencyList(a.termSubject.name, a.termSubject.gradeLevel.type, w.term))
+      .map((w) => ({ teacherId: a.teacherId, subject: a.termSubject, term: w.term, termLabel: w.label }))
+  );
+  if (pairs.length === 0) return out;
+
+  const subjectIds = [...new Set(pairs.map((p) => p.subject.id))];
+  const gradeIds = [...new Set(pairs.map((p) => p.subject.gradeLevelId))];
+  const [sections, reports, feedback] = await Promise.all([
+    db.section.findMany({
+      where: { schoolId, deletedAt: null, gradeLevelId: { in: gradeIds } },
+      select: { id: true, gradeLevelId: true },
+    }),
+    db.llcReport.findMany({
+      where: { schoolId, schoolYearId: activeYear.id, termSubjectId: { in: subjectIds } },
+      select: { termSubjectId: true, sectionId: true, term: true, items: true },
+    }),
+    db.llcFeedback.findMany({
+      where: { schoolId, schoolYearId: activeYear.id, termSubjectId: { in: subjectIds } },
+      select: { termSubjectId: true, term: true },
+    }),
+  ]);
+  const sectionsByGrade = groupBy(sections, (s) => s.gradeLevelId);
+  const filed = new Set(
+    reports
+      .filter((r) => readLlcItems(r.items) !== null)
+      .map((r) => `${r.termSubjectId}:${r.sectionId}:${r.term}`)
+  );
+  const fed = new Set(feedback.map((r) => `${r.termSubjectId}:${r.term}`));
+  for (const p of pairs) {
+    const grade = sectionsByGrade.get(p.subject.gradeLevelId) ?? [];
+    if (grade.length === 0) continue;
+    out.get(p.teacherId)!.owed.push({
+      termLabel: p.termLabel,
+      sections: grade.length,
+      filed: grade.filter((sec) => filed.has(`${p.subject.id}:${sec.id}:${p.term}`)).length,
+      feedback: fed.has(`${p.subject.id}:${p.term}`),
+    });
+  }
+  return out;
+}
+
+/**
  * The summary without `remindedToday` (every row `false`). JSON-safe, so it can
  * sit in the Data Cache. `teacherId` narrows the roster to one teacher — the
  * same queries, one id in each `in` list.
@@ -113,6 +196,8 @@ async function gatherTeacherTaskSummary(
   if (teachers.length === 0) return buildTeacherTaskSummary(periods, []);
 
   const teacherIds = teachers.map((t) => t.id);
+  // Independent of the rounds below; runs beside them.
+  const llcPromise = gatherLlcFacts(schoolId, todayKey, activeYear, teacherIds);
 
   // The tutor population, `aralLearnerScope` for every teacher at once.
   const tutoredWhere: Prisma.LearnerWhereInput = {
@@ -360,6 +445,7 @@ async function gatherTeacherTaskSummary(
   const scoresByLearner = groupBy(termScores, (s) => s.learnerId);
   const gradeTypeByGrade = new Map(sections.map((s) => [s.gradeLevelId, s.gradeType]));
 
+  const llcByTeacher = await llcPromise;
   const rows: TeacherTaskRow[] = teachers.map((t) => {
     const advisory = sectionsByTeacher.get(t.id) ?? [];
     const mine = tutoredByTeacher.get(t.id) ?? [];
@@ -401,6 +487,7 @@ async function gatherTeacherTaskSummary(
         learners: termStats.total,
         complete: termStats.complete,
       },
+      llc: llcByTeacher.get(t.id) ?? { subjects: 0, owed: [] },
     };
 
     const { tasks, pendingKinds } = classifyTeacherTasks(facts, { periods, holidayKeysByGrade });
@@ -443,7 +530,7 @@ export async function getTeacherTaskSummary(
   todayKey: string
 ): Promise<TeacherTaskSummary> {
   return cachedQuery(() => gatherTeacherTaskSummary(schoolId, todayKey), {
-    keyParts: ["teacher-tasks-v1", schoolId, todayKey],
+    keyParts: ["teacher-tasks-v2", schoolId, todayKey],
     // `schoolDashboard` too: activating a school year changes every period.
     tags: [schoolTeacherTasks(schoolId), schoolDashboard(schoolId)],
     revalidate: 60,

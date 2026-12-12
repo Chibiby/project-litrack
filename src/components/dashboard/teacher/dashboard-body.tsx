@@ -28,7 +28,7 @@ import { getTeacherBento, recordAndCompareTeacherTrend } from "@/lib/dashboard/t
 import { buildTeacherAttention, teacherTaskTally } from "@/lib/dashboard/teacher-attention";
 import { loadTeacherTaskSummaryFresh } from "@/lib/teacher-tasks/queries";
 import { formatLocalDateKey, schoolToday } from "@/lib/date-keys";
-import { ARAL_MOSY_HREF, termsReportsHref } from "@/lib/nav/nav-config";
+import { ARAL_MOSY_HREF, LLC_HREF, termsReportsHref } from "@/lib/nav/nav-config";
 import { SchoolHeadGreetingHero } from "@/components/dashboard/school-head/greeting-hero";
 import {
   aralAttendanceHref,
@@ -239,6 +239,7 @@ export async function TeacherDashboardBody({
           ATTENDANCE: attendanceHref,
           ARAL_PROFILING: aralProfilingHref(),
           END_OF_TERM: termsReportsHref(),
+          LLC: LLC_HREF,
         })
       : tasks;
     return (

@@ -135,6 +135,20 @@ export type ReleaseWelcome = {
  */
 export const RELEASES: readonly Release[] = [
   {
+    version: "3.7.0",
+    date: "2026-12-12",
+    title: "LLC Report by percent, with feedback",
+    announce: true,
+    fixes: [
+      "Every teacher now sees LLC in the side menu. It opens for teachers assigned English or Filipino.",
+      { text: "The LLC Report now asks, for each competency, what percent of learners did not master it. Drag the slider or click the number to type it. Leave it at 0% when every learner mastered it.", roles: ["TEACHER"] },
+      { text: "After the last section, a short feedback finishes the term: the hardest competencies, and the practices you used to resolve them, 10 to 100 words each.", roles: ["TEACHER"] },
+      { text: "What you enter is kept on this device until you submit, so a refresh or a lost connection does not lose it.", roles: ["TEACHER"] },
+      { text: "Unfinished LLC Reports now show in Needs your attention.", roles: ["TEACHER"] },
+      { text: "Compliance now has an LLC Report column, and Subject Assignment shows each teacher's percents and feedback.", roles: ["SCHOOL_HEAD"] },
+    ],
+  },
+  {
     version: "3.6.0",
     date: "2026-12-12",
     title: "LLC Report: tick the competencies",

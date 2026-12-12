@@ -14,8 +14,9 @@ import { EmptyState } from "@/components/dashboard/empty-state";
 import { ListCardSkeleton } from "@/components/loading";
 import { isAralVolunteerDesignation } from "@/lib/teachers/scope";
 import { isKinderGradeType } from "@/lib/terms/kinder-competencies";
-import { isAssignableSubject } from "@/lib/terms/llc";
-import { countTermGrades, loadLlcReports, loadLlcYear } from "@/lib/terms/llc-load";
+import { isAssignableSubject, llcFeedbackKey } from "@/lib/terms/llc";
+import { TERM_PERIODS } from "@/lib/terms/windows";
+import { countTermGrades, loadLlcFeedback, loadLlcReports, loadLlcYear } from "@/lib/terms/llc-load";
 import { orderSheetSubjects } from "@/lib/terms/subjects";
 import { getSheetSubjects } from "@/lib/terms/subjects-db";
 
@@ -112,7 +113,11 @@ async function SubjectAssignmentBody({
         )
       : [],
   };
-  const [llc, graded] = await Promise.all([loadLlcReports(scope), countTermGrades(scope)]);
+  const [llc, graded, feedback] = await Promise.all([
+    loadLlcReports(scope),
+    countTermGrades(scope),
+    loadLlcFeedback(scope),
+  ]);
 
   const grades: SubjectGrade[] = withSubjects.map((g) => ({
     type: g.type,
@@ -130,6 +135,12 @@ async function SubjectAssignmentBody({
         locked: !isAssignableSubject(g.type, s.name),
         teacher: teacher ? { id: teacher.id, name: personName(teacher) } : null,
         llc: llc.get(s.id) ?? {},
+        feedback: Object.fromEntries(
+          TERM_PERIODS.flatMap((t) => {
+            const v = feedback[llcFeedbackKey(s.id, t)];
+            return v ? [[t, v]] : [];
+          })
+        ),
         graded: graded.get(s.id) ?? {},
       };
     }),

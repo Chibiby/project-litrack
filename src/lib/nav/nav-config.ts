@@ -394,9 +394,22 @@ export function getNavGroups(
               icon: ClipboardCheck,
               ...(classLock ? { unavailable: classLock } : {}),
             },
-            ...(options.hasSubjects
-              ? [{ id: "teacher-llc", label: "LLC", href: LLC_HREF, icon: ListOrdered }]
-              : []),
+            // Every teacher sees LLC (owner 2026-12-12); it opens only for one the
+            // School Head assigned English or Filipino.
+            {
+              id: "teacher-llc",
+              label: "LLC",
+              href: LLC_HREF,
+              icon: ListOrdered,
+              ...(options.hasSubjects
+                ? {}
+                : {
+                    unavailable: {
+                      pill: "Not assigned",
+                      reason: "for teachers assigned English or Filipino",
+                    },
+                  }),
+            },
             { id: "teacher-reports", label: "Export", href: "/teacher/reports", icon: Download },
           ],
         },

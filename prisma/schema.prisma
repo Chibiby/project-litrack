@@ -594,6 +594,7 @@ model School {
   termSubjects            TermSubject[]
   subjectAssignments      SubjectAssignment[]
   llcReports              LlcReport[]
+  llcFeedback             LlcFeedback[]
   aralMosyDecisions       AralMosyDecision[]
   sectionTransferRequests SectionTransferRequest[]
   schoolTransfersOut      SchoolTransferRequest[]  @relation("SchoolTransferFrom")
@@ -682,6 +683,7 @@ model SchoolYear {
   termGrades              TermGrade[]
   termWindowOverrides     TermWindowOverride[]
   llcReports              LlcReport[]
+  llcFeedback             LlcFeedback[]
   kinderCompetencyRecords KinderCompetencyRecord[]
   aralMosyDecisions       AralMosyDecision[]
 
@@ -924,6 +926,7 @@ model User {
   teacherDailySnapshots      TeacherDailySnapshot[]
   subjectAssignments         SubjectAssignment[]
   llcReportsSubmitted        LlcReport[]
+  llcFeedbackSubmitted       LlcFeedback[]
 
   @@index([schoolId, role, deletedAt])
   @@index([schoolId, approvalStatus])
@@ -1807,15 +1810,16 @@ model TermSubject {
   updatedAt    DateTime      @updatedAt
   deletedAt    DateTime?
 
-  school     School      @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  school      School             @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   /// Composite FK on `[gradeLevelId, schoolId] -> GradeLevel.[id, schoolId]`
   /// — see the `@@unique([id, schoolId])` note on `GradeLevel`. This is what
   /// keeps a subject row provably scoped to its own grade's own school
   /// without trusting a second, separately-checkable `schoolId` column.
-  gradeLevel GradeLevel  @relation(fields: [gradeLevelId, schoolId], references: [id, schoolId], onDelete: Cascade)
-  termGrades TermGrade[]
-  assignment SubjectAssignment?
-  llcReports LlcReport[]
+  gradeLevel  GradeLevel         @relation(fields: [gradeLevelId, schoolId], references: [id, schoolId], onDelete: Cascade)
+  termGrades  TermGrade[]
+  assignment  SubjectAssignment?
+  llcReports  LlcReport[]
+  llcFeedback LlcFeedback[]
   // SQL-only partial unique, alongside the index above: one active name per
   // grade, case- and whitespace-insensitively —
   //   CREATE UNIQUE INDEX "TermSubject_grade_active_name_unique" ON
@@ -1866,8 +1870,9 @@ model LlcReport {
   termSubjectId String
   sectionId     String
   term          TermPeriod
-  /// Learners who took the assessment; the denominator for each item.
-  tested        Int
+  /// Learners who took the assessment, for reports filed before 3.7.0
+  /// (items with `correct`). Null on percent reports (items with `percent`).
+  tested        Int?
   items         Json
   submittedById String?
   createdAt     DateTime   @default(now())
@@ -1883,6 +1888,32 @@ model LlcReport {
   @@index([schoolId, schoolYearId])
   @@index([termSubjectId])
   @@index([sectionId])
+  @@index([submittedById])
+}
+
+/// The teacher's closing feedback on one subject's LLC reports for one term:
+/// the hardest competencies, and the practices used to resolve them. Asked
+/// once every section of the subject has its report (owner 2026-12-12).
+model LlcFeedback {
+  id            String     @id @default(uuid())
+  schoolId      String
+  schoolYearId  String
+  termSubjectId String
+  term          TermPeriod
+  hardest       String
+  practices     String
+  submittedById String?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  school      School      @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  schoolYear  SchoolYear  @relation(fields: [schoolYearId], references: [id], onDelete: Cascade)
+  termSubject TermSubject @relation(fields: [termSubjectId], references: [id], onDelete: Cascade)
+  submittedBy User?       @relation(fields: [submittedById], references: [id], onDelete: SetNull)
+
+  @@unique([schoolYearId, termSubjectId, term])
+  @@index([schoolId, schoolYearId])
+  @@index([termSubjectId])
   @@index([submittedById])
 }
 

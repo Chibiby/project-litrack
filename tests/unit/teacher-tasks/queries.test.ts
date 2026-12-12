@@ -26,6 +26,8 @@ const GRADE = { id: "g4", type: "GRADE_4" };
 
 let calls: Call[];
 let teacherCount: number;
+/** English/Filipino subjects held, as `subjectAssignment.findMany` returns them. */
+let heldSubjects: { teacherId: string; termSubject: Record<string, unknown> }[];
 
 function teacherIds(): string[] {
   return Array.from({ length: teacherCount }, (_, i) => `t${i + 1}`);
@@ -59,6 +61,10 @@ const db = {
   },
   section: {
     findMany: vi.fn(async (args: Call["args"]) => {
+      if (args.where?.gradeLevelId) {
+        record("section:llc", args);
+        return [{ id: "sec-llc", gradeLevelId: "g1" }];
+      }
       record("section", args);
       const ids = args.where!.adviserId.in as string[];
       return ids.map((id) => ({
@@ -133,6 +139,24 @@ const db = {
       return [];
     }),
   },
+  subjectAssignment: {
+    findMany: vi.fn(async (args: Call["args"]) => {
+      record("subjectAssignment", args);
+      return heldSubjects;
+    }),
+  },
+  llcReport: {
+    findMany: vi.fn(async (args: Call["args"]) => {
+      record("llcReport", args);
+      return [];
+    }),
+  },
+  llcFeedback: {
+    findMany: vi.fn(async (args: Call["args"]) => {
+      record("llcFeedback", args);
+      return [];
+    }),
+  },
 };
 
 vi.mock("@/lib/prisma", () => ({ prismaFresh: db, prisma: db }));
@@ -153,6 +177,7 @@ const day = (y: number, m: number, d: number) => new Date(y, m - 1, d).getTime()
 beforeEach(() => {
   calls = [];
   teacherCount = 3;
+  heldSubjects = [];
   vi.clearAllMocks();
 });
 
@@ -167,6 +192,7 @@ describe("loadTeacherTaskSummaryFresh - tenancy", () => {
     expect(one("learner:mosy").args.where!.schoolId).toBe(SCHOOL);
     expect(one("learner:endOfTerm").args.where!.schoolId).toBe(SCHOOL);
     expect(one("termSubject").args.where!.schoolId).toBe(SCHOOL);
+    expect(one("subjectAssignment").args.where!.schoolId).toBe(SCHOOL);
     // Through the learner relation.
     expect(one("attendance").args.where!.learner.schoolId).toBe(SCHOOL);
     expect(one("termGrade").args.where!.learner.schoolId).toBe(SCHOOL);
@@ -337,5 +363,31 @@ describe("loadTeacherTaskSummaryFresh - no N+1", () => {
     expect(many).toBe(few);
     // And the 40 teachers travel in one `in` list, not one query each.
     expect(one("learner:tutored").args.where!.aralTeacherId.in).toHaveLength(40);
+  });
+});
+
+describe("loadTeacherTaskSummaryFresh - LLC", () => {
+  it("reads the held subject's sections, reports and feedback in this school and year only", async () => {
+    heldSubjects = [
+      {
+        teacherId: "t1",
+        termSubject: { id: "fil-1", name: "Filipino", gradeLevelId: "g1", gradeLevel: { type: "G1" } },
+      },
+    ];
+    const summary = await loadTeacherTaskSummaryFresh(SCHOOL, TODAY);
+    expect(one("subjectAssignment").args.where!.teacherId.in).toEqual(["t1", "t2", "t3"]);
+    expect(one("section:llc").args.where).toMatchObject({ schoolId: SCHOOL, deletedAt: null });
+    expect(one("llcReport").args.where).toMatchObject({ schoolId: SCHOOL, schoolYearId: "sy1" });
+    expect(one("llcFeedback").args.where).toMatchObject({ schoolId: SCHOOL, schoolYearId: "sy1" });
+    const t1 = summary.rows.find((r) => r.teacherId === "t1")!;
+    expect(t1.tasks.LLC).toMatchObject({ state: "PENDING", missing: 2, total: 2 });
+    const t2 = summary.rows.find((r) => r.teacherId === "t2")!;
+    expect(t2.tasks.LLC.state).toBe("NOT_APPLICABLE");
+  });
+
+  it("skips the LLC reads when nobody holds English or Filipino", async () => {
+    await loadTeacherTaskSummaryFresh(SCHOOL, TODAY);
+    expect(named("llcReport")).toHaveLength(0);
+    expect(named("section:llc")).toHaveLength(0);
   });
 });

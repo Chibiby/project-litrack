@@ -170,6 +170,8 @@ export const SNAPSHOT_MODELS: SnapshotModel[] = [
   },
   // After SchoolYear, TermSubject, Section and User, which it points at.
   { model: "LlcReport", delegate: "llcReport", operational: true, schoolScope: bySchoolId },
+  // After SchoolYear, TermSubject and User, which it points at.
+  { model: "LlcFeedback", delegate: "llcFeedback", operational: true, schoolScope: bySchoolId },
   // After School, SchoolYear, User and Learner, which it points at.
   { model: "AralMosyDecision", delegate: "aralMosyDecision", operational: true, schoolScope: bySchoolId },
   // After School, Learner, User and Section, which it points at.

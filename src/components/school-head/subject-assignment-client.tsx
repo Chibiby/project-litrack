@@ -13,7 +13,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { SearchableSelect, type SearchableOption } from "@/components/ui/searchable-select";
+import {
+  SearchableSelect,
+  type SearchableOption,
+} from "@/components/ui/searchable-select";
 import {
   Table,
   TableBody,
@@ -22,11 +25,19 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { LlcReportDetails } from "@/components/terms/llc-report-view";
+import {
+  LlcFeedbackDetails,
+  LlcReportDetails,
+} from "@/components/terms/llc-report-view";
 import { invalidateNavWarm } from "@/components/nav-prefetcher";
 import { assignSubjectTeacher } from "@/lib/actions/subject-assignment";
 import { GRADE_LEVEL_LABELS } from "@/lib/constants/enum-labels";
-import { llcKey, type LlcReportView } from "@/lib/terms/llc";
+import {
+  llcKey,
+  type LlcFeedbackView,
+  type LlcReportView,
+} from "@/lib/terms/llc";
+import { llcCompetencyList } from "@/lib/terms/llc-competencies";
 import type { LlcTerm } from "@/lib/terms/llc-load";
 import { callAction } from "@/lib/ui/call-action";
 import { toastFailure } from "@/lib/ui/toast-failure";
@@ -43,6 +54,8 @@ export type AssignableSubject = {
   teacher: SubjectTeacherOption | null;
   /** Keyed by `llcKey(sectionId, term)`. */
   llc: Record<string, LlcReportView>;
+  /** The teacher's closing feedback, keyed by term. */
+  feedback: Partial<Record<string, LlcFeedbackView>>;
   /** Learners with an End of Terms grade, same key. */
   graded: Record<string, number>;
 };
@@ -86,7 +99,8 @@ export function SubjectAssignmentClient({
     return null;
   };
   const picked =
-    findPick(pickedId) ?? findPick(first?.subjects.find((s) => !s.locked)?.id ?? null);
+    findPick(pickedId) ??
+    findPick(first?.subjects.find((s) => !s.locked)?.id ?? null);
 
   /** The open subjects each teacher already holds, for the picker's hints. */
   const held = new Map<string, string[]>();
@@ -103,7 +117,9 @@ export function SubjectAssignmentClient({
     // Below lg the preview sits under the whole list, so bring it into view.
     if (!window.matchMedia("(min-width: 1024px)").matches) {
       requestAnimationFrame(() =>
-        document.getElementById(previewId)?.scrollIntoView({ behavior: "smooth", block: "start" })
+        document
+          .getElementById(previewId)
+          ?.scrollIntoView({ behavior: "smooth", block: "start" }),
       );
     }
   };
@@ -132,7 +148,9 @@ export function SubjectAssignmentClient({
                 className="h-auto lg:h-auto w-full justify-start gap-3 whitespace-normal rounded-none px-3 py-2.5 text-left font-normal transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
               >
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium">{label}</span>
+                  <span className="block truncate text-sm font-medium">
+                    {label}
+                  </span>
                   <span className="block truncate text-xs text-muted-foreground">
                     {grade.locked
                       ? "Locked"
@@ -142,21 +160,31 @@ export function SubjectAssignmentClient({
                   </span>
                 </span>
                 {grade.locked ? (
-                  <Lock aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+                  <Lock
+                    aria-hidden
+                    className="size-4 shrink-0 text-muted-foreground"
+                  />
                 ) : (
                   <ChevronDown
                     aria-hidden
                     className={cn(
                       "size-4 shrink-0 text-muted-foreground transition-transform duration-base",
-                      isOpen && "rotate-180"
+                      isOpen && "rotate-180",
                     )}
                   />
                 )}
               </Button>
               {grade.locked ? null : (
-                <ul id={subjectsId} hidden={!isOpen} aria-label={`${label} subjects`} className="pb-1.5">
+                <ul
+                  id={subjectsId}
+                  hidden={!isOpen}
+                  aria-label={`${label} subjects`}
+                  className="pb-1.5"
+                >
                   {grade.subjects.length === 0 ? (
-                    <li className="py-1.5 pl-6 pr-3 text-xs text-muted-foreground">No subjects</li>
+                    <li className="py-1.5 pl-6 pr-3 text-xs text-muted-foreground">
+                      No subjects
+                    </li>
                   ) : null}
                   {grade.subjects.map((s) => {
                     const isPicked = picked?.subject.id === s.id;
@@ -173,15 +201,21 @@ export function SubjectAssignmentClient({
                             "h-auto lg:h-auto w-full justify-start gap-2 whitespace-normal rounded-none py-1.5 pl-6 pr-3 text-left text-sm font-normal transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                             isPicked
                               ? "bg-primary/10 font-medium text-primary"
-                              : "text-foreground/90 hover:bg-muted/50"
+                              : "text-foreground/90 hover:bg-muted/50",
                           )}
                         >
-                          <span className="min-w-0 flex-1 truncate" title={s.name}>
+                          <span
+                            className="min-w-0 flex-1 truncate"
+                            title={s.name}
+                          >
                             {s.name}
                           </span>
                           {s.locked ? (
                             <>
-                              <Lock aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+                              <Lock
+                                aria-hidden
+                                className="size-3.5 shrink-0 text-muted-foreground"
+                              />
                               <span className="sr-only">Locked</span>
                             </>
                           ) : (
@@ -212,7 +246,8 @@ export function SubjectAssignmentClient({
           />
         ) : (
           <p className="text-sm text-muted-foreground">
-            No English or Filipino subject yet. Add a grade with a section first.
+            No English or Filipino subject yet. Add a grade with a section
+            first.
           </p>
         )}
       </div>
@@ -237,7 +272,11 @@ function SubjectPreview({
   readOnly: boolean;
 }) {
   const label = GRADE_LEVEL_LABELS[grade.type] ?? grade.type;
-  const [viewing, setViewing] = useState<{ report: LlcReportView; title: string } | null>(null);
+  const [viewing, setViewing] = useState<
+    | { kind: "report"; report: LlcReportView; title: string }
+    | { kind: "feedback"; feedback: LlcFeedbackView; title: string }
+    | null
+  >(null);
   const noReports =
     terms.length === 0
       ? "No school year is active yet."
@@ -259,7 +298,12 @@ function SubjectPreview({
           {subject.teacher?.name ?? "No teacher"}
         </p>
       ) : (
-        <TeacherControl gradeLabel={label} subject={subject} options={teacherOptions} held={held} />
+        <TeacherControl
+          gradeLabel={label}
+          subject={subject}
+          options={teacherOptions}
+          held={held}
+        />
       )}
       <div className="space-y-4 sm:rounded-lg sm:border sm:border-border/60 sm:p-3">
         <h4 className="text-sm font-semibold">Required reports</h4>
@@ -272,9 +316,48 @@ function SubjectPreview({
               note="Least Learned Competencies, submitted by the subject teacher."
               grade={grade}
               terms={terms}
+              footer={(term) => {
+                const fb = subject.feedback[term.term];
+                if (!fb)
+                  return (
+                    <NotDone
+                      started={term.started}
+                      noList={
+                        !llcCompetencyList(subject.name, grade.type, term.term)
+                      }
+                    />
+                  );
+                return (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="gap-1 px-2 text-success-700 dark:text-success-300"
+                    aria-label={`View the ${term.label} LLC feedback`}
+                    onClick={() =>
+                      setViewing({
+                        kind: "feedback",
+                        feedback: fb,
+                        title: `${label} · ${term.label}`,
+                      })
+                    }
+                  >
+                    <CheckCircle2 aria-hidden className="size-4" />
+                    View
+                  </Button>
+                );
+              }}
               cell={(section, term) => {
                 const report = subject.llc[llcKey(section.id, term.term)];
-                if (!report) return <NotDone started={term.started} />;
+                if (!report)
+                  return (
+                    <NotDone
+                      started={term.started}
+                      noList={
+                        !llcCompetencyList(subject.name, grade.type, term.term)
+                      }
+                    />
+                  );
                 return (
                   <Button
                     type="button"
@@ -283,7 +366,11 @@ function SubjectPreview({
                     className="gap-1 px-2 text-success-700 dark:text-success-300"
                     aria-label={`View the ${term.label} LLC Report of ${section.name}`}
                     onClick={() =>
-                      setViewing({ report, title: `${label} ${section.name} · ${term.label}` })
+                      setViewing({
+                        kind: "report",
+                        report,
+                        title: `${label} ${section.name} · ${term.label}`,
+                      })
                     }
                   >
                     <CheckCircle2 aria-hidden className="size-4" />
@@ -304,7 +391,8 @@ function SubjectPreview({
                   <span
                     className={cn(
                       "whitespace-nowrap tabular-nums",
-                      n >= section.learnerCount && "font-medium text-success-700 dark:text-success-300"
+                      n >= section.learnerCount &&
+                        "font-medium text-success-700 dark:text-success-300",
                     )}
                   >
                     {n} of {section.learnerCount}
@@ -315,22 +403,42 @@ function SubjectPreview({
           </>
         )}
       </div>
-      <Dialog open={viewing !== null} onOpenChange={(o) => !o && setViewing(null)}>
+      <Dialog
+        open={viewing !== null}
+        onOpenChange={(o) => !o && setViewing(null)}
+      >
         <DialogContent className="max-h-[90dvh] w-[calc(100vw-1.5rem)] max-w-xl overflow-y-auto p-4 sm:p-6">
           <DialogHeader>
-            <DialogTitle>{subject.name} LLC Report</DialogTitle>
+            <DialogTitle>
+              {subject.name}{" "}
+              {viewing?.kind === "feedback" ? "LLC feedback" : "LLC Report"}
+            </DialogTitle>
             <DialogDescription>{viewing?.title}</DialogDescription>
           </DialogHeader>
-          {viewing ? <LlcReportDetails report={viewing.report} /> : null}
+          {viewing?.kind === "report" ? (
+            <LlcReportDetails report={viewing.report} />
+          ) : null}
+          {viewing?.kind === "feedback" ? (
+            <LlcFeedbackDetails feedback={viewing.feedback} />
+          ) : null}
         </DialogContent>
       </Dialog>
     </section>
   );
 }
 
-function NotDone({ started }: { started: boolean }) {
+/** No report yet. `noList`: the term has no competency list, so none is owed. */
+function NotDone({
+  started,
+  noList = false,
+}: {
+  started: boolean;
+  noList?: boolean;
+}) {
   return (
-    <span className="text-xs text-muted-foreground">{started ? "Not yet" : "Not started"}</span>
+    <span className="text-xs text-muted-foreground">
+      {!started ? "Not started" : noList ? "No list yet" : "Not yet"}
+    </span>
   );
 }
 
@@ -340,12 +448,18 @@ function ReportTable({
   grade,
   terms,
   cell,
+  footer,
 }: {
   title: string;
   note: string;
   grade: SubjectGrade;
   terms: LlcTerm[];
-  cell: (section: SubjectGrade["sections"][number], term: LlcTerm) => React.ReactNode;
+  cell: (
+    section: SubjectGrade["sections"][number],
+    term: LlcTerm,
+  ) => React.ReactNode;
+  /** An extra last row, "Feedback", one cell per term. */
+  footer?: (term: LlcTerm) => React.ReactNode;
 }) {
   return (
     <section aria-label={title} className="min-w-0 space-y-1.5">
@@ -359,7 +473,9 @@ function ReportTable({
             <TableHead className="px-2">Section</TableHead>
             {terms.map((t) => (
               <TableHead key={t.term} className="px-2 text-center">
-                <span className="sm:hidden">{t.label.replace(" Term", "")}</span>
+                <span className="sm:hidden">
+                  {t.label.replace(" Term", "")}
+                </span>
                 <span className="hidden sm:inline">{t.label}</span>
               </TableHead>
             ))}
@@ -381,6 +497,16 @@ function ReportTable({
               ))}
             </TableRow>
           ))}
+          {footer ? (
+            <TableRow>
+              <TableCell className="px-2 font-medium">Feedback</TableCell>
+              {terms.map((t) => (
+                <TableCell key={t.term} className="px-2 text-center">
+                  {footer(t)}
+                </TableCell>
+              ))}
+            </TableRow>
+          ) : null}
         </TableBody>
       </Table>
     </section>
@@ -415,7 +541,13 @@ function TeacherControl({
     { value: NO_TEACHER, label: "No teacher" },
     // An assigned teacher who can no longer be picked stays visible.
     ...(subject.teacher && !options.some((o) => o.id === subject.teacher!.id)
-      ? [{ value: subject.teacher.id, label: subject.teacher.name, hint: "Inactive" }]
+      ? [
+          {
+            value: subject.teacher.id,
+            label: subject.teacher.name,
+            hint: "Inactive",
+          },
+        ]
       : []),
     ...options.map((o) => ({
       value: o.id,
@@ -430,7 +562,7 @@ function TeacherControl({
         assignSubjectTeacher({
           termSubjectId: subject.id,
           teacherId: value === NO_TEACHER ? null : value,
-        })
+        }),
       );
       if (!res.ok) {
         toastFailure(res);
@@ -439,7 +571,7 @@ function TeacherControl({
       toast.success(
         value === NO_TEACHER
           ? `${gradeLabel} ${subject.name} has no teacher now`
-          : `Teacher of ${gradeLabel} ${subject.name} saved`
+          : `Teacher of ${gradeLabel} ${subject.name} saved`,
       );
       invalidateNavWarm();
       router.refresh();

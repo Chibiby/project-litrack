@@ -18,6 +18,7 @@ const PERIODS: Record<TeacherTaskKind, string> = {
   READING_LEVEL: "January 2027",
   ATTENDANCE: "Jan 25 - Jan 29, 2027",
   ARAL_PROFILING: "No deadline",
+  LLC: "Terms started so far",
   END_OF_TERM: "First Term (Aug 3 - Oct 30, 2026)",
 };
 
@@ -53,7 +54,7 @@ const summary: TeacherTaskSummary = {
   periods: PERIODS,
   rows: [cruz, reyes],
   teachersWithPending: 1,
-  pendingByKind: { MOSY: 0, READING_LEVEL: 0, ATTENDANCE: 1, ARAL_PROFILING: 0, END_OF_TERM: 0 },
+  pendingByKind: { MOSY: 0, READING_LEVEL: 0, ATTENDANCE: 1, ARAL_PROFILING: 0, END_OF_TERM: 0, LLC: 0 },
 };
 
 const frame = { school: "Test School" } as unknown as ReportFrame;
@@ -107,6 +108,8 @@ describe("buildTeacherTasksExportTable - all tasks", () => {
       "ARAL profiling details",
       "End-of-term (First Term (Aug 3 - Oct 30, 2026))",
       "End-of-term details",
+      "LLC Report (Terms started so far)",
+      "LLC Report details",
     ]);
   });
 
@@ -138,6 +141,7 @@ describe("buildTeacherTasksExportTable - all tasks", () => {
       "Attendance checked for: Jan 25 - Jan 29, 2027",
       "ARAL profiling checked for: No deadline",
       "End-of-term checked for: First Term (Aug 3 - Oct 30, 2026)",
+      "LLC Report checked for: Terms started so far",
       "1 of 2 teacher(s) have at least one pending task",
       "2 teacher(s) listed",
     ]);

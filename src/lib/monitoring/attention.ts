@@ -36,7 +36,7 @@ export function buildMonitoringAttention(
     items.push({
       id: "monitoring:teachers",
       label: "Teachers with pending tasks",
-      detail: `${n(counts.teachersWithPending, "teacher has", "teachers have")} not finished MOSY, reading level, attendance, profiling or end-of-term work`,
+      detail: `${n(counts.teachersWithPending, "teacher has", "teachers have")} not finished MOSY, reading level, attendance, profiling, end-of-term or LLC work`,
       href: hrefs.nonCompliance,
       badge: `${counts.teachersWithPending} of ${counts.teachers}`,
       tone: "amber",

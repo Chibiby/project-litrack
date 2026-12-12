@@ -1,35 +1,74 @@
 import { formatSchoolDate } from "@/lib/format-datetime";
-import { masteryPercent, type LlcReportView } from "@/lib/terms/llc";
+import type { LlcFeedbackView, LlcReportView } from "@/lib/terms/llc";
 
-/** A filed LLC report, read-only: one block per competency, so it reads the same on a phone. */
+/**
+ * A filed LLC report, read-only: the competencies learners found hardest
+ * first (highest share not mastered), each with its percent and a bar. The
+ * ones at 0% are counted in one line rather than listed.
+ */
 export function LlcReportDetails({ report }: { report: LlcReportView }) {
+  const hard = report.items
+    .map((item, order) => ({ ...item, order }))
+    .filter((i) => i.percent > 0)
+    .sort((a, b) => b.percent - a.percent || a.order - b.order);
+  const zero = report.items.length - hard.length;
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground">
-        {report.tested} {report.tested === 1 ? "learner" : "learners"} tested · Submitted{" "}
-        {formatSchoolDate(new Date(report.submittedAt))}
+        Submitted {formatSchoolDate(new Date(report.submittedAt))}
         {report.submittedBy ? ` by ${report.submittedBy}` : ""}
       </p>
-      <ol className="divide-y divide-border/60 rounded-lg border border-border/60">
-        {report.items.map((item, i) => (
-          <li key={i} className="space-y-1 p-3">
-            <div className="flex items-start justify-between gap-3">
-              <p className="min-w-0 break-words text-sm font-medium">
-                {i + 1}. {item.competency}
-              </p>
-              <p className="shrink-0 whitespace-nowrap text-right text-sm tabular-nums">
-                {item.correct} of {report.tested}
-                <span className="block text-xs text-muted-foreground">
-                  {masteryPercent(item.correct, report.tested)}% learned it
-                </span>
-              </p>
-            </div>
-            <p className="break-words text-sm text-muted-foreground">
-              <span className="font-medium text-foreground">Planned help:</span> {item.plan}
-            </p>
-          </li>
-        ))}
-      </ol>
+      {hard.length === 0 ? (
+        <p className="rounded-lg border border-border/60 p-3 text-sm">
+          Every learner mastered all {report.items.length} competencies.
+        </p>
+      ) : (
+        <ol className="divide-y divide-border/60 rounded-lg border border-border/60">
+          {hard.map((item) => (
+            <li key={item.competency} className="space-y-1.5 p-3">
+              <div className="flex items-start justify-between gap-3">
+                <p className="min-w-0 break-words text-sm">{item.competency}</p>
+                <p className="shrink-0 whitespace-nowrap text-right text-sm font-semibold tabular-nums">
+                  {item.percent}%
+                </p>
+              </div>
+              <div
+                className="h-1.5 overflow-hidden rounded-full bg-muted"
+                role="img"
+                aria-label={`${item.percent}% of learners did not master it`}
+              >
+                <div className="h-full rounded-full bg-warning-500" style={{ width: `${item.percent}%` }} />
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+      {hard.length > 0 && zero > 0 ? (
+        <p className="text-xs text-muted-foreground">
+          {zero} other {zero === 1 ? "competency was" : "competencies were"} mastered by every learner (0%).
+        </p>
+      ) : null}
+      <p className="text-xs text-muted-foreground">Percent of learners who did not master each competency.</p>
+    </div>
+  );
+}
+
+/** The teacher's closing feedback on a subject's reports for one term. */
+export function LlcFeedbackDetails({ feedback }: { feedback: LlcFeedbackView }) {
+  return (
+    <div className="space-y-3">
+      <div className="space-y-1">
+        <h3 className="text-sm font-semibold">Hardest competencies</h3>
+        <p className="whitespace-pre-line break-words text-sm text-muted-foreground">{feedback.hardest}</p>
+      </div>
+      <div className="space-y-1">
+        <h3 className="text-sm font-semibold">Best practices to resolve them</h3>
+        <p className="whitespace-pre-line break-words text-sm text-muted-foreground">{feedback.practices}</p>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Submitted {formatSchoolDate(new Date(feedback.submittedAt))}
+        {feedback.submittedBy ? ` by ${feedback.submittedBy}` : ""}
+      </p>
     </div>
   );
 }

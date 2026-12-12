@@ -252,6 +252,7 @@ export function periodLabels(periods: TeacherTaskPeriods): Record<TeacherTaskKin
     READING_LEVEL: periods.reading.label,
     ATTENDANCE: periods.attendance.label,
     ARAL_PROFILING: "No deadline",
+    LLC: periods.hasActiveYear ? "Terms started so far" : NO_ACTIVE_YEAR,
     END_OF_TERM: periods.hasActiveYear
       ? periods.endOfTerm
         ? `${periods.endOfTerm.label} (${periods.endOfTerm.rangeLabel})`
@@ -365,6 +366,19 @@ export type TeacherTaskFacts = {
     /** Of `learners`, those with every active subject graded (`computeSheetStats`). */
     complete: number;
   };
+  llc: LlcTaskFacts;
+};
+
+/**
+ * LLC Reports owed by one subject teacher: for every English or Filipino
+ * subject they hold, and every started term with a competency list, one
+ * report per live section of the grade plus one closing feedback.
+ */
+export type LlcTaskFacts = {
+  /** English or Filipino subjects held (`isAssignableSubject`). */
+  subjects: number;
+  /** (subject, term) pairs owed: started, with a list, grade has sections. */
+  owed: { termLabel: string; sections: number; filed: number; feedback: boolean }[];
 };
 
 export type ClassifyContext = {
@@ -485,6 +499,40 @@ function classifyMosy(facts: TeacherTaskFacts, ctx: ClassifyContext, denial: str
   );
 }
 
+function classifyLlc(facts: TeacherTaskFacts, ctx: ClassifyContext): TaskStatus {
+  const { subjects, owed } = facts.llc;
+  if (subjects === 0) return notApplicable("LLC", "No English or Filipino subject");
+  if (!ctx.periods.hasActiveYear) return notApplicable("LLC", NO_ACTIVE_YEAR);
+  if (owed.length === 0) return notApplicable("LLC", "No term with a competency list has started");
+  let total = 0;
+  let missingSections = 0;
+  let missingFeedback = 0;
+  const openTerms: string[] = [];
+  for (const o of owed) {
+    total += o.sections + 1;
+    const left = Math.max(0, o.sections - o.filed);
+    missingSections += left;
+    if (!o.feedback) missingFeedback += 1;
+    if ((left > 0 || !o.feedback) && !openTerms.includes(o.termLabel)) openTerms.push(o.termLabel);
+  }
+  const missing = missingSections + missingFeedback;
+  if (missing === 0) {
+    const terms = [...new Set(owed.map((o) => o.termLabel))].join(", ");
+    return { kind: "LLC", state: "DONE", missing: 0, total, detail: `LLC Reports and feedback done for ${terms}` };
+  }
+  const parts = [
+    missingSections > 0 ? plural(missingSections, "section report") : null,
+    missingFeedback > 0 ? (missingFeedback === 1 ? "feedback" : `${missingFeedback} feedback forms`) : null,
+  ].filter(Boolean);
+  return {
+    kind: "LLC",
+    state: "PENDING",
+    missing,
+    total,
+    detail: capitalize(`${parts.join(" and ")} missing for ${openTerms.join(", ")}`),
+  };
+}
+
 function classifyEndOfTerm(facts: TeacherTaskFacts, ctx: ClassifyContext, denial: string | null): TaskStatus {
   if (denial) return notApplicable("END_OF_TERM", denial);
   if (!ctx.periods.hasActiveYear) return notApplicable("END_OF_TERM", NO_ACTIVE_YEAR);
@@ -519,6 +567,7 @@ export function classifyTeacherTasks(
     ATTENDANCE: classifyAttendance(facts, ctx),
     ARAL_PROFILING: classifyProfiling(facts),
     END_OF_TERM: classifyEndOfTerm(facts, ctx, denial),
+    LLC: classifyLlc(facts, ctx),
   };
   const pendingKinds = TEACHER_TASK_KINDS.filter((k) => tasks[k].state === "PENDING");
   return { tasks, pendingKinds };
@@ -593,4 +642,8 @@ export function describeTaskReminder(reminderTasks: readonly string[]): string {
   const known = TEACHER_TASK_KINDS.filter((k) => reminderTasks.some((t) => isTeacherTaskKind(t) && t === k));
   if (known.length === 0) return "Your School Head reminded you to finish your pending tasks.";
   return `Your School Head reminded you to finish: ${known.map((k) => TEACHER_TASK_LABELS[k]).join(", ")}.`;
+}
+
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }

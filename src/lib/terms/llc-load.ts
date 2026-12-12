@@ -2,7 +2,13 @@ import "server-only";
 import { prisma } from "@/lib/prisma";
 import { getActiveSchoolYear } from "@/lib/cache/school-year";
 import { formatLocalDateKey, parseLocalDateKey, schoolToday } from "@/lib/date-keys";
-import { llcKey, readLlcItems, type LlcReportView } from "@/lib/terms/llc";
+import {
+  llcFeedbackKey,
+  llcKey,
+  readLlcItems,
+  type LlcFeedbackView,
+  type LlcReportView,
+} from "@/lib/terms/llc";
 import { getTermWindows, type TermPeriodValue } from "@/lib/terms/windows";
 
 export type LlcTerm = { term: TermPeriodValue; label: string; started: boolean };
@@ -26,7 +32,10 @@ export async function loadLlcYear(
 
 type SubjectScope = { schoolId: string; schoolYearId: string; termSubjectIds: string[] };
 
-/** Filed LLC reports of these subjects: subject id, then `llcKey(section, term)`. */
+/**
+ * Filed LLC reports of these subjects: subject id, then `llcKey(section, term)`.
+ * Only percent reports count as filed (`readLlcItems`).
+ */
 export async function loadLlcReports(
   scope: SubjectScope
 ): Promise<Map<string, Record<string, LlcReportView>>> {
@@ -42,21 +51,53 @@ export async function loadLlcReports(
       termSubjectId: true,
       sectionId: true,
       term: true,
-      tested: true,
       items: true,
       updatedAt: true,
       submittedBy: { select: { firstName: true, lastName: true } },
     },
   });
   for (const r of rows) {
+    const items = readLlcItems(r.items);
+    if (!items) continue;
     const bySubject = out.get(r.termSubjectId) ?? {};
     bySubject[llcKey(r.sectionId, r.term)] = {
-      tested: r.tested,
-      items: readLlcItems(r.items),
+      items,
       submittedBy: r.submittedBy ? `${r.submittedBy.firstName} ${r.submittedBy.lastName}` : null,
       submittedAt: r.updatedAt.toISOString(),
     };
     out.set(r.termSubjectId, bySubject);
+  }
+  return out;
+}
+
+/** Closing feedback of these subjects, keyed by `llcFeedbackKey(subject, term)`. */
+export async function loadLlcFeedback(
+  scope: SubjectScope
+): Promise<Record<string, LlcFeedbackView>> {
+  const out: Record<string, LlcFeedbackView> = {};
+  if (scope.termSubjectIds.length === 0) return out;
+  const rows = await prisma.llcFeedback.findMany({
+    where: {
+      schoolId: scope.schoolId,
+      schoolYearId: scope.schoolYearId,
+      termSubjectId: { in: scope.termSubjectIds },
+    },
+    select: {
+      termSubjectId: true,
+      term: true,
+      hardest: true,
+      practices: true,
+      updatedAt: true,
+      submittedBy: { select: { firstName: true, lastName: true } },
+    },
+  });
+  for (const r of rows) {
+    out[llcFeedbackKey(r.termSubjectId, r.term)] = {
+      hardest: r.hardest,
+      practices: r.practices,
+      submittedBy: r.submittedBy ? `${r.submittedBy.firstName} ${r.submittedBy.lastName}` : null,
+      submittedAt: r.updatedAt.toISOString(),
+    };
   }
   return out;
 }

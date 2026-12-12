@@ -9,8 +9,9 @@ import { LlcReportsClient } from "@/components/terms/llc-reports-client";
 import { Surface } from "@/components/ui/surface";
 import { GRADE_LEVEL_LABELS } from "@/lib/constants/enum-labels";
 import { getSchoolYearGate } from "@/lib/school-year/gate";
-import { isAssignableSubject } from "@/lib/terms/llc";
-import { loadLlcReports, loadLlcYear } from "@/lib/terms/llc-load";
+import { isAssignableSubject, llcFeedbackKey } from "@/lib/terms/llc";
+import { loadLlcFeedback, loadLlcReports, loadLlcYear } from "@/lib/terms/llc-load";
+import { TERM_PERIODS } from "@/lib/terms/windows";
 
 export const dynamic = "force-dynamic";
 
@@ -68,11 +69,12 @@ export default async function TeacherLlcPage() {
   const subjects = assignments
     .map((a) => a.termSubject)
     .filter((s) => isAssignableSubject(s.gradeLevel.type, s.name));
-  const reports = await loadLlcReports({
+  const scope = {
     schoolId,
     schoolYearId: year?.id ?? "",
     termSubjectIds: year ? subjects.map((s) => s.id) : [],
-  });
+  };
+  const [reports, feedback] = await Promise.all([loadLlcReports(scope), loadLlcFeedback(scope)]);
 
   return (
     <AppShell
@@ -112,6 +114,12 @@ export default async function TeacherLlcPage() {
                 learnerCount: sec._count.learners,
               })),
               reports: reports.get(s.id) ?? {},
+              feedback: Object.fromEntries(
+                TERM_PERIODS.flatMap((t) => {
+                  const f = feedback[llcFeedbackKey(s.id, t)];
+                  return f ? [[t, f]] : [];
+                })
+              ),
             }))}
           />
         )}

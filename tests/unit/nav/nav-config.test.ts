@@ -27,6 +27,7 @@ describe("getNavGroups — teacher", () => {
       "Term Grades",
       "BOSY",
       "MOSY",
+      "LLC",
       "Export",
     ]);
     expect(groups[2].items.map((i) => i.label)).toEqual([
@@ -34,6 +35,16 @@ describe("getNavGroups — teacher", () => {
       "Monthly Reading Level",
       "ARAL Profiling",
     ]);
+  });
+
+  it("shows LLC to every teacher, locked until one is assigned English or Filipino", () => {
+    const llc = (hasSubjects: boolean) =>
+      getNavGroups("TEACHER", oneAral, { hasSubjects })[1].items.find((i) => i.id === "teacher-llc");
+    expect(llc(false)?.unavailable).toEqual({
+      pill: "Not assigned",
+      reason: "for teachers assigned English or Filipino",
+    });
+    expect(llc(true)?.unavailable).toBeUndefined();
   });
 
   it("puts LLC Report between MOSY and Export for a teacher with a subject", () => {

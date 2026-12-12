@@ -37,6 +37,7 @@ function facts(over: {
   aral?: Partial<TeacherTaskFacts["aral"]>;
   mosy?: Partial<TeacherTaskFacts["mosy"]>;
   endOfTerm?: Partial<TeacherTaskFacts["endOfTerm"]>;
+  llc?: Partial<TeacherTaskFacts["llc"]>;
 } = {}): TeacherTaskFacts {
   return {
     teacherId: "t1",
@@ -54,6 +55,7 @@ function facts(over: {
     },
     mosy: { scoped: 10, done: 10, ...over.mosy },
     endOfTerm: { excludedReason: null, learners: 10, complete: 10, ...over.endOfTerm },
+    llc: { subjects: 0, owed: [], ...over.llc },
   };
 }
 
@@ -329,6 +331,7 @@ describe("classifyTeacherTasks pendingKinds", () => {
         aral: { attendanceRecorded: false, readingComplete: 0, profiled: 0 },
         mosy: { done: 0 },
         endOfTerm: { complete: 0 },
+        llc: { subjects: 1, owed: [{ termLabel: "First Term", sections: 2, filed: 0, feedback: false }] },
       }),
       ctxFor("2026-11-19")
     );
@@ -380,5 +383,55 @@ describe("describeTaskReminder (bell text)", () => {
   it("falls back to a general sentence when nothing is known", () => {
     expect(describeTaskReminder(["BOGUS"])).toBe("Your School Head reminded you to finish your pending tasks.");
     expect(describeTaskReminder([])).toBe("Your School Head reminded you to finish your pending tasks.");
+  });
+});
+
+describe("LLC", () => {
+  const ctx = ctxFor("2026-10-05");
+  const owed = (o: Partial<TeacherTaskFacts["llc"]["owed"][number]> = {}) => ({
+    termLabel: "First Term",
+    sections: 3,
+    filed: 3,
+    feedback: true,
+    ...o,
+  });
+
+  it("does not apply to a teacher with no English or Filipino subject", () => {
+    expect(classifyTeacherTasks(facts(), ctx).tasks.LLC).toMatchObject({
+      state: "NOT_APPLICABLE",
+      detail: "No English or Filipino subject",
+    });
+  });
+
+  it("does not apply while no term with a competency list has started", () => {
+    expect(classifyTeacherTasks(facts({ llc: { subjects: 1, owed: [] } }), ctx).tasks.LLC.state).toBe(
+      "NOT_APPLICABLE"
+    );
+  });
+
+  it("is pending while a section report or the feedback is missing, counting both", () => {
+    const status = classifyTeacherTasks(
+      facts({ llc: { subjects: 1, owed: [owed({ filed: 1, feedback: false })] } }),
+      ctx
+    ).tasks.LLC;
+    expect(status).toMatchObject({ state: "PENDING", missing: 3, total: 4 });
+    expect(status.detail).toBe("2 section reports and feedback missing for First Term");
+  });
+
+  it("is pending on the feedback alone once every section is filed", () => {
+    const status = classifyTeacherTasks(
+      facts({ llc: { subjects: 1, owed: [owed({ feedback: false })] } }),
+      ctx
+    ).tasks.LLC;
+    expect(status).toMatchObject({ state: "PENDING", missing: 1 });
+    expect(status.detail).toBe("Feedback missing for First Term");
+  });
+
+  it("is done when every section report and the feedback are in", () => {
+    expect(classifyTeacherTasks(facts({ llc: { subjects: 2, owed: [owed(), owed()] } }), ctx).tasks.LLC).toMatchObject({
+      state: "DONE",
+      missing: 0,
+      total: 8,
+    });
   });
 });

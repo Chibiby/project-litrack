@@ -10,13 +10,14 @@
  * the summary passes through `unstable_cache` and across the RSC boundary.
  */
 
-/** The five tasks, in display order. */
+/** The tasks, in display order. LLC joined 2026-12-12. */
 export const TEACHER_TASK_KINDS = [
   "MOSY",
   "READING_LEVEL",
   "ATTENDANCE",
   "ARAL_PROFILING",
   "END_OF_TERM",
+  "LLC",
 ] as const;
 
 export type TeacherTaskKind = (typeof TEACHER_TASK_KINDS)[number];
@@ -28,9 +29,10 @@ export const TEACHER_TASK_LABELS: Record<TeacherTaskKind, string> = {
   ATTENDANCE: "Attendance",
   ARAL_PROFILING: "ARAL profiling",
   END_OF_TERM: "End-of-term",
+  LLC: "LLC Report",
 };
 
-/** True when `value` names one of the five task kinds. */
+/** True when `value` names one of the task kinds. */
 export function isTeacherTaskKind(value: unknown): value is TeacherTaskKind {
   return typeof value === "string" && (TEACHER_TASK_KINDS as readonly string[]).includes(value);
 }
@@ -47,7 +49,10 @@ export const TASK_STATE_LABELS: Record<TaskState, string> = {
 export type TaskStatus = {
   kind: TeacherTaskKind;
   state: TaskState;
-  /** Learners still missing the task. Set for learner-counted tasks (not ATTENDANCE). */
+  /**
+   * What is still missing: learners for learner-counted tasks, report parts
+   * (section reports plus feedback) for LLC. Not set for ATTENDANCE.
+   */
   missing?: number;
   /** Learners the task covers. Set alongside `missing`. */
   total?: number;

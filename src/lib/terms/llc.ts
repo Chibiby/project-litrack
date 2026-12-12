@@ -13,40 +13,69 @@ export function isAssignableSubject(gradeType: string, name: string): boolean {
   return !isKinderGradeType(gradeType) && ASSIGNABLE_SUBJECTS.has(name.trim().toLowerCase());
 }
 
-export const MAX_LLC_ITEMS = 10;
-export const MAX_LLC_TESTED = 200;
-
-/** One least learned competency. `correct` is out of the report's `tested`. */
-export type LlcItem = { competency: string; correct: number; plan: string };
+/**
+ * One competency of a percent report: the share of the section's learners
+ * who did NOT master it (owner 2026-12-12). 0 means everyone did.
+ */
+export type LlcItem = { competency: string; percent: number };
 
 export type LlcReportView = {
-  tested: number;
   items: LlcItem[];
   submittedBy: string | null;
   /** ISO instant of the last save. */
   submittedAt: string;
 };
 
-/** Whole-number share of the class that mastered a competency. */
-export function masteryPercent(correct: number, tested: number): number {
-  return tested > 0 ? Math.round((correct / tested) * 100) : 0;
+/** The closing feedback on one subject's reports for one term. */
+export type LlcFeedbackView = {
+  hardest: string;
+  practices: string;
+  submittedBy: string | null;
+  submittedAt: string;
+};
+
+/** Each feedback answer is 10 to 100 words. */
+export const LLC_FEEDBACK_MIN_WORDS = 10;
+export const LLC_FEEDBACK_MAX_WORDS = 100;
+
+/** Words in a free-text answer: runs of non-space characters. */
+export function countWords(text: string): number {
+  const t = text.trim();
+  return t === "" ? 0 : t.split(/\s+/).length;
 }
 
-/** A stored `LlcReport.items` value as items, dropping anything malformed. */
-export function readLlcItems(raw: unknown): LlcItem[] {
-  if (!Array.isArray(raw)) return [];
-  return raw.flatMap((r): LlcItem[] => {
+/**
+ * A stored `LlcReport.items` value as percent items, or null when the row is
+ * not a percent report. Rows filed before 3.7.0 hold learner counts instead
+ * (`correct` of `tested`); they are not read as filed, so the teacher fills
+ * the section in again with percents.
+ */
+export function readLlcItems(raw: unknown): LlcItem[] | null {
+  if (!Array.isArray(raw) || raw.length === 0) return null;
+  const items: LlcItem[] = [];
+  for (const r of raw) {
     const item = r as Partial<LlcItem> | null;
-    return item &&
-      typeof item.competency === "string" &&
-      typeof item.correct === "number" &&
-      typeof item.plan === "string"
-      ? [{ competency: item.competency, correct: item.correct, plan: item.plan }]
-      : [];
-  });
+    if (
+      !item ||
+      typeof item.competency !== "string" ||
+      typeof item.percent !== "number" ||
+      !Number.isInteger(item.percent) ||
+      item.percent < 0 ||
+      item.percent > 100
+    ) {
+      return null;
+    }
+    items.push({ competency: item.competency, percent: item.percent });
+  }
+  return items;
 }
 
 /** Key of one report among a subject's sections and terms. */
 export function llcKey(sectionId: string, term: string): string {
   return `${sectionId}:${term}`;
+}
+
+/** Key of one subject's feedback for one term. */
+export function llcFeedbackKey(termSubjectId: string, term: string): string {
+  return `${termSubjectId}:${term}`;
 }

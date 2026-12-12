@@ -121,14 +121,14 @@ function row(id: string, states: Partial<Record<TaskStatus["kind"], TaskStatus["
 
 const tasks: TeacherTaskSummary = {
   todayKey: "2026-11-15",
-  periods: { MOSY: "", READING_LEVEL: "", ATTENDANCE: "", ARAL_PROFILING: "", END_OF_TERM: "" },
+  periods: { MOSY: "", READING_LEVEL: "", ATTENDANCE: "", ARAL_PROFILING: "", END_OF_TERM: "", LLC: "" },
   rows: [
     row("adviser-only", { END_OF_TERM: "PENDING", MOSY: "DONE" }),
     row("aral-behind", { ATTENDANCE: "PENDING", READING_LEVEL: "DONE", MOSY: "PENDING" }),
     row("aral-done", { ATTENDANCE: "DONE", READING_LEVEL: "DONE", ARAL_PROFILING: "DONE" }),
   ],
   teachersWithPending: 2,
-  pendingByKind: { MOSY: 1, READING_LEVEL: 0, ATTENDANCE: 1, ARAL_PROFILING: 0, END_OF_TERM: 1 },
+  pendingByKind: { MOSY: 1, READING_LEVEL: 0, ATTENDANCE: 1, ARAL_PROFILING: 0, END_OF_TERM: 1, LLC: 0 },
 };
 
 describe("aralTeacherSummary", () => {
