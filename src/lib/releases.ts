@@ -135,6 +135,16 @@ export type ReleaseWelcome = {
  */
 export const RELEASES: readonly Release[] = [
   {
+    version: "3.5.0",
+    date: "2026-12-12",
+    title: "Grade 1 has Filipino",
+    announce: true,
+    fixes: [
+      "Grade 1 now has a Filipino subject, right after Language, on every school's End of Terms sheet.",
+      { text: "On Subject Assignment you can now choose the teacher of Grade 1 Filipino. That teacher gets the LLC Report for it.", roles: ["SCHOOL_HEAD"] },
+    ],
+  },
+  {
     version: "3.4.0",
     date: "2026-12-11",
     title: "School Heads can remove learners",
