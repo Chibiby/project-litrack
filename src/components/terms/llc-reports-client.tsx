@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useFieldArray } from "react-hook-form";
 import { toast } from "sonner";
@@ -21,6 +21,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Surface } from "@/components/ui/surface";
 import {
@@ -39,14 +40,18 @@ import {
 import { LlcReportDetails } from "@/components/terms/llc-report-view";
 import { saveLlcReport } from "@/lib/actions/subject-assignment";
 import { MAX_LLC_ITEMS, llcKey, type LlcReportView } from "@/lib/terms/llc";
+import { llcCompetencyList, type LlcChecklistGroup } from "@/lib/terms/llc-competencies";
 import type { LlcTerm } from "@/lib/terms/llc-load";
 import { callAction } from "@/lib/ui/call-action";
+import { cn } from "@/lib/utils";
 import { toastFailure } from "@/lib/ui/toast-failure";
 import { llcFormSchema } from "@/lib/validators/llc.schema";
 
 export type LlcSubject = {
   id: string;
   name: string;
+  /** GradeLevelType, e.g. "G2": picks the competency checklist. */
+  gradeType: string;
   gradeLabel: string;
   sections: { id: string; name: string; learnerCount: number }[];
   reports: Record<string, LlcReportView>;
@@ -66,6 +71,17 @@ type FormValues = {
 
 const EMPTY_ITEM = { competency: "", correct: "", plan: "" };
 
+const TABS = [
+  { key: "english", label: "English" },
+  { key: "filipino", label: "Filipino" },
+] as const;
+type TabKey = (typeof TABS)[number]["key"];
+
+const tabOf = (s: LlcSubject): TabKey | null => {
+  const name = s.name.trim().toLowerCase();
+  return name === "english" || name === "filipino" ? name : null;
+};
+
 /** A subject teacher's LLC reports: one card per subject, a button per section and term. */
 export function LlcReportsClient({
   subjects,
@@ -78,6 +94,11 @@ export function LlcReportsClient({
   canEdit: boolean;
 }) {
   const [target, setTarget] = useState<Target | null>(null);
+  // Opens on the first tab that holds a subject of this teacher.
+  const [tab, setTab] = useState<TabKey>(
+    () => TABS.find((t) => subjects.some((s) => tabOf(s) === t.key))?.key ?? "english"
+  );
+  const shown = subjects.filter((s) => tabOf(s) === tab);
   const [dirty, setDirty] = useState(false);
   const { guard, dialogProps } = useUnsavedChangesPrompt(dirty);
   const close = () => {
@@ -87,7 +108,37 @@ export function LlcReportsClient({
 
   return (
     <div className="space-y-4">
-      {subjects.map((subject) => (
+      <div role="tablist" aria-label="Subjects" className="flex border-b border-border/70 px-1 sm:px-2">
+        {TABS.map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            role="tab"
+            id={`llc-tab-${t.key}`}
+            aria-selected={tab === t.key}
+            aria-controls="llc-tab-panel"
+            onClick={() => setTab(t.key)}
+            className={cn(
+              "-mb-px flex h-11 shrink-0 items-center rounded-none border-b-2 px-2 text-sm transition-colors sm:px-3",
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              tab === t.key
+                ? "border-primary font-medium text-foreground"
+                : "border-transparent font-normal text-muted-foreground hover:border-border hover:text-foreground"
+            )}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <div id="llc-tab-panel" role="tabpanel" aria-labelledby={`llc-tab-${tab}`} className="space-y-4">
+      {shown.length === 0 ? (
+        <Surface as="section" className="rounded-2xl p-4">
+          <p className="text-sm text-muted-foreground">
+            You have no {tab === "english" ? "English" : "Filipino"} class assigned. Your School Head assigns subjects.
+          </p>
+        </Surface>
+      ) : null}
+      {shown.map((subject) => (
         <Surface
           key={subject.id}
           as="section"
@@ -145,6 +196,7 @@ export function LlcReportsClient({
           )}
         </Surface>
       ))}
+      </div>
 
       <Dialog
         open={target !== null}
@@ -234,6 +286,9 @@ function LlcForm({
 }) {
   const router = useRouter();
   const { subject, section, term, report } = target;
+  // First Term of English G2-G3 and Filipino G1-G3 ticks from a list; the rest is typed.
+  const list = llcCompetencyList(subject.name, subject.gradeType, term.term);
+  const listed = new Set(list?.flatMap((g) => g.items.map((c) => c.label)) ?? []);
   const form = useAppForm<FormValues>({
     schema: llcFormSchema,
     defaultValues: report
@@ -243,10 +298,23 @@ function LlcForm({
         }
       : {
           tested: section.learnerCount > 0 ? String(section.learnerCount) : "",
-          items: [EMPTY_ITEM],
+          items: list ? [] : [EMPTY_ITEM],
         },
   });
   const { fields, append, remove } = useFieldArray({ control: form.control, name: "items" });
+  const full = fields.length >= MAX_LLC_ITEMS;
+  const itemsError =
+    form.formState.errors.items?.message ?? form.formState.errors.items?.root?.message;
+
+  const toggle = (label: string, on: boolean) => {
+    if (on) {
+      if (!full) append({ ...EMPTY_ITEM, competency: label });
+    } else {
+      const i = fields.findIndex((row) => row.competency === label);
+      if (i >= 0) remove(i);
+    }
+    onDirty();
+  };
 
   const submit = async (values: FormValues) => {
     const res = await callAction(() =>
@@ -278,29 +346,51 @@ function LlcForm({
             </FormItem>
           )}
         />
+        {list ? (
+          <CompetencyChecklist
+            groups={list}
+            ticked={new Set(fields.map((row) => row.competency))}
+            full={full}
+            onToggle={toggle}
+          />
+        ) : null}
+        {itemsError ? (
+          <p role="alert" className="text-sm font-medium text-destructive">
+            {list ? "Tick at least one competency." : itemsError}
+          </p>
+        ) : null}
+        {list && fields.length > 0 ? (
+          <h3 className="text-sm font-semibold">For each ticked competency</h3>
+        ) : null}
         <ol className="space-y-3">
           {fields.map((row, i) => (
             <li key={row.id} className="space-y-3 rounded-lg border border-border/60 p-3">
               <div className="flex min-h-9 items-center justify-between gap-2">
                 <p className="text-sm font-semibold">Competency {i + 1}</p>
-                {fields.length > 1 ? (
+                {fields.length > 1 || list ? (
                   <Button
                     type="button"
                     size="sm"
                     variant="ghost"
                     className="text-destructive"
-                    aria-label={`Remove competency ${i + 1}`}
+                    aria-label={`${listed.has(row.competency) ? "Untick" : "Remove"} competency ${i + 1}`}
                     onClick={() => {
                       remove(i);
                       onDirty();
                     }}
                   >
                     <Trash2 aria-hidden className="size-4" />
-                    Remove
+                    {listed.has(row.competency) ? "Untick" : "Remove"}
                   </Button>
                 ) : null}
               </div>
               <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem]">
+                {listed.has(row.competency) ? (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium">Least learned competency</p>
+                    <p className="break-words text-sm text-muted-foreground">{row.competency}</p>
+                  </div>
+                ) : (
                 <FormField
                   control={form.control}
                   name={`items.${i}.competency`}
@@ -314,6 +404,7 @@ function LlcForm({
                     </FormItem>
                   )}
                 />
+                )}
                 <FormField
                   control={form.control}
                   name={`items.${i}.correct`}
@@ -349,19 +440,82 @@ function LlcForm({
         <Button
           type="button"
           variant="outline"
-          disabled={fields.length >= MAX_LLC_ITEMS}
+          disabled={full}
           onClick={() => {
             append(EMPTY_ITEM);
             onDirty();
           }}
         >
           <Plus aria-hidden className="size-4" />
-          Add competency
+          {list ? "Add one not listed" : "Add competency"}
         </Button>
         <Button type="submit" loading={form.formState.isSubmitting} loadingText="Submitting…">
           {report ? "Save changes" : "Submit report"}
         </Button>
       </div>
     </AppForm>
+  );
+}
+
+/** The grade's competency list, grouped, one box per competency. */
+function CompetencyChecklist({
+  groups,
+  ticked,
+  full,
+  onToggle,
+}: {
+  groups: readonly LlcChecklistGroup[];
+  ticked: ReadonlySet<string>;
+  /** At the item limit: only ticked boxes stay changeable. */
+  full: boolean;
+  onToggle: (label: string, on: boolean) => void;
+}): ReactNode {
+  return (
+    <fieldset className="space-y-3">
+      <legend className="text-sm font-semibold">Tick the least learned competencies</legend>
+      <p className="text-xs text-muted-foreground" aria-live="polite">
+        {ticked.size} of {MAX_LLC_ITEMS} ticked
+        {full ? ". Untick one to choose another." : ""}
+      </p>
+      {groups.map((group) => (
+        <div key={group.heading} className="space-y-1.5">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            {group.heading}
+          </h3>
+          <ul className="space-y-1">
+            {group.items.map((item) => {
+              const label = item.label;
+              const on = ticked.has(label);
+              return (
+                <li key={label}>
+                  <label
+                    className={cn(
+                      "flex cursor-pointer items-start gap-3 rounded-md border border-border/60 px-3 py-2 text-sm",
+                      "has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary/5",
+                      full && !on && "cursor-not-allowed opacity-60"
+                    )}
+                  >
+                    <Checkbox
+                      checked={on}
+                      disabled={full && !on}
+                      onCheckedChange={(v) => onToggle(label, v === true)}
+                      className="mt-0.5"
+                    />
+                    <span className="min-w-0">
+                      {item.text}
+                      {item.parts?.length ? (
+                        <span className="mt-0.5 block text-xs text-muted-foreground">
+                          {item.parts.join(" · ")}
+                        </span>
+                      ) : null}
+                    </span>
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </fieldset>
   );
 }

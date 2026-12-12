@@ -104,6 +104,7 @@ export default async function TeacherLlcPage() {
             subjects={subjects.map((s) => ({
               id: s.id,
               name: s.name,
+              gradeType: s.gradeLevel.type,
               gradeLabel: GRADE_LEVEL_LABELS[s.gradeLevel.type],
               sections: s.gradeLevel.sections.map((sec) => ({
                 id: sec.id,
