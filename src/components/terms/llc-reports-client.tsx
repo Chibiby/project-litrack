@@ -204,7 +204,16 @@ export function LlcReportsClient({
           if (!o) guard(close);
         }}
       >
-        <DialogContent className="max-h-[90dvh] w-[calc(100vw-1.5rem)] max-w-2xl overflow-y-auto p-4 sm:p-6">
+        <DialogContent
+          className="max-h-[90dvh] w-[calc(100vw-1.5rem)] max-w-2xl overflow-y-auto p-4 sm:p-6"
+          // Focus the dialog, not the first box: leaving an empty, focused
+          // "Learners tested" showed its error and shifted the list under the
+          // pointer, so the first tick missed.
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            (e.currentTarget as HTMLElement).focus();
+          }}
+        >
           {target ? (
             <>
               <DialogHeader>
@@ -308,7 +317,8 @@ function LlcForm({
 
   const toggle = (label: string, on: boolean) => {
     if (on) {
-      if (!full) append({ ...EMPTY_ITEM, competency: label });
+      // Stay on the list: ticking several in a row must not jump to the new row.
+      if (!full) append({ ...EMPTY_ITEM, competency: label }, { shouldFocus: false });
     } else {
       const i = fields.findIndex((row) => row.competency === label);
       if (i >= 0) remove(i);

@@ -135,6 +135,16 @@ export type ReleaseWelcome = {
  */
 export const RELEASES: readonly Release[] = [
   {
+    version: "3.6.0",
+    date: "2026-12-12",
+    title: "LLC Report: tick the competencies",
+    announce: true,
+    fixes: [
+      "The LLC Report page now has English and Filipino tabs.",
+      { text: "For First Term, you now tick the least learned competencies from the DepEd list instead of typing them: Filipino in Grades 1 to 3, English in Grades 2 and 3. You can still add one that is not listed.", roles: ["TEACHER"] },
+    ],
+  },
+  {
     version: "3.5.0",
     date: "2026-12-12",
     title: "Grade 1 has Filipino",
