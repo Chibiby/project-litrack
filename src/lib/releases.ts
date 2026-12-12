@@ -135,6 +135,17 @@ export type ReleaseWelcome = {
  */
 export const RELEASES: readonly Release[] = [
   {
+    version: "3.8.0",
+    date: "2026-12-12",
+    title: "One LLC Report for all sections",
+    announce: true,
+    fixes: [
+      "The LLC Report is now one entry per subject per term for all its sections, with the percents and the feedback in the same form.",
+      { text: "Fill in the percents for all your sections together, then the two feedback answers, and submit once. A report you sent earlier by section needs to be filled in again this way.", roles: ["TEACHER"] },
+      { text: "On Subject Assignment, View shows the teacher's percents and feedback together.", roles: ["SCHOOL_HEAD"] },
+    ],
+  },
+  {
     version: "3.7.0",
     date: "2026-12-12",
     title: "LLC Report by percent, with feedback",

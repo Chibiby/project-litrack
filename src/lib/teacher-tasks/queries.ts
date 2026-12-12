@@ -74,8 +74,8 @@ function groupBy<T>(items: readonly T[], key: (item: T) => string | null): Map<s
 
 /**
  * LLC facts for every teacher at once, in two rounds: their English and
- * Filipino subjects, then those grades' live sections, the term's percent
- * reports and the feedback. Pairs owed are (subject, started term with a
+ * Filipino subjects, then those grades' live sections and the filed entries
+ * (one per subject and term). Pairs owed are (subject, started term with a
  * competency list) for grades that have sections.
  */
 async function gatherLlcFacts(
@@ -117,35 +117,27 @@ async function gatherLlcFacts(
 
   const subjectIds = [...new Set(pairs.map((p) => p.subject.id))];
   const gradeIds = [...new Set(pairs.map((p) => p.subject.gradeLevelId))];
-  const [sections, reports, feedback] = await Promise.all([
+  const [sections, entries] = await Promise.all([
     db.section.findMany({
       where: { schoolId, deletedAt: null, gradeLevelId: { in: gradeIds } },
       select: { id: true, gradeLevelId: true },
     }),
-    db.llcReport.findMany({
-      where: { schoolId, schoolYearId: activeYear.id, termSubjectId: { in: subjectIds } },
-      select: { termSubjectId: true, sectionId: true, term: true, items: true },
-    }),
     db.llcFeedback.findMany({
       where: { schoolId, schoolYearId: activeYear.id, termSubjectId: { in: subjectIds } },
-      select: { termSubjectId: true, term: true },
+      select: { termSubjectId: true, term: true, items: true },
     }),
   ]);
-  const sectionsByGrade = groupBy(sections, (s) => s.gradeLevelId);
+  const gradesWithSections = new Set(sections.map((s) => s.gradeLevelId));
   const filed = new Set(
-    reports
+    entries
       .filter((r) => readLlcItems(r.items) !== null)
-      .map((r) => `${r.termSubjectId}:${r.sectionId}:${r.term}`)
+      .map((r) => `${r.termSubjectId}:${r.term}`)
   );
-  const fed = new Set(feedback.map((r) => `${r.termSubjectId}:${r.term}`));
   for (const p of pairs) {
-    const grade = sectionsByGrade.get(p.subject.gradeLevelId) ?? [];
-    if (grade.length === 0) continue;
+    if (!gradesWithSections.has(p.subject.gradeLevelId)) continue;
     out.get(p.teacherId)!.owed.push({
       termLabel: p.termLabel,
-      sections: grade.length,
-      filed: grade.filter((sec) => filed.has(`${p.subject.id}:${sec.id}:${p.term}`)).length,
-      feedback: fed.has(`${p.subject.id}:${p.term}`),
+      filed: filed.has(`${p.subject.id}:${p.term}`),
     });
   }
   return out;
@@ -530,7 +522,7 @@ export async function getTeacherTaskSummary(
   todayKey: string
 ): Promise<TeacherTaskSummary> {
   return cachedQuery(() => gatherTeacherTaskSummary(schoolId, todayKey), {
-    keyParts: ["teacher-tasks-v2", schoolId, todayKey],
+    keyParts: ["teacher-tasks-v3", schoolId, todayKey],
     // `schoolDashboard` too: activating a school year changes every period.
     tags: [schoolTeacherTasks(schoolId), schoolDashboard(schoolId)],
     revalidate: 60,

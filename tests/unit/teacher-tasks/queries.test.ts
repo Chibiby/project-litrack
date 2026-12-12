@@ -145,12 +145,6 @@ const db = {
       return heldSubjects;
     }),
   },
-  llcReport: {
-    findMany: vi.fn(async (args: Call["args"]) => {
-      record("llcReport", args);
-      return [];
-    }),
-  },
   llcFeedback: {
     findMany: vi.fn(async (args: Call["args"]) => {
       record("llcFeedback", args);
@@ -367,7 +361,7 @@ describe("loadTeacherTaskSummaryFresh - no N+1", () => {
 });
 
 describe("loadTeacherTaskSummaryFresh - LLC", () => {
-  it("reads the held subject's sections, reports and feedback in this school and year only", async () => {
+  it("reads the held subject's sections and entries in this school and year only", async () => {
     heldSubjects = [
       {
         teacherId: "t1",
@@ -377,17 +371,16 @@ describe("loadTeacherTaskSummaryFresh - LLC", () => {
     const summary = await loadTeacherTaskSummaryFresh(SCHOOL, TODAY);
     expect(one("subjectAssignment").args.where!.teacherId.in).toEqual(["t1", "t2", "t3"]);
     expect(one("section:llc").args.where).toMatchObject({ schoolId: SCHOOL, deletedAt: null });
-    expect(one("llcReport").args.where).toMatchObject({ schoolId: SCHOOL, schoolYearId: "sy1" });
     expect(one("llcFeedback").args.where).toMatchObject({ schoolId: SCHOOL, schoolYearId: "sy1" });
     const t1 = summary.rows.find((r) => r.teacherId === "t1")!;
-    expect(t1.tasks.LLC).toMatchObject({ state: "PENDING", missing: 2, total: 2 });
+    expect(t1.tasks.LLC).toMatchObject({ state: "PENDING", missing: 1, total: 1 });
     const t2 = summary.rows.find((r) => r.teacherId === "t2")!;
     expect(t2.tasks.LLC.state).toBe("NOT_APPLICABLE");
   });
 
   it("skips the LLC reads when nobody holds English or Filipino", async () => {
     await loadTeacherTaskSummaryFresh(SCHOOL, TODAY);
-    expect(named("llcReport")).toHaveLength(0);
+    expect(named("llcFeedback")).toHaveLength(0);
     expect(named("section:llc")).toHaveLength(0);
   });
 });

@@ -331,7 +331,7 @@ describe("classifyTeacherTasks pendingKinds", () => {
         aral: { attendanceRecorded: false, readingComplete: 0, profiled: 0 },
         mosy: { done: 0 },
         endOfTerm: { complete: 0 },
-        llc: { subjects: 1, owed: [{ termLabel: "First Term", sections: 2, filed: 0, feedback: false }] },
+        llc: { subjects: 1, owed: [{ termLabel: "First Term", filed: false }] },
       }),
       ctxFor("2026-11-19")
     );
@@ -390,9 +390,7 @@ describe("LLC", () => {
   const ctx = ctxFor("2026-10-05");
   const owed = (o: Partial<TeacherTaskFacts["llc"]["owed"][number]> = {}) => ({
     termLabel: "First Term",
-    sections: 3,
-    filed: 3,
-    feedback: true,
+    filed: true,
     ...o,
   });
 
@@ -409,29 +407,29 @@ describe("LLC", () => {
     );
   });
 
-  it("is pending while a section report or the feedback is missing, counting both", () => {
+  it("is pending while a subject's one entry for the term is missing", () => {
     const status = classifyTeacherTasks(
-      facts({ llc: { subjects: 1, owed: [owed({ filed: 1, feedback: false })] } }),
+      facts({ llc: { subjects: 2, owed: [owed({ filed: false }), owed()] } }),
       ctx
     ).tasks.LLC;
-    expect(status).toMatchObject({ state: "PENDING", missing: 3, total: 4 });
-    expect(status.detail).toBe("2 section reports and feedback missing for First Term");
+    expect(status).toMatchObject({ state: "PENDING", missing: 1, total: 2 });
+    expect(status.detail).toBe("1 LLC Report missing for First Term");
   });
 
-  it("is pending on the feedback alone once every section is filed", () => {
+  it("counts one entry per subject and term, not per section", () => {
     const status = classifyTeacherTasks(
-      facts({ llc: { subjects: 1, owed: [owed({ feedback: false })] } }),
+      facts({ llc: { subjects: 2, owed: [owed({ filed: false }), owed({ filed: false })] } }),
       ctx
     ).tasks.LLC;
-    expect(status).toMatchObject({ state: "PENDING", missing: 1 });
-    expect(status.detail).toBe("Feedback missing for First Term");
+    expect(status.detail).toBe("2 LLC Reports missing for First Term");
   });
 
-  it("is done when every section report and the feedback are in", () => {
+  it("is done when every entry is in", () => {
     expect(classifyTeacherTasks(facts({ llc: { subjects: 2, owed: [owed(), owed()] } }), ctx).tasks.LLC).toMatchObject({
       state: "DONE",
       missing: 0,
-      total: 8,
+      total: 2,
+      detail: "LLC Reports done for First Term",
     });
   });
 });

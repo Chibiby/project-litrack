@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * Subject Assignment and the LLC report: who may be assigned, what is locked,
- * and that only the assigned teacher, in their own school, may file a report.
+ * and that only the assigned teacher, in their own school, may file the
+ * subject's one entry per term.
  */
 const db = vi.hoisted(() => ({
   termSubject: { findFirst: vi.fn() },
@@ -13,10 +14,8 @@ const db = vi.hoisted(() => ({
     upsert: vi.fn(),
   },
   user: { findFirst: vi.fn() },
-  section: { findFirst: vi.fn(), findMany: vi.fn() },
   schoolYear: { findFirst: vi.fn() },
-  llcReport: { upsert: vi.fn(), findMany: vi.fn() },
-  llcFeedback: { upsert: vi.fn(), findFirst: vi.fn() },
+  llcFeedback: { upsert: vi.fn(), findUnique: vi.fn() },
 }));
 const session = vi.hoisted(() => ({ role: "SCHOOL_HEAD" }));
 
@@ -33,7 +32,7 @@ vi.mock("@/lib/date-keys", async (original) => ({
   schoolToday: () => new Date(2026, 8, 15),
 }));
 
-import { assignSubjectTeacher, saveLlcFeedback, saveLlcReport } from "@/lib/actions/subject-assignment";
+import { assignSubjectTeacher, saveLlcEntry } from "@/lib/actions/subject-assignment";
 import { countWords, isAssignableSubject, readLlcItems } from "@/lib/terms/llc";
 import { llcCompetencyList } from "@/lib/terms/llc-competencies";
 import { llcFeedbackFormSchema } from "@/lib/validators/llc.schema";
@@ -46,14 +45,14 @@ const subject = (name: string, type = "G4") => ({
 });
 // Grade 1 Filipino has a First Term list; percents follow it in order.
 const LABELS = llcCompetencyList("Filipino", "G1", "FIRST")!.flatMap((g) => g.items.map((c) => c.label));
-const report = {
+const words = (n: number) => Array.from({ length: n }, (_, i) => `word${i}`).join(" ");
+const entry = {
   termSubjectId: "subject-1",
-  sectionId: "section-1",
   term: "FIRST",
   items: LABELS.map((competency, i) => ({ competency, percent: i === 0 ? 35 : 0 })),
+  hardest: words(12),
+  practices: words(15),
 };
-const words = (n: number) => Array.from({ length: n }, (_, i) => `word${i}`).join(" ");
-const feedback = { termSubjectId: "subject-1", term: "FIRST", hardest: words(12), practices: words(15) };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -62,10 +61,7 @@ beforeEach(() => {
   db.subjectAssignment.findUnique.mockResolvedValue(null);
   db.subjectAssignment.findFirst.mockResolvedValue({ id: "a1" });
   db.user.findFirst.mockResolvedValue({ id: "t1", teacherProfile: { designation: "Teacher" } });
-  db.section.findFirst.mockResolvedValue({ id: "section-1" });
-  db.section.findMany.mockResolvedValue([{ id: "section-1" }, { id: "section-2" }]);
-  db.llcReport.findMany.mockResolvedValue([]);
-  db.llcFeedback.findFirst.mockResolvedValue(null);
+  db.llcFeedback.findUnique.mockResolvedValue(null);
   db.schoolYear.findFirst.mockResolvedValue({
     id: "year-1",
     startDate: new Date("2026-08-01"),
@@ -124,100 +120,66 @@ describe("assignSubjectTeacher", () => {
   });
 });
 
-describe("saveLlcReport", () => {
+describe("saveLlcEntry", () => {
   beforeEach(() => {
     session.role = "TEACHER";
     db.termSubject.findFirst.mockResolvedValue(subject("Filipino", "G1"));
   });
 
-  it("files one percent per listed competency, in list order", async () => {
-    db.llcReport.findMany.mockResolvedValue([
-      { sectionId: "section-1", items: report.items },
-    ]);
-    expect(await saveLlcReport({ ...report, items: [...report.items].reverse() })).toEqual({
-      ok: true,
-      sectionsLeft: 1,
-      feedbackDone: false,
-    });
+  it("files one entry for the subject: a percent per listed competency, in list order, and the feedback", async () => {
+    expect(await saveLlcEntry({ ...entry, items: [...entry.items].reverse() })).toEqual({ ok: true, first: true });
     expect(db.subjectAssignment.findFirst.mock.calls[0][0].where).toEqual({
       termSubjectId: "subject-1",
       teacherId: "me",
       schoolId: "school-1",
     });
-    const create = db.llcReport.upsert.mock.calls[0][0].create;
-    expect(create).toMatchObject({ schoolId: "school-1", schoolYearId: "year-1", tested: null, submittedById: "me" });
-    expect(create.items.map((i: { competency: string }) => i.competency)).toEqual(LABELS);
-    expect(create.items[0].percent).toBe(35);
-  });
-
-  it.each([
-    ["a missing competency", { items: report.items.slice(1) }],
-    ["a competency not on the list", { items: [...report.items.slice(1), { competency: "Made up", percent: 0 }] }],
-    ["a percent over 100", { items: report.items.map((i) => ({ ...i, percent: 101 })) }],
-  ])("refuses %s", async (_name, change) => {
-    expect((await saveLlcReport({ ...report, ...change })).ok).toBe(false);
-    expect(db.llcReport.upsert).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    ["a teacher not assigned", () => db.subjectAssignment.findFirst.mockResolvedValue(null)],
-    ["a section outside the grade", () => db.section.findFirst.mockResolvedValue(null)],
-    ["a Super Admin", () => void (session.role = "SUPER_ADMIN")],
-    ["a term with no list yet", () => db.termSubject.findFirst.mockResolvedValue(subject("English", "G1"))],
-  ])("refuses %s", async (_name, arrange) => {
-    arrange();
-    expect((await saveLlcReport(report)).ok).toBe(false);
-    expect(db.llcReport.upsert).not.toHaveBeenCalled();
-  });
-
-  it("refuses a term that has not started", async () => {
-    expect((await saveLlcReport({ ...report, term: "THIRD" })).ok).toBe(false);
-    expect(db.llcReport.upsert).not.toHaveBeenCalled();
-  });
-});
-
-describe("saveLlcFeedback", () => {
-  beforeEach(() => {
-    session.role = "TEACHER";
-    db.termSubject.findFirst.mockResolvedValue(subject("Filipino", "G1"));
-  });
-
-  it("refuses until every section has its report", async () => {
-    db.llcReport.findMany.mockResolvedValue([{ sectionId: "section-1", items: report.items }]);
-    expect((await saveLlcFeedback(feedback)).ok).toBe(false);
-    expect(db.llcFeedback.upsert).not.toHaveBeenCalled();
-  });
-
-  it("does not count a report filed in the old learner-count format", async () => {
-    db.llcReport.findMany.mockResolvedValue([
-      { sectionId: "section-1", items: report.items },
-      { sectionId: "section-2", items: [{ competency: "A", correct: 3, plan: "B" }] },
-    ]);
-    expect((await saveLlcFeedback(feedback)).ok).toBe(false);
-  });
-
-  it("saves once every section is in", async () => {
-    db.llcReport.findMany.mockResolvedValue([
-      { sectionId: "section-1", items: report.items },
-      { sectionId: "section-2", items: report.items },
-    ]);
-    expect(await saveLlcFeedback(feedback)).toEqual({ ok: true });
-    expect(db.llcFeedback.upsert.mock.calls[0][0].create).toMatchObject({
+    const call = db.llcFeedback.upsert.mock.calls[0][0];
+    expect(call.where).toEqual({
+      schoolYearId_termSubjectId_term: { schoolYearId: "year-1", termSubjectId: "subject-1", term: "FIRST" },
+    });
+    expect(call.create).toMatchObject({
       schoolId: "school-1",
       schoolYearId: "year-1",
       termSubjectId: "subject-1",
       term: "FIRST",
-      hardest: feedback.hardest,
+      hardest: entry.hardest,
+      practices: entry.practices,
       submittedById: "me",
     });
+    expect(call.create.items.map((i: { competency: string }) => i.competency)).toEqual(LABELS);
+    expect(call.create.items[0].percent).toBe(35);
+  });
+
+  it("says an edit is not the first save", async () => {
+    db.llcFeedback.findUnique.mockResolvedValue({ items: entry.items });
+    expect(await saveLlcEntry(entry)).toEqual({ ok: true, first: false });
+  });
+
+  it("treats a feedback-only row saved before 3.8.0 as not filed", async () => {
+    db.llcFeedback.findUnique.mockResolvedValue({ items: null });
+    expect(await saveLlcEntry(entry)).toEqual({ ok: true, first: true });
   });
 
   it.each([
+    ["a missing competency", { items: entry.items.slice(1) }],
+    ["a competency not on the list", { items: [...entry.items.slice(1), { competency: "Made up", percent: 0 }] }],
+    ["a percent over 100", { items: entry.items.map((i) => ({ ...i, percent: 101 })) }],
     ["fewer than 10 words", { hardest: words(9) }],
     ["more than 100 words", { practices: words(101) }],
     ["an empty answer", { hardest: "   " }],
+    ["a term that has not started", { term: "THIRD" }],
   ])("refuses %s", async (_name, change) => {
-    expect((await saveLlcFeedback({ ...feedback, ...change })).ok).toBe(false);
+    expect((await saveLlcEntry({ ...entry, ...change })).ok).toBe(false);
+    expect(db.llcFeedback.upsert).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a teacher not assigned", () => db.subjectAssignment.findFirst.mockResolvedValue(null)],
+    ["a Super Admin", () => void (session.role = "SUPER_ADMIN")],
+    ["a term with no list yet", () => db.termSubject.findFirst.mockResolvedValue(subject("English", "G1"))],
+  ])("refuses %s", async (_name, arrange) => {
+    arrange();
+    expect((await saveLlcEntry(entry)).ok).toBe(false);
     expect(db.llcFeedback.upsert).not.toHaveBeenCalled();
   });
 });
@@ -238,10 +200,11 @@ it("countWords counts runs of non-space characters", () => {
   expect(countWords("   ")).toBe(0);
 });
 
-it("readLlcItems reads percent reports only", () => {
+it("readLlcItems reads percent items only", () => {
   expect(readLlcItems([{ competency: "A", percent: 20 }])).toEqual([{ competency: "A", percent: 20 }]);
   expect(readLlcItems([{ competency: "A", correct: 1, plan: "B" }])).toBeNull();
   expect(readLlcItems([{ competency: "A", percent: 120 }])).toBeNull();
   expect(readLlcItems([])).toBeNull();
   expect(readLlcItems("x")).toBeNull();
+  expect(readLlcItems(null)).toBeNull();
 });

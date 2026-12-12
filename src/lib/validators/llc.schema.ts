@@ -11,11 +11,7 @@ export const assignSubjectSchema = z.object({
 });
 
 /** One percent per competency of the term's list; the server checks the list. */
-export const saveLlcReportSchema = z.object({
-  termSubjectId: id,
-  sectionId: id,
-  term: z.enum(TERM_PERIODS),
-  items: z
+const llcItems = z
     .array(
       z.object({
         competency: z.string().trim().min(1).max(500),
@@ -27,8 +23,7 @@ export const saveLlcReportSchema = z.object({
       })
     )
     .min(1, "The competency list is missing")
-    .max(200, "The competency list is too long"),
-});
+    .max(200, "The competency list is too long");
 
 /** One feedback answer: 10 to 100 words. */
 export const feedbackAnswer = (required: string) =>
@@ -59,8 +54,10 @@ const feedbackFields = {
 
 export const llcFeedbackFormSchema = z.object(feedbackFields);
 
-export const saveLlcFeedbackSchema = z.object({
+/** A subject's one LLC entry for a term: percents for all sections, plus the feedback. */
+export const saveLlcEntrySchema = z.object({
   termSubjectId: id,
   term: z.enum(TERM_PERIODS),
+  items: llcItems,
   ...feedbackFields,
 });

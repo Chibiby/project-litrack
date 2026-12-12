@@ -5,30 +5,28 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), prefetch: vi.fn(), replace: vi.fn() }),
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-type Res = { ok: true; sectionsLeft: number; feedbackDone: boolean } | { ok: false; error: string; code: string };
-const saveLlcReport = vi.fn(
-  async (..._args: unknown[]): Promise<Res> => ({ ok: true, sectionsLeft: 1, feedbackDone: false })
-);
-const saveLlcFeedback = vi.fn(async (..._args: unknown[]) => ({ ok: true as const }));
+type Res = { ok: true; first: boolean } | { ok: false; error: string; code: string };
+const saveLlcEntry = vi.fn(async (..._args: unknown[]): Promise<Res> => ({ ok: true, first: true }));
 vi.mock("@/lib/actions/subject-assignment", () => ({
-  saveLlcReport: (...a: unknown[]) => saveLlcReport(...a),
-  saveLlcFeedback: (...a: unknown[]) => saveLlcFeedback(...a),
+  saveLlcEntry: (...a: unknown[]) => saveLlcEntry(...a),
 }));
 
 const { LlcReportsClient } = await import("@/components/terms/llc-reports-client");
 const { llcCompetencyList } = await import("@/lib/terms/llc-competencies");
-const { reportDraftKey } = await import("@/lib/terms/llc-draft");
+const { entryDraftKey } = await import("@/lib/terms/llc-draft");
 type Subjects = Parameters<typeof LlcReportsClient>[0]["subjects"];
 
-const section = { id: "sec-1", name: "Sampaguita", learnerCount: 30 };
+const sections = [
+  { id: "sec-1", name: "Sampaguita", learnerCount: 30 },
+  { id: "sec-2", name: "Rosal", learnerCount: 28 },
+];
 const english: Subjects[number] = {
   id: "eng",
   name: "English",
   gradeType: "G2",
   gradeLabel: "Grade 2",
-  sections: [section],
-  reports: {},
-  feedback: {},
+  sections,
+  entries: {},
 };
 const filipino: Subjects[number] = { ...english, id: "fil", name: "Filipino", gradeType: "G1", gradeLabel: "Grade 1" };
 const subjects: Subjects = [english, filipino];
@@ -41,14 +39,17 @@ const words = (n: number) => Array.from({ length: n }, (_, i) => `word${i}`).joi
 
 beforeEach(() => {
   window.localStorage.clear();
-  saveLlcReport.mockClear();
-  saveLlcFeedback.mockClear();
+  saveLlcEntry.mockClear();
 });
 afterEach(cleanup);
 
-const openReport = async () => {
-  fireEvent.click(screen.getByRole("button", { name: "Fill in the First Term LLC Report of Sampaguita" }));
+const openEntry = async (verb = "Fill in") => {
+  fireEvent.click(screen.getByRole("button", { name: `${verb} the First Term LLC entry of Grade 2 English` }));
   return screen.findByRole("dialog");
+};
+const fillFeedback = (dialog: HTMLElement, hardest = words(11), practices = words(12)) => {
+  fireEvent.change(within(dialog).getByLabelText(/hardest/), { target: { value: hardest } });
+  fireEvent.change(within(dialog).getByLabelText(/best practices/), { target: { value: practices } });
 };
 
 describe("LlcReportsClient", () => {
@@ -67,30 +68,52 @@ describe("LlcReportsClient", () => {
     expect(screen.getByText(/no English class assigned/)).toBeTruthy();
   });
 
+  it("offers one entry per term for all sections, not one per section", () => {
+    render(<LlcReportsClient subjects={subjects} terms={terms} canEdit />);
+    const card = screen.getByRole("region", { name: "Grade 2 English" });
+    expect(within(card).getByText(/One entry per term for all 2 sections: Sampaguita, Rosal/)).toBeTruthy();
+    expect(within(card).getAllByRole("button", { name: /First Term LLC entry/ })).toHaveLength(1);
+  });
+
   it("locks a term with no competency list", () => {
     render(<LlcReportsClient subjects={subjects} terms={terms} canEdit />);
-    expect(screen.queryByRole("button", { name: /Second Term LLC Report/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Second Term LLC entry/ })).toBeNull();
     expect(screen.getAllByText("No list yet").length).toBeGreaterThan(0);
   });
 
-  it("sends a percent for every competency, 0 for the ones left alone", async () => {
+  it("sends a percent for every competency and the feedback in one save, then shows it completed", async () => {
     render(<LlcReportsClient subjects={subjects} terms={terms} canEdit />);
-    const dialog = await openReport();
+    const dialog = await openEntry();
     const sliders = within(dialog).getAllByRole("slider");
     expect(sliders).toHaveLength(G2_LABELS.length);
     fireEvent.change(sliders[0], { target: { value: "40" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Submit report" }));
-    await waitFor(() => expect(saveLlcReport).toHaveBeenCalledTimes(1));
-    const sent = saveLlcReport.mock.calls[0][0] as { items: { competency: string; percent: number }[] };
-    expect(sent).toMatchObject({ termSubjectId: "eng", sectionId: "sec-1", term: "FIRST" });
+    fillFeedback(dialog);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Submit" }));
+    await waitFor(() => expect(saveLlcEntry).toHaveBeenCalledTimes(1));
+    const sent = saveLlcEntry.mock.calls[0][0] as {
+      items: { competency: string; percent: number }[];
+      hardest: string;
+    };
+    expect(sent).toMatchObject({ termSubjectId: "eng", term: "FIRST", hardest: words(11) });
+    expect(sent).not.toHaveProperty("sectionId");
     expect(sent.items.map((i) => i.competency)).toEqual(G2_LABELS);
     expect(sent.items[0].percent).toBe(40);
     expect(sent.items.slice(1).every((i) => i.percent === 0)).toBe(true);
+    expect(await screen.findByText("LLC Report completed")).toBeTruthy();
+  });
+
+  it("refuses short feedback before sending", async () => {
+    render(<LlcReportsClient subjects={subjects} terms={terms} canEdit />);
+    const dialog = await openEntry();
+    fillFeedback(dialog, words(3));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Submit" }));
+    expect(await within(dialog).findByText("Write at least 10 words (now 3)")).toBeTruthy();
+    expect(saveLlcEntry).not.toHaveBeenCalled();
   });
 
   it("types a percent after clicking the number, clamped to 100", async () => {
     render(<LlcReportsClient subjects={subjects} terms={terms} canEdit />);
-    const dialog = await openReport();
+    const dialog = await openEntry();
     fireEvent.click(within(dialog).getAllByRole("button", { name: /^0%\. Type the percent/ })[0]);
     const box = within(dialog).getByRole("spinbutton");
     fireEvent.change(box, { target: { value: "250" } });
@@ -98,51 +121,44 @@ describe("LlcReportsClient", () => {
     expect((within(dialog).getAllByRole("slider")[0] as HTMLInputElement).value).toBe("100");
   });
 
-  it("keeps entries through a reload and keeps the draft when the save fails offline", async () => {
-    saveLlcReport.mockResolvedValueOnce({ ok: false, error: "You are offline.", code: "NETWORK_OFFLINE" });
+  it("keeps percents and feedback through a reload, and keeps the draft when the save fails offline", async () => {
+    saveLlcEntry.mockResolvedValueOnce({ ok: false, error: "You are offline.", code: "NETWORK_OFFLINE" });
     const first = render(<LlcReportsClient subjects={subjects} terms={terms} canEdit />);
-    let dialog = await openReport();
+    let dialog = await openEntry();
     fireEvent.change(within(dialog).getAllByRole("slider")[2], { target: { value: "25" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Submit report" }));
-    await waitFor(() => expect(saveLlcReport).toHaveBeenCalledTimes(1));
-    expect(window.localStorage.getItem(reportDraftKey("eng", "sec-1", "FIRST"))).toContain("25");
+    fillFeedback(dialog);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Submit" }));
+    await waitFor(() => expect(saveLlcEntry).toHaveBeenCalledTimes(1));
+    const saved = window.localStorage.getItem(entryDraftKey("eng", "FIRST")) ?? "";
+    expect(saved).toContain("25");
+    expect(saved).toContain("word10");
     first.unmount();
 
     render(<LlcReportsClient subjects={subjects} terms={terms} canEdit />);
-    fireEvent.click(screen.getByRole("button", { name: "Continue the First Term LLC Report of Sampaguita" }));
-    dialog = await screen.findByRole("dialog");
+    dialog = await openEntry("Continue");
     expect(within(dialog).getByText(/Restored the entries/)).toBeTruthy();
     expect((within(dialog).getAllByRole("slider")[2] as HTMLInputElement).value).toBe("25");
+    expect((within(dialog).getByLabelText(/hardest/) as HTMLTextAreaElement).value).toBe(words(11));
   });
 
-  it("asks for the feedback after the last section, then shows it completed", async () => {
-    saveLlcReport.mockResolvedValueOnce({ ok: true, sectionsLeft: 0, feedbackDone: false });
-    render(<LlcReportsClient subjects={subjects} terms={terms} canEdit />);
-    let dialog = await openReport();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Submit report" }));
-    expect(await screen.findByText("English LLC feedback")).toBeTruthy();
-    dialog = screen.getByRole("dialog");
-    fireEvent.change(within(dialog).getByLabelText(/hardest/), { target: { value: words(3) } });
-    fireEvent.change(within(dialog).getByLabelText(/best practices/), { target: { value: words(12) } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Submit feedback" }));
-    expect(await within(dialog).findByText("Write at least 10 words (now 3)")).toBeTruthy();
-    expect(saveLlcFeedback).not.toHaveBeenCalled();
-
-    fireEvent.change(within(dialog).getByLabelText(/hardest/), { target: { value: words(11) } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Submit feedback" }));
-    await waitFor(() => expect(saveLlcFeedback).toHaveBeenCalledTimes(1));
-    expect(saveLlcFeedback.mock.calls[0][0]).toMatchObject({ termSubjectId: "eng", term: "FIRST" });
-    expect(await screen.findByText("LLC Report completed")).toBeTruthy();
-  });
-
-  it("opens the missing feedback on load when every section is filed", async () => {
+  it("shows a filed entry read-only, percents and feedback together, when editing is closed", async () => {
     const filed = {
       ...english,
-      reports: {
-        "sec-1:FIRST": { items: [], submittedBy: null, submittedAt: "2026-09-01T00:00:00.000Z" },
+      entries: {
+        FIRST: {
+          items: G2_LABELS.map((competency, i) => ({ competency, percent: i === 0 ? 30 : 0 })),
+          hardest: "Reading long words was hardest",
+          practices: "Daily read-alouds helped",
+          submittedBy: "Ana Cruz",
+          submittedAt: "2026-09-01T00:00:00.000Z",
+        },
       },
     };
-    render(<LlcReportsClient subjects={[filed]} terms={terms} canEdit />);
-    expect(await screen.findByText("English LLC feedback")).toBeTruthy();
+    render(<LlcReportsClient subjects={[filed]} terms={terms} canEdit={false} />);
+    fireEvent.click(screen.getByRole("button", { name: "View the First Term LLC entry of Grade 2 English" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("30%")).toBeTruthy();
+    expect(within(dialog).getByText("Reading long words was hardest")).toBeTruthy();
+    expect(within(dialog).getByText("Daily read-alouds helped")).toBeTruthy();
   });
 });

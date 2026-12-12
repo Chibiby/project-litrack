@@ -25,18 +25,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  LlcFeedbackDetails,
-  LlcReportDetails,
-} from "@/components/terms/llc-report-view";
+import { LlcEntryDetails } from "@/components/terms/llc-report-view";
 import { invalidateNavWarm } from "@/components/nav-prefetcher";
 import { assignSubjectTeacher } from "@/lib/actions/subject-assignment";
 import { GRADE_LEVEL_LABELS } from "@/lib/constants/enum-labels";
-import {
-  llcKey,
-  type LlcFeedbackView,
-  type LlcReportView,
-} from "@/lib/terms/llc";
+import { llcKey, type LlcEntryView } from "@/lib/terms/llc";
 import { llcCompetencyList } from "@/lib/terms/llc-competencies";
 import type { LlcTerm } from "@/lib/terms/llc-load";
 import { callAction } from "@/lib/ui/call-action";
@@ -52,10 +45,8 @@ export type AssignableSubject = {
   name: string;
   locked: boolean;
   teacher: SubjectTeacherOption | null;
-  /** Keyed by `llcKey(sectionId, term)`. */
-  llc: Record<string, LlcReportView>;
-  /** The teacher's closing feedback, keyed by term. */
-  feedback: Partial<Record<string, LlcFeedbackView>>;
+  /** The teacher's one LLC entry per term, for all sections. */
+  entries: Partial<Record<string, LlcEntryView>>;
   /** Learners with an End of Terms grade, same key. */
   graded: Record<string, number>;
 };
@@ -272,11 +263,10 @@ function SubjectPreview({
   readOnly: boolean;
 }) {
   const label = GRADE_LEVEL_LABELS[grade.type] ?? grade.type;
-  const [viewing, setViewing] = useState<
-    | { kind: "report"; report: LlcReportView; title: string }
-    | { kind: "feedback"; feedback: LlcFeedbackView; title: string }
-    | null
-  >(null);
+  const [viewing, setViewing] = useState<{
+    entry: LlcEntryView;
+    title: string;
+  } | null>(null);
   const noReports =
     terms.length === 0
       ? "No school year is active yet."
@@ -311,74 +301,69 @@ function SubjectPreview({
           <p className="text-sm text-muted-foreground">{noReports}</p>
         ) : (
           <>
-            <ReportTable
-              title="LLC Report"
-              note="Least Learned Competencies, submitted by the subject teacher."
-              grade={grade}
-              terms={terms}
-              footer={(term) => {
-                const fb = subject.feedback[term.term];
-                if (!fb)
-                  return (
-                    <NotDone
-                      started={term.started}
-                      noList={
-                        !llcCompetencyList(subject.name, grade.type, term.term)
-                      }
-                    />
-                  );
-                return (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="gap-1 px-2 text-success-700 dark:text-success-300"
-                    aria-label={`View the ${term.label} LLC feedback`}
-                    onClick={() =>
-                      setViewing({
-                        kind: "feedback",
-                        feedback: fb,
-                        title: `${label} · ${term.label}`,
-                      })
-                    }
-                  >
-                    <CheckCircle2 aria-hidden className="size-4" />
-                    View
-                  </Button>
-                );
-              }}
-              cell={(section, term) => {
-                const report = subject.llc[llcKey(section.id, term.term)];
-                if (!report)
-                  return (
-                    <NotDone
-                      started={term.started}
-                      noList={
-                        !llcCompetencyList(subject.name, grade.type, term.term)
-                      }
-                    />
-                  );
-                return (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="gap-1 px-2 text-success-700 dark:text-success-300"
-                    aria-label={`View the ${term.label} LLC Report of ${section.name}`}
-                    onClick={() =>
-                      setViewing({
-                        kind: "report",
-                        report,
-                        title: `${label} ${section.name} · ${term.label}`,
-                      })
-                    }
-                  >
-                    <CheckCircle2 aria-hidden className="size-4" />
-                    View
-                  </Button>
-                );
-              }}
-            />
+            <section aria-label="LLC Report" className="min-w-0 space-y-1.5">
+              <div>
+                <h5 className="text-sm font-medium">LLC Report</h5>
+                <p className="text-xs text-muted-foreground">
+                  Least Learned Competencies and feedback, one entry for all
+                  sections, submitted by the subject teacher.
+                </p>
+              </div>
+              <Table density="compact">
+                <TableHeader>
+                  <TableRow>
+                    {terms.map((t) => (
+                      <TableHead key={t.term} className="px-2 text-center">
+                        <span className="sm:hidden">
+                          {t.label.replace(" Term", "")}
+                        </span>
+                        <span className="hidden sm:inline">{t.label}</span>
+                      </TableHead>
+                    ))}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  <TableRow>
+                    {terms.map((term) => {
+                      const entry = subject.entries[term.term];
+                      return (
+                        <TableCell key={term.term} className="px-2 text-center">
+                          {entry ? (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              className="gap-1 px-2 text-success-700 dark:text-success-300"
+                              aria-label={`View the ${term.label} LLC Report`}
+                              onClick={() =>
+                                setViewing({
+                                  entry,
+                                  title: `${label} · ${term.label} · all sections`,
+                                })
+                              }
+                            >
+                              <CheckCircle2 aria-hidden className="size-4" />
+                              View
+                            </Button>
+                          ) : (
+                            <NotDone
+                              started={term.started}
+                              noList={
+                                !llcCompetencyList(
+                                  subject.name,
+                                  grade.type,
+                                  term.term,
+                                )
+                              }
+                            />
+                          )}
+                        </TableCell>
+                      );
+                    })}
+                  </TableRow>
+                </TableBody>
+              </Table>
+            </section>
             <ReportTable
               title="End of Terms grades"
               note="Learners graded so far, encoded by each section's adviser."
@@ -409,18 +394,10 @@ function SubjectPreview({
       >
         <DialogContent className="max-h-[90dvh] w-[calc(100vw-1.5rem)] max-w-xl overflow-y-auto p-4 sm:p-6">
           <DialogHeader>
-            <DialogTitle>
-              {subject.name}{" "}
-              {viewing?.kind === "feedback" ? "LLC feedback" : "LLC Report"}
-            </DialogTitle>
+            <DialogTitle>{subject.name} LLC Report</DialogTitle>
             <DialogDescription>{viewing?.title}</DialogDescription>
           </DialogHeader>
-          {viewing?.kind === "report" ? (
-            <LlcReportDetails report={viewing.report} />
-          ) : null}
-          {viewing?.kind === "feedback" ? (
-            <LlcFeedbackDetails feedback={viewing.feedback} />
-          ) : null}
+          {viewing ? <LlcEntryDetails entry={viewing.entry} /> : null}
         </DialogContent>
       </Dialog>
     </section>
@@ -448,7 +425,6 @@ function ReportTable({
   grade,
   terms,
   cell,
-  footer,
 }: {
   title: string;
   note: string;
@@ -458,8 +434,6 @@ function ReportTable({
     section: SubjectGrade["sections"][number],
     term: LlcTerm,
   ) => React.ReactNode;
-  /** An extra last row, "Feedback", one cell per term. */
-  footer?: (term: LlcTerm) => React.ReactNode;
 }) {
   return (
     <section aria-label={title} className="min-w-0 space-y-1.5">
@@ -497,16 +471,6 @@ function ReportTable({
               ))}
             </TableRow>
           ))}
-          {footer ? (
-            <TableRow>
-              <TableCell className="px-2 font-medium">Feedback</TableCell>
-              {terms.map((t) => (
-                <TableCell key={t.term} className="px-2 text-center">
-                  {footer(t)}
-                </TableCell>
-              ))}
-            </TableRow>
-          ) : null}
         </TableBody>
       </Table>
     </section>

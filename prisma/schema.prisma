@@ -1894,12 +1894,17 @@ model LlcReport {
 /// The teacher's closing feedback on one subject's LLC reports for one term:
 /// the hardest competencies, and the practices used to resolve them. Asked
 /// once every section of the subject has its report (owner 2026-12-12).
+/// The LLC entry of one subject (one grade, every section) for one term
+/// (owner 2026-12-12): a percent per competency plus the two feedback answers.
 model LlcFeedback {
   id            String     @id @default(uuid())
   schoolId      String
   schoolYearId  String
   termSubjectId String
   term          TermPeriod
+  /// [{ competency, percent }], percent of learners who did not master it.
+  /// Null on rows saved before 3.8.0 (feedback only): not a filed entry.
+  items         Json?
   hardest       String
   practices     String
   submittedById String?

@@ -1,12 +1,13 @@
 import { formatSchoolDate } from "@/lib/format-datetime";
-import type { LlcFeedbackView, LlcReportView } from "@/lib/terms/llc";
+import type { LlcEntryView } from "@/lib/terms/llc";
 
 /**
- * A filed LLC report, read-only: the competencies learners found hardest
- * first (highest share not mastered), each with its percent and a bar. The
- * ones at 0% are counted in one line rather than listed.
+ * A filed LLC entry, read-only: the competencies learners found hardest
+ * first (highest share not mastered), each with its percent and a bar, then
+ * the teacher's two feedback answers. The ones at 0% are counted in one line
+ * rather than listed.
  */
-export function LlcReportDetails({ report }: { report: LlcReportView }) {
+export function LlcEntryDetails({ entry: report }: { entry: LlcEntryView }) {
   const hard = report.items
     .map((item, order) => ({ ...item, order }))
     .filter((i) => i.percent > 0)
@@ -48,27 +49,19 @@ export function LlcReportDetails({ report }: { report: LlcReportView }) {
           {zero} other {zero === 1 ? "competency was" : "competencies were"} mastered by every learner (0%).
         </p>
       ) : null}
-      <p className="text-xs text-muted-foreground">Percent of learners who did not master each competency.</p>
-    </div>
-  );
-}
-
-/** The teacher's closing feedback on a subject's reports for one term. */
-export function LlcFeedbackDetails({ feedback }: { feedback: LlcFeedbackView }) {
-  return (
-    <div className="space-y-3">
-      <div className="space-y-1">
-        <h3 className="text-sm font-semibold">Hardest competencies</h3>
-        <p className="whitespace-pre-line break-words text-sm text-muted-foreground">{feedback.hardest}</p>
-      </div>
-      <div className="space-y-1">
-        <h3 className="text-sm font-semibold">Best practices to resolve them</h3>
-        <p className="whitespace-pre-line break-words text-sm text-muted-foreground">{feedback.practices}</p>
-      </div>
       <p className="text-xs text-muted-foreground">
-        Submitted {formatSchoolDate(new Date(feedback.submittedAt))}
-        {feedback.submittedBy ? ` by ${feedback.submittedBy}` : ""}
+        Percent of learners, across every section, who did not master each competency.
       </p>
+      <div className="space-y-3 border-t border-border/60 pt-3">
+        <div className="space-y-1">
+          <h3 className="text-sm font-semibold">Hardest competencies</h3>
+          <p className="whitespace-pre-line break-words text-sm text-muted-foreground">{report.hardest}</p>
+        </div>
+        <div className="space-y-1">
+          <h3 className="text-sm font-semibold">Best practices to resolve them</h3>
+          <p className="whitespace-pre-line break-words text-sm text-muted-foreground">{report.practices}</p>
+        </div>
+      </div>
     </div>
   );
 }

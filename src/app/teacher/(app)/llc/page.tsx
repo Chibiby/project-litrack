@@ -9,8 +9,8 @@ import { LlcReportsClient } from "@/components/terms/llc-reports-client";
 import { Surface } from "@/components/ui/surface";
 import { GRADE_LEVEL_LABELS } from "@/lib/constants/enum-labels";
 import { getSchoolYearGate } from "@/lib/school-year/gate";
-import { isAssignableSubject, llcFeedbackKey } from "@/lib/terms/llc";
-import { loadLlcFeedback, loadLlcReports, loadLlcYear } from "@/lib/terms/llc-load";
+import { isAssignableSubject, llcEntryKey } from "@/lib/terms/llc";
+import { loadLlcEntries, loadLlcYear } from "@/lib/terms/llc-load";
 import { TERM_PERIODS } from "@/lib/terms/windows";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
 const TITLE = "LLC Report";
 const SUBTITLE = "Least Learned Competencies of the subjects you handle, every term.";
 
-/** LLC reports of the subjects the School Head assigned to this teacher. */
+/** LLC entries of the subjects the School Head assigned to this teacher. */
 export default async function TeacherLlcPage() {
   const user = await requireUser("TEACHER");
   // A Super Admin reads these on the school's Subject Assignment tab.
@@ -74,7 +74,7 @@ export default async function TeacherLlcPage() {
     schoolYearId: year?.id ?? "",
     termSubjectIds: year ? subjects.map((s) => s.id) : [],
   };
-  const [reports, feedback] = await Promise.all([loadLlcReports(scope), loadLlcFeedback(scope)]);
+  const entries = await loadLlcEntries(scope);
 
   return (
     <AppShell
@@ -113,10 +113,9 @@ export default async function TeacherLlcPage() {
                 name: sec.name,
                 learnerCount: sec._count.learners,
               })),
-              reports: reports.get(s.id) ?? {},
-              feedback: Object.fromEntries(
+              entries: Object.fromEntries(
                 TERM_PERIODS.flatMap((t) => {
-                  const f = feedback[llcFeedbackKey(s.id, t)];
+                  const f = entries[llcEntryKey(s.id, t)];
                   return f ? [[t, f]] : [];
                 })
               ),

@@ -2,13 +2,7 @@ import "server-only";
 import { prisma } from "@/lib/prisma";
 import { getActiveSchoolYear } from "@/lib/cache/school-year";
 import { formatLocalDateKey, parseLocalDateKey, schoolToday } from "@/lib/date-keys";
-import {
-  llcFeedbackKey,
-  llcKey,
-  readLlcItems,
-  type LlcFeedbackView,
-  type LlcReportView,
-} from "@/lib/terms/llc";
+import { llcEntryKey, llcKey, readLlcItems, type LlcEntryView } from "@/lib/terms/llc";
 import { getTermWindows, type TermPeriodValue } from "@/lib/terms/windows";
 
 export type LlcTerm = { term: TermPeriodValue; label: string; started: boolean };
@@ -33,48 +27,13 @@ export async function loadLlcYear(
 type SubjectScope = { schoolId: string; schoolYearId: string; termSubjectIds: string[] };
 
 /**
- * Filed LLC reports of these subjects: subject id, then `llcKey(section, term)`.
- * Only percent reports count as filed (`readLlcItems`).
+ * Filed LLC entries of these subjects, keyed by `llcEntryKey(subject, term)`.
+ * A row with no percent items (saved before 3.8.0) is not a filed entry.
  */
-export async function loadLlcReports(
+export async function loadLlcEntries(
   scope: SubjectScope
-): Promise<Map<string, Record<string, LlcReportView>>> {
-  const out = new Map<string, Record<string, LlcReportView>>();
-  if (scope.termSubjectIds.length === 0) return out;
-  const rows = await prisma.llcReport.findMany({
-    where: {
-      schoolId: scope.schoolId,
-      schoolYearId: scope.schoolYearId,
-      termSubjectId: { in: scope.termSubjectIds },
-    },
-    select: {
-      termSubjectId: true,
-      sectionId: true,
-      term: true,
-      items: true,
-      updatedAt: true,
-      submittedBy: { select: { firstName: true, lastName: true } },
-    },
-  });
-  for (const r of rows) {
-    const items = readLlcItems(r.items);
-    if (!items) continue;
-    const bySubject = out.get(r.termSubjectId) ?? {};
-    bySubject[llcKey(r.sectionId, r.term)] = {
-      items,
-      submittedBy: r.submittedBy ? `${r.submittedBy.firstName} ${r.submittedBy.lastName}` : null,
-      submittedAt: r.updatedAt.toISOString(),
-    };
-    out.set(r.termSubjectId, bySubject);
-  }
-  return out;
-}
-
-/** Closing feedback of these subjects, keyed by `llcFeedbackKey(subject, term)`. */
-export async function loadLlcFeedback(
-  scope: SubjectScope
-): Promise<Record<string, LlcFeedbackView>> {
-  const out: Record<string, LlcFeedbackView> = {};
+): Promise<Record<string, LlcEntryView>> {
+  const out: Record<string, LlcEntryView> = {};
   if (scope.termSubjectIds.length === 0) return out;
   const rows = await prisma.llcFeedback.findMany({
     where: {
@@ -85,6 +44,7 @@ export async function loadLlcFeedback(
     select: {
       termSubjectId: true,
       term: true,
+      items: true,
       hardest: true,
       practices: true,
       updatedAt: true,
@@ -92,7 +52,10 @@ export async function loadLlcFeedback(
     },
   });
   for (const r of rows) {
-    out[llcFeedbackKey(r.termSubjectId, r.term)] = {
+    const items = readLlcItems(r.items);
+    if (!items) continue;
+    out[llcEntryKey(r.termSubjectId, r.term)] = {
+      items,
       hardest: r.hardest,
       practices: r.practices,
       submittedBy: r.submittedBy ? `${r.submittedBy.firstName} ${r.submittedBy.lastName}` : null,

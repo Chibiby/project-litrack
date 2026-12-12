@@ -14,23 +14,21 @@ export function isAssignableSubject(gradeType: string, name: string): boolean {
 }
 
 /**
- * One competency of a percent report: the share of the section's learners
- * who did NOT master it (owner 2026-12-12). 0 means everyone did.
+ * One competency of an LLC entry: the share of the subject's learners, across
+ * every section, who did NOT master it (owner 2026-12-12). 0 means everyone did.
  */
 export type LlcItem = { competency: string; percent: number };
 
-export type LlcReportView = {
+/**
+ * A subject's LLC entry for one term: one for all its sections (owner
+ * 2026-12-12), a percent per competency plus the two feedback answers.
+ */
+export type LlcEntryView = {
   items: LlcItem[];
-  submittedBy: string | null;
-  /** ISO instant of the last save. */
-  submittedAt: string;
-};
-
-/** The closing feedback on one subject's reports for one term. */
-export type LlcFeedbackView = {
   hardest: string;
   practices: string;
   submittedBy: string | null;
+  /** ISO instant of the last save. */
   submittedAt: string;
 };
 
@@ -45,10 +43,8 @@ export function countWords(text: string): number {
 }
 
 /**
- * A stored `LlcReport.items` value as percent items, or null when the row is
- * not a percent report. Rows filed before 3.7.0 hold learner counts instead
- * (`correct` of `tested`); they are not read as filed, so the teacher fills
- * the section in again with percents.
+ * A stored `items` value as percent items, or null when it holds none (a
+ * row saved before 3.8.0): such a row is not read as a filed entry.
  */
 export function readLlcItems(raw: unknown): LlcItem[] | null {
   if (!Array.isArray(raw) || raw.length === 0) return null;
@@ -70,12 +66,12 @@ export function readLlcItems(raw: unknown): LlcItem[] | null {
   return items;
 }
 
-/** Key of one report among a subject's sections and terms. */
+/** Key of one section and term, for End of Terms grade counts. */
 export function llcKey(sectionId: string, term: string): string {
   return `${sectionId}:${term}`;
 }
 
-/** Key of one subject's feedback for one term. */
-export function llcFeedbackKey(termSubjectId: string, term: string): string {
+/** Key of one subject's LLC entry for one term. */
+export function llcEntryKey(termSubjectId: string, term: string): string {
   return `${termSubjectId}:${term}`;
 }

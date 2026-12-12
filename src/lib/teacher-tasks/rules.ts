@@ -372,13 +372,13 @@ export type TeacherTaskFacts = {
 /**
  * LLC Reports owed by one subject teacher: for every English or Filipino
  * subject they hold, and every started term with a competency list, one
- * report per live section of the grade plus one closing feedback.
+ * entry for all the grade's sections (percents and feedback together).
  */
 export type LlcTaskFacts = {
   /** English or Filipino subjects held (`isAssignableSubject`). */
   subjects: number;
   /** (subject, term) pairs owed: started, with a list, grade has sections. */
-  owed: { termLabel: string; sections: number; filed: number; feedback: boolean }[];
+  owed: { termLabel: string; filed: boolean }[];
 };
 
 export type ClassifyContext = {
@@ -504,32 +504,19 @@ function classifyLlc(facts: TeacherTaskFacts, ctx: ClassifyContext): TaskStatus 
   if (subjects === 0) return notApplicable("LLC", "No English or Filipino subject");
   if (!ctx.periods.hasActiveYear) return notApplicable("LLC", NO_ACTIVE_YEAR);
   if (owed.length === 0) return notApplicable("LLC", "No term with a competency list has started");
-  let total = 0;
-  let missingSections = 0;
-  let missingFeedback = 0;
-  const openTerms: string[] = [];
-  for (const o of owed) {
-    total += o.sections + 1;
-    const left = Math.max(0, o.sections - o.filed);
-    missingSections += left;
-    if (!o.feedback) missingFeedback += 1;
-    if ((left > 0 || !o.feedback) && !openTerms.includes(o.termLabel)) openTerms.push(o.termLabel);
-  }
-  const missing = missingSections + missingFeedback;
-  if (missing === 0) {
+  const total = owed.length;
+  const open = owed.filter((o) => !o.filed);
+  if (open.length === 0) {
     const terms = [...new Set(owed.map((o) => o.termLabel))].join(", ");
-    return { kind: "LLC", state: "DONE", missing: 0, total, detail: `LLC Reports and feedback done for ${terms}` };
+    return { kind: "LLC", state: "DONE", missing: 0, total, detail: `LLC Reports done for ${terms}` };
   }
-  const parts = [
-    missingSections > 0 ? plural(missingSections, "section report") : null,
-    missingFeedback > 0 ? (missingFeedback === 1 ? "feedback" : `${missingFeedback} feedback forms`) : null,
-  ].filter(Boolean);
+  const terms = [...new Set(open.map((o) => o.termLabel))].join(", ");
   return {
     kind: "LLC",
     state: "PENDING",
-    missing,
+    missing: open.length,
     total,
-    detail: capitalize(`${parts.join(" and ")} missing for ${openTerms.join(", ")}`),
+    detail: capitalize(`${plural(open.length, "LLC Report")} missing for ${terms}`),
   };
 }
 

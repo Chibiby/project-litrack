@@ -7,15 +7,16 @@
 
 const PREFIX = "litrack:llc-draft:v1:";
 
-export type LlcReportDraft = { percents: Record<string, number> };
-export type LlcFeedbackDraft = { hardest: string; practices: string };
+/** An unsent LLC entry: the percents and the two feedback answers. */
+export type LlcEntryDraft = {
+  percents: Record<string, number>;
+  hardest: string;
+  practices: string;
+};
 
-export function reportDraftKey(termSubjectId: string, sectionId: string, term: string): string {
-  return `${PREFIX}report:${termSubjectId}:${sectionId}:${term}`;
-}
-
-export function feedbackDraftKey(termSubjectId: string, term: string): string {
-  return `${PREFIX}feedback:${termSubjectId}:${term}`;
+/** One draft per subject and term, like the entry itself. */
+export function entryDraftKey(termSubjectId: string, term: string): string {
+  return `${PREFIX}entry:${termSubjectId}:${term}`;
 }
 
 // Draft change counter for `useSyncExternalStore`: 0 on the server, so the
@@ -80,19 +81,19 @@ export function clearDraft(key: string): void {
   bump();
 }
 
-/** A report draft's percents, keeping only whole numbers 0 to 100. */
-export function readReportDraft(key: string): Record<string, number> | null {
-  const draft = readDraft<LlcReportDraft>(key);
-  if (!draft || typeof draft.percents !== "object" || draft.percents === null) return null;
-  const out: Record<string, number> = {};
-  for (const [label, value] of Object.entries(draft.percents)) {
-    if (Number.isInteger(value) && value >= 0 && value <= 100) out[label] = value;
+/** An entry draft, keeping only whole-number percents 0 to 100 and string answers. */
+export function readEntryDraft(key: string): LlcEntryDraft | null {
+  const draft = readDraft<Partial<LlcEntryDraft>>(key);
+  if (!draft || typeof draft !== "object") return null;
+  const percents: Record<string, number> = {};
+  if (typeof draft.percents === "object" && draft.percents !== null) {
+    for (const [label, value] of Object.entries(draft.percents)) {
+      if (Number.isInteger(value) && value >= 0 && value <= 100) percents[label] = value;
+    }
   }
-  return out;
-}
-
-export function readFeedbackDraft(key: string): LlcFeedbackDraft | null {
-  const draft = readDraft<LlcFeedbackDraft>(key);
-  if (!draft || typeof draft.hardest !== "string" || typeof draft.practices !== "string") return null;
-  return { hardest: draft.hardest, practices: draft.practices };
+  return {
+    percents,
+    hardest: typeof draft.hardest === "string" ? draft.hardest : "",
+    practices: typeof draft.practices === "string" ? draft.practices : "",
+  };
 }
