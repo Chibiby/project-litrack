@@ -61,12 +61,43 @@ const AREA_NAMES: Readonly<Record<string, readonly string[]>> = {
     "esp",
   ],
   MAPEH: ["mapeh"],
-  TLE: ["tle", "epp", "tle/epp", "epp/tle", "tle-epp"],
+  TLE: ["tle", "epp", "tle/epp", "epp/tle", "tle-epp", "tle/creative technology and research"],
 };
 
 const AREA_BY_NAME = new Map<string, string>(
   Object.entries(AREA_NAMES).flatMap(([area, names]) => names.map((name) => [name, area] as const))
 );
+
+/**
+ * School-made subjects with no learning area that are one subject under
+ * several names (owner 2026-12-16): each folded name maps to the canonical
+ * folded name, and the column is labelled `NAME_LABELS`.
+ */
+const NAME_ALIASES: Readonly<Record<string, readonly string[]>> = {
+  entrepreneurship: ["entrepreneur", "entrepreneurship"],
+  icf: ["icf", "icf 7", "icf 8", "icf 9", "icf 10"],
+  "technical drawing": ["tech draw", "technical drawing"],
+  tve: [
+    "tve",
+    "tve exploratory",
+    "tve/specialization/discipline",
+    "tve/tle",
+    "tve/tle/specialization/discipline",
+  ],
+};
+
+const CANONICAL_BY_NAME = new Map<string, string>(
+  Object.entries(NAME_ALIASES).flatMap(([canonical, names]) =>
+    names.map((name) => [name, canonical] as const)
+  )
+);
+
+const NAME_LABELS: Readonly<Record<string, string>> = {
+  "name:entrepreneurship": "Entrepreneurship",
+  "name:icf": "ICF",
+  "name:technical drawing": "Technical Drawing",
+  "name:tve": "TVE",
+};
 
 /** The column label of each learning area on the summary, naming every subject it holds. */
 const AREA_SUMMARY_LABELS: Readonly<Record<string, string>> = {
@@ -81,7 +112,7 @@ export function subjectKey(source: SubjectSource): string | null {
   const folded = foldName(source.name ?? "");
   if (folded) {
     const area = AREA_BY_NAME.get(folded);
-    return area ? `area:${area}` : `name:${folded}`;
+    return area ? `area:${area}` : `name:${CANONICAL_BY_NAME.get(folded) ?? folded}`;
   }
   if (source.legacySubject) return `area:${source.legacySubject}`;
   return null;
@@ -100,6 +131,8 @@ export function subjectLabel(key: string, spellings: ReadonlyMap<string, number>
       area
     );
   }
+  const fixed = NAME_LABELS[key];
+  if (fixed) return fixed;
   let best: string | null = null;
   let bestCount = -1;
   for (const [spelling, count] of spellings) {

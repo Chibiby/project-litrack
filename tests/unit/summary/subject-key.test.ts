@@ -31,8 +31,19 @@ describe("subjectKey (T16)", () => {
     expect(key("MAPEH.")).toBe("area:MAPEH");
   });
 
+  it("joins one school subject spelled several ways", () => {
+    const key = (name: string) => subjectKey({ legacyArea: null, name, legacySubject: null });
+    expect(key("Entrepreneur")).toBe("name:entrepreneurship");
+    expect(key("ENTREPRENEURSHIP")).toBe("name:entrepreneurship");
+    expect(key("ICF 7")).toBe("name:icf");
+    expect(key("icf")).toBe("name:icf");
+    expect(key("Tech Draw")).toBe("name:technical drawing");
+    expect(key("TVE / TLE")).toBe("name:tve");
+    expect(subjectLabel("name:icf", new Map([["ICF 7", 9]]))).toBe("ICF");
+  });
+
   it("keeps a subject with no known area name apart", () => {
-    expect(subjectKey({ legacyArea: null, name: "TVE", legacySubject: null })).toBe("name:tve");
+    expect(subjectKey({ legacyArea: null, name: "Journalism", legacySubject: null })).toBe("name:journalism");
     expect(subjectKey({ legacyArea: null, name: "Reading and Literacy", legacySubject: null })).toBe(
       "name:reading and literacy"
     );
