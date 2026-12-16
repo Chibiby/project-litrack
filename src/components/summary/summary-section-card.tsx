@@ -14,6 +14,7 @@ import { cellOf } from "@/lib/summary/shape/rollup";
 import { NOT_ANSWERED, NOT_APPLICABLE, NOT_COLLECTED, NO_RECORD } from "@/lib/summary/shape/section";
 import type { SummaryGroup, SummaryLevel, SummarySection } from "@/lib/summary/types";
 import { SummaryTable } from "./summary-table";
+import { SummaryGradeColumnsTable } from "./summary-grade-columns-table";
 import { SummaryTablePager } from "./summary-table-pager";
 import { SummaryTableFrame } from "./summary-table-nav";
 import { sectionAnchorId } from "./summary-href";
@@ -217,6 +218,8 @@ export function SummarySectionCard({
                 <SummaryTable section={section} rowHeader={ROW_HEADER[level]} paging={paging} />
                 <SummaryTablePager paging={paging} sectionId={section.id} sectionTitle={section.title} />
               </SummaryTableFrame>
+            ) : section.kind === "average" && section.byGrade && level === "overall" ? (
+              <SummaryGradeColumnsTable section={section} />
             ) : (
               <SummaryTable section={section} rowHeader={ROW_HEADER[level]} />
             )}

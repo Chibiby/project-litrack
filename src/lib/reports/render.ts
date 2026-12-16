@@ -71,6 +71,12 @@ export type ReportBlock = {
    * the PDF summarises differently). Unset draws it in both.
    */
   formats?: readonly ("pdf" | "excel")[];
+  /**
+   * Opt-in: rows come in groups of `size`, and each of `columns` (0-based)
+   * shows its group's first-row value once, in one cell merged down the group.
+   * Every row still carries the value, so the RECORDS sheet stays flat.
+   */
+  mergeRows?: { columns: number[]; size: number };
 };
 
 export type ReportTable = {
@@ -196,6 +202,7 @@ export async function renderExcel(table: ReportTable, opts: RenderOptions = {}):
         note: block.note,
         boldRowIndices: block.boldRowIndices,
         shadedCells: block.shadedCells,
+        mergeRows: block.mergeRows,
         freezeColumns: block.freezeColumns,
         wrap: block.wrap,
       },
@@ -456,8 +463,60 @@ export async function renderPdf(table: ReportTable, opts: RenderOptions = {}): P
 
       drawHeader();
       const boldRows = new Set(block.boldRowIndices ?? []);
+      const merge = !part && !block.wrap ? block.mergeRows : undefined;
+      const mergeSize = merge && merge.size > 1 ? merge.size : 1;
+      const mergeCols = new Set(mergeSize > 1 ? merge!.columns : []);
+      let groupTop = 0;
       block.rows.forEach((row, rowIdx) => {
-        drawRow(row, boldRows.has(rowIdx), block.shadedCells?.[rowIdx]);
+        const first = rowIdx % mergeSize === 0;
+        const last = rowIdx % mergeSize === mergeSize - 1 || rowIdx === block.rows.length - 1;
+        if (mergeSize > 1 && first) {
+          // Keep a group on one page: the merged cell cannot span a break.
+          const groupRows = Math.min(mergeSize, block.rows.length - rowIdx);
+          if (ensureSpace(rowH * groupRows)) drawHeader();
+          groupTop = doc.y;
+        }
+        const cells = mergeCols.size > 0 ? row.map((c, i) => (mergeCols.has(i) ? null : c)) : row;
+        drawRow(cells, boldRows.has(rowIdx), block.shadedCells?.[rowIdx]);
+        if (mergeCols.size > 0 && last) {
+          // `doc.text` moves the cursor; the next row starts below the group.
+          const groupBottom = doc.y;
+          const groupH = groupBottom - groupTop;
+          let x = left;
+          block.columns.forEach((_, i) => {
+            const w = widths[i] ?? DEFAULT_COL_WIDTH;
+            if (mergeCols.has(i)) {
+              doc.rect(x, groupTop, w, groupH).fill(DATA_FILL);
+              const value = block.rows[rowIdx - (rowIdx % mergeSize)]![i];
+              const text = value === null || value === undefined ? "" : String(value);
+              doc
+                .font("Helvetica")
+                .fontSize(fontSize)
+                .fillColor(INK)
+                .text(text, x + 2, groupTop + (groupH - fontSize) / 2, {
+                  width: w - 4,
+                  height: groupH,
+                  ellipsis: true,
+                  lineBreak: false,
+                  align: i === primary ? "left" : "center",
+                });
+              doc
+                .moveTo(x + w, groupTop)
+                .lineTo(x + w, groupTop + groupH)
+                .lineWidth(0.5)
+                .strokeColor(DATA_RULE)
+                .stroke();
+            }
+            x += w;
+          });
+          doc
+            .moveTo(left, groupTop + groupH)
+            .lineTo(left + usable, groupTop + groupH)
+            .lineWidth(0.5)
+            .strokeColor(DATA_RULE)
+            .stroke();
+          doc.y = groupBottom;
+        }
       });
 
       if (block.rows.length === 0) {

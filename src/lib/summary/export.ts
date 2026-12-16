@@ -1,8 +1,15 @@
 import type { SummaryScope } from "@/lib/auth/admin-scope";
 import type { ReportBlock, ReportTable } from "@/lib/reports/render";
 import type { ReportFrame } from "@/lib/reports/report-frame";
+import { pivotByGrade, shortGradeLabel } from "@/lib/summary/shape/grade-columns";
 import { SUMMARY_LEVELS } from "@/lib/summary/types";
-import type { FacetResult, ScopeSchool, SummaryLevel, SummaryList, SummarySection } from "@/lib/summary/types";
+import type {
+  FacetResult,
+  ScopeSchool,
+  SummaryLevel,
+  SummaryList,
+  SummarySection,
+} from "@/lib/summary/types";
 
 /**
  * Turning a facet result into the Reports hub's `ReportTable`, so the existing
@@ -60,14 +67,27 @@ export function frameForScope(
   };
 }
 
-function sectionBlock(section: SummarySection, level: SummaryLevel): ReportBlock {
+/**
+ * Facets whose export shows only % and Average, not the Count and Base behind
+ * them (owner 2026-12-16, End of term).
+ */
+const PCT_ONLY_FACETS: ReadonlySet<string> = new Set(["end-of-term"]);
+
+function sectionBlock(section: SummarySection, level: SummaryLevel, facetId: string): ReportBlock {
   const withMean = section.kind === "average";
+  // Overall has one scope, "All schools", which the report header already names.
+  const withLevel = level !== "overall";
+  const withCounts = !PCT_ONLY_FACETS.has(facetId);
   const columns = [
-    { header: LEVEL_COLUMN[level], width: 30 },
+    ...(withLevel ? [{ header: LEVEL_COLUMN[level], width: 30 }] : []),
     ...(section.byGrade ? [{ header: "Grade", width: 12 }] : []),
     { header: "Category", width: 36 },
-    { header: "Count", width: 9 },
-    { header: "Base", width: 9 },
+    ...(withCounts
+      ? [
+          { header: "Count", width: 9 },
+          { header: "Base", width: 9 },
+        ]
+      : []),
     { header: "%", width: 8 },
     ...(withMean ? [{ header: "Average", width: 9 }] : []),
   ];
@@ -78,11 +98,10 @@ function sectionBlock(section: SummarySection, level: SummaryLevel): ReportBlock
       const cell = group.cells[bucket.id];
       if (!cell) continue;
       rows.push([
-        group.label,
+        ...(withLevel ? [group.label] : []),
         ...(section.byGrade ? [group.gradeLabel ?? ""] : []),
         gradeLabels?.[bucket.id] ?? bucket.label,
-        cell.count,
-        cell.base,
+        ...(withCounts ? [cell.count, cell.base] : []),
         cell.pct,
         ...(withMean ? [cell.mean ?? null] : []),
       ]);
@@ -93,6 +112,39 @@ function sectionBlock(section: SummarySection, level: SummaryLevel): ReportBlock
     columns,
     rows,
     note: [section.baseLabel, section.note].filter(Boolean).join(". "),
+  };
+}
+
+/**
+ * An average section (End of term) turned on its side (owner 2026-12-16): one
+ * column per grade level, then "All"; two rows per subject, the average grade
+ * and the % of learners scoring 80 or above, under one Subject cell merged
+ * down both. Under a district or school level each row also names its
+ * district or school. A subject with no grade in any grade level is left
+ * out; an empty cell prints "—".
+ */
+function gradeColumnBlock(section: SummarySection, level: SummaryLevel): ReportBlock {
+  const withLevel = level !== "overall";
+  const { grades, rows: pivoted } = pivotByGrade(section);
+  const rows: (string | number | null)[][] = [];
+  for (const r of pivoted) {
+    const lead = [...(withLevel ? [r.scope] : []), r.bucket.label];
+    rows.push([...lead, "Average", ...r.cells.map((c) => (c && c.base > 0 ? (c.mean ?? "—") : "—"))]);
+    rows.push([...lead, "80 or above (%)", ...r.cells.map((c) => (c && c.base > 0 ? (c.pct ?? "—") : "—"))]);
+  }
+  const leadCount = withLevel ? 2 : 1;
+  return {
+    heading: section.title,
+    columns: [
+      ...(withLevel ? [{ header: LEVEL_COLUMN[level], width: 26 }] : []),
+      { header: "Subject", width: 24 },
+      { header: "Figure", width: 13 },
+      ...grades.map((grade) => ({ header: shortGradeLabel(grade), width: 7 })),
+    ],
+    rows,
+    mergeRows: { columns: Array.from({ length: leadCount }, (_, i) => i), size: 2 },
+    freezeColumns: leadCount + 1,
+    note: "Average = mean grade. 80 or above (%) = % of learners with a grade in that subject who scored 80 or above. G2 to G12 = Grade 2 to Grade 12; All = every grade.",
   };
 }
 
@@ -266,7 +318,11 @@ export function exportListReportTable(result: FacetResult, frame: ReportFrame): 
 /** A facet result as a report table. Every facet's `toReportTable`. */
 export function summaryReportTable(result: FacetResult, frame: ReportFrame): ReportTable {
   const level = (SUMMARY_LEVELS as readonly string[]).includes(result.level) ? result.level : "overall";
-  const blocks: ReportBlock[] = result.sections.map((s) => sectionBlock(s, level));
+  const blocks: ReportBlock[] = result.sections.flatMap((s) =>
+    PCT_ONLY_FACETS.has(result.facetId) && s.kind === "average" && s.byGrade
+      ? [gradeColumnBlock(s, level)]
+      : [sectionBlock(s, level, result.facetId)]
+  );
   for (const list of result.lists) {
     blocks.push({
       heading: list.title,

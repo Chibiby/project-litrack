@@ -125,6 +125,8 @@ export type TemplateSheet = {
   primaryColumn?: number;
   /** Wrap long cell text onto extra lines (row grows to fit) instead of one fixed-height line. Default false. */
   wrap?: boolean;
+  /** PRINT only: `columns` merged down each group of `size` rows (`ReportBlock.mergeRows`). */
+  mergeRows?: { columns: number[]; size: number };
 };
 
 export type TemplateContext = {
@@ -471,8 +473,10 @@ export function writePrintSheet(
   const boldRows = new Set(sheet.boldRowIndices ?? []);
   const averageCol = sheet.columns.findIndex((c) => /general average/i.test(c.header));
   const rule = { bottom: { style: "thin" as const, color: { argb: DATA_RULE } } };
+  let firstDataRowNum = 0;
   sheet.rows.forEach((values, rowIdx) => {
     const row = ws.addRow(values.map((v) => (v === null ? "" : v)));
+    if (rowIdx === 0) firstDataRowNum = row.number;
     // A cell longer than its column (past `CONTENT_MAX_WIDTH`, or a multi-line
     // one) wraps even without `sheet.wrap`, so no text spills over its
     // neighbours or is cut off. An explicit height stops Excel autofitting, so
@@ -496,6 +500,16 @@ export function writePrintSheet(
       if (typeof cell.value === "number" && Number.isInteger(cell.value)) cell.numFmt = "0";
     }
   });
+  const merge = sheet.mergeRows;
+  if (merge && merge.size > 1) {
+    for (let start = 0; start < sheet.rows.length; start += merge.size) {
+      const end = Math.min(start + merge.size, sheet.rows.length) - 1;
+      if (end === start) continue;
+      for (const c of merge.columns) {
+        ws.mergeCells(firstDataRowNum + start, c + 1, firstDataRowNum + end, c + 1);
+      }
+    }
+  }
 
   // Summary + note.
   const summaryLines = [...(sheet.summary ?? []), ...(sheet.note ? [sheet.note] : [])];
