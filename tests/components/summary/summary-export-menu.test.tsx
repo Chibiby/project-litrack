@@ -55,6 +55,16 @@ describe("SummaryExportMenu", () => {
     });
   });
 
+  it("downloads Excel as plain rows and columns", async () => {
+    exportSummary.mockResolvedValue({ ok: true, data: { base64: "AA==", filename: "x.xlsx" } });
+    render(<SummaryExportMenu facetId="end-of-term" request={{ level: "overall" }} />);
+    await openPopover();
+    fireEvent.click(screen.getByRole("radio", { name: /Excel/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Download" }));
+    await waitFor(() => expect(exportSummary).toHaveBeenCalledTimes(1));
+    expect(exportSummary.mock.calls[0]![0]).toMatchObject({ format: "EXCEL", purpose: "RECORDS" });
+  });
+
   it("still offers Excel", async () => {
     render(<SummaryExportMenu facetId="aral-teachers" request={{ level: "overall" }} />);
     await openPopover();

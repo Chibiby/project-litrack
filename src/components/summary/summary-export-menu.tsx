@@ -63,7 +63,8 @@ export function SummaryExportMenu({
           ...request,
           facet: facetId,
           format,
-          purpose: "PRINT",
+          // Excel is plain rows and columns (RECORDS), no print styling (owner 2026-12-16).
+          purpose: format === "EXCEL" ? "RECORDS" : "PRINT",
         })
       );
       if (!res.ok) {

@@ -641,7 +641,8 @@ export function writePrintSheet(
  * that stops Excel sorting, filtering or re-importing it.
  */
 export function writeRecordsSheet(ws: Worksheet, ctx: TemplateContext, sheet: TemplateSheet): number {
-  const title = sheet.sheetTitle ? `${sheet.reportTitle} — ${sheet.sheetTitle}` : sheet.reportTitle;
+  // `sheetTitle` already leads with the report title (`renderExcel`).
+  const title = sheet.sheetTitle ?? sheet.reportTitle;
   const school = ctx.frame.schoolName || "School";
   ws.addRow([
     `${school} — ${title} — generated ${formatLocalDateKey(ctx.generatedOn)} by ${ctx.frame.preparedBy}`,
