@@ -17,7 +17,7 @@ function Value({ cell, figure }: { cell: SummaryCell | undefined; figure: "mean"
 
 const FIGURES = [
   { id: "mean", label: "Average" },
-  { id: "pct", label: "80 or above" },
+  { id: "pct", label: "Learners scoring 80+" },
 ] as const;
 
 /**

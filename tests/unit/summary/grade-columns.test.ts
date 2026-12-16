@@ -74,9 +74,9 @@ describe("End of term export", () => {
     expect(block.columns.map((c) => c.header)).toEqual(["Subject", "Figure", "G2", "G7", "All"]);
     expect(block.rows).toEqual([
       ["Filipino", "Average", 82, 79.5, 81.2],
-      ["Filipino", "80 or above (%)", 75, 50, 66.7],
+      ["Filipino", "Learners scoring 80+ (%)", 75, 50, 66.7],
       ["ICF", "Average", "—", 85, 85],
-      ["ICF", "80 or above (%)", "—", 100, 100],
+      ["ICF", "Learners scoring 80+ (%)", "—", 100, 100],
     ]);
     expect(block.mergeRows).toEqual({ columns: [0], size: 2 });
   });

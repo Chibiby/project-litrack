@@ -130,7 +130,7 @@ function gradeColumnBlock(section: SummarySection, level: SummaryLevel): ReportB
   for (const r of pivoted) {
     const lead = [...(withLevel ? [r.scope] : []), r.bucket.label];
     rows.push([...lead, "Average", ...r.cells.map((c) => (c && c.base > 0 ? (c.mean ?? "—") : "—"))]);
-    rows.push([...lead, "80 or above (%)", ...r.cells.map((c) => (c && c.base > 0 ? (c.pct ?? "—") : "—"))]);
+    rows.push([...lead, "Learners scoring 80+ (%)", ...r.cells.map((c) => (c && c.base > 0 ? (c.pct ?? "—") : "—"))]);
   }
   const leadCount = withLevel ? 2 : 1;
   return {
@@ -138,13 +138,13 @@ function gradeColumnBlock(section: SummarySection, level: SummaryLevel): ReportB
     columns: [
       ...(withLevel ? [{ header: LEVEL_COLUMN[level], width: 26 }] : []),
       { header: "Subject", width: 24 },
-      { header: "Figure", width: 13 },
+      { header: "Figure", width: 20 },
       ...grades.map((grade) => ({ header: shortGradeLabel(grade), width: 7 })),
     ],
     rows,
     mergeRows: { columns: Array.from({ length: leadCount }, (_, i) => i), size: 2 },
     freezeColumns: leadCount + 1,
-    note: "Average = mean grade. 80 or above (%) = % of learners with a grade in that subject who scored 80 or above. G2 to G12 = Grade 2 to Grade 12; All = every grade.",
+    note: "Average = mean grade. Learners scoring 80+ (%) = % of learners with a grade in that subject who scored 80 or above. G2 to G12 = Grade 2 to Grade 12; All = every grade.",
   };
 }
 
