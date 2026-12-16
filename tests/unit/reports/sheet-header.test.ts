@@ -349,7 +349,7 @@ describe("writeRecordsSheet", () => {
 
     expect(headerRowNum).toBe(3);
     expect(out.getRow(1).getCell(1).value).toBe(
-      "Malandag Central Elementary School — End of Term Report — generated 2026-09-23 by Marivic M Acibar"
+      "Malandag Central Elementary School — End of Term Report — First Term (Aug–Oct) — SY 2026-2027 — generated 2026-09-23 by Marivic M Acibar"
     );
     expect(out.getRow(2).getCell(1).value).toBeNull();
     expect(out.getRow(3).values).toEqual([

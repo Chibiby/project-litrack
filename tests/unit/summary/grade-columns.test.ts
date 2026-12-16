@@ -80,4 +80,19 @@ describe("End of term export", () => {
     ]);
     expect(block.mergeRows).toEqual({ columns: [0], size: 2 });
   });
+  it("plain Excel names the term and shows each subject once over its two rows", async () => {
+    const table = summaryReportTable(result, { schoolName: "Division-wide", schoolYearLabel: "2026-2027", preparedBy: "Test" } as never);
+    const { renderExcel } = await import("@/lib/reports/render");
+    const ExcelJS = (await import("exceljs")).default;
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load((await renderExcel(table, { purpose: "RECORDS" })) as unknown as Parameters<typeof wb.xlsx.load>[0]);
+    const ws = wb.worksheets[0]!;
+    expect(String(ws.getCell(1, 1).value)).toContain("— First Term — SY 2026-2027 —");
+    expect(ws.getCell(3, 1).value).toBe("Subject");
+    expect(ws.getCell(4, 1).value).toBe("Filipino");
+    expect(ws.getCell(5, 1).isMerged).toBe(true);
+    expect(ws.getCell(5, 1).master.address).toBe("A4");
+    expect(ws.getCell(5, 2).value).toBe("Learners scoring 80+ (%)");
+    expect(ws.getCell(6, 1).value).toBe("ICF");
+  }, 60000);
 });

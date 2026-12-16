@@ -144,7 +144,7 @@ export const RELEASES: readonly Release[] = [
       { text: "A subject a school added under its own name, like Math, Mathematics, Makabansa, Values Education or EPP, now joins the matching subject. Araling Panlipunan and Makabansa share one column, as do GMRC and Values Education, and TLE and EPP.", roles: ["SUPER_ADMIN", "DISTRICT_ADMIN"] },
       { text: "On the Overall view, grade levels are the columns and each subject has two rows: the average grade and the learners scoring 80 or above.", roles: ["SUPER_ADMIN", "DISTRICT_ADMIN"] },
       { text: "The End of term PDF uses the same layout, without the Count and Base columns and without subjects that have no grades.", roles: ["SUPER_ADMIN", "DISTRICT_ADMIN"] },
-      { text: "Division Summary exports to Excel as plain rows and columns, ready to sort and filter.", roles: ["SUPER_ADMIN", "DISTRICT_ADMIN"] },
+      { text: "Division Summary exports to Excel as plain rows and columns, ready to sort and filter, with the term and school year in the first line.", roles: ["SUPER_ADMIN", "DISTRICT_ADMIN"] },
     ],
   },
   {

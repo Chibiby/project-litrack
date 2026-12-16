@@ -125,7 +125,7 @@ export type TemplateSheet = {
   primaryColumn?: number;
   /** Wrap long cell text onto extra lines (row grows to fit) instead of one fixed-height line. Default false. */
   wrap?: boolean;
-  /** PRINT only: `columns` merged down each group of `size` rows (`ReportBlock.mergeRows`). */
+  /** `columns` merged down each group of `size` rows (`ReportBlock.mergeRows`), in both purposes. */
   mergeRows?: { columns: number[]; size: number };
 };
 
@@ -637,15 +637,20 @@ export function writePrintSheet(
 
 /**
  * A plain data sheet: one identifying line, a blank row, the header at row 3,
- * then the rows. No merged cells, no images, no signature block — nothing
- * that stops Excel sorting, filtering or re-importing it.
+ * then the rows. No images, no signature block, and no merged cells except
+ * a block's `mergeRows` (a subject over its two figure rows) — nothing that
+ * stops Excel sorting, filtering or re-importing it.
  */
 export function writeRecordsSheet(ws: Worksheet, ctx: TemplateContext, sheet: TemplateSheet): number {
   // `sheetTitle` already leads with the report title (`renderExcel`).
   const title = sheet.sheetTitle ?? sheet.reportTitle;
   const school = ctx.frame.schoolName || "School";
+  const period = [sheet.reportingPeriod, ctx.frame.schoolYearLabel ? `SY ${ctx.frame.schoolYearLabel}` : ""]
+    .filter(Boolean)
+    .map((part) => ` — ${part}`)
+    .join("");
   ws.addRow([
-    `${school} — ${title} — generated ${formatLocalDateKey(ctx.generatedOn)} by ${ctx.frame.preparedBy}`,
+    `${school} — ${title}${period} — generated ${formatLocalDateKey(ctx.generatedOn)} by ${ctx.frame.preparedBy}`,
   ]).font = { bold: true };
   ws.addRow([]);
 
@@ -678,6 +683,19 @@ export function writeRecordsSheet(ws: Worksheet, ctx: TemplateContext, sheet: Te
   widths.forEach((w, i) => {
     ws.getColumn(i + 1).width = w;
   });
+
+  // A subject over its Average and 80+ rows shows once, as on the PDF (owner
+  // 2026-12-16). Every row still holds the value until the merge.
+  if (sheet.mergeRows) {
+    const { columns, size } = sheet.mergeRows;
+    for (let start = 0; start + size <= sheet.rows.length; start += size) {
+      for (const c of columns) {
+        const top = headerRowNum + 1 + start;
+        ws.mergeCells(top, c + 1, top + size - 1, c + 1);
+        ws.getCell(top, c + 1).alignment = { vertical: "middle", wrapText: true };
+      }
+    }
+  }
 
   if (sheet.columns.length > 0) {
     ws.autoFilter = {
