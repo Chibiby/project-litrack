@@ -5,15 +5,14 @@ import { LEARNING_AREA_LABELS } from "@/lib/constants/enum-labels";
  *
  * Each school edits its own subject list, so "the same subject" is decided
  * here, in one place:
- * 1. A seeded default carries `TermSubject.legacyArea` — that area is the key,
+ * 1. A seeded default carries `TermSubject.legacyArea`: that area is the key,
  *    however the school renamed the row.
- * 2. A School Head-created subject has no area — its name, trimmed,
- *    single-spaced and lower-cased, is the key.
+ * 2. A School Head-created subject has no area. Its folded name is the key,
+ *    unless the name is one of a learning area's known names
+ *    (`AREA_NAMES`): then it joins that area, so a school-made "Filipino"
+ *    or "Mathematics" is one column with the seeded subject (owner
+ *    2026-12-16; before, every school-made subject stood apart).
  * 3. A legacy grade row with no `termSubjectId` uses `TermGrade.subject`.
- *
- * Area keys and name keys live in different namespaces (`area:` / `name:`), so
- * a school subject literally named "english" never merges into the ENGLISH area
- * by accident of spelling.
  */
 export type SubjectSource = {
   legacyArea: string | null;
@@ -21,22 +20,85 @@ export type SubjectSource = {
   legacySubject: string | null;
 };
 
+/** Lower-cased, single-spaced, no spaces around "/", "-" or "&", no trailing period. */
+function foldName(name: string): string {
+  return name
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .replace(/\s*([/&-])\s*/g, "$1")
+    .replace(/\.+$/, "");
+}
+
+/**
+ * The names a school may give a learning area's subject, folded. Araling
+ * Panlipunan and Makabansa are one column (owner 2026-12-16): Grades 1 to 3
+ * take Makabansa where the higher grades take Araling Panlipunan.
+ */
+const AREA_NAMES: Readonly<Record<string, readonly string[]>> = {
+  FILIPINO: ["filipino"],
+  ENGLISH: ["english"],
+  MATHEMATICS: ["math", "mathematics", "maths"],
+  SCIENCE: ["science"],
+  ARALING_PANLIPUNAN: [
+    "araling panlipunan",
+    "araling panlipunan (ap)",
+    "ap",
+    "makabansa",
+    "araling panlipunan/makabansa",
+    "makabansa/araling panlipunan",
+    "araling panlipunan-makabansa",
+    "araling panlipunan (makabansa)",
+  ],
+  EDUKASYON_SA_PAGPAPAKATAO: [
+    "gmrc",
+    "values education",
+    "values",
+    "gmrc/values education",
+    "gmrc-values education",
+    "edukasyon sa pagpapakatao",
+    "edukasyon sa pagpapakatao (esp)",
+    "esp",
+  ],
+  MAPEH: ["mapeh"],
+  TLE: ["tle", "epp", "tle/epp", "epp/tle", "tle-epp"],
+};
+
+const AREA_BY_NAME = new Map<string, string>(
+  Object.entries(AREA_NAMES).flatMap(([area, names]) => names.map((name) => [name, area] as const))
+);
+
+/** The column label of each learning area on the summary, naming every subject it holds. */
+const AREA_SUMMARY_LABELS: Readonly<Record<string, string>> = {
+  MATHEMATICS: "Mathematics",
+  ARALING_PANLIPUNAN: "Araling Panlipunan / Makabansa",
+  EDUKASYON_SA_PAGPAPAKATAO: "GMRC / Values Education",
+  TLE: "TLE / EPP",
+};
+
 export function subjectKey(source: SubjectSource): string | null {
   if (source.legacyArea) return `area:${source.legacyArea}`;
-  const folded = (source.name ?? "").trim().replace(/\s+/g, " ").toLowerCase();
-  if (folded) return `name:${folded}`;
+  const folded = foldName(source.name ?? "");
+  if (folded) {
+    const area = AREA_BY_NAME.get(folded);
+    return area ? `area:${area}` : `name:${folded}`;
+  }
   if (source.legacySubject) return `area:${source.legacySubject}`;
   return null;
 }
 
 /**
- * Display name for a subject key: the `LEARNING_AREA_LABELS` label for an area
- * key, otherwise the most common spelling seen (ties: alphabetical).
+ * Display name for a subject key: the area's summary label for an area key,
+ * otherwise the most common spelling seen (ties: alphabetical).
  */
 export function subjectLabel(key: string, spellings: ReadonlyMap<string, number>): string {
   if (key.startsWith("area:")) {
     const area = key.slice("area:".length);
-    return LEARNING_AREA_LABELS[area as keyof typeof LEARNING_AREA_LABELS] ?? area;
+    return (
+      AREA_SUMMARY_LABELS[area] ??
+      LEARNING_AREA_LABELS[area as keyof typeof LEARNING_AREA_LABELS] ??
+      area
+    );
   }
   let best: string | null = null;
   let bestCount = -1;
@@ -61,10 +123,10 @@ const SUBJECT_ORDER: readonly (readonly string[])[] = [
   ["english"],
   ["math", "mathematics"],
   ["science"],
-  ["araling panlipunan", "araling panlipunan (ap)", "araling panlipunan/makabansa"],
-  ["gmrc", "gmrc/values education", "values education", "edukasyon sa pagpapakatao", "esp"],
+  ["araling panlipunan", "araling panlipunan (ap)", "araling panlipunan/makabansa", "araling panlipunan / makabansa"],
+  ["gmrc", "gmrc/values education", "gmrc / values education", "values education", "edukasyon sa pagpapakatao", "esp"],
   ["makabansa"],
-  ["tle", "epp", "tle/epp"],
+  ["tle", "epp", "tle/epp", "tle / epp"],
   ["mapeh"],
 ];
 

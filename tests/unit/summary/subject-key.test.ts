@@ -16,8 +16,26 @@ describe("subjectKey (T16)", () => {
     );
   });
 
-  it("never merges a subject named like an area into that area", () => {
-    expect(subjectKey({ legacyArea: null, name: "English", legacySubject: null })).toBe("name:english");
+  it("merges a school-made subject named like an area into that area", () => {
+    const key = (name: string) => subjectKey({ legacyArea: null, name, legacySubject: null });
+    expect(key("English")).toBe("area:ENGLISH");
+    expect(key(" filipino ")).toBe("area:FILIPINO");
+    expect(key("Math")).toBe("area:MATHEMATICS");
+    expect(key("MATHEMATICS")).toBe("area:MATHEMATICS");
+    expect(key("Makabansa")).toBe("area:ARALING_PANLIPUNAN");
+    expect(key("Araling Panlipunan / Makabansa")).toBe("area:ARALING_PANLIPUNAN");
+    expect(key("VALUES EDUCATION")).toBe("area:EDUKASYON_SA_PAGPAPAKATAO");
+    expect(key("GMRC")).toBe("area:EDUKASYON_SA_PAGPAPAKATAO");
+    expect(key("EPP")).toBe("area:TLE");
+    expect(key("TLE / EPP")).toBe("area:TLE");
+    expect(key("MAPEH.")).toBe("area:MAPEH");
+  });
+
+  it("keeps a subject with no known area name apart", () => {
+    expect(subjectKey({ legacyArea: null, name: "TVE", legacySubject: null })).toBe("name:tve");
+    expect(subjectKey({ legacyArea: null, name: "Reading and Literacy", legacySubject: null })).toBe(
+      "name:reading and literacy"
+    );
   });
 
   it("falls back to the legacy TermGrade subject", () => {
@@ -28,7 +46,10 @@ describe("subjectKey (T16)", () => {
 
 describe("subjectLabel", () => {
   it("uses the learning-area label for an area key", () => {
-    expect(subjectLabel("area:ARALING_PANLIPUNAN", new Map())).toBe("Araling Panlipunan");
+    expect(subjectLabel("area:ARALING_PANLIPUNAN", new Map())).toBe("Araling Panlipunan / Makabansa");
+    expect(subjectLabel("area:EDUKASYON_SA_PAGPAPAKATAO", new Map())).toBe("GMRC / Values Education");
+    expect(subjectLabel("area:TLE", new Map())).toBe("TLE / EPP");
+    expect(subjectLabel("area:ENGLISH", new Map())).toBe("English");
   });
 
   it("uses the most common spelling for a name key", () => {
@@ -55,6 +76,12 @@ describe("compareSubjectLabels", () => {
     ).toEqual([
       "Filipino", "English", "Mathematics", "Science", "Araling Panlipunan", "values education", "TLE/EPP", "MAPEH",
     ]);
+  });
+
+  it("orders the merged labels with their subjects", () => {
+    expect(
+      sorted(["TLE / EPP", "GMRC / Values Education", "Araling Panlipunan / Makabansa", "Science"])
+    ).toEqual(["Science", "Araling Panlipunan / Makabansa", "GMRC / Values Education", "TLE / EPP"]);
   });
 
   it("puts subjects the list does not name last, A to Z", () => {
