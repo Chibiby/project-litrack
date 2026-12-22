@@ -34,6 +34,7 @@ import { RESET_DEMO_CONFIRMATION } from "@/lib/validators/demo.schema";
 import type { TestLabChecklistItem } from "@/lib/test-lab/checklist";
 import { GRADE_TEACHERS, type TestLabPersona } from "@/lib/test-lab/personas";
 import { TestLabChecklist } from "@/components/admin/test-lab/checklist";
+import { TestLabClaritySwitch } from "@/components/clarity/test-lab-clarity-switch";
 
 export type TestLabPageData = {
   status: {
@@ -336,6 +337,7 @@ export function TestLabClient({ data }: { data: TestLabPageData }) {
             </p>
           ) : (
             <div className="space-y-5">
+              <TestLabClaritySwitch />
               {START_GROUPS.map((group) => (
                 <div key={group.title} className="space-y-2">
                   <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">

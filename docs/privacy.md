@@ -107,6 +107,60 @@ panel says plainly that the assistant is not switched on rather than answering
 from anything else. The support-ticket and chat routes to a real person are
 untouched, as is the rest of the app.
 
+## Microsoft Clarity
+
+Clarity shows where teachers and School Heads click and scroll (heatmaps and
+session recordings). It is a third-party service and a cross-border transfer of
+staff usage data, chosen by the project owner on 2026-12-23. It is on in
+the Cloudflare build (project `zx7rej5skb`, set in `next.config.mjs`) and off
+everywhere else. To turn it off, build with `NEXT_PUBLIC_CLARITY_PROJECT_ID=off`.
+The project owner reports that the Data Protection Officer agreed (2026-12-23).
+
+**Who is recorded:** teachers and School Heads in their own sessions. Never
+admins or district admins, never an admin impersonating a real account, and
+never the password, profile, settings, audit or import pages, or a page whose address
+holds a search. A browser that sends Global Privacy Control is never recorded.
+The rules live in `src/lib/clarity/policy.ts`.
+
+**Test Lab:** "Record with Clarity" records demo accounts under the same rules.
+It is off by default, lasts for the browser tab, and appears only in a session
+the server has confirmed belongs to a demo school. Those recordings carry the
+custom tag `source = test-lab`, so filter them out when reading real usage.
+
+**What is sent to Microsoft:** clicks, scrolls, mouse movement, page layout
+with text and images masked, page titles, device and browser details, the IP
+address the request comes from, and page addresses. **Addresses can contain
+record IDs** (a learner's random database ID, a grade ID). An ID names nobody
+without LITRACK's database, but it is still pseudonymous personal data. Element
+`id`, `name` and `class` attributes, input placeholders and page titles are sent
+unmasked, so never put a person's name in one. On leaving a page, Clarity sends
+one last batch stamped with the next page's address, even when that page is not
+recorded; a search word in it is replaced with `*na*`.
+
+**What is not sent:** page text, typed values, images, search words, user names,
+emails or account IDs. Our code does not call Clarity's `identify`.
+
+**How it is enforced:** `data-clarity-mask` on `<html>`, start settings forced in
+`privateStartConfig` (no cookies, everything masked), and a gate that stops
+Clarity from starting on any other page. The gate relies on Clarity honoring
+Global Privacy Control, which Microsoft documents.
+
+**Before using another project ID:**
+
+1. Get the agreement of the division's Data Protection Officer. Microsoft says
+   Clarity must not be used on sites aimed at people under 18. LITRACK's users
+   are staff, but its records are about children.
+2. In the Clarity dashboard, set masking to **Strict** and turn cookies **off**.
+   The cookie switch matters: Clarity's tag otherwise loads an image from
+   `c.clarity.ms` that can set Microsoft's own cookies, which our code does not
+   block.
+3. Open `https://www.clarity.ms/tag/<project ID>` and confirm that it says
+   `"track":false` and `"content":false`, and that `c.gif` loads only when
+   `ad_Storage` is granted. LITRACK never grants it.
+
+**Retention:** Microsoft keeps recordings for 30 days and heatmaps for up to 9
+months. Deleting one person's data means deleting the whole Clarity project.
+
 ## School Head passwords are recoverable by a Super Admin
 
 Deliberate, and a genuine trade-off, so it is written down rather than left to

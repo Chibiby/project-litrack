@@ -52,6 +52,9 @@ drop the Vercel-only code paths at build time.
    - `SUPABASE_SERVICE_ROLE_KEY`
    - `NEXT_PUBLIC_APP_URL` (production site URL; also the origin the cron handler calls)
    - `SYNTHETIC_EMAIL_DOMAIN`
+   - `NEXT_PUBLIC_CLARITY_PROJECT_ID` — optional **build** variable. Cloudflare builds default to
+     LITRACK's Clarity project (`next.config.mjs`). To turn Clarity off, set it to `off` and
+     redeploy. See `docs/privacy.md` § Microsoft Clarity.
    - `RESEND_API_KEY`, `RESEND_FROM_EMAIL` (required for real invite/recovery email, and for
      server-side error alert email)
    - `CRON_SECRET` — required, or scheduled backups do not run. See below.

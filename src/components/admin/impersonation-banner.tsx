@@ -9,6 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { endImpersonation } from "@/lib/actions/accounts";
 import { logoutAction } from "@/lib/actions/auth";
 import { SignOutButton } from "@/components/sign-out-button";
+import { TestLabClarityBannerSwitch } from "@/components/clarity/test-lab-clarity-switch";
 import { FlaskConical, UserCog } from "lucide-react";
 
 export type TestLabBannerInfo = { pages: { label: string; href: string }[] };
@@ -85,7 +86,8 @@ export function ImpersonationBanner({
             {expired && " The return window has expired; sign out to leave this session."}
           </span>
         </p>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {testLab && !expired ? <TestLabClarityBannerSwitch /> : null}
           {testLab && !expired ? (
             <Popover>
               <PopoverTrigger asChild>

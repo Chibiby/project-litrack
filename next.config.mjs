@@ -43,6 +43,15 @@ const nextConfig = {
             process.env.NEXT_PUBLIC_AVATAR_BASE_URL || "https://avatars.arallitrack.com",
         }
       : {}),
+    // Microsoft Clarity project (docs/privacy.md § Microsoft Clarity). Not a
+    // secret. On in the Cloudflare build only; build with the variable set to
+    // "off" to turn Clarity off.
+    ...(process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID || isCloudflareWorkersBuild
+      ? {
+          NEXT_PUBLIC_CLARITY_PROJECT_ID:
+            process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID || "zx7rej5skb",
+        }
+      : {}),
   },
   /**
    * Cloudflare only: `wrangler.jsonc` defines no `IMAGES` binding, so
@@ -203,7 +212,9 @@ const nextConfig = {
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },
-          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          // Origin only, even within the app: a full address can hold a searched
+          // name (`?q=`), and scripts such as Clarity read document.referrer.
+          { key: "Referrer-Policy", value: "strict-origin" },
           {
             key: "Permissions-Policy",
             value: "camera=(), microphone=(), geolocation=()",

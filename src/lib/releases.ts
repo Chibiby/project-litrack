@@ -135,6 +135,17 @@ export type ReleaseWelcome = {
  */
 export const RELEASES: readonly Release[] = [
   {
+    version: "3.10.0",
+    date: "2026-12-23",
+    title: "Click maps to help us improve LITRACK",
+    announce: true,
+    fixes: [
+      "The Privacy Policy now covers Microsoft Clarity, which shows us where teachers and School Heads click and scroll.",
+      { text: "Clarity helps us find pages that are hard to use. Text, images and what you type are hidden before anything is sent. Password, profile, settings and search pages are not included.", roles: ["TEACHER", "SCHOOL_HEAD"] },
+      { text: "Test Lab has a Record with Clarity switch for demo teachers and School Heads. Admin accounts are never recorded.", roles: ["SUPER_ADMIN"] },
+    ],
+  },
+  {
     version: "3.9.0",
     date: "2026-12-16",
     title: "End of term summary by grade level",

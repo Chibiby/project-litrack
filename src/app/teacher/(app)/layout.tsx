@@ -15,7 +15,9 @@ import { getSchoolTransferBellNotifications } from "@/lib/transfers/notify";
 import { getTeacherNavBadges } from "@/lib/nav/badges";
 import { geminiConfigured } from "@/lib/assistant/gemini";
 import { ImpersonationNotice } from "@/components/admin/impersonation-notice";
+import { ClarityRecorder } from "@/components/clarity/clarity-recorder";
 import { readImpersonation } from "@/lib/auth/impersonation-session";
+import { readTestLabSession } from "@/lib/auth/test-lab";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +30,8 @@ export default async function TeacherAppLayout({
 
   const impersonation = await readImpersonation();
   const impersonating = impersonation?.targetUserId === user.id;
+  // Proven from the session row and a live demo school, never from the browser.
+  const testLab = impersonating && (await readTestLabSession(user));
 
   // Unlike the School Head layout, this gate is NOT bypassed while
   // impersonating. A stuck profiling wizard is one of the two things this
@@ -117,6 +121,7 @@ export default async function TeacherAppLayout({
       />
       {/* Sibling of RoleShell (also portaled to body) so chrome cannot contain it. */}
       {!impersonating && <PostLoginSplash role="teacher" />}
+      {user.role === "TEACHER" && (!impersonating || testLab) && <ClarityRecorder testLab={testLab} />}
       <RoleShell
         role={user.role}
         userId={user.id}
