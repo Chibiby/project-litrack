@@ -4,6 +4,7 @@ import { SCHOOL_HEAD_ROUTES } from "@/lib/routes/school-head";
 import { OnboardingShell } from "@/components/onboarding-shell";
 import { PostLoginSplash } from "@/components/post-login-splash";
 import { ImpersonationNotice } from "@/components/admin/impersonation-notice";
+import { ClarityForUser } from "@/components/clarity/clarity-for-user";
 import { readTestLabSession } from "@/lib/auth/test-lab";
 
 export const dynamic = "force-dynamic";
@@ -33,6 +34,7 @@ export default async function SchoolHeadOnboardingLayout({
       <ImpersonationNotice userId={user.id} accountName={userName} />
       {/* No role prefetch — gated app routes are not available yet. */}
       <PostLoginSplash />
+      <ClarityForUser user={user} />
       <OnboardingShell>{children}</OnboardingShell>
     </>
   );

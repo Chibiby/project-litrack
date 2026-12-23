@@ -2,17 +2,16 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
-import { clarityProjectId } from "@/lib/clarity/policy";
+import { clarityProjectId, type ClarityRole } from "@/lib/clarity/policy";
 import { stopClarity, syncClarity } from "@/lib/clarity/recorder";
 import { useTestLabClarity } from "@/lib/clarity/test-lab-switch";
 
 /**
- * Microsoft Clarity for a teacher's or School Head's own session, and for a
- * Test Lab demo session (`testLab`) while its switch is on. The layouts decide
- * which on the server, and mount nothing when an admin is impersonating a real
- * account. Off unless `NEXT_PUBLIC_CLARITY_PROJECT_ID` is set.
+ * The browser half of `ClarityForUser`, which decides on the server whether
+ * this mounts at all. A Test Lab demo session (`testLab`) records only while its
+ * switch is on. Off unless `NEXT_PUBLIC_CLARITY_PROJECT_ID` is set.
  */
-export function ClarityRecorder({ testLab = false }: { testLab?: boolean }) {
+export function ClarityRecorder({ role, testLab = false }: { role: ClarityRole; testLab?: boolean }) {
   const projectId = clarityProjectId();
   const pathname = usePathname();
   const search = useSearchParams().toString();
@@ -20,9 +19,9 @@ export function ClarityRecorder({ testLab = false }: { testLab?: boolean }) {
   const active = projectId !== null && (!testLab || switchedOn);
 
   useEffect(() => {
-    if (active && projectId) syncClarity(projectId, { testLab });
+    if (active && projectId) syncClarity(projectId, { role, testLab });
     else stopClarity();
-  }, [active, projectId, testLab, pathname, search]);
+  }, [active, projectId, role, testLab, pathname, search]);
 
   useEffect(() => stopClarity, []);
 

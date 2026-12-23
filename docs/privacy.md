@@ -109,17 +109,18 @@ untouched, as is the rest of the app.
 
 ## Microsoft Clarity
 
-Clarity shows where teachers and School Heads click and scroll (heatmaps and
+Clarity shows where each role clicks and scrolls (heatmaps and
 session recordings). It is a third-party service and a cross-border transfer of
 staff usage data, chosen by the project owner on 2026-12-23. It is on in
 the Cloudflare build (project `zx7rej5skb`, set in `next.config.mjs`) and off
 everywhere else. To turn it off, build with `NEXT_PUBLIC_CLARITY_PROJECT_ID=off`.
 The project owner reports that the Data Protection Officer agreed (2026-12-23).
 
-**Who is recorded:** teachers and School Heads in their own sessions. Never
-admins or district admins, never an admin impersonating a real account, and
-never the password, profile, settings, audit or import pages, or a page whose address
-holds a search. A browser that sends Global Privacy Control is never recorded.
+**Who is recorded:** every signed-in role in its own session: teachers, School
+Heads, district admins, Division Admins and Developer Admins, including the
+first-time profiling pages. Never an admin impersonating a real account. Never
+the sign-in, password, profile, settings, accounts, audit, import, database,
+error-log or rate-limit pages, or a page whose address holds a search. A browser that sends Global Privacy Control is never recorded.
 The rules live in `src/lib/clarity/policy.ts`.
 
 **Test Lab:** "Record with Clarity" records demo accounts under the same rules.
@@ -128,7 +129,8 @@ the server has confirmed belongs to a demo school. Those recordings carry the
 custom tag `source = test-lab`, so filter them out when reading real usage.
 
 **What is sent to Microsoft:** clicks, scrolls, mouse movement, page layout
-with text and images masked, page titles, device and browser details, the IP
+with text and images masked, whether a box is ticked (never its wording), the
+account's role as a tag, page titles, device and browser details, the IP
 address the request comes from, and page addresses. **Addresses can contain
 record IDs** (a learner's random database ID, a grade ID). An ID names nobody
 without LITRACK's database, but it is still pseudonymous personal data. Element
@@ -138,7 +140,9 @@ one last batch stamped with the next page's address, even when that page is not
 recorded; a search word in it is replaced with `*na*`.
 
 **What is not sent:** page text, typed values, images, search words, user names,
-emails or account IDs. Our code does not call Clarity's `identify`.
+emails or account IDs. Our code does not call Clarity's `identify`. Clarity can
+also send a short hash of each typed value (`fraud`); 3.10.0 did, and it has been
+off since 3.11.0 because a surname or LRN could be guessed back from one.
 
 **How it is enforced:** `data-clarity-mask` on `<html>`, start settings forced in
 `privateStartConfig` (no cookies, everything masked), and a gate that stops

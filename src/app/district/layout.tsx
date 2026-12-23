@@ -4,6 +4,7 @@ import { getDistrictNavBadges } from "@/lib/nav/badges";
 import { RoleShell } from "@/components/role-shell";
 import { loadHeaderSchoolYearGate } from "@/lib/school-year/header-gate";
 import { ImpersonationNotice } from "@/components/admin/impersonation-notice";
+import { ClarityForUser } from "@/components/clarity/clarity-for-user";
 import { readImpersonation } from "@/lib/auth/impersonation-session";
 
 export const dynamic = "force-dynamic";
@@ -30,6 +31,7 @@ export default async function DistrictLayout({
         accountName={districtLabel ? `${userName} · ${districtLabel}` : userName}
         impersonation={impersonation}
       />
+      <ClarityForUser user={user} />
       <RoleShell
         role={user.role}
         userId={user.id}

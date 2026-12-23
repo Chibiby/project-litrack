@@ -6,13 +6,12 @@ import { RoleShell } from "@/components/role-shell";
 import { loadHeaderSchoolYearGate } from "@/lib/school-year/header-gate";
 import { PostLoginSplash } from "@/components/post-login-splash";
 import { ImpersonationNotice } from "@/components/admin/impersonation-notice";
-import { ClarityRecorder } from "@/components/clarity/clarity-recorder";
+import { ClarityForUser } from "@/components/clarity/clarity-for-user";
 import { getProfilePhotoBellNotifications } from "@/lib/notifications";
 import { getSchoolTransferBellNotifications } from "@/lib/transfers/notify";
 import { getSchoolHeadNavBadges } from "@/lib/nav/badges";
 import { formatLocalDateKey, schoolToday } from "@/lib/date-keys";
 import { readImpersonation } from "@/lib/auth/impersonation-session";
-import { readTestLabSession } from "@/lib/auth/test-lab";
 import { SCHOOL_HEAD_ROUTES } from "@/lib/routes/school-head";
 import { geminiConfigured } from "@/lib/assistant/gemini";
 
@@ -30,8 +29,6 @@ export default async function SchoolHeadAppLayout({
   // which is exactly the kind of stuck account they came here to look at.
   const impersonation = await readImpersonation();
   const impersonating = impersonation?.targetUserId === user.id;
-  // Proven from the session row and a live demo school, never from the browser.
-  const testLab = impersonating && (await readTestLabSession(user));
 
   // Only gate real school heads — SUPER_ADMIN may view without profiling.
   if (user.role === "SCHOOL_HEAD" && !user.profileCompleted && !impersonating) {
@@ -88,7 +85,7 @@ export default async function SchoolHeadAppLayout({
         role="SCHOOL_HEAD"
       />
       {!impersonating && <PostLoginSplash role="school-head" />}
-      {user.role === "SCHOOL_HEAD" && (!impersonating || testLab) && <ClarityRecorder testLab={testLab} />}
+      <ClarityForUser user={user} />
       <RoleShell
         role={user.role}
         userId={user.id}

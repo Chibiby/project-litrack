@@ -9,14 +9,15 @@ describe("Clarity wiring", () => {
   });
 
   it.each([
-    ["src/app/teacher/(app)/layout.tsx", "TEACHER"],
-    ["src/app/school-head/(app)/layout.tsx", "SCHOOL_HEAD"],
-  ])("%s mounts it for the account's own session or a proven demo one only", (path, role) => {
-    const source = read(path);
-    expect(source).toContain(
-      `{user.role === "${role}" && (!impersonating || testLab) && <ClarityRecorder testLab={testLab} />}`
-    );
-    expect(source).toContain("const testLab = impersonating && (await readTestLabSession(user));");
+    "src/app/teacher/(app)/layout.tsx",
+    "src/app/teacher/(onboarding)/layout.tsx",
+    "src/app/school-head/(app)/layout.tsx",
+    "src/app/school-head/(onboarding)/layout.tsx",
+    "src/app/district/layout.tsx",
+    "src/app/admin/layout.tsx",
+  ])("%s mounts it through the server-side check", (path) => {
+    expect(read(path)).toContain("<ClarityForUser user={user} />");
+    expect(read(path)).not.toContain("<ClarityRecorder");
   });
 
   it("keeps full addresses out of document.referrer", () => {

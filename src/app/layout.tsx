@@ -74,8 +74,8 @@ export default function RootLayout({
   return (
     // Brand font variables sit on <html>, not <body>: the Spark intro overlay
     // is appended outside React's tree and would not inherit them otherwise.
-    // The mask hides all page text and images from Microsoft Clarity, which
-    // runs only on teacher and School Head pages (docs/privacy.md).
+    // The mask hides all page text and images from Microsoft Clarity
+    // (docs/privacy.md).
     <html
       lang="en"
       data-clarity-mask="true"

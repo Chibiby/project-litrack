@@ -3,6 +3,7 @@ import { RoleShell } from "@/components/role-shell";
 import { loadHeaderSchoolYearGate } from "@/lib/school-year/header-gate";
 import { PostLoginSplash } from "@/components/post-login-splash";
 import { AdminShellGate } from "@/components/admin-shell-gate";
+import { ClarityForUser } from "@/components/clarity/clarity-for-user";
 import { geminiConfigured } from "@/lib/assistant/gemini";
 import { getChatNotifications } from "@/lib/chat/notifications";
 import { isDeveloperAdmin, superAdminLabel } from "@/lib/auth/admin-tier";
@@ -31,6 +32,7 @@ export default async function AdminLayout({
       shell={
         <>
           <PostLoginSplash role="admin" />
+          <ClarityForUser user={user} />
           <RoleShell
             role={user.role}
             userId={user.id}

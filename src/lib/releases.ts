@@ -135,6 +135,17 @@ export type ReleaseWelcome = {
  */
 export const RELEASES: readonly Release[] = [
   {
+    version: "3.11.0",
+    date: "2026-12-23",
+    title: "Click maps for every role",
+    announce: true,
+    fixes: [
+      "Clarity now shows us how every role uses LITRACK, so we can improve the pages you use. Text, images and what you type stay hidden, and password, profile, settings and search pages are not included.",
+      "Clarity no longer receives a scrambled code made from what you type.",
+      { text: "In Clarity, filter by the role tag to compare teachers, School Heads, district admins and admins.", roles: ["SUPER_ADMIN"] },
+    ],
+  },
+  {
     version: "3.10.0",
     date: "2026-12-23",
     title: "Click maps to help us improve LITRACK",

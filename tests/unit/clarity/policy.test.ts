@@ -8,12 +8,20 @@ describe("isRecordable", () => {
     ["/teacher/grade/g1/learners/l1", ""],
     ["/school-head", ""],
     ["/school-head/reports", "?term=FIRST"],
+    ["/teacher/profiling", ""],
+    ["/district/schools", ""],
+    ["/admin", ""],
+    ["/admin/management/teachers", "?page=2"],
   ])("records %s%s", (path, search) => expect(isRecordable(path, search)).toBe(true));
 
   it.each([
     ["/login", ""],
-    ["/admin", ""],
-    ["/district", ""],
+    ["/admin/login", ""],
+    ["/admin/database", ""],
+    ["/admin/accounts", ""],
+    ["/admin/errors", ""],
+    ["/admin/management/schools", "?q=Santos"],
+    ["/district/settings/security", ""],
     ["/teachers", ""],
     ["/account/set-password", "?token=x"],
     ["/teacher/password", ""],
@@ -40,6 +48,6 @@ describe("privateStartConfig", () => {
   it("overrides loose dashboard settings and keeps the rest", () => {
     expect(
       privateStartConfig({ projectId: "p", upload: "u", track: true, content: true, unmask: ["H1"], cookies: ["_clck"] })
-    ).toEqual({ projectId: "p", upload: "u", track: false, content: false, unmask: [], cookies: [], drop: ["q"] });
+    ).toEqual({ projectId: "p", upload: "u", track: false, content: false, unmask: [], cookies: [], drop: ["q"], fraud: false, checksum: [] });
   });
 });

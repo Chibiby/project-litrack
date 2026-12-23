@@ -40,7 +40,7 @@ const SECTIONS: readonly LegalSection[] = [
           <li>Professional details entered for profiling, such as position and trainings.</li>
           <li>Security records, such as failed sign-ins, password changes, and exports.</li>
           {USES_CLARITY ? (
-            <li>How teachers and School Heads use the pages, such as clicks and scrolling (see section 5).</li>
+            <li>How staff use the pages, such as clicks and scrolling (see section 5).</li>
           ) : null}
         </ul>
         <p>LITRACK does not collect information directly from learners or parents.</p>
@@ -91,9 +91,9 @@ const SECTIONS: readonly LegalSection[] = [
           </li>
           {USES_CLARITY ? (
             <li>
-              Microsoft Clarity, which shows us where teachers and School Heads click and scroll so we can improve the
-              pages. Text, images, and anything you type are hidden before they are sent. Clarity also receives page
-              addresses, which can contain record numbers but not names, and details about your device. Recordings are
+              Microsoft Clarity, which shows us where staff click and scroll so we can improve the pages. Text, images,
+              and anything you type are hidden before they are sent. Clarity also receives your role (such as teacher),
+              page addresses, which can contain record numbers but not names, and details about your device. Recordings are
               kept for 30 days and click maps for up to 9 months. To opt out, turn on Global Privacy Control in your
               browser.
             </li>

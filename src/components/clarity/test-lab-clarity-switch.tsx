@@ -18,7 +18,7 @@ export function TestLabClaritySwitch() {
         <Label htmlFor={id}>Record with Clarity</Label>
         <p id={`${id}-help`} className="text-xs text-muted-foreground">
           {available
-            ? "Records the pages you open as a demo teacher or School Head, with text and images hidden. Password, profile, settings, audit, import and search pages are never recorded. Turns off when you close this tab."
+            ? "Records the pages you open with a demo account, with text and images hidden. Password, profile, settings, audit, import and search pages are never recorded. Turns off when you close this tab."
             : "Clarity is not set up on this site yet. Add its project ID and deploy again to use this."}
         </p>
       </div>

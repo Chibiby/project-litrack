@@ -27,7 +27,7 @@ describe("Test Lab Clarity switch", () => {
     render(
       <>
         <TestLabClaritySwitch />
-        <ClarityRecorder testLab />
+        <ClarityRecorder role="teacher" testLab />
       </>
     );
     const control = screen.getByRole("switch", { name: "Record with Clarity" });
@@ -36,7 +36,7 @@ describe("Test Lab Clarity switch", () => {
 
     act(() => void fireEvent.click(control));
     expect(control.getAttribute("aria-checked")).toBe("true");
-    expect(recorder.syncClarity).toHaveBeenCalledWith(ID, { testLab: true });
+    expect(recorder.syncClarity).toHaveBeenCalledWith(ID, { role: "teacher", testLab: true });
 
     recorder.stopClarity.mockClear();
     act(() => void fireEvent.click(control));
@@ -44,8 +44,8 @@ describe("Test Lab Clarity switch", () => {
   });
 
   it("does not affect a real teacher's session", () => {
-    render(<ClarityRecorder />);
-    expect(recorder.syncClarity).toHaveBeenCalledWith(ID, { testLab: false });
+    render(<ClarityRecorder role="teacher" />);
+    expect(recorder.syncClarity).toHaveBeenCalledWith(ID, { role: "teacher", testLab: false });
   });
 
   it("is disabled with a reason, and absent from the banner, when Clarity is not set up", () => {
@@ -54,7 +54,7 @@ describe("Test Lab Clarity switch", () => {
       <>
         <TestLabClaritySwitch />
         <TestLabClarityBannerSwitch />
-        <ClarityRecorder />
+        <ClarityRecorder role="teacher" />
       </>
     );
     expect(screen.getAllByRole("switch")).toHaveLength(1);
